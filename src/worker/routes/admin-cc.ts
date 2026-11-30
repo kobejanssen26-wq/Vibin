@@ -1,9 +1,11 @@
 /**
  * Owner Command Center — data API (`/api/admin/cc/*`).
  *
- * Every route here is already behind `withAdminSession` + `requireOwner()`
- * (see index.ts): a live, MFA-verified admin session whose account still has
- * role='owner', re-checked from the database on every request.
+ * Every route here is already behind `withAdminSession` + `requireStaff()` +
+ * `ccPermissionGate()` (see index.ts): a live, MFA-verified admin session whose
+ * account is still an active staff account, re-checked from the database on every
+ * request. Everything in this file is OWNER-ONLY: lib/admin-rbac.ts maps no
+ * permission to these paths, so an admin/developer is refused before any handler runs.
  *
  * All numbers are computed from real rows. Where a metric genuinely has no
  * data the response carries a null / zero and the client shows
@@ -44,6 +46,9 @@ import {
   IMPORT_TEMPLATE_HEADERS,
 } from "../lib/activity-csv-columns";
 import { audit } from "../lib/audit";
+import { ROLE_PRESETS, isDelegatedRole, normalizePermissions } from "@shared/constants";
+import { makeDeveloper, removeDeveloper } from "../lib/developer-access";
+import { loadPermissions } from "../lib/admin-rbac";
 import { SETTINGS, getSetting, setSetting } from "../lib/system-settings";
 import { PREVIEW_CODE_MAX, PREVIEW_CODE_MIN, makeStoredCode } from "../lib/preview-access";
 
@@ -384,6 +389,21 @@ app.get("/users", async (c) => {
     where.push(`u.status = ?${args.length + 1}`);
     args.push(validStatus);
   }
+  // ?role=admin|developer|owner|user, or ?role=staff for everyone who can sign in to the admin panel.
+  const roleParam = url.searchParams.get("role");
+  const roleFilter =
+    roleParam === "staff"
+      ? ["owner", "admin", "developer"]
+      : roleParam && ["user", "admin", "developer", "owner"].includes(roleParam)
+        ? [roleParam]
+        : null;
+  if (roleFilter) {
+    const marks = roleFilter.map((r) => {
+      args.push(r);
+      return `?${args.length}`;
+    });
+    where.push(`u.role IN (${marks.join(", ")})`);
+  }
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
   const orderSql = `${USER_SORT[sort]} ${order.toUpperCase()}`;
 
@@ -536,6 +556,8 @@ app.get("/users/:id", async (c) => {
 
   return c.json({
     user: { ...u, ...(profile ?? {}) },
+    // What an admin/developer account may open right now (null for normal users and the owner).
+    staff: isDelegatedRole(u.role) ? { permissions: await loadPermissions(c.env, id) } : null,
     groups: groupRows.results,
     activity: {
       likes: vc.like ?? 0,
@@ -584,6 +606,55 @@ app.post("/users/:id/status", async (c) => {
     meta: reason ? { reason } : {},
   });
   return c.json({ ok: true });
+});
+
+/**
+ * Give an account a role: 'user' (normal), 'admin' (beheerder) or 'developer'. Owner-only — enforced
+ * twice: the path is unmapped in lib/admin-rbac.ts (so admins/developers are refused by the gate) and
+ * the handler checks the role itself. The owner account can never be targeted, and ownership can't be
+ * handed out here. Admin/developer need an active account; their permissions default to the role's
+ * preset and are re-read on every request, so a change applies immediately. Going back to 'user'
+ * removes the access row, the authenticator and every admin session of that account.
+ */
+app.put("/users/:id/role", async (c) => {
+  if (c.get("adminRole") !== "owner") throw forbidden("Only the owner can change roles.");
+  const id = c.req.param("id");
+  const body = await parseBody(
+    c,
+    z.object({
+      role: z.enum(["user", "admin", "developer"]),
+      permissions: z.array(z.string().max(40)).max(20).optional(),
+    }),
+  );
+  const db = createDb(c.env);
+  const target = await db.query.users.findFirst({
+    where: eq(users.id, id),
+    columns: { id: true, email: true, role: true },
+  });
+  if (!target) throw notFound("User not found.");
+  if (target.role === "owner") throw forbidden("The owner account can't be changed.");
+
+  const before = isDelegatedRole(target.role) ? await loadPermissions(c.env, id) : [];
+  let permissions: string[] = [];
+  if (body.role === "user") {
+    if (target.role !== "user") await removeDeveloper(c.env, id);
+  } else {
+    // Keep what they already have when only the role label changes; otherwise start from the preset.
+    const next = normalizePermissions(
+      body.permissions ?? (isDelegatedRole(target.role) ? before : ROLE_PRESETS[body.role]),
+    );
+    await makeDeveloper(c.env, id, next, c.get("adminUserId")!, body.role);
+    permissions = next;
+  }
+  if (target.role !== body.role || permissions.join() !== before.join()) {
+    await audit(c, {
+      action: "user.role_changed",
+      targetType: "user",
+      targetId: id,
+      meta: { email: target.email, from: target.role, to: body.role, permissions },
+    });
+  }
+  return c.json({ ok: true, role: body.role, permissions });
 });
 
 app.delete("/users/:id", async (c) => {

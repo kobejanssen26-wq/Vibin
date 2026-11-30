@@ -340,8 +340,9 @@ listed under **Security**; *Revoke all* logs out every other device.
 
 ### Developers & the File Manager
 
-The owner can invite **developers** (Team / Developers): normal VIBIN accounts with a per-permission, server-enforced
-slice of the Command Center, behind the same password + authenticator. A **File Manager** lets permitted people
+The owner can give **any account a role** (Users → account → Role & access: user / admin / developer) or invite
+developers (Team / Developers): normal VIBIN accounts with a per-permission, server-enforced slice of the Command
+Center, behind the same password + authenticator. A **File Manager** lets permitted people
 browse and edit the repository's source (saves become GitHub commits; nothing is live until the next deploy). Setup,
 permissions and safety rules: [docs/developer-access.md](docs/developer-access.md).
 

@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
 import { useAdminAuth, useCan } from "../auth";
-import { Badge, PageTitle, Panel } from "../ui";
+import { PageTitle, Panel } from "../ui";
+import { RoleBadge } from "../roles";
 
-/** Landing page for developers: what they may use, nothing about areas they can't reach. */
+/** Landing page for admins and developers: what they may use, nothing about areas they can't reach. */
 const TOOLS: { to: string; label: string; need: string; text: string }[] = [
   { to: "/admin/activities", label: "Activities", need: "catalogue", text: "Browse, edit and verify activities; import CSV." },
   { to: "/admin/quality", label: "Catalogue quality", need: "catalogue", text: "The quality audit and research results." },
@@ -21,7 +22,7 @@ export function DevHome() {
   const mine = TOOLS.filter((t) => can(t.need));
   return (
     <>
-      <PageTitle title={`Welcome, ${user?.displayName ?? "developer"}`} right={<Badge tone="blue">Developer</Badge>} />
+      <PageTitle title={`Welcome, ${user?.displayName ?? "there"}`} right={<RoleBadge role={user?.role ?? "developer"} />} />
       <Panel title="Your tools" subtitle="You can reach these areas. Anything else is reserved for the owner.">
         {mine.length === 0 ? (
           <p className="text-[13px] text-slate-600">

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { cc } from "../api";
 import { useResource } from "../lib";
+import { RolePanel } from "../components/RolePanel";
+import { RoleBadge } from "../roles";
 import {
   Badge,
   Btn,
@@ -35,6 +37,8 @@ interface Detail {
     locationLabel?: string | null;
     bio?: string | null;
   };
+  /** Admin/developer accounts: what they may open right now. Null for normal users and the owner. */
+  staff: { permissions: string[] } | null;
   groups: {
     id: string;
     name: string;
@@ -98,9 +102,7 @@ export function UserDetail() {
                 <code className="font-mono text-xs">{data.user.id}</code>
               </Row>
               <Row k="Role">
-                <Badge tone={data.user.role === "owner" ? "lime" : "blue"}>
-                  {data.user.role}
-                </Badge>
+                <RoleBadge role={data.user.role} />
               </Row>
               <Row k="Status">
                 <Badge
@@ -133,6 +135,18 @@ export function UserDetail() {
             />
             <StatTile label="Plans" value={fmtNum(data.plans)} />
           </div>
+
+          {data.user.role !== "owner" && (
+            <RolePanel
+              key={data.user.id}
+              userId={data.user.id}
+              email={data.user.email}
+              role={data.user.role}
+              status={data.user.status}
+              permissions={data.staff?.permissions ?? null}
+              onChanged={reload}
+            />
+          )}
 
           {data.user.role !== "owner" && (
             <UserActions

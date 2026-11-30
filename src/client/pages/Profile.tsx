@@ -134,6 +134,18 @@ export function Profile() {
         </label>
       </Reveal>
 
+      {(user.role === "owner" || user.role === "admin" || user.role === "developer") && (
+        <Reveal className="card flex items-center gap-3 p-4">
+          <div className="min-w-0 flex-1">
+            <p className="font-bold">{t("profile.adminTitle")}</p>
+            <p className="text-xs text-navy-400">{t("profile.adminText")}</p>
+          </div>
+          <Link to="/admin" className="btn-outline shrink-0 text-sm">
+            {t("profile.adminOpen")}
+          </Link>
+        </Reveal>
+      )}
+
       <Reveal as="section" delay={60}>
         <SectionHead label={t("profile.yourProfile")} />
         <form onSubmit={save} className="card space-y-4 p-4">

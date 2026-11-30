@@ -1,12 +1,13 @@
 /**
  * Team / Developers — mounted at /api/admin/cc/team behind withAdminSession + requireStaff() +
- * ccPermissionGate() (a developer reaches this only with the explicit `team.manage` permission).
+ * ccPermissionGate() (an admin or developer reaches this only with the explicit `team.manage`
+ * permission). Roles themselves (user / admin / developer) are set by the owner under Users.
  *
  * Rules enforced here, on the server, whatever the UI shows:
  *  - the owner account can never be listed as editable, changed, demoted, removed or re-assigned;
  *  - nobody edits or removes their own access;
  *  - only the owner may grant or revoke `team.manage`, and a delegated manager may only manage
- *    developers who do not hold `team.manage` themselves;
+ *    team members who do not hold `team.manage` themselves;
  *  - a delegated manager can only hand out permissions they hold themselves.
  */
 import { Hono, type Context } from "hono";
@@ -14,9 +15,13 @@ import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import {
   ADMIN_PERMISSIONS,
+  ADMIN_STAFF_ROLES,
   DEFAULT_DEVELOPER_PERMISSIONS,
+  ROLE_PRESETS,
+  isDelegatedRole,
   normalizePermissions,
   type AdminPermission,
+  type StaffRole,
 } from "@shared/constants";
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
@@ -42,7 +47,7 @@ const permsSchema = z.array(z.string().max(40)).max(20);
 function actor(c: Context<Ctx>) {
   return {
     id: c.get("adminUserId")!,
-    role: (c.get("adminRole") ?? "developer") as "owner" | "developer",
+    role: (c.get("adminRole") ?? "developer") as StaffRole,
     perms: c.get("adminPerms"),
   };
 }
@@ -70,7 +75,7 @@ app.get("/", async (c) => {
     .from(users)
     .innerJoin(profiles, eq(profiles.userId, users.id))
     .leftJoin(developerAccess, eq(developerAccess.userId, users.id))
-    .where(inArray(users.role, ["owner", "developer"]));
+    .where(inArray(users.role, [...ADMIN_STAFF_ROLES]));
 
   const invites = await db
     .select()
@@ -88,7 +93,7 @@ app.get("/", async (c) => {
       id: u.id,
       email: u.email,
       displayName: u.displayName,
-      role: u.role as "owner" | "developer",
+      role: u.role as StaffRole,
       status: u.status,
       createdAt: u.createdAt,
       permissions: u.role === "owner" ? ADMIN_PERMISSIONS.map((p) => p.key) : permissionsOf(u.permissions),
@@ -96,16 +101,20 @@ app.get("/", async (c) => {
       isYou: u.id === a.id,
       // Can THIS actor edit/remove this member? (UI hint only — see the route guards below.)
       manageable:
-        u.role === "developer" &&
+        isDelegatedRole(u.role) &&
         u.id !== a.id &&
         (a.role === "owner" || !permissionsOf(u.permissions).includes("team.manage")),
     }))
-    .sort((x, y) => (x.role === y.role ? x.createdAt - y.createdAt : x.role === "owner" ? -1 : 1));
+    .sort((x, y) => {
+      const rank = (r: StaffRole) => ADMIN_STAFF_ROLES.indexOf(r); // owner, admin, developer
+      return rank(x.role) === rank(y.role) ? x.createdAt - y.createdAt : rank(x.role) - rank(y.role);
+    });
 
   return c.json({
     you: { id: a.id, role: a.role, permissions: a.perms },
     assignable: assignableFor(a),
     defaults: DEFAULT_DEVELOPER_PERMISSIONS,
+    presets: ROLE_PRESETS,
     permissionCatalogue: ADMIN_PERMISSIONS,
     members,
     invites: invites.map((i) => ({
@@ -130,11 +139,11 @@ async function loadManageable(c: Context<Ctx>) {
     .leftJoin(developerAccess, eq(developerAccess.userId, users.id))
     .where(eq(users.id, id))
     .get();
-  if (!target) throw notFound("Developer not found.");
+  if (!target) throw notFound("Team member not found.");
   if (target.role === "owner") throw forbidden("The owner account can't be changed.");
-  if (target.role !== "developer") throw notFound("Developer not found.");
+  if (!isDelegatedRole(target.role)) throw notFound("Team member not found.");
   if (a.role !== "owner" && permissionsOf(target.permissions).includes("team.manage")) {
-    throw forbidden("Only the owner can manage a developer who can manage the team.");
+    throw forbidden("Only the owner can manage a team member who can manage the team.");
   }
   return { a, target };
 }
@@ -154,7 +163,7 @@ app.post("/invite", async (c) => {
     columns: { id: true, role: true },
   });
   if (existing?.role === "owner") throw badRequest("That address belongs to the owner account.");
-  if (existing?.role === "developer") throw conflict("That person is already a developer.");
+  if (existing && isDelegatedRole(existing.role)) throw conflict("That person is already on the team.");
 
   const inv = await createInvite(c.env, { email: body.email, permissions: perms, invitedBy: a.id });
   await audit(c, {
@@ -194,8 +203,15 @@ app.delete("/invites/:id", async (c) => {
 app.post("/developers", async (c) => {
   const a = actor(c);
   await rateLimit(c.env, "team-add", a.id, 20, 60 * 60);
-  const body = await parseBody(c, z.object({ email: emailSchema, permissions: permsSchema.optional() }));
-  const perms = normalizePermissions(body.permissions ?? DEFAULT_DEVELOPER_PERMISSIONS);
+  const body = await parseBody(
+    c,
+    z.object({
+      email: emailSchema,
+      role: z.enum(["admin", "developer"]).default("developer"),
+      permissions: permsSchema.optional(),
+    }),
+  );
+  const perms = normalizePermissions(body.permissions ?? ROLE_PRESETS[body.role]);
   if (!canGrant(a.role, a.perms, perms)) {
     throw forbidden("You can only grant permissions you hold yourself (and never 'Manage developers').");
   }
@@ -206,14 +222,16 @@ app.post("/developers", async (c) => {
   });
   if (!user) throw notFound("There is no VIBIN account with that email. Send an invitation instead.");
   if (user.role === "owner") throw badRequest("That address belongs to the owner account.");
-  if (user.role === "developer") throw conflict("That person is already a developer.");
-  await makeDeveloper(c.env, user.id, perms, a.id);
+  if (isDelegatedRole(user.role)) {
+    throw conflict("That person is already on the team. The owner can change their role under Users.");
+  }
+  await makeDeveloper(c.env, user.id, perms, a.id, body.role);
   await audit(c, {
     action: "team.developer_added",
     actorType: a.role === "owner" ? "owner" : "admin",
     targetType: "user",
     targetId: user.id,
-    meta: { email: body.email, permissions: perms },
+    meta: { email: body.email, role: body.role, permissions: perms },
   });
   return c.json({ ok: true, id: user.id });
 });

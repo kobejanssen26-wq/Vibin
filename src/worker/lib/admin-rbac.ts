@@ -1,9 +1,10 @@
 /**
  * Role-based access control for the admin panel (Owner Command Center).
  *
- * Two staff roles may sign in to /admin:
+ * Three staff roles may sign in to /admin:
  *   owner     -> highest authority, holds every permission and every owner-only area. Exactly one.
- *   developer -> holds only the permissions the owner granted (`developer_access.permissions`).
+ *   admin     -> "beheerder": holds only the permissions the owner granted (`developer_access.permissions`).
+ *   developer -> same mechanism, different label and default permissions (code access is opt-in).
  *
  * The check lives on the server (middleware/admin.ts) and works on the request path, so a developer
  * can never reach an area just because a button is hidden in the UI. Anything that is NOT listed in
@@ -14,6 +15,7 @@ import {
   ALL_ADMIN_PERMISSIONS,
   normalizePermissions,
   type AdminPermission,
+  type StaffRole,
 } from "@shared/constants";
 import type { Env } from "../env";
 import { createDb } from "../db/client";
@@ -39,7 +41,7 @@ export function requiredFor(relPath: string): Need {
   return "owner";
 }
 
-/** Permission keys currently held by a developer (empty when there is no access row). */
+/** Permission keys currently held by an admin/developer (empty when there is no access row). */
 export async function loadPermissions(env: Env, userId: string): Promise<AdminPermission[]> {
   const db = createDb(env);
   const row = await db.query.developerAccess.findFirst({
@@ -64,7 +66,7 @@ export function allPermissions(): AdminPermission[] {
  * never hand out `team.manage` — that stays with the owner.
  */
 export function canGrant(
-  actorRole: "owner" | "developer",
+  actorRole: StaffRole,
   actorPerms: readonly string[],
   wanted: readonly AdminPermission[],
 ): boolean {

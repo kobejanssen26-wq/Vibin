@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_PERMISSIONS, normalizePermissions } from "@shared/constants";
+import {
+  ADMIN_PERMISSIONS,
+  ROLE_PRESETS,
+  isDelegatedRole,
+  isStaffRole,
+  normalizePermissions,
+} from "@shared/constants";
 import { canGrant, requiredFor } from "./admin-rbac";
 
 describe("requiredFor (path -> permission)", () => {
@@ -22,6 +28,7 @@ describe("requiredFor (path -> permission)", () => {
       "/search",
       "/users",
       "/users/u1/status",
+      "/users/u1/role",
       "/groups",
       "/settings",
       "/flags/x",
@@ -63,6 +70,43 @@ describe("canGrant", () => {
     expect(canGrant("developer", mine, ["files.write"])).toBe(false);
     expect(canGrant("developer", mine, ["team.manage"])).toBe(false);
     expect(canGrant("developer", mine, [])).toBe(true);
+  });
+});
+
+describe("roles", () => {
+  it("knows which roles may sign in to the admin panel", () => {
+    expect(["owner", "admin", "developer", "user", "", null, undefined, "Admin"].map(isStaffRole)).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+  it("treats everything except the owner as a delegated (permission-bound) role", () => {
+    expect(isDelegatedRole("admin")).toBe(true);
+    expect(isDelegatedRole("developer")).toBe(true);
+    expect(isDelegatedRole("owner")).toBe(false);
+    expect(isDelegatedRole("user")).toBe(false);
+  });
+  it("gives an admin (beheerder) no code access by default; a developer may view code but not edit it", () => {
+    expect(ROLE_PRESETS.admin).toEqual(["catalogue", "support", "events"]);
+    expect(ROLE_PRESETS.developer).toContain("files.read");
+    for (const role of ["admin", "developer"] as const) {
+      expect(ROLE_PRESETS[role]).not.toContain("files.write");
+      expect(ROLE_PRESETS[role]).not.toContain("team.manage");
+      // presets only contain real permission keys
+      expect(normalizePermissions(ROLE_PRESETS[role])).toEqual(ROLE_PRESETS[role]);
+    }
+  });
+  it("an admin with team.manage is limited exactly like a developer with it", () => {
+    const mine = ["catalogue", "team.manage"];
+    expect(canGrant("admin", mine, ["catalogue"])).toBe(true);
+    expect(canGrant("admin", mine, ["files.read"])).toBe(false);
+    expect(canGrant("admin", mine, ["team.manage"])).toBe(false);
   });
 });
 

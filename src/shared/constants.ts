@@ -237,5 +237,25 @@ export function normalizePermissions(input: unknown): AdminPermission[] {
   return ALL_ADMIN_PERMISSIONS.filter((p) => set.has(p));
 }
 
-/** Roles that may sign in to the admin panel. */
-export const ADMIN_STAFF_ROLES = ["owner", "developer"] as const;
+/**
+ * Roles that may sign in to the admin panel. `owner` holds everything; `admin` ("beheerder") and
+ * `developer` are delegated roles whose reach is the per-person permission list. Every other account
+ * has role `user`. The owner assigns roles per account (Users → account → Role).
+ */
+export const ADMIN_STAFF_ROLES = ["owner", "admin", "developer"] as const;
+export type StaffRole = (typeof ADMIN_STAFF_ROLES)[number];
+
+/** Staff roles whose reach is limited by permissions (everything except the owner). */
+export const DELEGATED_ROLES = ["admin", "developer"] as const;
+export type DelegatedRole = (typeof DELEGATED_ROLES)[number];
+
+export const isStaffRole = (role: unknown): role is StaffRole => ADMIN_STAFF_ROLES.includes(role as StaffRole);
+export const isDelegatedRole = (role: unknown): role is DelegatedRole => DELEGATED_ROLES.includes(role as DelegatedRole);
+
+export const ROLE_LABELS = { user: "User", admin: "Admin", developer: "Developer", owner: "Owner" } as const;
+
+/** Permissions pre-ticked when an account gets the role; the owner can change them per person. */
+export const ROLE_PRESETS: Record<DelegatedRole, AdminPermission[]> = {
+  admin: ["catalogue", "support", "events"],
+  developer: DEFAULT_DEVELOPER_PERMISSIONS,
+};

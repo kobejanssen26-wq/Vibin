@@ -11,7 +11,7 @@ import { clientIp, rateLimit } from "./lib/ratelimit";
 import { withSession, requireAuth } from "./middleware/auth";
 import { withAdminSession, requireStaff, ccPermissionGate } from "./middleware/admin";
 import { resolveAdminSession } from "./lib/admin-session";
-import { ADMIN_SESSION_COOKIE } from "@shared/constants";
+import { ADMIN_SESSION_COOKIE, isStaffRole } from "@shared/constants";
 import { eq } from "drizzle-orm";
 import { users } from "./db/schema";
 import { createDb } from "./db/client";
@@ -121,7 +121,7 @@ async function maintenanceState(env: Env) {
   return maintCache;
 }
 
-/** A signed-in owner or developer (admin session, MFA done) always sees the real site. */
+/** A signed-in owner, admin or developer (admin session, MFA done) always sees the real site. */
 async function hasStaffSession(c: Context<Ctx>): Promise<boolean> {
   if (!getCookie(c, ADMIN_SESSION_COOKIE)) return false;
   const session = await resolveAdminSession(c);
@@ -130,7 +130,7 @@ async function hasStaffSession(c: Context<Ctx>): Promise<boolean> {
     where: eq(users.id, session.userId),
     columns: { role: true, status: true },
   });
-  return !!user && user.status === "active" && (user.role === "owner" || user.role === "developer");
+  return !!user && user.status === "active" && isStaffRole(user.role);
 }
 
 /** True when this browser may see past the coming-soon page: a staff session, or the preview code. */

@@ -397,6 +397,105 @@ async function main() {
   ok("exactly one owner exists", u.filter((x) => x.role === "owner").length === 1);
   r = await owner.call("GET", `${CC}/audit?action=team.permissions_changed`);
   ok("team changes are audited", r.status === 200 && JSON.stringify(r.data).includes("team.permissions_changed"));
+
+  /* ---------------------- roles per user (Users → Role) -------------------- */
+  console.log("\n[I] roles per user (Users → Role)");
+  // The account of "dev A" is a plain user again after [H]; the owner hands out roles to it.
+  r = await owner.call("PUT", `${CC}/users/${devAId}/role`, { role: "superuser" });
+  ok("an unknown role is rejected (400)", r.status === 400, r.status);
+  r = await owner.call("PUT", `${CC}/users/${devAId}/role`, { role: "owner" });
+  ok("ownership can't be handed out (400)", r.status === 400, r.status);
+  r = await owner.call("PUT", `${CC}/users/${ownerId}/role`, { role: "user" });
+  ok("the owner account can't be changed (403)", r.status === 403, r.status);
+  r = await owner.call("PUT", `${CC}/users/does-not-exist/role`, { role: "admin" });
+  ok("an unknown user → 404", r.status === 404, r.status);
+  r = await normal.call("PUT", `${CC}/users/${devAId}/role`, { role: "admin" });
+  ok("a normal (non-admin) session can't set roles (401)", r.status === 401, r.status);
+
+  r = await owner.call("PUT", `${CC}/users/${devAId}/role`, { role: "admin" });
+  ok("owner makes a normal account an Admin (beheerder) with the preset permissions", r.status === 200 && r.data.role === "admin" && r.data.permissions.join() === "catalogue,support,events", r.data);
+  r = await owner.call("GET", `${CC}/users/${devAId}`);
+  ok("user detail shows the role and what they may open", r.data?.user?.role === "admin" && r.data?.staff?.permissions?.includes("support"), r.data?.staff);
+  r = await owner.call("GET", `${CC}/users?role=staff&pageSize=50`);
+  ok("role filter 'staff' = owner + admins + developers", r.data.rows.some((x) => x.id === ownerId) && r.data.rows.some((x) => x.id === devAId) && r.data.rows.every((x) => x.role !== "user"), r.data.rows.map((x) => x.role));
+  r = await owner.call("GET", `${CC}/users?role=developer&pageSize=50`);
+  ok("role filter 'developer' leaves the new admin out", !r.data.rows.some((x) => x.id === devAId));
+  r = await owner.call("GET", `${CC}/users?role=admin&pageSize=50`);
+  ok("role filter 'admin' finds them", r.data.rows.some((x) => x.id === devAId));
+
+  const adm = new Client();
+  r = await adm.call("POST", "/api/admin/auth/login", { email: "dev.a@test.local", password: PW });
+  ok("the new admin signs in to /admin with their normal password and must enrol an authenticator", r.status === 200 && r.data.next === "enroll", r.data);
+  const enrAdm = await adm.call("GET", "/api/admin/auth/mfa/enroll");
+  r = await adm.call("POST", "/api/admin/auth/mfa/enroll/confirm", { code: totp(enrAdm.data.secret) });
+  ok("authenticator enrolled", r.status === 200, r.status);
+  r = await adm.call("GET", "/api/admin/auth/session");
+  ok("session: ready, role admin, preset permissions", r.data?.stage === "ready" && r.data.user.role === "admin" && r.data.user.permissions.join() === "catalogue,support,events", r.data);
+  for (const p of ["/activities?pageSize=1", "/categories"]) {
+    r = await adm.call("GET", CC + p);
+    ok(`admin may open ${p.split("?")[0]}`, r.status === 200, r.status);
+  }
+  for (const p of ["/support/tickets", "/events"]) {
+    r = await adm.call("GET", CC + p);
+    ok(`admin passes the gate for ${p}`, r.status !== 401 && r.status !== 403, r.status);
+  }
+  for (const p of ["/users", "/groups", "/settings", "/vault", "/files/config", "/team", "/audit", "/overview"]) {
+    r = await adm.call("GET", CC + p);
+    ok(`admin is refused ${p} (403)`, r.status === 403, r.status);
+  }
+  r = await adm.call("PUT", `${CC}/users/${devAId}/role`, { role: "developer" });
+  ok("an admin can't change roles — not even their own (403)", r.status === 403, r.status);
+  r = await adm.call("PUT", `${CC}/users/${plainId}/role`, { role: "admin" });
+  ok("…nor anyone else's (403)", r.status === 403, r.status);
+
+  r = await owner.call("PUT", `${CC}/users/${devAId}/role`, { role: "developer", permissions: ["catalogue", "files.write", "bogus"] });
+  ok("owner switches them to Developer with custom permissions (unknown keys dropped, files.write implies files.read)", r.status === 200 && r.data.role === "developer" && r.data.permissions.join() === "catalogue,files.read,files.write", r.data);
+  r = await adm.call("GET", `${CC}/files/config`);
+  ok("their open session follows at once: the File Manager opens", r.status === 200 && r.data.canWrite === true, r.data);
+  r = await adm.call("GET", `${CC}/support/tickets`);
+  ok("…and support is closed again (403)", r.status === 403, r.status);
+  r = await adm.call("GET", "/api/admin/auth/session");
+  ok("the session now reports role developer", r.data?.user?.role === "developer", r.data?.user);
+
+  r = await owner.call("PUT", `${CC}/users/${devAId}/role`, { role: "admin" });
+  ok("changing only the role label keeps their permissions", r.status === 200 && r.data.permissions.join() === "catalogue,files.read,files.write", r.data);
+  r = await owner.call("GET", `${CC}/team`);
+  const m = r.data.members.find((x) => x.id === devAId);
+  ok("the Team page lists them as Admin and the owner can manage them", m?.role === "admin" && m.manageable === true, m);
+
+  // a delegated manager still can't hand out roles, but can add an existing account by role
+  r = await owner.call("PUT", `${CC}/users/${devAId}/role`, { role: "admin", permissions: ["catalogue", "team.manage"] });
+  ok("owner lets this admin manage the team", r.status === 200 && r.data.permissions.join() === "catalogue,team.manage", r.data);
+  r = await adm.call("PUT", `${CC}/users/${plainId}/role`, { role: "user" });
+  ok("an admin who manages the team still can't set roles (403)", r.status === 403, r.status);
+  const norole = new Client();
+  r = await norole.call("POST", "/api/auth/signup", { email: "norole@test.local", password: PW, displayName: "No Role" });
+  ok("another normal account signs up", r.status === 201, r.status);
+  r = await adm.call("POST", `${CC}/team/developers`, { email: "norole@test.local", role: "admin", permissions: ["catalogue"] });
+  ok("the manager adds that account to the team as Admin (within their own permissions)", r.status === 200, r.data);
+  ok("…stored as role admin", rows("SELECT role FROM users WHERE email_normalized = 'norole@test.local'")[0]?.role === "admin");
+  r = await adm.call("POST", `${CC}/team/developers`, { email: "norole@test.local", role: "developer", permissions: ["catalogue"] });
+  ok("adding someone who is already on the team is a conflict (409)", r.status === 409, r.status);
+
+  r = await owner.call("PUT", `${CC}/users/${devAId}/role`, { role: "user" });
+  ok("owner takes the role away", r.status === 200 && r.data.role === "user", r.data);
+  r = await adm.call("GET", `${CC}/activities?pageSize=1`);
+  ok("their admin session ends at once", r.status === 401 || r.status === 403, r.status);
+  r = await new Client().call("POST", "/api/admin/auth/login", { email: "dev.a@test.local", password: PW });
+  ok("admin sign-in is refused again (401)", r.status === 401, r.status);
+  const left = rows(`SELECT (SELECT count(*) FROM developer_access WHERE user_id = '${devAId}') AS acc, (SELECT count(*) FROM admin_totp WHERE user_id = '${devAId}') AS totp, (SELECT role FROM users WHERE id = '${devAId}') AS role`)[0];
+  ok("access row and authenticator are gone; a plain user again", left.acc === 0 && left.totp === 0 && left.role === "user", left);
+  r = await owner.call("PUT", `${CC}/users/${devAId}/role`, { role: "user" });
+  ok("setting 'user' on a plain user is a harmless no-op", r.status === 200 && r.data.role === "user", r.data);
+  r = await owner.call("POST", `${CC}/users/${devAId}/status`, { status: "suspended", reason: "role test" });
+  r = await owner.call("PUT", `${CC}/users/${devAId}/role`, { role: "admin" });
+  ok("a suspended account can't be given a role (409)", r.status === 409, r.status);
+  await owner.call("POST", `${CC}/users/${devAId}/status`, { status: "active" });
+
+  r = await owner.call("GET", `${CC}/audit?action=user.role_changed`);
+  ok("role changes are audited (from → to)", r.status === 200 && JSON.stringify(r.data).includes("user.role_changed") && JSON.stringify(r.data).includes("developer"), r.data && JSON.stringify(r.data).slice(0, 300));
+  const roles = rows("SELECT email, role FROM users ORDER BY email");
+  ok("exactly one owner exists after all role changes", roles.filter((x) => x.role === "owner").length === 1 && roles.find((x) => x.role === "owner").email === "owner@test.local", roles);
 }
 
 function bad2() {

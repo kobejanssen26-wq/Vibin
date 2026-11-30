@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { cc } from "../api";
 import { useDebounced, useResource } from "../lib";
+import { RoleBadge } from "../roles";
 import {
   Badge,
   Btn,
@@ -49,6 +50,7 @@ export function Users() {
   const [qInput, setQInput] = useState(sp.get("q") ?? "");
   const q = useDebounced(qInput, 350);
   const status = sp.get("status") ?? "";
+  const roleFilter = sp.get("role") ?? "";
   const sort = sp.get("sort") ?? "created";
   const order = sp.get("order") ?? "desc";
   const page = Number(sp.get("page")) || 1;
@@ -64,7 +66,7 @@ export function Users() {
       { replace: true },
     );
 
-  const query = `q=${encodeURIComponent(q)}&status=${status}&sort=${sort}&order=${order}&page=${page}&pageSize=50`;
+  const query = `q=${encodeURIComponent(q)}&status=${status}&role=${roleFilter}&sort=${sort}&order=${order}&page=${page}&pageSize=50`;
   const { data, loading, error, reload } = useResource<Resp>(
     () => cc<Resp>(`/users?${query}`),
     query,
@@ -174,6 +176,17 @@ export function Users() {
               <option value="active">Active</option>
               <option value="suspended">Suspended</option>
               <option value="deleted">Deleted</option>
+            </Select>
+            <Select
+              value={roleFilter}
+              onChange={(e) => setParam("role", e.target.value)}
+              aria-label="Filter by role"
+            >
+              <option value="">All roles</option>
+              <option value="staff">Team (owner, admins, developers)</option>
+              <option value="admin">Admins</option>
+              <option value="developer">Developers</option>
+              <option value="user">Normal users</option>
             </Select>
           </div>
         }
@@ -305,9 +318,7 @@ export function Users() {
                     </Td>
                     <Td>
                       {u.role !== "user" ? (
-                        <Badge tone={u.role === "owner" ? "lime" : "blue"}>
-                          {u.role}
-                        </Badge>
+                        <RoleBadge role={u.role} />
                       ) : (
                         <span className="text-slate-400">user</span>
                       )}

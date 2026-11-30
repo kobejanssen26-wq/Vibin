@@ -2,6 +2,8 @@ import { useState } from "react";
 import { cc } from "../api";
 import { AdminApiError } from "../api";
 import { useResource } from "../lib";
+import { PermPicker, type Perm } from "../components/PermPicker";
+import { RoleBadge } from "../roles";
 import {
   Badge,
   Btn,
@@ -11,6 +13,7 @@ import {
   Loading,
   PageTitle,
   Panel,
+  Select,
   Table,
   Td,
   Th,
@@ -19,20 +22,16 @@ import {
 } from "../ui";
 
 /**
- * Team / Developers. The owner (and any developer the owner explicitly authorised with
- * "Manage developers") can see who has access, invite or add developers, change what they may
- * do and remove their access. The server enforces every rule; the owner row is never editable.
+ * Team / Developers. The owner (and any admin/developer the owner explicitly authorised with
+ * "Manage developers") can see who has access, invite or add team members, change what they may
+ * do and remove their access. Roles (user / admin / developer) are set by the owner under Users.
+ * The server enforces every rule; the owner row is never editable.
  */
-interface Perm {
-  key: string;
-  label: string;
-  description: string;
-}
 interface Member {
   id: string;
   email: string;
   displayName: string;
-  role: "owner" | "developer";
+  role: "owner" | "admin" | "developer";
   status: string;
   createdAt: number;
   permissions: string[];
@@ -47,9 +46,10 @@ interface Invite {
   expiresAt: number;
 }
 interface TeamResponse {
-  you: { id: string; role: "owner" | "developer"; permissions: string[] };
+  you: { id: string; role: "owner" | "admin" | "developer"; permissions: string[] };
   assignable: string[];
   defaults: string[];
+  presets: Record<string, string[]>;
   permissionCatalogue: Perm[];
   members: Member[];
   invites: Invite[];
@@ -58,58 +58,10 @@ interface TeamResponse {
 const errText = (e: unknown) =>
   e instanceof AdminApiError || e instanceof Error ? e.message : "Something went wrong.";
 
-function PermPicker({
-  catalogue,
-  assignable,
-  value,
-  onChange,
-  disabled,
-}: {
-  catalogue: Perm[];
-  assignable: string[];
-  value: string[];
-  onChange: (next: string[]) => void;
-  disabled?: boolean;
-}) {
-  const toggle = (key: string) => {
-    const on = value.includes(key);
-    let next = on ? value.filter((k) => k !== key) : [...value, key];
-    if (!on && key === "files.write" && !next.includes("files.read")) next = [...next, "files.read"];
-    if (on && key === "files.read") next = next.filter((k) => k !== "files.write");
-    onChange(next);
-  };
-  return (
-    <div className="grid gap-2 sm:grid-cols-2">
-      {catalogue.map((p) => {
-        const allowed = assignable.includes(p.key);
-        return (
-          <label
-            key={p.key}
-            className={`flex items-start gap-2 rounded-md border px-3 py-2 text-[13px] ${
-              allowed && !disabled ? "cursor-pointer border-slate-200 hover:bg-slate-50" : "cursor-not-allowed border-slate-100 bg-slate-50 opacity-60"
-            }`}
-          >
-            <input
-              type="checkbox"
-              className="mt-0.5"
-              checked={value.includes(p.key)}
-              disabled={!allowed || disabled}
-              onChange={() => toggle(p.key)}
-            />
-            <span>
-              <span className="font-medium text-slate-800">{p.label}</span>
-              <span className="block text-xs text-slate-500">{p.description}</span>
-            </span>
-          </label>
-        );
-      })}
-    </div>
-  );
-}
-
 export function Team() {
   const { data, loading, error, reload } = useResource<TeamResponse>(() => cc<TeamResponse>("/team"), "team");
   const [email, setEmail] = useState("");
+  const [addRole, setAddRole] = useState<"developer" | "admin">("developer");
   const [perms, setPerms] = useState<string[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -152,8 +104,8 @@ export function Team() {
 
   const addExisting = () =>
     run("add", async () => {
-      await cc("/team/developers", { method: "POST", body: { email, permissions: chosen } });
-      setMsg({ tone: "ok", text: `${email} is now a developer. They sign in at /admin with their normal VIBIN password and set up an authenticator.` });
+      await cc("/team/developers", { method: "POST", body: { email, role: addRole, permissions: chosen } });
+      setMsg({ tone: "ok", text: `${email} is now ${addRole === "admin" ? "an admin" : "a developer"}. They sign in at /admin with their normal VIBIN password and set up an authenticator.` });
       setEmail("");
       setLink(null);
       reload();
@@ -168,10 +120,10 @@ export function Team() {
     });
 
   const remove = (m: Member) => {
-    if (!window.confirm(`Remove developer access for ${m.email}? They keep their normal VIBIN account but lose admin access immediately.`)) return;
+    if (!window.confirm(`Remove ${m.role} access for ${m.email}? They keep their normal VIBIN account but lose admin access immediately.`)) return;
     void run(`rm:${m.id}`, async () => {
       await cc(`/team/developers/${m.id}`, { method: "DELETE" });
-      setMsg({ tone: "ok", text: `${m.email} no longer has developer access.` });
+      setMsg({ tone: "ok", text: `${m.email} no longer has admin access.` });
       reload();
     });
   };
@@ -208,7 +160,7 @@ export function Team() {
 
       <Panel
         title="People with admin access"
-        subtitle="The owner always has full control and can't be changed here. Developers only get what is ticked."
+        subtitle="The owner always has full control and can't be changed here. Admins and developers only get what is ticked. Roles are set per account under Users."
         bodyClassName="p-0"
         className="mb-5"
       >
@@ -232,7 +184,9 @@ export function Team() {
                     </div>
                     <div className="text-xs text-slate-500">{m.email}</div>
                   </Td>
-                  <Td>{m.role === "owner" ? <Badge tone="lime">Owner</Badge> : <Badge tone="blue">Developer</Badge>}</Td>
+                  <Td>
+                    <RoleBadge role={m.role} />
+                  </Td>
                   <Td>
                     {m.role === "owner" ? (
                       <span className="text-xs text-slate-500">Everything</span>
@@ -254,7 +208,7 @@ export function Team() {
                   </Td>
                   <Td>{fmtDate(m.createdAt)}</Td>
                   <Td>
-                    {m.role === "developer" && m.manageable && (
+                    {m.role !== "owner" && m.manageable && (
                       <div className="flex justify-end gap-1.5">
                         {editing === m.id ? (
                           <>
@@ -292,7 +246,7 @@ export function Team() {
       </Panel>
 
       <Panel
-        title="Invite or add a developer"
+        title="Invite or add a team member"
         subtitle={
           isOwner
             ? "Create a one-time link to send them, or add someone who already has a VIBIN account."
@@ -301,22 +255,37 @@ export function Team() {
         className="mb-5"
       >
         <div className="space-y-4">
-          <Field label="Email address">
-            <Input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="developer@example.com"
-              className="w-full max-w-md"
-              autoComplete="off"
-            />
-          </Field>
+          <div className="flex flex-wrap items-end gap-3">
+            <Field label="Email address">
+              <Input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="developer@example.com"
+                className="w-full min-w-[260px]"
+                autoComplete="off"
+              />
+            </Field>
+            <Field label="Role (for “Add existing account”)">
+              <Select
+                value={addRole}
+                onChange={(e) => {
+                  const r = e.target.value as "developer" | "admin";
+                  setAddRole(r);
+                  setPerms((data.presets[r] ?? []).filter((p) => data.assignable.includes(p)));
+                }}
+              >
+                <option value="developer">Developer</option>
+                <option value="admin">Admin (beheerder)</option>
+              </Select>
+            </Field>
+          </div>
           <div>
             <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">Permissions</p>
             <PermPicker catalogue={data.permissionCatalogue} assignable={data.assignable} value={chosen} onChange={setPerms} />
             <p className="mt-2 text-xs text-slate-500">
-              Developers never get access to users, settings, the credential vault, outreach or analytics, and they can't change
-              the owner. Protected files (login, permissions, deployment) stay owner-only even with "Files: edit".
+              Admins and developers never get access to users, settings, the credential vault, outreach or analytics, and they
+              can't change the owner. Invitation links always create a developer; the owner can change anyone's role under Users. Protected files (login, permissions, deployment) stay owner-only even with "Files: edit".
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

@@ -560,6 +560,9 @@ const EN = {
 
   // Profile.tsx
   "profile.back": "Groups",
+  "profile.adminTitle": "Admin panel",
+  "profile.adminText": "Your account has admin access. You sign in there with a one-time code as well.",
+  "profile.adminOpen": "Open admin panel",
   "profile.changePhoto": "Change photo",
   "profile.yourProfile": "Your profile",
   "profile.name": "Name",
@@ -1201,6 +1204,9 @@ const NL: Partial<Record<Key, string>> = {
 
   // Profile.tsx
   "profile.back": "Groepen",
+  "profile.adminTitle": "Beheerpaneel",
+  "profile.adminText": "Je account heeft toegang tot het beheerpaneel. Je meldt je daar ook aan met een eenmalige code.",
+  "profile.adminOpen": "Open beheerpaneel",
   "profile.changePhoto": "Foto wijzigen",
   "profile.yourProfile": "Jouw profiel",
   "profile.name": "Naam",

@@ -259,6 +259,71 @@ async function main() {
   ok("Team page fits a phone", await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await mp.screenshot({ path: path.join(SHOTS, "team-phone.png"), fullPage: true });
 
+  /* ------------------------------ roles in Users ---------------------------- */
+  console.log("\n[7] owner → Users → Role & access");
+  await op.goto(`${BASE}/admin/users`);
+  await op.getByRole("heading", { name: "Users" }).waitFor();
+  await op.getByLabel("Filter by role").selectOption("staff");
+  await op.getByRole("link", { name: "Dev UI" }).waitFor();
+  ok("role filter 'Team' lists the owner and Dev UI with role badges", (await op.getByText("Developer", { exact: true }).count()) > 0 && (await op.getByText("Owner", { exact: true }).count()) > 0);
+  await op.screenshot({ path: path.join(SHOTS, "users-roles.png") });
+  await op.getByRole("link", { name: "Dev UI" }).click();
+  await op.getByText("Role & access", { exact: true }).waitFor();
+  ok("the account page has a Role & access panel set to Developer", (await op.locator("#role-select").inputValue()) === "developer");
+  ok("…with their permissions ticked (view yes, edit no)", (await op.getByLabel(/Files: view/).isChecked()) && !(await op.getByLabel(/Files: edit/).isChecked()));
+  await op.locator("#role-select").selectOption("admin");
+  await op.getByRole("button", { name: "Save role" }).click();
+  await op.getByText(/Saved\. dev\.ui@test\.local can sign in at \/admin/).waitFor();
+  ok("changing the role to Admin saves and explains how they sign in", true);
+  const appears = async (loc) => {
+    try {
+      await loc.first().waitFor({ timeout: 5000 });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  ok("the Role row now says Admin (page reloaded)", await appears(op.locator("dl").getByText("Admin", { exact: true })));
+  await op.screenshot({ path: path.join(SHOTS, "user-role-panel.png"), fullPage: true });
+  // an account with a role finds the admin panel from the normal site (Profile page). A fresh database is in
+  // "binnenkort" mode, so open the site first (the Worker caches that setting for ~15 s).
+  w(["d1", "execute", "vibin-db", "--local", "--persist-to", STATE, "--command", "INSERT INTO system_settings (key, value) VALUES ('maintenance_mode', '0') ON CONFLICT(key) DO UPDATE SET value = excluded.value;"]);
+  await sleep(16_000);
+  const profileLinks = async (email, password) => {
+    const c = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+    const pg = await c.newPage();
+    await pg.goto(`${BASE}/login`);
+    await pg.getByLabel(/e-?mail/i).fill(email);
+    await pg.getByLabel(/wachtwoord|password/i).fill(password);
+    await pg.locator("form button[type=submit]").click();
+    await pg.waitForURL((u) => !u.pathname.startsWith("/login"));
+    await pg.goto(`${BASE}/settings`);
+    await pg.getByText(/Jouw profiel|Your profile/).first().waitFor();
+    const n = await pg.getByRole("link", { name: /Open (beheerpaneel|admin panel)/ }).count();
+    await c.close();
+    return n;
+  };
+  ok("an Admin finds the admin panel from their profile on the normal site", (await profileLinks("dev.ui@test.local", "correct-horse-battery-1")) === 1);
+
+  op.removeAllListeners("dialog");
+  op.on("dialog", (d) => void d.accept());
+  await op.locator("#role-select").selectOption("user");
+  ok("choosing User hides the permission list", (await op.getByText("What they can open").count()) === 0);
+  await op.getByRole("button", { name: "Save role" }).click();
+  await op.getByText("Role removed. Their admin sessions were ended.").waitFor();
+  ok("taking the role away works", true);
+  ok("…and the account is a plain user again", await appears(op.locator("dl").getByText("User", { exact: true })));
+  ok("a plain user sees no admin-panel link", (await profileLinks("dev.ui@test.local", "correct-horse-battery-1")) === 0);
+  await op.goto(`${BASE}/admin/users?role=staff`);
+  await op.getByText("owner@test.local").first().waitFor();
+  ok("after removing the role, Dev UI is gone from the team filter", (await op.getByRole("link", { name: "Dev UI" }).count()) === 0);
+
+  const listed = await api(ownerJar, "GET", "/api/admin/cc/users?q=dev.ui%40test.local");
+  await mp.goto(`${BASE}/admin/users/${listed.data.rows[0].id}`);
+  await mp.getByText("Role & access", { exact: true }).waitFor();
+  ok("the role panel fits a phone", await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  await mp.screenshot({ path: path.join(SHOTS, "user-role-phone.png"), fullPage: true });
+
   ok("no page errors in the browser console", errors.length === 0, errors.slice(0, 5));
   await browser.close();
 }

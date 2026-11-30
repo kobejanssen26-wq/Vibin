@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from "hono";
 import { getCookie } from "hono/cookie";
 import { eq } from "drizzle-orm";
-import { ADMIN_CSRF_COOKIE, ADMIN_CSRF_HEADER } from "@shared/constants";
+import { ADMIN_CSRF_COOKIE, ADMIN_CSRF_HEADER, isStaffRole } from "@shared/constants";
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
 import { users } from "../db/schema";
@@ -77,9 +77,9 @@ export function requireOwner(): MiddlewareHandler<Ctx> {
 
 /**
  * Staff gate: like requireOwner() (live admin session, MFA done, account active, re-checked on
- * every request) but also lets a `developer` through. Sets `adminRole` and `adminPerms` on the
- * context; the owner holds every permission, a developer only the ones in `developer_access`.
- * Which areas a developer may touch is decided per path by ccPermissionGate().
+ * every request) but also lets an `admin` or `developer` through. Sets `adminRole` and `adminPerms`
+ * on the context; the owner holds every permission, the others only the ones in `developer_access`.
+ * Which areas they may touch is decided per path by ccPermissionGate().
  */
 export function requireStaff(): MiddlewareHandler<Ctx> {
   return async (c, next) => {
@@ -100,7 +100,7 @@ export function requireStaff(): MiddlewareHandler<Ctx> {
       where: eq(users.id, adminUserId),
       columns: { role: true, status: true },
     });
-    if (!user || user.status !== "active" || (user.role !== "owner" && user.role !== "developer")) {
+    if (!user || user.status !== "active" || !isStaffRole(user.role)) {
       throw forbidden("Admin access required.");
     }
     c.set("adminRole", user.role);
@@ -141,7 +141,7 @@ export function requirePermission(perm: AdminPermission): MiddlewareHandler<Ctx>
 
 /**
  * Gate for the MFA step only: a live admin session whose account is a valid
- * staff account (owner or developer), but MFA not yet completed on it.
+ * staff account (owner, admin or developer), but MFA not yet completed on it.
  */
 export function requirePendingAdmin(): MiddlewareHandler<Ctx> {
   return async (c, next) => {
@@ -152,7 +152,7 @@ export function requirePendingAdmin(): MiddlewareHandler<Ctx> {
       where: eq(users.id, adminUserId),
       columns: { role: true, status: true },
     });
-    if (!user || user.status !== "active" || (user.role !== "owner" && user.role !== "developer")) {
+    if (!user || user.status !== "active" || !isStaffRole(user.role)) {
       throw forbidden("Admin access required.");
     }
     await next();

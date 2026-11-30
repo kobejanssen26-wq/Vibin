@@ -231,6 +231,7 @@ const toneMap: Record<string, string> = {
   red: "bg-rose-50 text-rose-700 ring-rose-600/20",
   slate: "bg-slate-100 text-slate-600 ring-slate-500/20",
   lime: "bg-lime-100 text-lime-800 ring-lime-600/30",
+  violet: "bg-violet-50 text-violet-700 ring-violet-600/20",
 };
 
 export function Badge({

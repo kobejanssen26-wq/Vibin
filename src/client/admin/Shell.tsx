@@ -4,8 +4,9 @@ import { useAdminAuth, useCan } from "./auth";
 import { LogoMark } from "../components/Logo";
 import { GlobalSearch } from "./components/GlobalSearch";
 import { Btn } from "./ui";
+import { roleLabel } from "./roles";
 
-/** `need`: who sees the entry. "owner" = owner only, "any" = any signed-in staff, else a developer permission. */
+/** `need`: who sees the entry. "owner" = owner only, "any" = any signed-in staff, else a permission (admin/developer). */
 const NAV: { to: string; label: string; group: string; need: string }[] = [
   { to: "/admin", label: "Dashboard", group: "", need: "any" },
   { to: "/admin/users", label: "Users", group: "Data", need: "owner" },
@@ -120,7 +121,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <span className="hidden text-xs text-slate-500 sm:inline">{user?.email}</span>
               {!isOwner && (
                 <span className="rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-700">
-                  Developer
+                  {roleLabel(user?.role ?? "developer")}
                 </span>
               )}
               <Btn

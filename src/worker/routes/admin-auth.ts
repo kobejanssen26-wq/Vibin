@@ -59,6 +59,7 @@ import {
   setSetting,
 } from "../lib/system-settings";
 import { audit } from "../lib/audit";
+import { isDelegatedRole, isStaffRole } from "@shared/constants";
 import { sendEmail, resetEmailBody } from "../lib/email";
 import { requireOwner, requirePendingAdmin, requireStaff } from "../middleware/admin";
 import { findOpenInvite, makeDeveloper, permissionsOf } from "../lib/developer-access";
@@ -208,7 +209,7 @@ app.post("/login", async (c) => {
     "pbkdf2$100000x6$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
   const { ok } = await verifyPassword(body.password, stored);
 
-  const isStaff = user?.role === "owner" || user?.role === "developer";
+  const isStaff = isStaffRole(user?.role);
   if (!user || !ok || !isStaff || user.status !== "active") {
     await audit(c, {
       action: "admin.login_failed",
@@ -330,7 +331,7 @@ app.get("/session", async (c) => {
     .where(eq(users.id, adminUserId))
     .get();
 
-  if (!user || (user.role !== "owner" && user.role !== "developer") || user.status !== "active") {
+  if (!user || !isStaffRole(user.role) || user.status !== "active") {
     return c.json({ user: null, stage: "none", setupComplete });
   }
   const totp = await db.query.adminTotp.findFirst({ where: eq(adminTotp.userId, adminUserId) });
@@ -565,7 +566,10 @@ app.post("/invite/accept", async (c) => {
     ]);
   }
 
-  await makeDeveloper(c.env, userId, permissionsOf(inv.permissions), inv.invitedBy);
+  // An invitation never changes someone who is already on the team (their role and permissions stay).
+  if (!(existing && isDelegatedRole(existing.role))) {
+    await makeDeveloper(c.env, userId, permissionsOf(inv.permissions), inv.invitedBy);
+  }
   await db.update(developerInvites).set({ acceptedAt: now }).where(eq(developerInvites.id, inv.id));
   await createAdminSession(c, userId);
   await audit(c, {

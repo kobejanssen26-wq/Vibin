@@ -1,13 +1,19 @@
 /**
- * Developer accounts: creating invitations, promoting an account to developer, and removing access.
+ * Team accounts: creating invitations, giving an account a staff role, and removing access.
  *
  * Invariants (the owner is the highest authority and can never be reached from here):
  *  - nothing in this file ever changes a row whose role is 'owner' (it refuses instead);
- *  - a developer is just a normal VIBIN account with role='developer' plus a `developer_access` row;
+ *  - a team member is just a normal VIBIN account with role 'developer' or 'admin' ("beheerder")
+ *    plus a `developer_access` row holding the permissions they were given;
  *  - removing access turns the account back into a normal user and kills its admin sessions + MFA.
  */
 import { and, eq, gt, isNull } from "drizzle-orm";
-import { normalizePermissions, type AdminPermission } from "@shared/constants";
+import {
+  isDelegatedRole,
+  normalizePermissions,
+  type AdminPermission,
+  type DelegatedRole,
+} from "@shared/constants";
 import type { Env } from "../env";
 import { createDb } from "../db/client";
 import {
@@ -83,14 +89,16 @@ export function permissionsOf(json: string | null | undefined): AdminPermission[
 }
 
 /**
- * Turn an existing account into a developer (or update an existing developer's permissions).
- * Refuses the owner account and suspended/deleted accounts.
+ * Give an existing account a staff role ('developer' or 'admin') with these permissions, or update
+ * an existing team member. Without an explicit `role`, a team member keeps the role they have and
+ * anyone else becomes a developer. Refuses the owner account and suspended/deleted accounts.
  */
 export async function makeDeveloper(
   env: Env,
   userId: string,
   permissions: AdminPermission[],
   invitedBy: string,
+  role?: DelegatedRole,
 ): Promise<void> {
   const db = createDb(env);
   const user = await db.query.users.findFirst({
@@ -101,8 +109,9 @@ export async function makeDeveloper(
   if (user.role === "owner") throw badRequest("The owner account cannot be changed here.");
   if (user.status !== "active") throw conflict("That account is not active.");
   const now = nowS();
+  const nextRole: DelegatedRole = role ?? (isDelegatedRole(user.role) ? user.role : "developer");
   await db.batch([
-    db.update(users).set({ role: "developer", updatedAt: now }).where(eq(users.id, userId)),
+    db.update(users).set({ role: nextRole, updatedAt: now }).where(eq(users.id, userId)),
     db
       .insert(developerAccess)
       .values({
@@ -119,14 +128,14 @@ export async function makeDeveloper(
   ]);
 }
 
-/** Take developer access away: back to a normal user, admin sessions and MFA gone. */
+/** Take staff access away (admin or developer): back to a normal user, admin sessions and MFA gone. */
 export async function removeDeveloper(env: Env, userId: string): Promise<void> {
   const db = createDb(env);
   const user = await db.query.users.findFirst({
     where: eq(users.id, userId),
     columns: { role: true },
   });
-  if (!user || user.role !== "developer") throw badRequest("That account is not a developer.");
+  if (!user || !isDelegatedRole(user.role)) throw badRequest("That account is not on the team.");
   await db.batch([
     db.update(users).set({ role: "user", updatedAt: nowS() }).where(eq(users.id, userId)),
     db.delete(developerAccess).where(eq(developerAccess.userId, userId)),

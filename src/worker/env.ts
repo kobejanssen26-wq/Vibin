@@ -88,7 +88,7 @@ export interface Vars {
   adminUserId: string | null;
   adminSessionId: string | null;
   /** Set by requireStaff()/requireOwner(): which kind of staff account this admin session is. */
-  adminRole: "owner" | "developer" | null;
+  adminRole: "owner" | "admin" | "developer" | null;
   /** Permissions held by the admin account (the owner holds all of them). */
   adminPerms: string[];
 }

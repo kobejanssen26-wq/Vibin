@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import { isDelegatedRole } from "@shared/constants";
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
 import { auditLog } from "../db/schema";
@@ -48,7 +49,7 @@ export async function audit(c: Ctx, entry: AuditEntry): Promise<void> {
     await db.insert(auditLog).values({
       id: newId(),
       actorType:
-        entry.actorType ?? (c.get("adminRole") === "developer" ? "admin" : "owner"),
+        entry.actorType ?? (isDelegatedRole(c.get("adminRole")) ? "admin" : "owner"),
       actorId,
       action: entry.action,
       targetType: entry.targetType ?? null,
