@@ -65,6 +65,7 @@ export function InviteBox({
       <div className="flex items-center gap-2 border-t border-paper-line px-4 py-3">
         <input
           readOnly
+          aria-label={t("invite.linkLabel")}
           value={url}
           onFocus={(e) => e.currentTarget.select()}
           className="field flex-1 truncate bg-paper-soft/60 text-xs"

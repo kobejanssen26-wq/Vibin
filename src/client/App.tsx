@@ -4,6 +4,7 @@ import { useAuth } from "./lib/auth";
 import { AppShell } from "./components/AppShell";
 import { LoadingScreen } from "./components/ui";
 import { LogoMark } from "./components/Logo";
+import { useLang, type Key } from "./lib/i18n";
 
 import { Landing } from "./pages/Landing";
 import { Login } from "./pages/Login";
@@ -68,9 +69,38 @@ function MaintenanceScreen({ message }: { message: string }) {
   );
 }
 
+/** One title per screen (WCAG 2.4.2); anything not listed keeps the default site title. */
+const TITLE_RULES: [RegExp, Key][] = [
+  [/^\/login$/, "title.login"],
+  [/^\/signup$/, "title.signup"],
+  [/^\/forgot-password$/, "title.forgot"],
+  [/^\/reset-password$/, "title.reset"],
+  [/^\/verify-email$/, "title.verify"],
+  [/^\/privacy$/, "title.privacy"],
+  [/^\/terms$/, "title.terms"],
+  [/^\/contact$/, "title.contact"],
+  [/^\/app$/, "title.app"],
+  [/^\/groups\/new$/, "title.groupNew"],
+  [/^\/join\/[^/]+$/, "title.join"],
+  [/^\/groups\/[^/]+$/, "title.group"],
+  [/^\/groups\/[^/]+\/configure$/, "title.configure"],
+  [/^\/groups\/[^/]+\/swipe$/, "title.swipe"],
+  [/^\/groups\/[^/]+\/date$/, "title.date"],
+  [/^\/(groups\/[^/]+|plans)\/(plan|[^/]+)$/, "title.plan"],
+  [/^\/settings$/, "title.settings"],
+  [/^\/help(\/[^/]+)?$/, "title.help"],
+];
+
 export function App({ onReady }: { onReady?: () => void }) {
   const { loading } = useAuth();
+  const { t } = useLang();
   const loc = useLocation();
+
+  useEffect(() => {
+    if (loc.pathname.startsWith("/admin")) return; // the Command Center sets its own context
+    const rule = TITLE_RULES.find(([re]) => re.test(loc.pathname));
+    document.title = rule ? `${t(rule[1])} · VIBIN` : t("meta.title");
+  }, [loc.pathname, t]);
   const [maint, setMaint] = useState<{ on: boolean; message: string } | null>(
     null,
   );

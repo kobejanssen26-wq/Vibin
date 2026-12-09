@@ -108,7 +108,7 @@ export function GroupChat({
                   >
                     {m.body}
                   </p>
-                  <p className="mt-1 px-1 text-[10px] text-navy-300">
+                  <p className="mt-1 px-1 text-[10px] text-navy-400">
                     {relativeTime(m.createdAt)}
                   </p>
                 </div>
@@ -125,6 +125,7 @@ export function GroupChat({
       >
         <input
           className="field flex-1"
+          aria-label={t("chat.placeholder")}
           placeholder={t("chat.placeholder")}
           maxLength={LIMITS.message.max}
           value={text}

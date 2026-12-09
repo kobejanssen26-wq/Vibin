@@ -72,7 +72,7 @@ export function HelpTicket() {
               >
                 {m.body}
               </p>
-              <p className="mt-1 px-1 text-[10px] text-navy-300">{relativeTime(m.createdAt)}</p>
+              <p className="mt-1 px-1 text-[10px] text-navy-400">{relativeTime(m.createdAt)}</p>
             </div>
           </div>
         ))}

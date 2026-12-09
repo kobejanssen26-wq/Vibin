@@ -291,6 +291,7 @@ export function GroupConfig() {
         {draft.dateMode === "specific" && (
           <input
             type="datetime-local"
+            aria-label={t("config.dateInputAria")}
             className="field mt-3"
             onChange={(e) =>
               setDraft((d) => ({
@@ -323,6 +324,7 @@ export function GroupConfig() {
           {draft.timeBand === "specific" && (
             <input
               type="time"
+              aria-label={t("config.timeInputAria")}
               className="field mt-3"
               value={draft.timeSpecific ?? ""}
               onChange={(e) =>

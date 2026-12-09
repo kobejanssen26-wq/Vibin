@@ -200,6 +200,8 @@ export function Landing() {
         <div
           className="mt-7 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           role="list"
+          tabIndex={0}
+          aria-label={t("landing.category.subhead")}
         >
           <div className="shrink-0" style={{ width: "max(1.25rem, calc((100vw - 72rem) / 2))" }} />
           {ACTIVITY_CATEGORIES.map((c, i) => (

@@ -210,7 +210,7 @@ export function DateMatch() {
               <Tally text={t("date.tallyMaybe", { n: o.tally.maybe })} dot="bg-amber-400" />
               <Tally text={t("date.tallyNo", { n: o.tally.no })} dot="bg-danger-500" />
               {o.tally.notVoted > 0 && (
-                <span className="text-navy-300">
+                <span className="text-navy-400">
                   {t("date.stillToVote", { n: o.tally.notVoted })}
                 </span>
               )}

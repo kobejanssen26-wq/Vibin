@@ -131,7 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                                   : localizeServerText(n.body)}
                               </p>
                             )}
-                            <p className="mt-0.5 pl-2.5 text-[11px] text-navy-300">
+                            <p className="mt-0.5 pl-2.5 text-[11px] text-navy-400">
                               {relativeTime(n.createdAt)}
                             </p>
                           </button>

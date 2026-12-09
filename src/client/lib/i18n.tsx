@@ -287,6 +287,8 @@ const EN = {
   "config.subtitleFresh": "What, where and when. You can change this before you start swiping.",
   "config.categoriesTitle": "What kind of activities?",
   "config.allActivities": "All activities",
+  "config.dateInputAria": "Pick a date and time",
+  "config.timeInputAria": "Pick a time",
   "config.allActivitiesHint": "— don't restrict by category",
   "config.whereTitle": "Where?",
   "config.cityLabel": "City or postcode",
@@ -385,6 +387,24 @@ const EN = {
 
   // Page metadata (index.html carries the Dutch copy statically for crawlers)
   "meta.title": "VIBIN — Find your vibe. Make a plan.",
+  "title.login": "Log in",
+  "title.signup": "Create account",
+  "title.forgot": "Forgot password",
+  "title.reset": "Reset password",
+  "title.verify": "Verify email",
+  "title.privacy": "Privacy",
+  "title.terms": "Terms",
+  "title.contact": "Contact",
+  "title.app": "Your groups",
+  "title.groupNew": "New group",
+  "title.join": "Join group",
+  "title.group": "Group",
+  "title.configure": "Filters",
+  "title.swipe": "Swipe",
+  "title.date": "Pick a date",
+  "title.plan": "Plan",
+  "title.settings": "Profile & settings",
+  "title.help": "Help & support",
   "meta.description": "VIBIN helps groups decide what to do together. Swipe on activities, match on what everyone wants, find a time that works, and make the plan.",
 
   // lib/format.ts
@@ -412,6 +432,7 @@ const EN = {
   // InviteBox.tsx
   "invite.title": "Invite your crew",
   "invite.copied": "Copied",
+  "invite.linkLabel": "Invite link",
   "invite.tapToCopy": "Tap to copy",
   "invite.copy": "Copy",
   "invite.share": "Share invite link",
@@ -931,6 +952,8 @@ const NL: Partial<Record<Key, string>> = {
   "config.subtitleFresh": "Wat, waar en wanneer. Je kan dit nog aanpassen voor je begint te swipen.",
   "config.categoriesTitle": "Welk soort activiteiten?",
   "config.allActivities": "Alle activiteiten",
+  "config.dateInputAria": "Kies een datum en tijd",
+  "config.timeInputAria": "Kies een tijdstip",
   "config.allActivitiesHint": "— niet beperken tot een categorie",
   "config.whereTitle": "Waar?",
   "config.cityLabel": "Stad of postcode",
@@ -1029,6 +1052,24 @@ const NL: Partial<Record<Key, string>> = {
 
   // Page metadata (index.html carries the Dutch copy statically for crawlers)
   "meta.title": "VIBIN — Vind je vibe. Maak een plan.",
+  "title.login": "Inloggen",
+  "title.signup": "Account maken",
+  "title.forgot": "Wachtwoord vergeten",
+  "title.reset": "Nieuw wachtwoord",
+  "title.verify": "E-mail bevestigen",
+  "title.privacy": "Privacy",
+  "title.terms": "Voorwaarden",
+  "title.contact": "Contact",
+  "title.app": "Jouw groepen",
+  "title.groupNew": "Nieuwe groep",
+  "title.join": "Groep joinen",
+  "title.group": "Groep",
+  "title.configure": "Filters",
+  "title.swipe": "Swipen",
+  "title.date": "Datum kiezen",
+  "title.plan": "Plan",
+  "title.settings": "Profiel & instellingen",
+  "title.help": "Hulp & support",
   "meta.description": "VIBIN helpt groepen beslissen wat ze samen doen. Swipe op activiteiten, match op wat iedereen wil, vind een moment dat past en maak het plan.",
 
   // lib/format.ts
@@ -1056,6 +1097,7 @@ const NL: Partial<Record<Key, string>> = {
   // InviteBox.tsx
   "invite.title": "Nodig je bende uit",
   "invite.copied": "Gekopieerd",
+  "invite.linkLabel": "Uitnodigingslink",
   "invite.tapToCopy": "Tik om te kopiëren",
   "invite.copy": "Kopieer",
   "invite.share": "Deel uitnodigingslink",
@@ -1398,7 +1440,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = translate("meta.title");
+    // document.title is set per screen in App.tsx (it runs before this effect, so it must not be reset here)
     document
       .querySelector('meta[name="description"]')
       ?.setAttribute("content", translate("meta.description"));

@@ -14,8 +14,8 @@ const TONE: Record<AvailabilityStatus, string | null> = {
   confirmed_unavailable: "text-danger-600",
   alternative_available: "text-amber-700",
   opening_hours_only: "text-navy-400",
-  unknown: "text-navy-300",
-  booking_not_supported: "text-navy-300",
+  unknown: "text-navy-400",
+  booking_not_supported: "text-navy-400",
   sold_out: "text-danger-600",
 };
 
