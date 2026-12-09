@@ -27,7 +27,8 @@
 
 - Wijzigingen via de **review-tak** (`admin-edits`) of een pull request; de eigenaar bekijkt ze vóór ze live gaan.
 - De automatische controle (CI) moet **groen** zijn. Rode tests worden niet genegeerd of uitgeschakeld.
-- Bibliotheken worden bijgehouden: Dependabot meldt updates; veiligheidsupdates behandelen we **binnen een week**.
+- Bibliotheken worden bijgehouden: Dependabot stelt maandelijks een gebundelde update voor en meldt beveiligingsupdates; die laatste
+  behandelen we **binnen een week**.
 - Database-migraties worden eerst op de echte database toegepast, dan pas de code die ze gebruikt.
 
 ## Wat de site zelf al beschermt (ter info)
@@ -40,7 +41,7 @@ strikte inhoudsbeleid (CSP), versleutelde kluis voor sleutels, een auditlog van 
 
 | Wanneer | Wat |
 |---|---|
-| Wekelijks | Dependabot-meldingen bekijken; foutmeldingen in het beheerpaneel nalopen |
+| Wekelijks | Beveiligingsmeldingen van Dependabot bekijken; foutmeldingen in het beheerpaneel nalopen |
 | Maandelijks | Toegang in Cloudflare/GitHub controleren; back-up van de database testen |
 | Per kwartaal | Teamrechten nalopen; ongebruikte API-sleutels intrekken |
 | Jaarlijks | Sleutels omdraaien (e-mailprovider, GitHub-token, ENCRYPTION_KEY met plan!); dit document herlezen; datalekoefening |

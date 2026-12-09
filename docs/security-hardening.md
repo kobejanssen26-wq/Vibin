@@ -58,7 +58,9 @@
 - Productie-bibliotheken met bekende kwetsbaarheden zijn bijgewerkt (Hono 4.13.24, React Router 7.18.7).
   **Nog open:** `zod` 3.x (geheugenverbruik bij gigantische lijsten). Er is geen veilige 3.x-versie; een sprong naar 4 is groot. Omdat
   **verzoeken nu maximaal 64 KB** zijn is dit probleem in de praktijk niet uit te buiten.
-- Dependabot meldt wekelijks updates; de CI-controle (typecheck, lint, tests, build, beveiligingstests) moet groen zijn.
+- Dependabot stelt maandelijks **één gebundelde** update voor (alleen kleine versies; grote versiesprongen worden bewust niet automatisch
+  voorgesteld) en **beveiligingsupdates** komen apart binnen zodra je ze aanzet (zie hieronder). De CI-controle (typecheck, lint, tests,
+  build, beveiligingstests) moet groen zijn voor je iets samenvoegt.
 - De CI-job heeft alleen leesrechten op de repository; de deploy-stap werkt pas met de Cloudflare-sleutels in GitHub.
 - Geen geheimen in de repository of de geschiedenis (gecontroleerd op sleutels, tokens, privésleutels).
 

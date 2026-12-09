@@ -39,7 +39,8 @@ best-practice headers with no demonstrated impact, and social engineering.
   group creation, contact and support forms, paid/remote calls.
 - Input validation with zod on every request body; parameterised queries only; links must be `http(s)`; the server only fetches
   public web addresses.
-- Dependencies: audited (`npm audit`), Dependabot weekly, CI runs with least privilege.
+- Dependencies: audited (`npm audit`), Dependabot proposes one grouped minor/patch update a month (security updates separately), CI
+  runs with least privilege.
 
 Details, the full list of limits and the owner's checklist (Cloudflare, DNS, GitHub): `docs/security-hardening.md`.
 

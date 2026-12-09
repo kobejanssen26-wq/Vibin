@@ -1,18 +1,31 @@
-# Keeps libraries and GitHub Actions patched: Dependabot opens a pull request when a new version (or a
-# security fix) is out. Nothing is merged or deployed by itself — the CI checks run on every PR first.
+# Keeps libraries and GitHub Actions patched without drowning the owner in pull requests.
+#  - Version updates: at most once a month, minor + patch only, grouped into ONE pull request per ecosystem.
+#    Major upgrades (new major versions of build tools, test tools, the framework) are deliberately NOT proposed
+#    automatically: they need a developer's attention and a test run, and are done on purpose.
+#  - Security updates (the ones that fix a known vulnerability) are a separate GitHub feature and ignore these
+#    limits: turn on "Dependabot security updates" in the repository settings (see docs/security-hardening.md).
+# Nothing is merged or deployed by itself: the CI checks run on every pull request first.
 version: 2
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 5
+      interval: "monthly"
+    open-pull-requests-limit: 2
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
+      interval: "monthly"
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
