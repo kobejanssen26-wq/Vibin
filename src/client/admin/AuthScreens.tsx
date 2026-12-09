@@ -470,9 +470,15 @@ function EnrollScreen() {
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    void adminApi<{ secret: string; otpauthUri: string }>(
-      "/auth/mfa/enroll",
-    ).then(setEnrol);
+    // POST: starting enrolment changes state (it creates a fresh secret). The server refuses it
+    // when the account already has a confirmed authenticator.
+    let alive = true;
+    adminApi<{ secret: string; otpauthUri: string }>("/auth/mfa/enroll", { method: "POST" })
+      .then((r) => alive && setEnrol(r))
+      .catch((e) => alive && setErr(errMsg(e)));
+    return () => {
+      alive = false;
+    };
   }, []);
 
   if (codes)

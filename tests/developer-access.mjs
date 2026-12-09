@@ -8,8 +8,12 @@
  * reach (default deny, owner-only areas, per-permission areas) · the owner can never be changed or
  * downgraded and nobody edits their own access · a delegated manager can only hand out what they hold ·
  * removing access kills the session at once · File Manager: listing/reading/saving through GitHub,
- * protected & sensitive files, traversal attempts, stale-version conflicts, owner-only files ·
- * maintenance (coming-soon) bypass for signed-in staff.
+ * protected & sensitive files, traversal attempts, stale-version conflicts, owner-only files, edits only
+ * ever land on the review branch (never main) · maintenance (coming-soon) bypass for signed-in staff ·
+ * [J] security hardening: the password alone can't replace an authenticator (MFA bypass), JSON-only admin
+ * bodies, %-encoded paths can't dodge the permission gate, owner-only quality area + revenue fields,
+ * invitations follow their issuer's authority, peers with more access can't be removed, File Manager
+ * server-side checks, password change ends admin sessions.
  */
 import { spawn, execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
@@ -47,15 +51,15 @@ const rows = (command) => {
   return JSON.parse(out.slice(out.indexOf("[")))[0].results;
 };
 
-const { mock, repo, calls, commits } = createMockGitHub();
+const { mock, repo, branches, calls, commits, refCreations, setFile, setDefaultBranch } = createMockGitHub();
 
 /* ----------------------------- http / sessions ---------------------------- */
 class Client {
   constructor() {
     this.jar = new Map();
   }
-  async call(method, p, body) {
-    const headers = { connection: "close", "content-type": "application/json" };
+  async call(method, p, body, extra = {}) {
+    const headers = { connection: "close", "content-type": "application/json", ...extra };
     if (this.jar.size) headers.cookie = [...this.jar].map(([k, v]) => `${k}=${v}`).join("; ");
     if (method !== "GET" && this.jar.get("vibin_admin_csrf")) headers["x-vibin-admin-csrf"] = this.jar.get("vibin_admin_csrf");
     const res = await fetch(BASE + p, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -111,9 +115,9 @@ async function joinViaInvite(owner, email, permissions, displayName) {
   const token = inv.data?.link?.split("/").pop();
   const dev = new Client();
   const acc = await dev.call("POST", "/api/admin/auth/invite/accept", { token, password: PW, displayName });
-  const enr = await dev.call("GET", "/api/admin/auth/mfa/enroll");
+  const enr = await dev.call("POST", "/api/admin/auth/mfa/enroll");
   const conf = await dev.call("POST", "/api/admin/auth/mfa/enroll/confirm", { code: totp(enr.data.secret) });
-  return { dev, inv, token, acc, enr, conf };
+  return { dev, inv, token, acc, enr, conf, secret: enr.data.secret };
 }
 
 async function main() {
@@ -128,11 +132,13 @@ async function main() {
     "ENCRYPTION_KEY:ZGV2LW9ubHktMzItYnl0ZS1rZXktZG8tbm90LXNoaXA=",
     "GITHUB_TOKEN:test-token",
     "GITHUB_REPO:acme/vibin",
-    "GITHUB_BRANCH:main",
+    "GITHUB_BRANCH:admin-edits",
     `GITHUB_API_BASE:http://127.0.0.1:${MOCK_PORT}`,
   ].flatMap((v) => ["--var", v]);
+  // DA_LOG=<file> keeps the worker's console output (handy when a request unexpectedly 500s)
+  const logFd = process.env.DA_LOG ? fs.openSync(process.env.DA_LOG, "a") : null;
   server = spawn(IS_WIN ? "npx.cmd" : "npx", ["wrangler", "dev", "--port", String(PORT), "--persist-to", STATE, ...vars], {
-    stdio: "ignore",
+    stdio: logFd === null ? "ignore" : ["ignore", logFd, logFd],
     shell: IS_WIN,
     detached: !IS_WIN,
   });
@@ -182,7 +188,7 @@ async function main() {
   const devAId = r.data.user.id;
   r = await devA.call("GET", `${CC}/files/config`);
   ok("no access before the authenticator step (403)", r.status === 403);
-  r = await devA.call("GET", "/api/admin/auth/mfa/enroll");
+  r = await devA.call("POST", "/api/admin/auth/mfa/enroll");
   const secretA = r.data.secret;
   r = await devA.call("POST", "/api/admin/auth/mfa/enroll/confirm", { code: totp(secretA) });
   ok("developer completes authenticator enrolment", r.status === 200 && Array.isArray(r.data.recoveryCodes));
@@ -222,8 +228,9 @@ async function main() {
   /* ------------------------------ File Manager ----------------------------- */
   console.log("\n[D] File Manager (developer with files.read)");
   r = await devA.call("GET", `${CC}/files/config`);
-  ok("config: configured, repo/branch shown, token never shown, read-only", r.status === 200 && r.data.configured && r.data.repo === "acme/vibin" && r.data.branch === "main" && r.data.canWrite === false && !r.text.includes("test-token"));
+  ok("config: configured, repo + REVIEW branch shown (not main), token never shown, read-only", r.status === 200 && r.data.configured && r.data.repo === "acme/vibin" && r.data.branch === "admin-edits" && r.data.problem === null && r.data.canWrite === false && !r.text.includes("test-token"), r.data);
   r = await devA.call("GET", `${CC}/files/list`);
+  ok("before the first save the review branch doesn't exist: files are shown from main (read-only view)", r.data?.branchExists === false && r.data?.viewing === "main" && r.data?.branch === "admin-edits", r.data);
   const names = (r.data?.entries ?? []).map((e) => e.name);
   ok("root listing shows folders first and hides .env / .dev.vars", r.status === 200 && names.includes("README.md") && names.includes("src") && !names.includes(".env") && !names.includes(".dev.vars") && r.data.entries[0].type === "dir", names);
   r = await devA.call("GET", `${CC}/files/list?path=config`);
@@ -257,15 +264,17 @@ async function main() {
   const guideSha = r.data.sha;
   r = await devA.call("PUT", `${CC}/files/write`, { path: "docs/guide.md", content: "# Guide\nedited by a developer ✓\n", sha: guideSha, message: "Improve guide" });
   ok("save succeeds and returns the new sha + commit", r.status === 200 && r.data.ok && r.data.sha && r.data.commit?.sha, r.data);
-  ok("a commit reached the repository on main", commits.length === 1 && commits[0].path === "docs/guide.md" && commits[0].branch === "main" && commits[0].message.startsWith("Improve guide") && /developer/.test(commits[0].message), commits);
-  ok("the saved content is stored as UTF-8", repo.get("docs/guide.md").content.toString("utf8") === "# Guide\nedited by a developer ✓\n");
+  ok("a commit reached the REVIEW branch, created from main on the first save", commits.length === 1 && commits[0].path === "docs/guide.md" && commits[0].branch === "admin-edits" && commits[0].message.startsWith("Improve guide") && /developer/.test(commits[0].message) && refCreations.length === 1 && refCreations[0].name === "admin-edits" && refCreations[0].from === "main", { commits, refCreations });
+  ok("the saved content is stored as UTF-8 on the review branch", branches.get("admin-edits").get("docs/guide.md").content.toString("utf8") === "# Guide\nedited by a developer ✓\n");
+  ok("main is untouched: nothing goes live without the owner merging the review branch", repo.get("docs/guide.md").content.toString("utf8") === "# Guide\n");
+  ok("commits are authored by the File Manager identity, with no e-mail address in the message", commits[0].author?.name === "VIBIN File Manager" && commits[0].committer?.name === "VIBIN File Manager" && !/@/.test(commits[0].message), commits[0]);
   r = await devA.call("PUT", `${CC}/files/write`, { path: "docs/guide.md", content: "second", sha: guideSha });
   ok("a stale version can't overwrite newer work (409)", r.status === 409);
   r = await devA.call("GET", `${CC}/files/read?path=docs/guide.md`);
   const fresh = r.data.sha;
   r = await devA.call("PUT", `${CC}/files/write`, { path: "docs/guide.md", content: "second", sha: fresh });
   ok("with the fresh version the save works", r.status === 200);
-  for (const p of ["src/worker/index.ts", "src/worker/lib/admin-rbac.ts"]) {
+  for (const p of ["src/worker/index.ts", "src/worker/lib/admin-rbac.ts", "src/worker/lib/other.ts", "src/shared/constants.ts", "deploy.bat", "vite.config.ts", ".gitignore"]) {
     const rd = await devA.call("GET", `${CC}/files/read?path=${p}`);
     ok(`owner-only file is shown read-only to developers: ${p}`, rd.data.ownerOnly === true && rd.data.canEdit === false);
     r = await devA.call("PUT", `${CC}/files/write`, { path: p, content: "// pwned\n", sha: rd.data.sha });
@@ -326,7 +335,10 @@ async function main() {
   r = await devA.call("POST", `${CC}/team/developers`, { email: "nobody@test.local", permissions: ["catalogue"] });
   ok("adding an address without an account → 404", r.status === 404);
   r = await devA.call("POST", `${CC}/team/developers`, { email: "plain@test.local", permissions: ["catalogue"] });
-  ok("manager adds an existing account as developer (subset of own permissions)", r.status === 200, r.data);
+  ok("an account whose e-mail was never verified can't be added by name (same 404 as 'no such account')", r.status === 404 && /verified/.test(r.data?.message ?? ""), r.data);
+  sql("UPDATE users SET email_verified_at = strftime('%s','now') WHERE email_normalized = 'plain@test.local';");
+  r = await devA.call("POST", `${CC}/team/developers`, { email: "plain@test.local", permissions: ["catalogue"] });
+  ok("manager adds a verified existing account as developer (subset of own permissions)", r.status === 200, r.data);
   const plainId = r.data.id;
   r = await devA.call("PATCH", `${CC}/team/developers/${plainId}`, { permissions: ["catalogue", "files.write"] });
   ok("manager may grant a permission they hold", r.status === 200);
@@ -426,7 +438,7 @@ async function main() {
   const adm = new Client();
   r = await adm.call("POST", "/api/admin/auth/login", { email: "dev.a@test.local", password: PW });
   ok("the new admin signs in to /admin with their normal password and must enrol an authenticator", r.status === 200 && r.data.next === "enroll", r.data);
-  const enrAdm = await adm.call("GET", "/api/admin/auth/mfa/enroll");
+  const enrAdm = await adm.call("POST", "/api/admin/auth/mfa/enroll");
   r = await adm.call("POST", "/api/admin/auth/mfa/enroll/confirm", { code: totp(enrAdm.data.secret) });
   ok("authenticator enrolled", r.status === 200, r.status);
   r = await adm.call("GET", "/api/admin/auth/session");
@@ -471,8 +483,9 @@ async function main() {
   const norole = new Client();
   r = await norole.call("POST", "/api/auth/signup", { email: "norole@test.local", password: PW, displayName: "No Role" });
   ok("another normal account signs up", r.status === 201, r.status);
+  sql("UPDATE users SET email_verified_at = strftime('%s','now') WHERE email_normalized = 'norole@test.local';");
   r = await adm.call("POST", `${CC}/team/developers`, { email: "norole@test.local", role: "admin", permissions: ["catalogue"] });
-  ok("the manager adds that account to the team as Admin (within their own permissions)", r.status === 200, r.data);
+  ok("the manager adds that (verified) account to the team as Admin (within their own permissions)", r.status === 200, r.data);
   ok("…stored as role admin", rows("SELECT role FROM users WHERE email_normalized = 'norole@test.local'")[0]?.role === "admin");
   r = await adm.call("POST", `${CC}/team/developers`, { email: "norole@test.local", role: "developer", permissions: ["catalogue"] });
   ok("adding someone who is already on the team is a conflict (409)", r.status === 409, r.status);
@@ -496,6 +509,235 @@ async function main() {
   ok("role changes are audited (from → to)", r.status === 200 && JSON.stringify(r.data).includes("user.role_changed") && JSON.stringify(r.data).includes("developer"), r.data && JSON.stringify(r.data).slice(0, 300));
   const roles = rows("SELECT email, role FROM users ORDER BY email");
   ok("exactly one owner exists after all role changes", roles.filter((x) => x.role === "owner").length === 1 && roles.find((x) => x.role === "owner").email === "owner@test.local", roles);
+
+  /* ------------------------------ security hardening ------------------------ */
+  console.log("\n[J] security hardening (independent review findings)");
+  const noCsrf = async (client, method, p, body) => {
+    const cookie = [...client.jar].map(([k, v]) => `${k}=${v}`).join("; ");
+    const res = await fetch(BASE + p, { method, headers: { "content-type": "application/json", cookie }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return { status: res.status, data: await res.json().catch(() => null) };
+  };
+
+  // J1 — the password alone must never replace a confirmed authenticator (it used to: full MFA bypass)
+  const sec = await joinViaInvite(owner, "sec@test.local", ["catalogue"], "Sec");
+  ok("a staff member enrols an authenticator the normal way", sec.acc.status === 200 && sec.conf.status === 200);
+  const attacker = new Client();
+  r = await attacker.call("POST", "/api/admin/auth/login", { email: "sec@test.local", password: PW });
+  ok("password step alone → the code step (next: totp)", r.status === 200 && r.data.next === "totp", r.data);
+  r = await attacker.call("POST", "/api/admin/auth/mfa/enroll");
+  ok("…enrolling a NEW authenticator with only the password is refused (409)", r.status === 409 && !r.data?.secret, r);
+  r = await attacker.call("GET", "/api/admin/auth/mfa/enroll");
+  ok("the old state-changing GET enrolment route is gone (no secret comes back)", [401, 404, 405].includes(r.status) && !r.data?.secret, r);
+  r = await attacker.call("POST", "/api/admin/auth/mfa/enroll/confirm", { code: "000000" });
+  ok("…and so is confirming an enrolment on an account that already has one (409)", r.status === 409, r);
+  r = await attacker.call("GET", "/api/admin/auth/session");
+  ok("the password-only session stays at the code step", r.data?.stage === "mfa", r.data);
+  r = await attacker.call("GET", `${CC}/activities?pageSize=1`);
+  ok("…and reaches nothing in the admin API (403)", r.status === 403, r.status);
+  r = await attacker.call("POST", "/api/admin/auth/mfa", { code: totp(sec.secret) });
+  ok("the real authenticator still works afterwards", r.status === 200, r);
+  const ownerAgain = new Client();
+  r = await ownerAgain.call("POST", "/api/admin/auth/login", { email: "owner@test.local", password: PW });
+  ok("owner: password step → code step", r.status === 200 && r.data.next === "totp", r.data);
+  r = await ownerAgain.call("POST", "/api/admin/auth/mfa/enroll");
+  ok("owner: can't be re-enrolled with the password alone either (409)", r.status === 409, r);
+  // enrolment start needs the admin CSRF token (it is POST now)
+  const csrfInv = await owner.call("POST", `${CC}/team/invite`, { email: "csrf@test.local", permissions: ["catalogue"] });
+  const pend = new Client();
+  await pend.call("POST", "/api/admin/auth/invite/accept", { token: csrfInv.data.link.split("/").pop(), password: PW });
+  r = await noCsrf(pend, "POST", "/api/admin/auth/mfa/enroll");
+  ok("starting enrolment without the admin CSRF token is refused (403)", r.status === 403, r);
+  r = await pend.call("POST", "/api/admin/auth/mfa/enroll");
+  ok("…with it, a first-time enrolment works", r.status === 200 && !!r.data.secret, r);
+  // an existing staff member who accepts an invitation is sent to the code step, not to enrolment
+  r = await owner.call("POST", `${CC}/team/invite`, { email: "sec@test.local" });
+  ok("inviting someone who is already on the team is a conflict (409)", r.status === 409, r.status);
+
+  // J2 — admin endpoints only take JSON (no cross-site form tricks on login / invite-accept)
+  console.log("  – JSON-only bodies");
+  const rawPost = (p, headers, body) => fetch(BASE + p, { method: "POST", headers, body });
+  let res = await rawPost("/api/admin/auth/login", { "content-type": "text/plain" }, JSON.stringify({ email: "owner@test.local", password: PW }));
+  ok("a text/plain body (the <form enctype=text/plain> trick) is refused (415)", res.status === 415, res.status);
+  res = await rawPost("/api/admin/auth/login", { "content-type": "application/x-www-form-urlencoded" }, "email=owner%40test.local&password=x");
+  ok("a form-encoded body is refused (415)", res.status === 415, res.status);
+  res = await rawPost("/api/admin/auth/login", { "content-type": "application/json; charset=utf-8" }, JSON.stringify({ email: "owner@test.local", password: "wrong-password-1" }));
+  ok("a normal JSON body (with a charset) still reaches the handler (401 wrong password)", res.status === 401, res.status);
+  res = await fetch(BASE + "/api/admin/auth/logout", { method: "POST" });
+  ok("a bodiless POST still works", res.status === 200, res.status);
+
+  // J3 — owner-only quality area; %-escapes can't dodge the permission gate
+  console.log("  – permission gate");
+  for (const [m, pth] of [
+    ["GET", "/quality/summary"],
+    ["GET", "/quality/list"],
+    ["GET", "/quality/research/list"],
+    ["GET", "/quality/activity/x/research"],
+    ["POST", "/quality/activity/x"],
+    ["POST", "/quality/restore-rule"],
+    ["GET", "/quality/shared-emails"],
+    ["GET", "/quality/%73hared-emails"],
+    ["POST", "/quality/%6Cink/a/b"],
+    ["GET", "/%71uality/summary"],
+    ["GET", "/quality%2Fshared-emails"],
+    ["GET", "/rank-explain?groupId=x"],
+  ]) {
+    r = await sec.dev.call(m, CC + pth, m === "GET" ? undefined : {});
+    ok(`catalogue-only staff is refused ${m} ${pth}`, r.status === 400 || r.status === 403 || r.status === 404, r.status);
+  }
+  r = await owner.call("GET", `${CC}/quality/summary`);
+  ok("the owner still reaches the quality area", r.status === 200, r.status);
+
+  // J4 — revenue fields and the owner's override flags
+  console.log("  – revenue fields + owner overrides");
+  // the throw-away database has no seed data: the activity's category must exist (foreign key)
+  sql("INSERT OR IGNORE INTO activity_categories (id, label, icon, sort, active) VALUES ('creative', 'Creative', 'c', 1, 1)");
+  const catId = "creative";
+  const payload = { title: "Hardening Test Escape Room", description: "A test activity.", categoryId: catId, locationLabel: "Gent", priceBand: "10_25", websiteUrl: "https://example.com/a" };
+  r = await sec.dev.call("POST", `${CC}/activities?force=1&allowExcluded=1`, { ...payload, monetizationType: "affiliate", affiliateUrl: "https://tracker.example/?ref=me", affiliatePartnerId: "me", commissionType: "percentage", commissionRate: 50 });
+  ok("catalogue staff create an activity", r.status === 201 && !!r.data?.id, r);
+  const actId = r.data.id;
+  // `wrangler d1 execute --json` renders SQL NULL as the string "null"
+  const isNull = (v) => v === null || v === undefined || v === "null" || v === "";
+  const revenue = () => rows(`SELECT monetization_type AS m, affiliate_url AS u, affiliate_partner_id AS p, commission_type AS ct, commission_rate AS cr, title FROM activities WHERE id = '${actId}'`)[0];
+  let row = revenue();
+  ok("revenue fields in the request were dropped (defaults kept)", (row.m === "none" || isNull(row.m)) && isNull(row.u) && isNull(row.p) && (row.ct === "none" || isNull(row.ct)) && isNull(row.cr), row);
+  r = await sec.dev.call("PUT", `${CC}/activities/${actId}`, { title: "Hardening Test Escape Room 2", affiliateUrl: "https://tracker.example/?ref=me", monetizationType: "affiliate", commissionRate: 90 });
+  row = revenue();
+  ok("an edit that includes revenue fields still saves the rest…", r.status === 200 && row.title === "Hardening Test Escape Room 2", { status: r.status, row });
+  ok("…but never the revenue fields", isNull(row.u) && row.m !== "affiliate" && isNull(row.cr), row);
+  r = await owner.call("PUT", `${CC}/activities/${actId}`, { affiliateUrl: "https://partner.example/deal", monetizationType: "affiliate", affiliateNetwork: "Awin" });
+  row = revenue();
+  ok("the owner can set revenue terms", r.status === 200 && row.u === "https://partner.example/deal" && row.m === "affiliate", { status: r.status, row });
+  r = await sec.dev.call("GET", `${CC}/activities/${actId}`);
+  ok("catalogue staff see the revenue fields blanked", r.status === 200 && r.data.activity.affiliate_url === null && r.data.activity.affiliate_network === null && r.data.activity.commission_rate === null, r.data?.activity && { u: r.data.activity.affiliate_url });
+  r = await owner.call("GET", `${CC}/activities/${actId}`);
+  ok("the owner sees them", r.data?.activity?.affiliate_url === "https://partner.example/deal");
+  r = await sec.dev.call("GET", `${CC}/activities/export.csv`);
+  ok("the CSV export of catalogue staff has no revenue values", r.status === 200 && !r.text.includes("partner.example"), r.status);
+  r = await owner.call("GET", `${CC}/activities/export.csv`);
+  ok("the owner's CSV export has them", r.status === 200 && r.text.includes("partner.example"), r.status);
+  r = await sec.dev.call("POST", `${CC}/activities?force=1`, { ...payload, title: "Leonidas" });
+  ok("?force=1 is the owner's override: ignored for catalogue staff (the quality rules still refuse a shop)", r.status === 400, r);
+  r = await owner.call("POST", `${CC}/activities?force=1`, { ...payload, title: "Leonidas" });
+  ok("…while the owner can still force it", r.status === 201, r);
+  r = await sec.dev.call("POST", `${CC}/activities`, { ...payload, title: "Link Scheme Test", websiteUrl: "javascript:alert(1)" });
+  ok("javascript: links are refused (http/https only)", r.status === 400, r);
+  r = await owner.call("POST", `${CC}/activities`, { ...payload, title: "Link Scheme Test 2", bookingUrl: "data:text/html,<script>alert(1)</script>" });
+  ok("…for the owner too (data: link)", r.status === 400, r);
+
+  // J5 — invitations follow their issuer's authority; peers with more access are off limits
+  console.log("  – team: invitations + peers");
+  const mgr = await joinViaInvite(owner, "mgr@test.local", ["catalogue", "team.manage"], "Mgr");
+  const peer = await joinViaInvite(owner, "peer@test.local", ["catalogue", "files.read", "files.write"], "Peer");
+  const low = await joinViaInvite(owner, "low@test.local", ["catalogue"], "Low");
+  const idOf = (email) => rows(`SELECT id FROM users WHERE email_normalized = '${email}'`)[0].id;
+  const peerId = idOf("peer@test.local");
+  const lowId = idOf("low@test.local");
+  const mgrId = idOf("mgr@test.local");
+  r = await mgr.dev.call("DELETE", `${CC}/team/developers/${peerId}`);
+  ok("a manager can't REMOVE a peer who holds more than they do (403)", r.status === 403, r);
+  r = await mgr.dev.call("PATCH", `${CC}/team/developers/${peerId}`, { permissions: [] });
+  ok("…nor strip their permissions (403)", r.status === 403, r);
+  r = await mgr.dev.call("GET", `${CC}/team`);
+  ok("the Team list marks that peer as not manageable and the low-access member as manageable", r.data.members.find((m) => m.id === peerId)?.manageable === false && r.data.members.find((m) => m.id === lowId)?.manageable === true, r.data.members?.map((m) => [m.email, m.manageable]));
+  ok("a manager doesn't learn the owner's address or name from the list", r.data.members.find((m) => m.role === "owner")?.email === "" && r.data.members.find((m) => m.role === "owner")?.displayName === "Owner", r.data.members.find((m) => m.role === "owner"));
+  r = await mgr.dev.call("PATCH", `${CC}/team/developers/${lowId}`, { permissions: [] });
+  ok("a manager still manages members whose access is within their own", r.status === 200, r);
+  r = await mgr.dev.call("POST", `${CC}/team/invite`, { email: "owner@test.local", permissions: ["catalogue"] });
+  ok("a manager inviting the owner's address gets a neutral refusal (400)", r.status === 400 && !/owner/i.test(r.data?.message ?? ""), r.data);
+
+  r = await owner.call("POST", `${CC}/team/invite`, { email: "ownerinv@test.local", permissions: ["catalogue"] });
+  const ownerInvId = r.data.id;
+  r = await mgr.dev.call("GET", `${CC}/team`);
+  ok("a manager sees only the invitations they made themselves", !r.data.invites.some((i) => i.email === "ownerinv@test.local"), r.data.invites);
+  r = await mgr.dev.call("DELETE", `${CC}/team/invites/${ownerInvId}`);
+  ok("…and can't withdraw the owner's invitation (404)", r.status === 404, r);
+
+  const inviteAs = async (client, email, perms) => (await client.call("POST", `${CC}/team/invite`, { email, permissions: perms })).data?.link?.split("/").pop();
+  const tokLose = await inviteAs(mgr.dev, "late1@test.local", ["catalogue"]);
+  r = await anon.call("GET", `/api/admin/auth/invite/${tokLose}`);
+  ok("an invitation made by a manager works while the manager may manage the team", r.status === 200 && r.data.permissions.join() === "catalogue", r.data);
+  r = await owner.call("PATCH", `${CC}/team/developers/${mgrId}`, { permissions: ["catalogue"] });
+  ok("owner takes 'manage the team' away from the manager", r.status === 200, r);
+  r = await new Client().call("POST", "/api/admin/auth/invite/accept", { token: tokLose, password: PW });
+  ok("…and the invitation links they handed out stop working", r.status === 401, r);
+
+  r = await owner.call("PATCH", `${CC}/team/developers/${mgrId}`, { permissions: ["catalogue", "team.manage"] });
+  const tokRemoved = await inviteAs(mgr.dev, "late2@test.local", ["catalogue"]);
+  const tokClamp = await inviteAs(mgr.dev, "late3@test.local", ["catalogue"]);
+  r = await owner.call("PATCH", `${CC}/team/developers/${mgrId}`, { permissions: ["team.manage"] });
+  r = await new Client().call("POST", "/api/admin/auth/invite/accept", { token: tokClamp, password: PW });
+  ok("when the manager loses a permission, an older invitation can no longer hand it out", r.status === 200, r);
+  const clamped = rows("SELECT permissions FROM developer_access WHERE user_id = (SELECT id FROM users WHERE email_normalized = 'late3@test.local')")[0];
+  ok("…the new account holds only what the issuer may still give (nothing)", clamped?.permissions === "[]", clamped);
+  r = await owner.call("DELETE", `${CC}/team/developers/${mgrId}`);
+  ok("owner removes the manager completely", r.status === 200, r);
+  r = await new Client().call("POST", "/api/admin/auth/invite/accept", { token: tokRemoved, password: PW });
+  ok("…their open invitation dies with their access (401)", r.status === 401, r);
+  const openByRemoved = rows(`SELECT count(*) AS n FROM developer_invites WHERE invited_by = '${mgrId}' AND accepted_at IS NULL AND revoked_at IS NULL`)[0].n;
+  ok("…and is revoked in the database", openByRemoved === 0, openByRemoved);
+
+  // J6 — File Manager: enforced on the server, edits only ever go to the review branch
+  console.log("  – File Manager hardening");
+  const writer = await joinViaInvite(owner, "writer@test.local", ["catalogue", "files.write"], "Writer");
+  for (const pth of ["src/worker/lib/other.ts", "src/worker/routes/me.ts", "src/shared/constants.ts", "deploy.bat", "vite.config.ts", ".gitignore"]) {
+    const rd = await writer.dev.call("GET", `${CC}/files/read?path=${pth}`);
+    r = await writer.dev.call("PUT", `${CC}/files/write`, { path: pth, content: "// pwned\n", sha: rd.data?.sha ?? "a".repeat(40) });
+    ok(`a developer with files.write can't change server code / toolchain: ${pth}`, r.status === 403, r.status);
+  }
+  const homeRd = await writer.dev.call("GET", `${CC}/files/read?path=src/client/pages/Home.tsx`);
+  ok("…but can read and edit the client app", homeRd.data?.canEdit === true && homeRd.data?.branchExists === true && homeRd.data?.viewing === "admin-edits", homeRd.data);
+  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "src/client/pages/Home.tsx", content: "export const Home = () => 'hi';\n", sha: homeRd.data.sha, message: "Tweak home" });
+  ok("…and the save lands on the review branch", r.status === 200 && commits.at(-1).path === "src/client/pages/Home.tsx" && commits.at(-1).branch === "admin-edits", r.data);
+  const logoRd = await writer.dev.call("GET", `${CC}/files/read?path=public/logo.png`);
+  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "public/logo.png", content: "not an image", sha: logoRd.data.sha });
+  ok("the server refuses to overwrite a binary file even with its real sha (400)", r.status === 400, r);
+  const hugeRd = await writer.dev.call("GET", `${CC}/files/read?path=big/huge.txt`);
+  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "big/huge.txt", content: "small", sha: hugeRd.data.sha });
+  ok("…or a file that is too large for the editor (400)", r.status === 400, r);
+  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "README.md", content: "x", sha: "b".repeat(40) });
+  ok("a wrong file version is a conflict (409)", r.status === 409, r);
+  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "docs/brand-new.md", content: "x", sha: "c".repeat(40) });
+  ok("saving can't create files (404)", r.status === 404, r);
+  for (const pth of [".envrc", "config/key.p8"]) {
+    r = await writer.dev.call("GET", `${CC}/files/read?path=${pth}`);
+    ok(`sensitive file hidden: ${pth}`, r.status === 403, r.status);
+  }
+  ok("GitHub was never asked for those secrets", !calls.some((c2) => /\.envrc|key\.p8/.test(c2)), calls.filter((c2) => /\.envrc|key\.p8/.test(c2)));
+  ok("EVERY commit so far went to the review branch; none to main", commits.length >= 2 && commits.every((c2) => c2.branch === "admin-edits"), commits.map((c2) => c2.branch));
+  ok("main still has its original content", repo.get("README.md").content.toString() === "# VIBIN\nhello\n" && repo.get("docs/guide.md").content.toString() === "# Guide\n" && repo.get("src/client/pages/Home.tsx").content.toString() === "export const Home = () => null;\n");
+
+  // when the review branch is (or becomes) the repository's default branch the File Manager refuses to write
+  setDefaultBranch("admin-edits");
+  const guideRd = await owner.call("GET", `${CC}/files/read?path=docs/guide.md`);
+  const before = commits.length;
+  r = await owner.call("PUT", `${CC}/files/write`, { path: "docs/guide.md", content: "live!\n", sha: guideRd.data.sha });
+  ok("a review branch that is the repository's default (live) branch is refused (409)", r.status === 409 && commits.length === before, r);
+  setDefaultBranch("main");
+
+  // after the owner merges and deletes the review branch, the next read shows main and the next save recreates it
+  const refsBefore = refCreations.length;
+  branches.delete("admin-edits");
+  r = await writer.dev.call("GET", `${CC}/files/read?path=docs/guide.md`);
+  ok("branch deleted after a merge: files are shown from main again", r.status === 200 && r.data.branchExists === false && r.data.viewing === "main", r.data);
+  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "docs/guide.md", content: "# Guide v2\n", sha: r.data.sha });
+  ok("…and the next save recreates the review branch from main", r.status === 200 && refCreations.length === refsBefore + 1 && commits.at(-1).branch === "admin-edits", { status: r.status, refs: refCreations.length });
+  r = await owner.call("GET", `${CC}/files/config`);
+  ok("the owner gets a 'review & merge on GitHub' link target only when GitHub's real API is used (none against the mock)", r.status === 200 && r.data.reviewUrl === null, r.data);
+
+  // J7 — changing a password ends admin sessions (they used to survive)
+  console.log("  – sessions after a password change");
+  const web = new Client();
+  r = await web.call("POST", "/api/auth/login", { email: "sec@test.local", password: PW });
+  ok("the staff member also has a normal VIBIN session", r.status === 200, r.status);
+  r = await sec.dev.call("GET", `${CC}/activities?pageSize=1`);
+  ok("their admin session works", r.status === 200, r.status);
+  r = await web.call("PATCH", "/api/me/password", { currentPassword: PW, newPassword: "a-brand-new-password-9" }, { "x-vibin-csrf": web.jar.get("vibin_csrf") ?? "" });
+  ok("they change their password", r.status === 200, r);
+  r = await sec.dev.call("GET", `${CC}/activities?pageSize=1`);
+  ok("…and the old admin session is dead at once (401/403)", r.status === 401 || r.status === 403, r.status);
+  r = await new Client().call("POST", "/api/admin/auth/login", { email: "sec@test.local", password: PW });
+  ok("the old password no longer signs in to /admin", r.status === 401, r.status);
 }
 
 function bad2() {

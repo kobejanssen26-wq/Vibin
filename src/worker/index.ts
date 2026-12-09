@@ -5,6 +5,7 @@ import { secureHeaders } from "hono/secure-headers";
 import type { Env, Vars } from "./env";
 import { AppError, toResponse } from "./lib/errors";
 import { trackNow } from "./lib/analytics";
+import { redactRoute } from "./lib/redact";
 import { getSetting, SETTINGS } from "./lib/system-settings";
 import { PREVIEW_COOKIE, PREVIEW_PASS_DAYS, signPass, verifyCode, verifyPass } from "./lib/preview-access";
 import { clientIp, rateLimit } from "./lib/ratelimit";
@@ -282,7 +283,7 @@ api.onError((err, c) => {
     const p = trackNow(c.env, "server_error", {
       userId: c.get("userId"),
       props: {
-        route: new URL(c.req.url).pathname.slice(0, 120),
+        route: redactRoute(new URL(c.req.url).pathname),
         method: c.req.method,
         status,
         message: (err instanceof Error ? err.message : String(err)).slice(0, 200),

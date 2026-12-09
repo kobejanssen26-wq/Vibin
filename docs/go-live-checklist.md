@@ -73,8 +73,8 @@ Gevonden en gefixt in de code 🔧:
 |---|---|
 | ⚠️ **Cloudflare-plan** | Het gratis plan is te klein voor een echte lancering. De limiet van 1.000 schrijfacties per dag voor sessies (KV) is na ±200 inlogmomenten op; daarna kunnen mensen niet meer inloggen. Ook 100.000 verzoeken per dag (elke pagina-weergave telt ±10) en 5 miljoen database-leesacties per dag zijn snel op. **Neem vóór de lancering het betaalde Workers-plan (±$5/maand)** in het Cloudflare-dashboard. Dat kan alleen jij. |
 | ✅ Instellingen | E-mailverzending, versleuteling, herstelcode en support-mail staan ingesteld. |
-| 🔧 Rate limiter | Valt niet meer uit als KV tijdelijk niet werkt (hij laat dan het verzoek door in plaats van inloggen te blokkeren). |
-| ✅ Rollen en File Manager | Server-side afgedwongen; 170 API-tests, 40 browsertests en 243 unit-tests slagen. Een onafhankelijke code-review is gevraagd (zie onderaan voor de uitkomst). |
+| 🔧 Rate limiter | Telt in het geheugen door als KV tijdelijk niet werkt (eerder liet hij dan alles door of blokkeerde hij het inloggen). Foute inlogpogingen tellen per IP, per e-mail + IP en per e-mail, zodat niemand een ander met een paar pogingen kan buitensluiten. |
+| ✅ Rollen en File Manager | Server-side afgedwongen. Een onafhankelijke beveiligingscontrole vond 16 punten, waaronder één ernstige; die zijn allemaal nagekeken en opgelost in de code (zie punt 5). 269 API-controles, 41 browsercontroles en 254 unit-tests slagen, plus de bestaande login-, outreach-, swipe- en voorbeeldtoegang-suites (24 + 24 + 174 + 146 + 42). |
 | ⚠️ Outreach | Staat op **LIVE**: 91 mails verstuurd, 40 mislukt, **26 goedgekeurde mails wachten** en 8 concepten. Controleer in Admin → Outreach dat dit zo bedoeld is. |
 | ✅ "Binnenkort"-modus | Staat nog AAN. Alleen jij zet hem uit (Admin → Instellingen) op het moment dat je live gaat. |
 
@@ -84,6 +84,31 @@ Gevonden en gefixt in de code 🔧:
 2. Cloudflare betaald plan nemen (zie hierboven).
 3. De 32 activiteiten uit beslissing 1 bekijken en verbergen wat niet past.
 4. Outreach-wachtrij controleren.
-5. Optioneel: GitHub-token voor de File Manager (`npx wrangler secret put GITHUB_TOKEN`).
+5. Optioneel: GitHub-token voor de File Manager (`npx wrangler secret put GITHUB_TOKEN`). De File Manager schrijft nooit rechtstreeks naar de live code, alleen naar een aparte tak `admin-edits`; jij leest de wijzigingen op GitHub, voegt ze samen en deployt zelf.
 6. Het Cloudflare-token waarmee de onderzoeksresultaten naar de database zijn geschreven intrekken.
 7. Als alles klopt: "binnenkort"-modus uitzetten = live.
+
+## 5. Onafhankelijke beveiligingscontrole (rollen, inloggen, File Manager)
+
+Een tweede, onafhankelijke controleur heeft het inloggen, de rollen en rechten, de uitnodigingen en de File Manager
+bekeken met de blik van een aanvaller. Alle 16 bevindingen zijn door mij zelf in de code nagelopen; ze klopten allemaal en
+zijn opgelost, elk met een nieuwe test. Ze werken zodra je de nieuwste versie live zet (`deploy.bat`).
+
+| Ernst | Gevonden | Opgelost |
+|---|---|---|
+| 🔴 Ernstig | Wie alleen het **wachtwoord** van een medewerker kende, kon een nieuwe authenticator koppelen en zo de tweede inlogstap omzeilen. | Een authenticator koppelen kan alleen zolang er nog geen bevestigde is; daarna weigert de server (409). Koppelen is nu een POST met CSRF-controle, geen gewone link meer. |
+| 🔴 Hoog | De File Manager schreef rechtstreeks naar de live tak (`main`) en een developer mocht zelfs server-code aanpassen. | Opslaan gaat alleen naar de reviewtak `admin-edits` (de app weigert `main` hoe dan ook). Alle server-code, database-migraties en deploy-bestanden zijn alleen door de eigenaar te wijzigen. De server controleert zelf type, grootte en versie van het bestand. Geheime bestanden (`.envrc`, `*.p8`, `id_*`, …) zijn onzichtbaar. |
+| 🟠 Midden | Het onderdeel Catalogus-kwaliteit (onderzoeksuitslagen en jouw beslissingen) stond open voor catalogus-medewerkers; een met `%` gecodeerd pad kon de rechtencontrole omzeilen. | Alleen de eigenaar. De rechtencontrole kijkt naar het gedecodeerde pad en weigert `%`-paden voor niet-eigenaars. |
+| 🟠 Midden | Een uitnodiging bleef geldig als de uitnodiger zijn rechten verloor of werd verwijderd. | Een uitnodiging is alleen zoveel waard als de rechten die de uitnodiger **op dat moment** nog heeft; bij verwijderen worden zijn open uitnodigingen ingetrokken. |
+| 🟠 Midden | Catalogus-medewerkers konden affiliate-/commissievelden zien en wijzigen en de "forceer"-schakelaars gebruiken. | Alleen de eigenaar (ook in export en detailscherm). |
+| 🟠 Midden | De rate limiter viel weg als KV uitviel; één IP kon het inloggen van een ander account blokkeren. | Telt in geheugen door; inlogpogingen tellen per e-mail + IP. |
+| 🟡 Laag | Accounts met een niet-bevestigd e-mailadres konden zonder waarschuwing medewerker worden; een beheerder kon collega's met méér rechten aanpassen en zag het adres van de eigenaar; wachtwoord wijzigen beëindigde de admin-sessies niet; admin-verzoeken accepteerden ook formulier-tekst (cross-site formulier); een `javascript:`-link was als website in te voeren; uitnodigingstokens kwamen in het foutenlog. | Allemaal opgelost: toevoegen alleen bij bevestigd e-mailadres (de eigenaar krijgt een waarschuwing), collega's met meer rechten zijn onaanraakbaar, de eigenaar is anoniem in de lijst, sessies eindigen bij wachtwoordwijziging, alleen JSON, alleen http(s)-links, tokens worden uit het log gehaald. |
+
+**Bewust nog niet gedaan (klein risico, staat in `docs/developer-access.md` onder "Known limits"):** een eenmalige
+code kan binnen zijn eigen 30 seconden nog een tweede keer worden gebruikt; opnieuw je wachtwoord invoeren bij een
+rolwijziging; elke geweigerde poging apart loggen; medewerkers kunnen hun eigen andere sessies nog niet zelf
+beëindigen; het ophalen van afbeeldingen/evenementbronnen door medewerkers is nog niet per persoon begrensd.
+
+**Over de testsuite:** 4 oudere controles in `tests/integration.mjs` (datumplanning op openingsuren van "Bowling
+Leuven") falen op een kale testdatabase omdat de uurroosters daar niet zijn ingevuld; dat gebeurt ook op de vorige
+versie en staat los van deze wijzigingen.

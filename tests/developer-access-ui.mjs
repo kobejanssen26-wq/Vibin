@@ -45,7 +45,7 @@ const ok = (name, cond, extra) => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const w = (a) => execFileSync(IS_WIN ? "npx.cmd" : "npx", ["wrangler", ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], shell: IS_WIN });
 
-const { mock, repo, commits } = createMockGitHub();
+const { mock, repo, branches, commits } = createMockGitHub();
 
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const totp = (s) => {
@@ -97,7 +97,7 @@ async function main() {
     "ENCRYPTION_KEY:ZGV2LW9ubHktMzItYnl0ZS1rZXktZG8tbm90LXNoaXA=",
     "GITHUB_TOKEN:test-token",
     "GITHUB_REPO:acme/vibin",
-    "GITHUB_BRANCH:main",
+    "GITHUB_BRANCH:admin-edits",
     `GITHUB_API_BASE:http://127.0.0.1:${MOCK_PORT}`,
   ].flatMap((v) => ["--var", v]);
   server = spawn(IS_WIN ? "npx.cmd" : "npx", ["wrangler", "dev", "--port", String(PORT), "--persist-to", STATE, ...vars], {
@@ -219,9 +219,10 @@ async function main() {
   ok("leaving the page asks too (in-app navigation)", dialogs.filter((d) => /unsaved/i.test(d)).length >= 2 && op.url().endsWith("/admin/files"), { n: dialogs.length, url: op.url() });
   await op.locator(".cm-content").click();
   await op.keyboard.press("Control+s");
-  await op.getByText(/Saved to main/).waitFor();
-  ok("Ctrl+S saves and says which branch/commit", true);
-  ok("a commit with the new content reached the repository", commits.at(-1)?.path === "README.md" && repo.get("README.md").content.toString().includes("EDITED-BY-TEST"), commits.at(-1));
+  await op.getByText(/Saved to the review branch admin-edits/).waitFor();
+  ok("Ctrl+S saves and says which branch/commit (and that it is not live yet)", (await op.getByText(/NOT live/).count()) > 0);
+  ok("a commit with the new content reached the review branch", commits.at(-1)?.path === "README.md" && commits.at(-1)?.branch === "admin-edits" && branches.get("admin-edits").get("README.md").content.toString().includes("EDITED-BY-TEST"), commits.at(-1));
+  ok("…and main (the live branch) was not touched", !repo.get("README.md").content.toString().includes("EDITED-BY-TEST") && commits.every((c) => c.branch === "admin-edits"));
   ok("status bar is back to Saved", (await op.getByText("Saved", { exact: true }).count()) > 0);
   await op.getByRole("treeitem", { name: "guide.md" }).click();
   await sleep(400);

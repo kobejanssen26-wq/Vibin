@@ -68,7 +68,7 @@ export interface Env {
    * Admin File Manager — Cloudflare Workers have no filesystem, so the "project directory" is the
    * GitHub repository. `GITHUB_TOKEN` is a fine-grained personal access token limited to this one
    * repository with "Contents: read & write" (`wrangler secret put GITHUB_TOKEN`). It never leaves
-   * the server. `GITHUB_REPO` ("owner/name") and `GITHUB_BRANCH` are plain vars in wrangler.jsonc;
+   * the server. `GITHUB_REPO` ("owner/name") and `GITHUB_BRANCH` (the review branch, default "admin-edits" — never the live branch) are plain vars in wrangler.jsonc;
    * `GITHUB_API_BASE` only exists so the integration tests can point at a local mock.
    */
   GITHUB_TOKEN?: string;

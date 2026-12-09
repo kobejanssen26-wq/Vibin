@@ -5,7 +5,7 @@ import { ADMIN_CSRF_COOKIE, ADMIN_CSRF_HEADER, isStaffRole } from "@shared/const
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
 import { users } from "../db/schema";
-import { forbidden, unauthorized } from "../lib/errors";
+import { AppError, badRequest, forbidden, unauthorized } from "../lib/errors";
 import { resolveAdminSession } from "../lib/admin-session";
 import { allPermissions, loadPermissions, requiredFor } from "../lib/admin-rbac";
 import type { AdminPermission } from "@shared/constants";
@@ -22,6 +22,17 @@ export const withAdminSession: MiddlewareHandler<Ctx> = async (c, next) => {
   c.set("adminSessionId", null);
   c.set("adminRole", null);
   c.set("adminPerms", []);
+
+  // Admin endpoints only ever take JSON. Refusing every other body type means a cross-site <form>
+  // (which can only send form-encoded / text/plain bodies, without a CORS pre-flight) can never submit
+  // to them — that closes login-CSRF and session-swap tricks on the endpoints that have no session yet.
+  const m = c.req.method.toUpperCase();
+  if (m !== "GET" && m !== "HEAD" && m !== "OPTIONS") {
+    const hasBody = (c.req.header("content-length") ?? "0") !== "0" || !!c.req.header("transfer-encoding");
+    if (hasBody && !/^application\/json\s*(;|$)/i.test(c.req.header("content-type") ?? "")) {
+      throw new AppError(415, "unsupported_media_type", "Expected a JSON body (content-type: application/json).");
+    }
+  }
 
   const session = await resolveAdminSession(c);
   if (session) {
@@ -120,7 +131,11 @@ export function requireStaff(): MiddlewareHandler<Ctx> {
 export function ccPermissionGate(): MiddlewareHandler<Ctx> {
   return async (c, next) => {
     if (c.get("adminRole") === "owner") return next();
-    const rel = new URL(c.req.url).pathname.replace(/^\/api\/admin\/cc/, "") || "/";
+    // No admin API path ever contains a percent-escape (ids are plain alphanumerics). Refusing them for
+    // non-owners removes the whole class of "the gate saw %73hared-emails, the router saw shared-emails".
+    if (new URL(c.req.url).pathname.includes("%")) throw badRequest("That path is not valid.");
+    // c.req.path is exactly the path the router matches on, so the gate and the handler can never disagree.
+    const rel = c.req.path.replace(/^\/api\/admin\/cc/, "") || "/";
     const need = requiredFor(rel);
     if (need === "owner" || !c.get("adminPerms").includes(need)) {
       throw forbidden("You don't have access to this section.");

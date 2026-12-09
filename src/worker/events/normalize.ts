@@ -123,6 +123,12 @@ const clampStr = (s: string | null | undefined, max: number): string | null => {
   return t ? t.slice(0, max) : null;
 };
 
+/** Links from a feed end up in <a href> / <img src>: only http(s) survives (no javascript:, data: …). */
+const clampUrl = (s: string | null | undefined, max: number): string | null => {
+  const t = clampStr(s, max);
+  return t && /^https?:\/\//i.test(t) ? t : null;
+};
+
 export function mapKind(raw: string | null | undefined): EventKind {
   const k = (raw ?? "").trim().toLowerCase();
   if (!k) return "other";
@@ -188,9 +194,9 @@ export function normalizeEvent(raw: RawEvent): NormalizedEvent | null {
         ? Math.round(raw.priceMaxCents)
         : null,
     currency: clampStr(raw.currency, 3)?.toUpperCase() ?? "EUR",
-    url: clampStr(raw.url, 500),
-    ticketUrl: clampStr(raw.ticketUrl, 500),
-    imageUrl: clampStr(raw.imageUrl, 500),
+    url: clampUrl(raw.url, 500),
+    ticketUrl: clampUrl(raw.ticketUrl, 500),
+    imageUrl: clampUrl(raw.imageUrl, 500),
     imageSource: raw.imageUrl ? "provider" : null,
     imageAttribution: clampStr(raw.imageAttribution, 200),
     tags: Array.isArray(raw.tags)

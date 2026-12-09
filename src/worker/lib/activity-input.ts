@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Env } from "../env";
 import { ACTIVITY_CATEGORIES } from "@shared/constants";
+import { HTTP_URL_MESSAGE, isHttpUrl } from "./validate";
 
 export const ADMIN_PROVIDER_ID = "prov_admin";
 
@@ -31,7 +32,13 @@ export async function ensureAdminProvider(env: Env): Promise<string> {
  * one entered by hand. Do not fork this: add a field here once, both paths
  * pick it up.
  */
-export const urlOrNull = z.string().url().max(500).nullable().default(null);
+export const urlOrNull = z
+  .string()
+  .url()
+  .max(500)
+  .refine(isHttpUrl, HTTP_URL_MESSAGE)
+  .nullable()
+  .default(null);
 
 export const activityInput = z.object({
   title: z.string().trim().min(2).max(160),
@@ -91,6 +98,28 @@ export const activityInput = z.object({
 });
 
 export type ActivityInput = z.infer<typeof activityInput>;
+
+/**
+ * Revenue terms (affiliate links, partner ids, commission). They steer where outbound clicks earn money,
+ * so only the owner may set them: for anyone else these keys are dropped from a create / edit / CSV
+ * import (the rest of the edit still goes through), and they are blanked in what is shown or exported.
+ */
+export const OWNER_ONLY_ACTIVITY_FIELDS = [
+  "monetizationType",
+  "affiliateUrl",
+  "affiliateNetwork",
+  "affiliatePartnerId",
+  "commissionType",
+  "commissionRate",
+  "commissionCurrency",
+  "commissionStatus",
+] as const;
+
+export function withoutOwnerOnlyFields<T extends object>(input: T): T {
+  const out = { ...input } as Record<string, unknown>;
+  for (const k of OWNER_ONLY_ACTIVITY_FIELDS) delete out[k];
+  return out as T;
+}
 
 export const scaleLatLng = (v: number | null | undefined) =>
   v == null ? (v === null ? null : undefined) : Math.round(v * 1e6);

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { cc } from "../api";
+import { useAdminAuth } from "../auth";
 import { useResource } from "../lib";
 import {
   ActivityForm,
@@ -87,6 +88,7 @@ const MONETIZATION_TONE: Record<string, string> = {
 
 export function ActivityDetail() {
   const { id = "" } = useParams();
+  const { user } = useAdminAuth();
   const { data, loading, error, reload } = useResource<Detail>(
     () => cc<Detail>(`/activities/${id}`),
     id,
@@ -368,7 +370,7 @@ export function ActivityDetail() {
             </p>
           </Panel>
 
-          <MonetizationPanel id={id} activity={a} onSaved={reload} />
+          {user?.role === "owner" && <MonetizationPanel id={id} activity={a} onSaved={reload} />}
 
           {data.matchedGroups.length > 0 && (
             <Panel title="Recently matched by">

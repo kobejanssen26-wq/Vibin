@@ -30,6 +30,11 @@ export function parseQuery<T extends z.ZodTypeAny>(c: Context, schema: T): z.inf
   return result.data;
 }
 
+/** Links that end up in `<a href>` or a redirect must be web links: z.string().url() alone also accepts
+ *  `javascript:`, `data:` and friends. */
+export const isHttpUrl = (u: string) => /^https?:\/\//i.test(u);
+export const HTTP_URL_MESSAGE = "Only http(s) links are allowed.";
+
 /* --- reusable field schemas --- */
 
 export const emailSchema = z

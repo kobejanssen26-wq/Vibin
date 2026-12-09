@@ -14,7 +14,6 @@ describe("requiredFor (path -> permission)", () => {
     expect(requiredFor("/activities/abc/verify")).toBe("catalogue");
     expect(requiredFor("/activities/import/preview")).toBe("catalogue");
     expect(requiredFor("/categories/reorder")).toBe("catalogue");
-    expect(requiredFor("/quality/list")).toBe("catalogue");
     expect(requiredFor("/support/tickets/1")).toBe("support");
     expect(requiredFor("/reports/7")).toBe("support");
     expect(requiredFor("/events-coverage")).toBe("events");
@@ -43,8 +42,18 @@ describe("requiredFor (path -> permission)", () => {
       "/outreach/send",
       "/swipe/decide",
       "/stats",
+      "/quality",
+      "/quality/summary",
+      "/quality/list",
+      "/quality/research/list",
+      "/quality/activity/a1/research", // carries the venues' contact e-mail addresses
+      "/quality/activity/a1", // owner decisions
+      "/quality/restore-rule",
       "/quality/shared-emails",
       "/quality/link/a/b",
+      "/quality/%73hared-emails", // percent-escaped: still the owner's area, whatever the router makes of it
+      "/quality/%6Cink/a/b",
+      "/rank-explain", // a group's private filters and ranking weights
       "/something-new-in-the-future",
       "/",
     ]) {
@@ -57,6 +66,9 @@ describe("requiredFor (path -> permission)", () => {
     expect(requiredFor("/filesystem")).toBe("owner");
     expect(requiredFor("/teams")).toBe("owner");
     expect(requiredFor("//files")).toBe("owner");
+    expect(requiredFor("/qualityx")).toBe("owner");
+    expect(requiredFor("/%71uality/summary")).toBe("owner");
+    expect(requiredFor("/files%2Flist")).toBe("owner");
   });
 });
 

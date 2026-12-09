@@ -16,7 +16,7 @@ const NAV: { to: string; label: string; group: string; need: string }[] = [
   { to: "/admin/events", label: "Live events", group: "Data", need: "events" },
   { to: "/admin/providers", label: "Providers", group: "Data", need: "owner" },
   { to: "/admin/outreach", label: "Outreach", group: "Data", need: "owner" },
-  { to: "/admin/quality", label: "Catalogus-kwaliteit", group: "Data", need: "catalogue" },
+  { to: "/admin/quality", label: "Catalogus-kwaliteit", group: "Data", need: "owner" },
   { to: "/admin/categories", label: "Categories", group: "Data", need: "catalogue" },
   { to: "/admin/data-quality", label: "Data quality", group: "Insight", need: "catalogue" },
   { to: "/admin/analytics", label: "Analytics", group: "Insight", need: "owner" },

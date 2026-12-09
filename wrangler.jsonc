@@ -32,10 +32,12 @@
     // Sliding session window: a user who opens the app within this many days
     // of their last visit stays logged in; past it, they must sign in again.
     "SESSION_INACTIVITY_DAYS": "14",
-    // Admin File Manager: the GitHub repo + branch it reads and commits to. The access token is a
+    // Admin File Manager: the GitHub repo + the REVIEW branch it commits to. The access token is a
     // secret and is NOT set here — `npx wrangler secret put GITHUB_TOKEN` (see docs/developer-access.md).
+    // This must NOT be the live branch (main): a push to main is deployed. The branch is created from
+    // main on the first save; the owner reviews and merges it on GitHub. The app refuses "main".
     "GITHUB_REPO": "kobejanssen26-wq/Vibin",
-    "GITHUB_BRANCH": "main"
+    "GITHUB_BRANCH": "admin-edits"
   },
   "d1_databases": [
     {

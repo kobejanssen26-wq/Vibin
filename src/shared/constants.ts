@@ -214,7 +214,7 @@ export const LIMITS = {
  * analytics …) — those areas are never reachable by a developer. Enforced on the server.
  */
 export const ADMIN_PERMISSIONS = [
-  { key: "catalogue", label: "Catalogue", description: "Activities, categories, catalogue quality, CSV import, data quality." },
+  { key: "catalogue", label: "Catalogue", description: "Activities, categories, CSV import, data quality. Revenue terms and the owner's quality audit stay with the owner." },
   { key: "support", label: "Support & reports", description: "Help-desk tickets and user reports." },
   { key: "events", label: "Live events", description: "Live events and ingestion sources." },
   { key: "files.read", label: "Files: view", description: "Browse and open project files in the File Manager." },

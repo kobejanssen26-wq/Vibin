@@ -5,13 +5,18 @@
  *   first run   -> GET /state {setupComplete:false} -> POST /setup/begin
  *                  -> (scan QR) -> POST /mfa/enroll/confirm -> ready
  *   normal      -> POST /login (password) -> POST /mfa (TOTP or recovery code)
- *   lost MFA    -> POST /login -> {next:"enroll"} -> GET /mfa/enroll
+ *   lost MFA    -> POST /mfa/reset (signed in + password) or POST /recover, then
+ *                  POST /login -> {next:"enroll"} -> POST /mfa/enroll
  *                  -> POST /mfa/enroll/confirm
  *   lost all    -> POST /recover (deployment secret + email) -> reset email
  *
  * A `vibin_admin` cookie is issued at the password step but the session is
  * unusable until the MFA step. Authorization is re-checked server-side on
  * every admin request (see middleware/admin.ts).
+ *
+ * Enrolment is possible ONLY while the account has no confirmed authenticator. Once one is
+ * confirmed, the password alone can never replace it — otherwise the second factor would protect
+ * nothing (see assertCanEnrol()).
  */
 import { Hono } from "hono";
 import { eq } from "drizzle-orm";
@@ -29,7 +34,7 @@ import {
   users,
 } from "../db/schema";
 import { displayNameSchema, emailSchema, parseBody, passwordSchema } from "../lib/validate";
-import { badRequest, forbidden, unauthorized } from "../lib/errors";
+import { badRequest, conflict, forbidden, unauthorized } from "../lib/errors";
 import { rateLimit, clientIp } from "../lib/ratelimit";
 import { hashPassword, sha256Hex, verifyPassword } from "../lib/password";
 import { newId } from "../lib/id";
@@ -62,7 +67,7 @@ import { audit } from "../lib/audit";
 import { isDelegatedRole, isStaffRole } from "@shared/constants";
 import { sendEmail, resetEmailBody } from "../lib/email";
 import { requireOwner, requirePendingAdmin, requireStaff } from "../middleware/admin";
-import { findOpenInvite, makeDeveloper, permissionsOf } from "../lib/developer-access";
+import { effectiveInvite, findOpenInvite, makeDeveloper } from "../lib/developer-access";
 import { loadPermissions } from "../lib/admin-rbac";
 
 type Ctx = { Bindings: Env; Variables: Vars };
@@ -201,7 +206,10 @@ app.post("/login", async (c) => {
     c,
     z.object({ email: emailSchema, password: z.string().min(1).max(200) }),
   );
-  await rateLimit(c.env, "admin-login-email", body.email, 8, 10 * 60);
+  // Per address AND IP: a stranger hammering the owner's address from their own IP only locks themselves
+  // out, not the owner. A much higher per-address ceiling still brakes a distributed guessing run.
+  await rateLimit(c.env, "admin-login-email-ip", `${body.email}:${ip}`, 8, 10 * 60);
+  await rateLimit(c.env, "admin-login-email", body.email, 60, 10 * 60);
 
   const user = await ownerByEmail(c.env, body.email);
   const stored =
@@ -234,6 +242,7 @@ app.post("/login", async (c) => {
 app.post("/mfa", requirePendingAdmin(), async (c) => {
   const adminUserId = c.get("adminUserId")!;
   await rateLimit(c.env, "admin-mfa", `${clientIp(c.req.raw)}:${adminUserId}`, 10, 5 * 60);
+  await rateLimit(c.env, "admin-mfa-user", adminUserId, 40, 15 * 60); // brake on a distributed guessing run
   const { code } = await parseBody(c, z.object({ code: z.string().min(4).max(40) }));
 
   const db = createDb(c.env);
@@ -262,9 +271,31 @@ app.post("/mfa", requirePendingAdmin(), async (c) => {
 });
 
 /* ---------------------------- mfa enrolment -------------------------- */
-app.get("/mfa/enroll", requirePendingAdmin(), async (c) => {
+/**
+ * The password step is not enough to touch the authenticator: if this account already has a CONFIRMED
+ * one, enrolling a new secret would replace the second factor with one the caller chose and then mark
+ * the session MFA-verified — i.e. the password alone would be a full sign-in. Replacing an
+ * authenticator therefore always goes through POST /mfa/reset (needs an MFA-verified session plus the
+ * password) or the deployment recovery, both of which delete the old one first.
+ */
+async function assertCanEnrol(env: Env, userId: string) {
+  const db = createDb(env);
+  const totp = await db.query.adminTotp.findFirst({ where: eq(adminTotp.userId, userId) });
+  if (totp?.confirmedAt) {
+    throw conflict(
+      "An authenticator is already set up for this account. Sign in with it (or a recovery code). To replace it, reset it from inside the admin panel.",
+    );
+  }
+  return totp ?? null;
+}
+
+// POST, not GET: starting enrolment changes state, so it needs the admin CSRF header and can't be
+// triggered by a link or an <img> on another site.
+app.post("/mfa/enroll", requirePendingAdmin(), async (c) => {
   const adminUserId = c.get("adminUserId")!;
+  await rateLimit(c.env, "admin-enroll-start", `${clientIp(c.req.raw)}:${adminUserId}`, 20, 10 * 60);
   if (!hasEncryptionKey(c.env)) throw badRequest("ENCRYPTION_KEY is not configured.");
+  await assertCanEnrol(c.env, adminUserId);
   const db = createDb(c.env);
   const user = await db.query.users.findFirst({ where: eq(users.id, adminUserId) });
   const secret = generateTotpSecret();
@@ -287,7 +318,7 @@ app.post("/mfa/enroll/confirm", requirePendingAdmin(), async (c) => {
   const { code } = await parseBody(c, z.object({ code: z.string().min(6).max(10) }));
 
   const db = createDb(c.env);
-  const totp = await db.query.adminTotp.findFirst({ where: eq(adminTotp.userId, adminUserId) });
+  const totp = await assertCanEnrol(c.env, adminUserId);
   if (!totp) throw badRequest("Start enrolment first.");
   const secret = await decryptSecret(c.env, totp.secretEnc);
   if (!(await verifyTotp(secret, code))) {
@@ -487,7 +518,8 @@ app.post("/mfa/reset", requireStaff(), async (c) => {
 app.get("/invite/:token", async (c) => {
   await rateLimit(c.env, "admin-invite-peek", clientIp(c.req.raw), 30, 10 * 60);
   const inv = await findOpenInvite(c.env, c.req.param("token") ?? "");
-  if (!inv) throw unauthorized("This invitation is invalid or has expired.");
+  const eff = inv ? await effectiveInvite(c.env, inv) : null;
+  if (!inv || !eff) throw unauthorized("This invitation is invalid or has expired.");
   const db = createDb(c.env);
   const existing = await db.query.users.findFirst({
     where: eq(users.emailNormalized, inv.emailNormalized),
@@ -497,7 +529,7 @@ app.get("/invite/:token", async (c) => {
   return c.json({
     email: inv.emailNormalized,
     accountExists: !!existing,
-    permissions: permissionsOf(inv.permissions),
+    permissions: eff.permissions,
     expiresAt: inv.expiresAt,
   });
 });
@@ -516,6 +548,10 @@ app.post("/invite/accept", async (c) => {
   const inv = await findOpenInvite(c.env, body.token);
   if (!inv) throw unauthorized("This invitation is invalid or has expired.");
   await rateLimit(c.env, "admin-invite-email", inv.emailNormalized, 8, 10 * 60);
+  // An invitation is only as good as the person who issued it: if they were removed, lost the right to
+  // manage the team, or hold fewer permissions now, the link follows (see effectiveInvite()).
+  const eff = await effectiveInvite(c.env, inv);
+  if (!eff) throw unauthorized("This invitation is invalid or has expired.");
 
   const db = createDb(c.env);
   const now = nowS();
@@ -568,19 +604,22 @@ app.post("/invite/accept", async (c) => {
 
   // An invitation never changes someone who is already on the team (their role and permissions stay).
   if (!(existing && isDelegatedRole(existing.role))) {
-    await makeDeveloper(c.env, userId, permissionsOf(inv.permissions), inv.invitedBy);
+    await makeDeveloper(c.env, userId, eff.permissions, inv.invitedBy);
   }
   await db.update(developerInvites).set({ acceptedAt: now }).where(eq(developerInvites.id, inv.id));
   await createAdminSession(c, userId);
+  // Someone who is already on the team keeps their authenticator: they go to the code step, not to enrolment.
+  const totp = await db.query.adminTotp.findFirst({ where: eq(adminTotp.userId, userId) });
+  const next = totp?.confirmedAt ? "totp" : "enroll";
   await audit(c, {
     action: "team.invite_accepted",
     actorType: "admin",
     actorId: userId,
     targetType: "user",
     targetId: userId,
-    meta: { email: inv.emailNormalized, createdAccount: !existing },
+    meta: { email: inv.emailNormalized, createdAccount: !existing, invitedBy: inv.invitedBy },
   });
-  return c.json({ ok: true, next: "enroll" });
+  return c.json({ ok: true, next });
 });
 
 export default app;

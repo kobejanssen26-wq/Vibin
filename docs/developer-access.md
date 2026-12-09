@@ -2,7 +2,7 @@
 
 Additions to the Command Center (`/admin`): a **role per account** (user / admin / developer, next to the single
 owner), a **Team / Developers** page, and a **File Manager** that lets authorised people read and edit the project's
-source from the admin panel.
+front-end source from the admin panel — into a **review branch**, never straight onto the live code.
 
 ## Roles
 
@@ -27,7 +27,9 @@ shows everyone who has a role, and an account with a role finds an "Open admin p
 page (Settings).
 
 Rules (server-side): only the owner can set roles; the owner account can't be targeted and ownership can't be handed
-out; a suspended or deleted account can't be given a role; every change is audited (`user.role_changed`).
+out; a suspended or deleted account can't be given a role; **an account whose email address has not been verified can
+be promoted only by the owner, after an explicit warning** (anyone could have signed up with someone else's address);
+every change is audited (`user.role_changed`, including whether the email was verified).
 
 Developers sign in with the same VIBIN email + password, then a one-time authenticator code (same MFA as the owner).
 They use the normal site as any user would. A signed-in staff admin session also passes the "Binnenkort" maintenance
@@ -37,21 +39,36 @@ gate, so the team can review the site while it is closed to the public.
 
 | Key | Grants | Developer preset | Admin preset |
 |---|---|---|---|
-| `catalogue` | Activities, categories, catalogue quality, images, rankings, CSV import, data quality | on | on |
+| `catalogue` | Activities, categories, images, rankings, CSV import, data-quality tools. **Not** the revenue terms (see below) and **not** the Catalogue-quality area | on | on |
 | `support` | Help-desk tickets and user reports | on | on |
 | `events` | Live events and ingestion sources | on | on |
 | `files.read` | Browse and open files in the File Manager | on | **off** |
-| `files.write` | Save changes to files (commits to GitHub). Implies `files.read` | **off** | **off** |
+| `files.write` | Save changes to the front-end files (to the review branch). Implies `files.read` | **off** | **off** |
 | `team.manage` | Invite/remove *other* team members (see below). Only the owner can grant it | **off** | **off** |
 
 **Everything not listed is owner-only** (users, groups, settings, credential vault, outreach, Swipe Manager,
-analytics, providers, feature flags, audit log, system). This is a default-deny gate in
-`src/worker/lib/admin-rbac.ts` — a new admin route is owner-only until someone maps it to a permission.
-The check runs on the server for every `/api/admin/cc/*` request; hiding a button is never the protection.
+Catalogue quality — the research verdicts and owner decisions —, analytics, providers, feature flags, audit log,
+system, rank-explain). This is a default-deny gate in `src/worker/lib/admin-rbac.ts` — a new admin route is
+owner-only until someone maps it to a permission. The check runs on the server for every `/api/admin/cc/*` request,
+on the **decoded** path (a `%`-escaped path can't dodge it; for non-owners a path containing `%` is simply refused);
+hiding a button is never the protection.
+
+**Revenue fields are owner-only.** Affiliate/partner links, commission terms and monetisation fields of an activity can
+only be set, seen or exported by the owner: for catalogue staff the server drops them from every create/edit/import
+request and blanks them in the detail view and the CSV export. The owner's override switches (`?force=1`,
+`?allowExcluded=1`, `?reverified=1` — they bypass the quality rules) only work for the owner. Website, booking and
+ticket links must be `http(s)://` for everybody.
 
 A team member with `team.manage` can invite/remove people **without** `team.manage` and grant a subset of their own
-permissions. They can never touch the owner, themselves, or another manager, never grant `team.manage`, and can't set
-roles (that stays with the owner under Users).
+permissions. Further limits, all enforced on the server:
+
+- They can never touch the owner, themselves, or another manager, never grant `team.manage`, and can't set roles
+  (that stays with the owner under Users).
+- They can only change or remove a member whose permissions are a **subset of their own** (a peer with more access is
+  off limits), and they only see and withdraw **their own** invitations.
+- They don't learn the owner's address or name: the Team list shows the owner anonymously, and refusals to invite or
+  add the owner's address are neutral.
+- Adding an *existing* VIBIN account by email only works for a **verified** address (otherwise: send an invitation).
 
 ### Inviting someone
 
@@ -60,28 +77,53 @@ roles (that stays with the owner under Users).
    and can be revoked while pending (the token is stored hashed).
 3. The invitee opens it, sets a password (or confirms their existing VIBIN password) and links an authenticator app.
    Only then does the account get access. An invitation always creates a *developer*; change the role afterwards under
-   Users. An invitation never changes someone who is already on the team.
+   Users. An invitation never changes someone who is already on the team (they are sent to the code step instead).
 
-An existing VIBIN user can also be added directly (by email). **Remove access** turns the account back into a normal
-user and ends its admin sessions and MFA; the VIBIN account itself is kept. Every change is written to the audit log
-(`team.*`, `files.*`).
+**An invitation is only as strong as the person who made it, at the moment it is used**: if the issuer is removed or
+loses `team.manage` their open invitations stop working, and if they lose some other permission the new account gets
+only what the issuer may still hand out. Removing someone also revokes the invitations they made.
+
+An existing VIBIN user can also be added directly (by email, verified accounts only). **Remove access** turns the
+account back into a normal user and ends its admin sessions and MFA; the VIBIN account itself is kept. Every change is
+written to the audit log (`team.*`, `files.*`).
+
+## Sign-in protection (what staff go through)
+
+- Password step → one-time authenticator code (or recovery code). Until the code is accepted the session reaches
+  nothing (`stage: "mfa"`).
+- **An authenticator can only be set up while the account has none confirmed** (first sign-in after an invitation or a
+  role change). With a confirmed authenticator the setup endpoints answer 409 — so knowing the password is never enough
+  to replace the second factor. Starting the setup is a `POST` (no state change on a plain link/GET) and needs the admin
+  CSRF header. To reset someone's authenticator the owner sets their role back to *User* and gives it again.
+- Admin endpoints only accept JSON bodies (`Content-Type: application/json`); a cross-site HTML form can't submit one.
+- Brute force: sign-in attempts are limited per IP, per email + IP and per email; code attempts per session and per
+  account. If the rate-limit store (KV) is unreachable the limiter keeps counting in memory instead of switching off.
+- Changing or resetting a password, changing the email address or deleting the account ends **every** session,
+  including the admin ones.
+- The error log never stores secret URL parts (invitation tokens are redacted).
 
 ## File Manager
 
 Cloudflare Workers have no filesystem, so the "project directory" is the **GitHub repository**: the File Manager
-reads and writes it through the GitHub Contents API. Saving a file creates a **commit** on the configured branch.
-**Nothing changes on the live site until the next deploy** (`npm run deploy`, unchanged).
+reads and writes it through the GitHub Contents API.
+
+**Saves never go to the live branch.** The first save creates a separate **review branch** (`admin-edits`, branched
+from the repository's default branch) and every save is a commit there. Nothing changes on the live site: for that the
+owner opens the repository on GitHub (the File Manager shows a **Review & merge on GitHub** link), reads the changes,
+merges `admin-edits` into `main`, and then deploys (`deploy.bat`). After a merge the branch can be deleted; the next
+save recreates it from the new `main`. While `admin-edits` doesn't exist the File Manager shows the files of `main`.
+The app refuses to write to the repository's default branch (and to `main`/`master`) whatever is configured.
 
 ### One-time setup (owner)
 
 1. GitHub → Settings → Developer settings → **Fine-grained personal access token**: only this repository,
    permission **Contents: Read and write**, nothing else. Set an expiry.
 2. `npx wrangler secret put GITHUB_TOKEN` and paste the token. (Never in a file, never in the repo.)
-3. `GITHUB_REPO` / `GITHUB_BRANCH` are plain vars in `wrangler.jsonc` (`kobejanssen26-wq/Vibin`, `main`). Until the
-   secret exists the File Manager shows a "not configured" page with these steps.
+3. `GITHUB_REPO` / `GITHUB_BRANCH` are plain vars in `wrangler.jsonc` (`kobejanssen26-wq/Vibin`, `admin-edits`). Until
+   the secret exists the File Manager shows a "not configured" page with these steps.
 
-Recommended: set `GITHUB_BRANCH` to a separate branch (create it first) and merge it through a pull request, or turn on
-branch protection for `main`. Then edits made in the admin are reviewed before they can ever be deployed.
+Optional but recommended: also turn on branch protection for `main` on GitHub (require a pull request), so even a
+leaked token can't write to it.
 
 ### Safety rules (server-side, `src/worker/lib/repo-files.ts`, `routes/admin-files.ts`)
 
@@ -89,35 +131,49 @@ branch protection for `main`. Then edits made in the admin are reviewed before t
 - Paths are normalised and validated: `..`, absolute paths, backslashes, `%`, control characters and over-long paths are
   rejected. Only paths inside the repository exist — there is no way to name anything else.
 - **Never shown, read or written** (left out of folder listings; asking for one directly is refused with 403):
-  `.env*`, `.dev.vars*`, `.git`, `node_modules`, `.wrangler`, `.claude`, key/certificate files (`*.pem`, `*.key`, …),
-  `.npmrc`, `secrets*`, `credentials*`, SQLite/DB files. Secrets also never live in the repository — they are Worker
-  secrets.
-- **Owner-only to write** (developers can read them): the access-control and deployment files — `src/worker/index.ts`,
-  `middleware/`, the admin auth/team/files routes, RBAC and crypto libs, `db/schema.ts`, `migrations/`, `wrangler.jsonc`,
-  `package*.json`, `.github/`, `CLAUDE.md`, `scripts/audit/`. A denied attempt is audited as `files.write_denied`.
+  `.env*` (also `.envrc`), `.dev.vars*`, `.git`, `node_modules`, `.wrangler`, `.claude`, key/certificate files
+  (`*.pem`, `*.key`, `*.p8`, `*.ppk`, `id_*`, `*.tfvars`, …), `.npmrc`, `secrets*`, `credentials*`, service-account
+  files, SQLite/DB files. Secrets also never live in the repository — they are Worker secrets.
+- **Owner-only to write** (developers can still read them): **all server code** (`src/worker/`, `src/shared/`),
+  migrations, deploy/CI/tooling (`.github/`, `scripts/`, `seed/`, `deploy.bat`, `wrangler.jsonc`, `package*.json`,
+  `*.config.*`, `tsconfig*`, `.gitignore`/`.gitattributes`, `public/_headers`, `_redirects`) and `CLAUDE.md`/security
+  notes. What developers can edit is the front-end (`src/client/`), static pages, docs and similar. A denied attempt is
+  audited as `files.write_denied`.
 - Saves update **existing text files only** (no create / delete / rename), need the file's current version (`sha`) and
-  fail with a clear conflict message if someone else changed it meanwhile. Binary files and files over 400 KB are not
-  editable. Responses are `no-store`. Saves are rate-limited (60 / 10 min).
-- The commit message is the first line the editor typed (or "Update <path>") plus "Edited via the VIBIN admin File
-  Manager (owner|developer)". The audit log (`files.write`) records the exact account, path and commit.
+  fail with a clear conflict message if someone else changed it meanwhile. The server re-checks that the file exists,
+  is text and not too large (400 KB) before saving — whatever the browser claims. Saves are rate-limited (60 / 10 min),
+  reads and listings too.
+- The commit is authored as "VIBIN File Manager" (`noreply@vibin.be`); the message is the first line the editor typed
+  (or "Update <path>") plus "Edited via the VIBIN admin File Manager (role, account <id>)" — no email address. The
+  audit log (`files.write`) records the exact account, path, branch and commit.
 
 ### In the editor
 
 Folder tree, tabs, CodeMirror 6 with syntax highlighting (TypeScript/JavaScript/JSX, HTML, CSS, JSON, Markdown, SQL;
 other text as plain), status bar, **Ctrl/Cmd+S**, and unsaved-changes protection (browser unload, in-app navigation,
-switching files). On a phone the tree opens as a drawer.
+switching files). A badge shows the review branch; after a save the editor says plainly that the change is **not live
+yet**. On a phone the tree opens as a drawer.
 
 ## Tests
 
-- `npx vitest run` — path rules and the RBAC table (`src/worker/lib/*.test.ts`).
+- `npx vitest run` — path rules, branch rules, the RBAC table, rate limiter, log redaction (`src/worker/lib/*.test.ts`).
 - `node tests/developer-access.mjs` — end-to-end API suite against a throw-away local D1 with a mock GitHub
-  (invites, MFA, permissions, privilege-escalation attempts, file read/write/conflict, traversal and secret paths).
-- `node tests/developer-access-ui.mjs` — Playwright check of the screens (desktop + phone).
+  (invites, MFA, permissions, privilege-escalation attempts, file read/write/conflict, review-branch behaviour, traversal
+  and secret paths, and the security-review regressions in section [J]). `DA_LOG=<file>` keeps the worker's console.
+- `node tests/developer-access-ui.mjs` — Playwright check of the screens (desktop + phone). Needs `npm run build`.
 
 ## Known limits
 
-- Edits are commits, not a live preview; deploying stays a manual step.
+- Edits are commits on a review branch, not a live preview; merging and deploying stay manual steps.
 - No creating/deleting/renaming files or folders, and no binary uploads, from the admin.
-- Invitations are copy-the-link, not emailed.
+- Invitations are copy-the-link, not emailed. The invitation token is part of the link's URL path (it is redacted in
+  VIBIN's own error log, but a proxy or Cloudflare's request logs may still show it — links are single-use and expire).
 - One access token for the whole repository: protect it like any production credential (fine-grained, expiring,
   revoked when no longer needed).
+- A one-time authenticator code can be re-used inside its ±30 s window and two parallel requests can both spend the
+  same recovery code; both need the password *and* a code the attacker already has, so the risk is small, but a
+  one-use ledger for codes is a sensible follow-up.
+- Role changes and the permission-gate refusals are not yet protected by a password re-entry ("step-up") or logged one
+  by one; the owner's role changes are audited.
+- Staff can't yet end their own other sessions from the UI (only the owner can end everybody's).
+- Image back-fill and event-source fetches by staff are not yet throttled per person.

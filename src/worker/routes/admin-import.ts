@@ -27,6 +27,7 @@ import {
   activityInput,
   ensureAdminProvider,
   scaleLatLng,
+  withoutOwnerOnlyFields,
   type ActivityInput,
 } from "../lib/activity-input";
 
@@ -277,7 +278,8 @@ app.post("/activities/import/confirm", async (c) => {
   let updated = 0;
   for (let i = 0; i < ops.length; i += BATCH_SIZE) {
     const batch = ops.slice(i, i + BATCH_SIZE).map((op) => {
-      const d = op.data;
+      // Revenue columns (affiliate / commission) in a file are only honoured when the owner imports it.
+      const d = c.get("adminRole") === "owner" ? op.data : withoutOwnerOnlyFields(op.data);
       const common = {
         ...d,
         lat: scaleLatLng(d.lat) ?? null,

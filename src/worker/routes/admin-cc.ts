@@ -38,13 +38,14 @@ import { hasEncryptionKey } from "../lib/crypto-box";
 import { badRequest, forbidden, notFound } from "../lib/errors";
 import { newId, newInviteCode } from "../lib/id";
 import { verifyPassword } from "../lib/password";
-import { groupNameSchema, parseBody } from "../lib/validate";
+import { groupNameSchema, HTTP_URL_MESSAGE, isHttpUrl, parseBody } from "../lib/validate";
 import { CSV_BOM, toCsvLine } from "../lib/csv";
 import {
   ACTIVITY_CSV_COLUMNS,
   EXPORT_HEADERS,
   IMPORT_TEMPLATE_HEADERS,
 } from "../lib/activity-csv-columns";
+import { OWNER_ONLY_ACTIVITY_FIELDS } from "../lib/activity-input";
 import { audit } from "../lib/audit";
 import { ROLE_PRESETS, isDelegatedRole, normalizePermissions } from "@shared/constants";
 import { makeDeveloper, removeDeveloper } from "../lib/developer-access";
@@ -629,7 +630,7 @@ app.put("/users/:id/role", async (c) => {
   const db = createDb(c.env);
   const target = await db.query.users.findFirst({
     where: eq(users.id, id),
-    columns: { id: true, email: true, role: true },
+    columns: { id: true, email: true, role: true, emailVerifiedAt: true },
   });
   if (!target) throw notFound("User not found.");
   if (target.role === "owner") throw forbidden("The owner account can't be changed.");
@@ -651,7 +652,8 @@ app.put("/users/:id/role", async (c) => {
       action: "user.role_changed",
       targetType: "user",
       targetId: id,
-      meta: { email: target.email, from: target.role, to: body.role, permissions },
+      // emailVerified:false = promoted an account whose address was never confirmed (the UI warns the owner).
+      meta: { email: target.email, from: target.role, to: body.role, permissions, emailVerified: !!target.emailVerifiedAt },
     });
   }
   return c.json({ ok: true, role: body.role, permissions });
@@ -1370,6 +1372,7 @@ function sqlCol(sort: string): string {
  * (this was the exact live bug behind the "CSV export doesn't work" report).
  */
 app.get("/activities/export.csv", async (c) => {
+  const isOwner = c.get("adminRole") === "owner";
   const rows = await c.env.DB.prepare(`SELECT * FROM activities ORDER BY title`).all<
     Record<string, unknown>
   >();
@@ -1395,7 +1398,9 @@ app.get("/activities/export.csv", async (c) => {
     const cells: (string | number | null)[] = [r.id as string];
     for (const col of ACTIVITY_CSV_COLUMNS) {
       const raw = r[camelToSnake(col.key)];
-      if (col.key === "tags") {
+      if (!isOwner && (OWNER_ONLY_ACTIVITY_FIELDS as readonly string[]).includes(col.key)) {
+        cells.push(""); // revenue terms stay with the owner
+      } else if (col.key === "tags") {
         cells.push(col.format(typeof raw === "string" ? safeJsonArray(raw) : []));
       } else if (col.key === "openingHours") {
         cells.push(col.format(typeof raw === "string" ? safeJsonObject(raw) : {}));
@@ -1467,6 +1472,11 @@ app.get("/activities/:id", async (c) => {
 
   /* internal quality score — factual completeness only, never shown to users */
   const q = qualityScore(a);
+
+  // Revenue terms (affiliate links, partner ids, commission) are the owner's business, not the catalogue's.
+  if (c.get("adminRole") !== "owner") {
+    for (const k of OWNER_ONLY_ACTIVITY_FIELDS) a[camelToSnake(k)] = null;
+  }
 
   return c.json({
     activity: a,
@@ -2059,8 +2069,8 @@ const contactInput = z.object({
   businessName: z.string().trim().max(160).nullable().optional(),
   email: z.string().trim().email().max(200).nullable().optional().or(z.literal("")),
   phone: z.string().trim().max(60).nullable().optional(),
-  website: z.string().trim().url().max(300).nullable().optional().or(z.literal("")),
-  contactPage: z.string().trim().url().max(300).nullable().optional().or(z.literal("")),
+  website: z.string().trim().url().max(300).refine(isHttpUrl, HTTP_URL_MESSAGE).nullable().optional().or(z.literal("")),
+  contactPage: z.string().trim().url().max(300).refine(isHttpUrl, HTTP_URL_MESSAGE).nullable().optional().or(z.literal("")),
   address: z.string().trim().max(300).nullable().optional(),
   contactPerson: z.string().trim().max(160).nullable().optional(),
   role: z.string().trim().max(120).nullable().optional(),

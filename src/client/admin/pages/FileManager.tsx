@@ -20,8 +20,12 @@ interface Entry {
 }
 interface Config {
   configured: boolean;
+  /** Why it can't run even though a token exists (e.g. it was pointed at the live branch). */
+  problem?: string | null;
   repo: string | null;
   branch: string | null;
+  /** Owner only: GitHub page where the review branch is compared with the live branch and merged. */
+  reviewUrl?: string | null;
   canWrite: boolean;
   maxEditBytes: number;
 }
@@ -35,6 +39,9 @@ interface OpenFile {
   ownerOnly: boolean;
   canEdit: boolean;
   branch: string;
+  /** false until the first save: the file shown is read from the live branch. */
+  branchExists?: boolean;
+  viewing?: string;
 }
 interface DirState {
   entries?: Entry[];
@@ -134,8 +141,9 @@ export function FileManager() {
       setSaved(text);
       setNotice({
         tone: "ok",
-        text: `Saved to ${file.branch} (commit ${r.commit.sha.slice(0, 7)}). It goes live with the next deploy.`,
+        text: `Saved to the review branch ${file.branch} (commit ${r.commit.sha.slice(0, 7)}). It is NOT live: the owner reviews and merges it on GitHub first.`,
       });
+      setFile((f) => (f ? { ...f, branchExists: true, viewing: f.branch } : f));
     } catch (e) {
       const conflict = e instanceof AdminApiError && e.status === 409;
       setNotice({ tone: "error", text: errText(e), reload: conflict });
@@ -200,6 +208,11 @@ export function FileManager() {
         <PageTitle title="File Manager" />
         <Panel title="Connect the repository" subtitle="The File Manager edits the project through GitHub.">
           <div className="space-y-3 text-[13px] leading-relaxed text-slate-700">
+            {config.problem && (
+              <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">
+                {config.problem}
+              </p>
+            )}
             <p>
               VIBIN runs on Cloudflare Workers, which have no filesystem of their own, so the File Manager works on the
               GitHub repository (the real source of the site). It is switched on by one secret:
@@ -217,6 +230,8 @@ export function FileManager() {
                 Check <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">GITHUB_REPO</code> and{" "}
                 <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">GITHUB_BRANCH</code> in{" "}
                 <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">wrangler.jsonc</code> and deploy.
+                The branch must be a separate <b>review branch</b> (<code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">admin-edits</code>),
+                never <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">main</code>.
               </li>
             </ol>
             <p className="text-slate-500">The token stays on the server; it is never sent to the browser.</p>
@@ -267,8 +282,18 @@ export function FileManager() {
         title="File Manager"
         right={
           <div className="flex items-center gap-2">
-            <Badge tone="slate">{config.branch}</Badge>
+            <Badge tone="slate">Review branch: {config.branch}</Badge>
             {!config.canWrite && <Badge tone="amber">View only</Badge>}
+            {config.reviewUrl && (
+              <a
+                href={config.reviewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-medium text-brand-600 underline underline-offset-2 hover:text-brand-700"
+              >
+                Review &amp; merge on GitHub
+              </a>
+            )}
           </div>
         }
       />
@@ -349,7 +374,9 @@ export function FileManager() {
               <div className="grid h-full place-items-center p-6 text-center text-sm text-slate-400">
                 <div>
                   <p className="text-base font-semibold text-slate-200">Choose a file</p>
-                  <p className="mt-1">Pick a file in the list to view or edit it. Saving creates a commit on {config.branch}.</p>
+                  <p className="mt-1">
+                    Pick a file in the list to view or edit it. Saving creates a commit on the review branch {config.branch}, not on the live site.
+                  </p>
                 </div>
               </div>
             )}
@@ -398,8 +425,9 @@ export function FileManager() {
         </section>
       </div>
       <p className="mt-2 text-xs text-slate-500">
-        Edits are committed to <b>{config.branch}</b> in {config.repo}. Nothing changes on the live site until the next deploy.
-        Environment files, keys and credentials are never shown.
+        Edits are committed to the review branch <b>{config.branch}</b> in {config.repo} (created from the live branch on the first
+        save). Nothing reaches the live site until the owner merges that branch on GitHub and deploys. Server code and deployment
+        files can only be changed by the owner. Environment files, keys and credentials are never shown.
       </p>
     </>
   );

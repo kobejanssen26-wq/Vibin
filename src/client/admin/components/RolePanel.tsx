@@ -24,6 +24,7 @@ export function RolePanel({
   email,
   role,
   status,
+  emailVerified = true,
   permissions,
   onChanged,
 }: {
@@ -31,6 +32,8 @@ export function RolePanel({
   email: string;
   role: string;
   status: string;
+  /** false = the account's address was never confirmed, so anyone may have registered it. */
+  emailVerified?: boolean;
   permissions: string[] | null;
   onChanged: () => void;
 }) {
@@ -57,8 +60,16 @@ export function RolePanel({
   const dirty =
     next !== current || (next !== "user" && [...perms].sort().join() !== [...(permissions ?? [])].sort().join());
   const blocked = next !== "user" && status !== "active";
+  const unverifiedPromotion = next !== "user" && current === "user" && !emailVerified;
 
   const save = async () => {
+    if (
+      unverifiedPromotion &&
+      !window.confirm(
+        `The email address ${email} was never verified, so someone other than its owner may have registered this account. Give it ${roleLabel(next)} access anyway?\n\n(Safer: cancel and send an invitation from the Team page — the link goes to the real person.)`,
+      )
+    )
+      return;
     if (next === "user" && current !== "user" && !window.confirm(`Remove ${roleLabel(current)} access for ${email}? They keep their normal VIBIN account but lose admin access immediately.`)) return;
     setBusy(true);
     setMsg(null);
@@ -114,6 +125,12 @@ export function RolePanel({
         )}
 
         {blocked && <p className="text-xs text-amber-700">This account is {status}: reactivate it before giving it a role.</p>}
+        {unverifiedPromotion && !blocked && (
+          <p role="note" className="text-xs text-amber-700">
+            Careful: this account's email address was never verified, so anyone could have registered it. Only continue if you are
+            sure the account belongs to that person (an invitation from the Team page is safer).
+          </p>
+        )}
         {msg && (
           <p role={msg.tone === "error" ? "alert" : "status"} className={`text-[13px] ${msg.tone === "ok" ? "text-emerald-700" : "text-rose-600"}`}>
             {msg.text}

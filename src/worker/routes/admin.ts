@@ -14,7 +14,7 @@ import {
 import { parseBody } from "../lib/validate";
 import { badRequest, conflict, notFound } from "../lib/errors";
 import { ACTIVITY_CATEGORIES } from "@shared/constants";
-import { activityInput, scaleLatLng } from "../lib/activity-input";
+import { activityInput, scaleLatLng, withoutOwnerOnlyFields } from "../lib/activity-input";
 import { allowedStatus, essentialFieldsChanged, QUALITY_RULE } from "../lib/activity-quality";
 import { assessInput, findLookalikes, insertAdminActivity } from "../lib/activity-create";
 import { audit } from "../lib/audit";
@@ -163,15 +163,19 @@ app.get("/activities", async (c) => {
 });
 
 app.post("/activities", async (c) => {
-  const body = await parseBody(c, activityInput);
+  // ?force=1 / ?allowExcluded=1 are the OWNER's overrides of the quality rules and of their own Swipe
+  // Manager deletions; revenue fields are the owner's too. Anyone else's request just doesn't carry them.
+  const isOwner = c.get("adminRole") === "owner";
+  const parsed = await parseBody(c, activityInput);
+  const body = isOwner ? parsed : withoutOwnerOnlyFields(parsed);
   const verdict = assessInput(body);
   const url = new URL(c.req.url);
-  if (verdict.outcome === "exclude" && verdict.confidence !== "low" && url.searchParams.get("force") !== "1") {
+  if (verdict.outcome === "exclude" && verdict.confidence !== "low" && !(isOwner && url.searchParams.get("force") === "1")) {
     throw badRequest(`${verdict.reason} ${QUALITY_RULE} (regel: ${verdict.rule}; voeg ?force=1 toe om als eigenaar toch toe te voegen.)`);
   }
   // The owner's earlier "delete" in the Swipe Manager must never be undone by a form submit.
   const { deleted } = await findLookalikes(c.env, body);
-  if (deleted.length && url.searchParams.get("allowExcluded") !== "1") {
+  if (deleted.length && !(isOwner && url.searchParams.get("allowExcluded") === "1")) {
     throw conflict("Een gelijkaardige activiteit heb je eerder verwijderd (Swipe Manager). Herstel die, of voeg toch toe met ?allowExcluded=1.", { code: "previously_deleted", deleted });
   }
   const { id } = await insertAdminActivity(c.env, body, verdict);
@@ -188,7 +192,9 @@ const DELETED_MSG = "Deze activiteit is door de eigenaar verwijderd. Herstel hem
 
 app.put("/activities/:id", async (c) => {
   const db = createDb(c.env);
-  const body = await parseBody(c, activityInput.partial());
+  const isOwner = c.get("adminRole") === "owner";
+  const parsed = await parseBody(c, activityInput.partial());
+  const body = isOwner ? parsed : withoutOwnerOnlyFields(parsed);
   const existing = await db.query.activities.findFirst({
     where: eq(activities.id, c.req.param("id")),
   });
@@ -200,7 +206,7 @@ app.put("/activities/:id", async (c) => {
     { title: existing.title, provider: existing.provider, address: existing.address, city: existing.city, lat: existing.lat, lng: existing.lng, website_url: existing.websiteUrl },
     { title: body.title, provider: body.provider, address: body.address, city: body.city, lat: scaleLatLng(body.lat), lng: scaleLatLng(body.lng), website_url: body.websiteUrl },
   );
-  const demote = changed.length > 0 && existing.status === "verified" && new URL(c.req.url).searchParams.get("reverified") !== "1";
+  const demote = changed.length > 0 && existing.status === "verified" && !(isOwner && new URL(c.req.url).searchParams.get("reverified") === "1");
   if (demote) body.status = "needs_review";
   else if (body.status === "verified") {
     body.status = allowedStatus("verified", { websiteUrl: body.websiteUrl ?? existing.websiteUrl, address: body.address ?? existing.address, city: body.city ?? existing.city }) as typeof body.status;

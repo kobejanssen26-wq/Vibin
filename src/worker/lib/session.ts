@@ -8,7 +8,10 @@
  * it (see `touchSession` + middleware/auth.ts), so "log in once, stay logged
  * in while actively using VIBIN" — only real inactivity signs the user out.
  */
+import { and, eq, isNull } from "drizzle-orm";
 import type { Env } from "../env";
+import { createDb } from "../db/client";
+import { adminSessions } from "../db/schema";
 import { newCsrfToken } from "./cookies";
 import { newSessionId } from "./id";
 import { sessionInactivitySeconds } from "./session-config";
@@ -89,12 +92,18 @@ export async function destroySession(env: Env, sessionId: string): Promise<void>
 /** Invalidate every session for a user (password reset, account deletion,
  *  password/email change). Pass `exceptSessionId` to keep the session making
  *  the current request alive (e.g. changing your own password shouldn't log
- *  out the device you're changing it from). */
+ *  out the device you're changing it from). Admin-panel sessions (a separate,
+ *  D1-backed kind used by the owner / admins / developers) are ALWAYS ended too:
+ *  changing or resetting a password must lock out whoever was signed in with the old one. */
 export async function destroyAllSessions(
   env: Env,
   userId: string,
   exceptSessionId?: string,
 ): Promise<void> {
+  await createDb(env)
+    .update(adminSessions)
+    .set({ revokedAt: Math.floor(Date.now() / 1000) })
+    .where(and(eq(adminSessions.userId, userId), isNull(adminSessions.revokedAt)));
   // KV has no secondary index; we keep a per-user set of session ids.
   const idxKey = `user_sessions:${userId}`;
   const raw = await env.KV.get(idxKey);

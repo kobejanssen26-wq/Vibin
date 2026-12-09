@@ -19,7 +19,7 @@ import { z } from "zod";
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
 import { activities, eventSources, events } from "../db/schema";
-import { parseBody, parseQuery } from "../lib/validate";
+import { HTTP_URL_MESSAGE, isHttpUrl, parseBody, parseQuery } from "../lib/validate";
 import { badRequest, notFound } from "../lib/errors";
 import { newId } from "../lib/id";
 import { resolvePlace, allPlaces } from "../lib/be-places";
@@ -38,7 +38,14 @@ const app = new Hono<Ctx>();
 const KIND = z.enum(EVENT_KINDS as unknown as [string, ...string[]]);
 const STATUS = z.enum(EVENT_STATUSES as unknown as [string, ...string[]]);
 const VERIF = z.enum(["verified", "needs_review", "unverified", "archived"]);
-const urlOrNull = z.string().trim().url().max(500).nullable().default(null);
+const urlOrNull = z
+  .string()
+  .trim()
+  .url()
+  .max(500)
+  .refine(isHttpUrl, HTTP_URL_MESSAGE)
+  .nullable()
+  .default(null);
 
 /* --------------------------------- list --------------------------------- */
 /** The admin filters send "" for "no filter"; that must mean "not set", not "invalid". */

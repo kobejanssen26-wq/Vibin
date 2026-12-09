@@ -36,14 +36,31 @@ describe("rateLimit", () => {
     await rateLimit(env, "login", "a", 1, 60);
     expect(KV.get).not.toHaveBeenCalled();
   });
-  it("lets requests through when KV reads fail (outage or exhausted quota)", async () => {
+  it("lets the first requests through when KV reads fail (outage or exhausted quota)", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { env } = fakeEnv({ failGet: true });
-    await expect(rateLimit(env, "login", "a", 1, 60)).resolves.toBeUndefined();
+    await expect(rateLimit(env, "login", "kv-read-down", 1, 60)).resolves.toBeUndefined();
   });
-  it("lets requests through when KV writes fail", async () => {
+  it("lets the first requests through when KV writes fail", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { env } = fakeEnv({ failPut: true });
-    await expect(rateLimit(env, "login", "a", 1, 60)).resolves.toBeUndefined();
+    await expect(rateLimit(env, "login", "kv-write-down", 1, 60)).resolves.toBeUndefined();
+  });
+  it("still limits (in memory) while KV reads are down — an outage is not a free pass for brute force", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { env } = fakeEnv({ failGet: true });
+    await rateLimit(env, "admin-login-email", "victim@example.com", 3, 600);
+    await rateLimit(env, "admin-login-email", "victim@example.com", 3, 600);
+    await rateLimit(env, "admin-login-email", "victim@example.com", 3, 600);
+    await expect(rateLimit(env, "admin-login-email", "victim@example.com", 3, 600)).rejects.toThrow();
+    // …but another key is unaffected
+    await expect(rateLimit(env, "admin-login-email", "someone-else@example.com", 3, 600)).resolves.toBeUndefined();
+  });
+  it("still limits (in memory) while KV writes are down", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { env } = fakeEnv({ failPut: true });
+    await rateLimit(env, "invite", "mem-write-key", 2, 600);
+    await rateLimit(env, "invite", "mem-write-key", 2, 600);
+    await expect(rateLimit(env, "invite", "mem-write-key", 2, 600)).rejects.toThrow();
   });
 });

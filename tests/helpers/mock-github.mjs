@@ -1,6 +1,14 @@
 /**
- * A tiny in-memory stand-in for the GitHub Contents API (list directory / read file / update file),
- * used by the developer-access tests. Token: "Bearer test-token", repository: acme/vibin.
+ * A tiny in-memory stand-in for the parts of the GitHub API the admin File Manager uses:
+ * repository info (default branch), branch refs (read + create), and the Contents API
+ * (list directory / read file / update file) — all per branch, like the real thing.
+ * Token: "Bearer test-token", repository: acme/vibin.
+ *
+ *   branches   Map<branchName, Map<path, {content, sha}>>   ("main" is seeded; others are created via the API)
+ *   repo       the "main" file map (kept as the familiar name — tests assert it never changes)
+ *   commits    every file update, with the branch it landed on and who it was authored by
+ *   calls      "METHOD /path" of every request, to prove forbidden paths were never asked for
+ *   setDefaultBranch(name)  pretend the repository's default branch is something else
  */
 import { createHash } from "node:crypto";
 import http from "node:http";
@@ -8,37 +16,93 @@ import http from "node:http";
 export const sha1 = (b) => createHash("sha1").update(b).digest("hex");
 
 export function createMockGitHub() {
+  const branches = new Map();
+  const heads = new Map(); // branch -> head commit sha
   const repo = new Map();
+  branches.set("main", repo);
+  heads.set("main", sha1("main-head"));
+  let defaultBranch = "main";
+
   const calls = [];
   const commits = [];
-  const setFile = (p, content) => repo.set(p, { content: Buffer.isBuffer(content) ? content : Buffer.from(content), sha: sha1(Buffer.isBuffer(content) ? content : Buffer.from(content)) });
+  const refCreations = [];
+
+  const fileOf = (content) => {
+    const buf = Buffer.isBuffer(content) ? content : Buffer.from(content);
+    return { content: buf, sha: sha1(buf) };
+  };
+  const setFile = (p, content, branch = "main") => branches.get(branch).set(p, fileOf(content));
   setFile("README.md", "# VIBIN\nhello\n");
   setFile("docs/guide.md", "# Guide\n");
   setFile("src/client/pages/Home.tsx", "export const Home = () => null;\n");
   setFile("src/worker/index.ts", "// worker entry\n");
   setFile("src/worker/lib/admin-rbac.ts", "// rbac\n");
   setFile("src/worker/lib/other.ts", "// other\n");
+  setFile("src/shared/constants.ts", "// constants\n");
+  setFile("deploy.bat", "@echo off\n");
+  setFile("vite.config.ts", "export default {};\n");
+  setFile(".gitignore", "node_modules\n");
   setFile(".env", "SECRET=top");
+  setFile(".envrc", "export SECRET=top");
   setFile(".dev.vars", "ENCRYPTION_KEY=abc");
   setFile("config/server.pem", "-----BEGIN-----");
+  setFile("config/key.p8", "-----BEGIN-----");
   setFile("public/logo.png", Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 3]));
   setFile("big/huge.txt", "x".repeat(500_000));
 
   const mock = http.createServer((req, res) => {
     const u = new URL(req.url, "http://x");
     const p = decodeURIComponent(u.pathname);
-    calls.push(`${req.method} ${p}`);
+    calls.push(`${req.method} ${p}${u.search}`);
     const send = (status, body) => {
       res.writeHead(status, { "content-type": "application/json" });
       res.end(JSON.stringify(body));
     };
     if (req.headers.authorization !== "Bearer test-token") return send(401, { message: "Bad credentials" });
-    const m = p.match(/^\/repos\/acme\/vibin\/contents\/?(.*)$/);
+
+    // ---- repository info
+    if (req.method === "GET" && p === "/repos/acme/vibin") {
+      return send(200, { full_name: "acme/vibin", default_branch: defaultBranch });
+    }
+
+    // ---- refs: read a branch head
+    let m = p.match(/^\/repos\/acme\/vibin\/git\/ref\/heads\/(.+)$/);
+    if (m && req.method === "GET") {
+      const name = m[1];
+      if (!branches.has(name)) return send(404, { message: "Not Found" });
+      return send(200, { ref: `refs/heads/${name}`, object: { sha: heads.get(name), type: "commit" } });
+    }
+
+    // ---- refs: create a branch
+    if (req.method === "POST" && p === "/repos/acme/vibin/git/refs") {
+      let raw = "";
+      req.on("data", (d) => (raw += d));
+      req.on("end", () => {
+        const body = JSON.parse(raw);
+        const name = String(body.ref ?? "").replace(/^refs\/heads\//, "");
+        if (!String(body.ref ?? "").startsWith("refs/heads/") || !name) return send(422, { message: "Reference name is invalid" });
+        if (branches.has(name)) return send(422, { message: "Reference already exists" });
+        const source = [...heads].find(([, h]) => h === body.sha)?.[0];
+        if (!source) return send(422, { message: "Object does not exist" });
+        branches.set(name, new Map(branches.get(source)));
+        heads.set(name, body.sha);
+        refCreations.push({ name, from: source });
+        return send(201, { ref: body.ref, object: { sha: body.sha } });
+      });
+      return;
+    }
+
+    // ---- contents
+    m = p.match(/^\/repos\/acme\/vibin\/contents\/?(.*)$/);
     if (!m) return send(404, { message: "Not Found" });
     const target = m[1].replace(/\/$/, "");
+
     if (req.method === "GET") {
-      if (repo.has(target)) {
-        const f = repo.get(target);
+      const ref = u.searchParams.get("ref") ?? defaultBranch;
+      const files = branches.get(ref);
+      if (!files) return send(404, { message: `No commit found for the ref ${ref}` });
+      if (files.has(target)) {
+        const f = files.get(target);
         return send(200, {
           type: "file",
           name: target.split("/").pop(),
@@ -51,7 +115,7 @@ export function createMockGitHub() {
       }
       const prefix = target ? `${target}/` : "";
       const kids = new Map();
-      for (const [k, f] of repo) {
+      for (const [k, f] of files) {
         if (!k.startsWith(prefix)) continue;
         const rest = k.slice(prefix.length);
         const name = rest.split("/")[0];
@@ -61,25 +125,46 @@ export function createMockGitHub() {
       if (!kids.size && target) return send(404, { message: "Not Found" });
       return send(200, [...kids.values()]);
     }
+
     if (req.method === "PUT") {
       let raw = "";
       req.on("data", (d) => (raw += d));
       req.on("end", () => {
         const body = JSON.parse(raw);
-        const f = repo.get(target);
+        const files = branches.get(body.branch ?? defaultBranch);
+        if (!files) return send(404, { message: "Branch not found" });
+        const f = files.get(target);
         if (!f) return send(404, { message: "Not Found" });
         if (body.sha !== f.sha) return send(409, { message: "does not match" });
         const content = Buffer.from(body.content, "base64");
-        setFile(target, content);
-        const commit = { path: target, message: body.message, branch: body.branch, sha: sha1(`${Date.now()}${target}`) };
+        files.set(target, fileOf(content));
+        const commit = {
+          path: target,
+          message: body.message,
+          branch: body.branch,
+          author: body.author,
+          committer: body.committer,
+          sha: sha1(`${Date.now()}${target}${commits.length}`),
+        };
         commits.push(commit);
-        return send(200, { content: { sha: repo.get(target).sha }, commit: { sha: commit.sha, html_url: `https://example.test/commit/${commit.sha}` } });
+        heads.set(body.branch, commit.sha);
+        return send(200, { content: { sha: files.get(target).sha }, commit: { sha: commit.sha, html_url: `https://example.test/commit/${commit.sha}` } });
       });
       return;
     }
     return send(405, {});
   });
 
-
-  return { mock, repo, calls, commits, setFile };
+  return {
+    mock,
+    repo,
+    branches,
+    calls,
+    commits,
+    refCreations,
+    setFile,
+    setDefaultBranch: (name) => {
+      defaultBranch = name;
+    },
+  };
 }

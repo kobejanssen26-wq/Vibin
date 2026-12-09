@@ -151,7 +151,7 @@ and deploy values go in env files — see [`.env.example`](.env.example):
 | `ENCRYPTION_KEY`       | `.dev.vars` / `wrangler secret` | **Owner Command Center.** AES-256-GCM key (base64 of 32 bytes) for the credential vault + TOTP secrets. Required before owner setup. Never commit. |
 | `OWNER_RECOVERY_SECRET`| `.dev.vars` / `wrangler secret` | **Owner Command Center.** Break-glass recovery string. Presenting it triggers a one-shot owner password-reset email + MFA clear. Leave blank to disable recovery. |
 | `GITHUB_TOKEN` | `wrangler secret` | **Admin File Manager.** Fine-grained GitHub token, *Contents: read & write* on this repo only. Without it the File Manager shows a setup page. See [docs/developer-access.md](docs/developer-access.md). |
-| `GITHUB_REPO` / `GITHUB_BRANCH` | `wrangler.jsonc` | Repo (`owner/name`) and branch the File Manager reads and commits to. |
+| `GITHUB_REPO` / `GITHUB_BRANCH` | `wrangler.jsonc` | Repo (`owner/name`) and the **review branch** (default `admin-edits`, created automatically on the first save) the File Manager commits to. It refuses to write to the live/default branch. |
 | `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` | GitHub secrets | CI deploy. |
 
 Generate secrets:
@@ -343,7 +343,7 @@ listed under **Security**; *Revoke all* logs out every other device.
 The owner can give **any account a role** (Users → account → Role & access: user / admin / developer) or invite
 developers (Team / Developers): normal VIBIN accounts with a per-permission, server-enforced slice of the Command
 Center, behind the same password + authenticator. A **File Manager** lets permitted people
-browse and edit the repository's source (saves become GitHub commits; nothing is live until the next deploy). Setup,
+browse and edit the repository's front-end source (saves become commits on a separate review branch that the owner merges on GitHub; nothing is live until that merge and the next deploy; server code is owner-only). Setup,
 permissions and safety rules: [docs/developer-access.md](docs/developer-access.md).
 
 ### What's in it

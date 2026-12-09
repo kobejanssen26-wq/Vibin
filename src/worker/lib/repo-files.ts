@@ -5,6 +5,11 @@
  * repository (Contents API). This file holds (1) the pure path/safety rules that every request goes
  * through, and (2) a tiny GitHub client. The token is read from the Worker secret GITHUB_TOKEN and
  * is never returned to the browser or written to logs.
+ *
+ * Edits NEVER go to the live branch. They are committed to a separate review branch (default
+ * `admin-edits`, created from the repository's default branch on the first save) and only reach the
+ * live site after the owner merges that branch on GitHub and deploys. The File Manager refuses to run
+ * against `main`/`master`/the default branch, because on this project a push to `main` is deployed.
  */
 import type { Env } from "../env";
 import { AppError } from "./errors";
@@ -42,16 +47,17 @@ const SENSITIVE_SEGMENT: readonly RegExp[] = [
   /^node_modules$/,
   /^\.wrangler$/,
   /^\.claude$/,
-  /^\.env(\..*)?$/,
+  /^\.env/, // .env, .env.local, .envrc, .env_local, .env.production …
   /\.env$/,
-  /^\.dev\.vars(\..*)?$/,
-  /^\.(npmrc|yarnrc|netrc|pypirc|htpasswd|pgpass|git-credentials)$/,
+  /^\.dev\.vars/,
+  /^\.(npmrc|yarnrc|netrc|pypirc|htpasswd|pgpass|git-credentials)/,
   /^\.(aws|ssh|gnupg|azure|kube|docker)$/,
-  /^id_(rsa|dsa|ecdsa|ed25519)(\.pub)?$/,
-  /\.(pem|key|p12|pfx|jks|keystore|kdbx|tfstate|sqlite3?|db)$/,
+  /^id_(rsa|dsa|ecdsa|ed25519)/, // also id_rsa.bak, id_ed25519.old …
+  /\.(pem|key|p8|p12|pfx|ppk|asc|gpg|jks|keystore|kdbx|tfstate|tfvars|sqlite3?|db)$/,
+  /^(terraform\.tfvars|.*\.auto\.tfvars)/,
   /^secrets?(\..*)?$/,
   /^credentials?(\..*)?$/,
-  /^(service-account|client_secret|serviceaccount).*\.json$/,
+  /^(service-account|client_secret|serviceaccount|firebase-adminsdk).*\.json$/,
 ];
 
 /** True when a file or folder with this path must never be listed, read or written. */
@@ -63,28 +69,35 @@ export function isSensitivePath(path: string): boolean {
 }
 
 /**
- * Files that make up the access-control and deployment machinery. Anyone with `files.read` can read
- * them, but only the owner can change them — a developer must not be able to rewrite the rules that
- * limit developers. (Defence in depth: the real boundary is that nothing goes live without a deploy.)
+ * What only the owner may change. Anyone with `files.read` can still read these. A developer with
+ * `files.write` edits what users SEE (the client app, public assets, docs, tests); everything that
+ * runs on the server or builds / ships the product stays with the owner: the whole Worker
+ * (`src/worker/`, including login, permissions, outreach mail and the database layer), the shared
+ * constants that define roles, migrations, and the build / deploy / CI / config machinery that executes
+ * on the owner's computer or in CI. (Defence in depth: the real boundary is that edits only ever go to
+ * a review branch — see repoConfig / branchProblem.)
  */
 const OWNER_ONLY_WRITE: readonly RegExp[] = [
-  /^src\/worker\/index\.ts$/,
-  /^src\/worker\/middleware\//,
-  /^src\/worker\/env\.ts$/,
-  /^src\/worker\/lib\/(admin-|developer-|repo-files|crypto-box|password|totp|session|cookies|recovery-codes|preview-access|system-settings|audit)/,
-  /^src\/worker\/routes\/(admin-auth|admin-team|admin-files|admin-vault|auth)\.ts$/,
-  /^src\/worker\/db\/schema\.ts$/,
-  /^src\/shared\/constants\.ts$/,
+  /^src\/worker\//,
+  /^src\/shared\//,
   /^migrations\//,
   /^\.github\//,
+  /^scripts\//,
+  /^seed\//,
+  /^deploy\.bat$/,
+  /^\.git(ignore|attributes)$/,
   /^wrangler\.jsonc?$/,
   /^package(-lock)?\.json$/,
-  /^(CLAUDE|SECURITY)\.md$/,
-  /^scripts\/audit\//,
+  /^(vite|vitest|postcss|tailwind|eslint|drizzle)\.config\.[cm]?[jt]s$/,
+  /^tsconfig[\w.-]*\.json$/,
+  /^public\/_(headers|redirects)$/,
+  /^(claude|security)\.md$/,
 ];
 
+/** Matched case-insensitively, so `SRC/Worker/index.ts` can't slip past on a case-insensitive checkout. */
 export function isOwnerOnlyWrite(path: string): boolean {
-  return OWNER_ONLY_WRITE.some((re) => re.test(path));
+  const p = path.toLowerCase();
+  return OWNER_ONLY_WRITE.some((re) => re.test(p));
 }
 
 /** Extensions that are never shown as text (no download from GitHub either). */
@@ -131,19 +144,37 @@ export function decodeText(bytes: Uint8Array): string | null {
 export interface RepoConfig {
   token: string;
   repo: string; // "owner/name"
-  branch: string;
+  branch: string; // the REVIEW branch edits are committed to — never the live branch
   base: string; // API origin
 }
+
+/** The branch edits go to unless GITHUB_BRANCH says otherwise. */
+export const DEFAULT_EDIT_BRANCH = "admin-edits";
 
 /** null = the File Manager is not configured yet (no token / repo). */
 export function repoConfig(env: Env): RepoConfig | null {
   const token = env.GITHUB_TOKEN?.trim();
   const repo = env.GITHUB_REPO?.trim();
   if (!token || !repo || !/^[\w.-]+\/[\w.-]+$/.test(repo)) return null;
-  const branch = (env.GITHUB_BRANCH?.trim() || "main").slice(0, 100);
+  const branch = (env.GITHUB_BRANCH?.trim() || DEFAULT_EDIT_BRANCH).slice(0, 100);
   if (!/^[\w./-]+$/.test(branch) || branch.includes("..")) return null;
   const base = (env.GITHUB_API_BASE?.trim() || "https://api.github.com").replace(/\/+$/, "");
   return { token, repo, branch, base };
+}
+
+/**
+ * Branch names that are (or look like) the ones this project deploys from. A commit there goes live on
+ * the next deploy, so the File Manager refuses to run against them. (`ensureEditBranch` additionally
+ * refuses the repository's real default branch, whatever it is called.)
+ */
+const LIVE_BRANCH = /^(main|master|trunk|production|prod|release|live|stable|deploy|v\d+(\.\d+)*|(release|hotfix)\/.*)$/i;
+
+/** A human-readable reason the configured branch can't be used, or null when it is fine. */
+export function branchProblem(cfg: Pick<RepoConfig, "branch">): string | null {
+  if (LIVE_BRANCH.test(cfg.branch)) {
+    return `The File Manager is set to write to "${cfg.branch}", which is the live branch: whatever lands there is deployed. Set GITHUB_BRANCH to a separate review branch such as "${DEFAULT_EDIT_BRANCH}" (it is created automatically on the first save).`;
+  }
+  return null;
 }
 
 const encodePath = (p: string) => p.split("/").map(encodeURIComponent).join("/");
@@ -183,6 +214,68 @@ async function failure(res: Response, what: string): Promise<AppError> {
       : new AppError(502, "github_forbidden", "GitHub refused the request. The token needs 'Contents: read and write' on this repository.");
   }
   return new AppError(502, "github_error", `GitHub returned an error (${res.status}).`);
+}
+
+/* ---- branches: edits live on a review branch, never on the live one ---- */
+
+async function defaultBranchOf(cfg: RepoConfig): Promise<string> {
+  const res = await gh(cfg, `/repos/${cfg.repo}`);
+  if (!res.ok) throw await failure(res, "The repository");
+  const j = (await res.json()) as { default_branch?: unknown };
+  const name = typeof j.default_branch === "string" ? j.default_branch : "";
+  if (!name) throw new AppError(502, "github_error", "GitHub did not say which branch is the default.");
+  return name;
+}
+
+/** The commit sha a branch points at, or null when the branch does not exist. */
+async function refSha(cfg: RepoConfig, branch: string): Promise<string | null> {
+  const res = await gh(cfg, `/repos/${cfg.repo}/git/ref/heads/${encodePath(branch)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw await failure(res, "That branch");
+  const j = (await res.json()) as { object?: { sha?: unknown } };
+  return typeof j.object?.sha === "string" ? j.object.sha : null;
+}
+
+/**
+ * Which branch to READ from: the review branch when it exists, else the repository's default branch
+ * (a read-only view of what the review branch will be created from on the first save).
+ */
+export async function viewConfig(cfg: RepoConfig): Promise<{ cfg: RepoConfig; branchExists: boolean }> {
+  if (await refSha(cfg, cfg.branch)) return { cfg, branchExists: true };
+  return { cfg: { ...cfg, branch: await defaultBranchOf(cfg) }, branchExists: false };
+}
+
+/**
+ * Make sure the review branch exists before a save, creating it from the default branch's head the
+ * first time. Refuses to continue when the configured branch IS the repository's default branch.
+ */
+export async function ensureEditBranch(cfg: RepoConfig): Promise<{ created: boolean }> {
+  const problem = branchProblem(cfg);
+  if (problem) throw new AppError(409, "live_branch", problem);
+  const def = await defaultBranchOf(cfg);
+  if (def.toLowerCase() === cfg.branch.toLowerCase()) {
+    throw new AppError(
+      409,
+      "live_branch",
+      `"${cfg.branch}" is this repository's default (live) branch. Set GITHUB_BRANCH to a separate review branch such as "${DEFAULT_EDIT_BRANCH}".`,
+    );
+  }
+  if (await refSha(cfg, cfg.branch)) return { created: false };
+  const baseSha = await refSha(cfg, def);
+  if (!baseSha) throw new AppError(502, "github_error", "Could not find the repository's default branch.");
+  const res = await gh(cfg, `/repos/${cfg.repo}/git/refs`, {
+    method: "POST",
+    body: JSON.stringify({ ref: `refs/heads/${cfg.branch}`, sha: baseSha }),
+  });
+  // 422 = it already exists (someone else saved at the same moment): exactly what we wanted.
+  if (!res.ok && res.status !== 422) throw await failure(res, "The review branch");
+  return { created: res.ok };
+}
+
+/** Link where the owner reviews and merges the review branch (github.com only). */
+export function reviewUrl(cfg: RepoConfig, defaultBranch: string): string | null {
+  if (cfg.base !== "https://api.github.com") return null;
+  return `https://github.com/${cfg.repo}/compare/${encodePath(defaultBranch)}...${encodePath(cfg.branch)}?expand=1`;
 }
 
 export interface RepoEntry {
@@ -231,6 +324,9 @@ export async function readFile(cfg: RepoConfig, path: string): Promise<RepoFile>
   return text === null ? { kind: "binary", sha, size } : { kind: "text", sha, size, content: text };
 }
 
+/** Commits are authored by this identity, not by the person who owns the access token. */
+const COMMIT_IDENTITY = { name: "VIBIN File Manager", email: "noreply@vibin.be" };
+
 export async function writeFile(
   cfg: RepoConfig,
   path: string,
@@ -245,6 +341,8 @@ export async function writeFile(
       content: bytesToBase64(new TextEncoder().encode(content)),
       sha,
       branch: cfg.branch,
+      committer: COMMIT_IDENTITY,
+      author: COMMIT_IDENTITY,
     }),
   });
   if (!res.ok) throw await failure(res, "That file");
@@ -255,3 +353,6 @@ export async function writeFile(
     commitUrl: j.commit?.html_url ?? null,
   };
 }
+
+/** Default branch name, for the "review changes" link. */
+export { defaultBranchOf };

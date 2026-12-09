@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   base64ToBytes,
+  branchProblem,
   bytesToBase64,
   decodeText,
+  DEFAULT_EDIT_BRANCH,
   isOwnerOnlyWrite,
   isSensitivePath,
   looksBinaryByName,
@@ -127,8 +129,81 @@ describe("isOwnerOnlyWrite", () => {
     ]) {
       expect(isOwnerOnlyWrite(p), p).toBe(true);
     }
-    for (const p of ["src/client/pages/Home.tsx", "src/worker/routes/activities.ts", "README.md", "docs/audit-pipeline.md"]) {
+    for (const p of ["src/client/pages/Home.tsx", "src/client/components/Button.tsx", "README.md", "docs/audit-pipeline.md", "tests/helpers/x.mjs", "public/robots.txt"]) {
       expect(isOwnerOnlyWrite(p), p).toBe(false);
+    }
+  });
+
+  it("keeps ALL server code, shared constants and the build / deploy toolchain with the owner", () => {
+    for (const p of [
+      "src/worker/routes/me.ts", // account endpoints
+      "src/worker/routes/admin-cc.ts", // role endpoint, user delete, settings
+      "src/worker/routes/admin-outreach-mail.ts", // mass mail
+      "src/worker/lib/id.ts", // token generation
+      "src/worker/lib/ratelimit.ts",
+      "src/worker/lib/email.ts", // reset / verification links
+      "src/worker/lib/validate.ts",
+      "src/worker/routes/activities.ts",
+      "deploy.bat", // runs on the owner's computer
+      "vite.config.ts",
+      "vitest.config.ts",
+      "postcss.config.js",
+      "tailwind.config.ts",
+      "eslint.config.js",
+      "drizzle.config.ts",
+      "tsconfig.json",
+      "tsconfig.worker.json",
+      "scripts/smoke.ps1",
+      "scripts/audit/run.sh",
+      "seed/build-seed.ts",
+      ".gitignore", // could un-ignore .dev.vars
+      ".gitattributes",
+      "public/_headers",
+    ]) {
+      expect(isOwnerOnlyWrite(p), p).toBe(true);
+    }
+  });
+
+  it("doesn't let letter case slip a protected path past the check", () => {
+    for (const p of ["SRC/worker/index.ts", "Src/Worker/Lib/Admin-Rbac.ts", "Deploy.BAT", "CLAUDE.MD", ".GitHub/workflows/ci.yml", "Wrangler.jsonc"]) {
+      expect(isOwnerOnlyWrite(p), p).toBe(true);
+    }
+  });
+});
+
+describe("isSensitivePath (extra spellings)", () => {
+  it("hides key files and env look-alikes in every common spelling", () => {
+    for (const p of [
+      ".envrc",
+      ".env_local",
+      ".env.production.local",
+      "config/id_rsa.bak",
+      "config/id_ed25519.old",
+      "keys/AuthKey_ABC123.p8",
+      "keys/deploy.ppk",
+      "keys/public.asc",
+      "keys/secret.gpg",
+      "infra/terraform.tfvars",
+      "infra/prod.auto.tfvars",
+      "firebase-adminsdk-x1y2z.json",
+      "config/service-account-prod.json",
+      ".dev.vars.production",
+      ".NPMRC",
+    ]) {
+      expect(isSensitivePath(p), p).toBe(true);
+    }
+  });
+});
+
+describe("branchProblem (edits must never go to the live branch)", () => {
+  it("refuses branches that this project deploys from", () => {
+    for (const branch of ["main", "master", "Main", "trunk", "production", "prod", "release", "live", "stable", "deploy", "v1.2", "v2", "release/2026-12", "hotfix/x"]) {
+      expect(branchProblem({ branch }), branch).toMatch(/live branch/);
+    }
+  });
+  it("accepts a separate review branch", () => {
+    for (const branch of [DEFAULT_EDIT_BRANCH, "admin-edits", "staging-edits", "feature/new-footer", "dev"]) {
+      expect(branchProblem({ branch }), branch).toBeNull();
     }
   });
 });
@@ -154,6 +229,8 @@ describe("misc helpers", () => {
     expect(repoConfig({ GITHUB_REPO: "acme/vibin" } as Env)).toBeNull();
     expect(repoConfig({ GITHUB_TOKEN: "t", GITHUB_REPO: "../../etc" } as Env)).toBeNull();
     expect(repoConfig({ ...base, GITHUB_BRANCH: "../x" } as Env)).toBeNull();
-    expect(repoConfig(base)).toMatchObject({ repo: "acme/vibin", branch: "main", base: "https://api.github.com" });
+    // with no GITHUB_BRANCH the File Manager uses the review branch, never "main"
+    expect(repoConfig(base)).toMatchObject({ repo: "acme/vibin", branch: "admin-edits", base: "https://api.github.com" });
+    expect(repoConfig({ ...base, GITHUB_BRANCH: "my-edits" } as Env)).toMatchObject({ branch: "my-edits" });
   });
 });

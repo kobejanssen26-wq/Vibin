@@ -8,7 +8,10 @@
  *  - nobody edits or removes their own access;
  *  - only the owner may grant or revoke `team.manage`, and a delegated manager may only manage
  *    team members who do not hold `team.manage` themselves;
- *  - a delegated manager can only hand out permissions they hold themselves.
+ *  - a delegated manager can only hand out permissions they hold themselves, and may only change or
+ *    remove team members whose access is entirely within their own (never someone with more);
+ *  - an invitation carries the authority of whoever issued it (re-checked when it is used), a manager
+ *    sees and revokes only their own invitations, and the owner's identity is not disclosed to them.
  */
 import { Hono, type Context } from "hono";
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
@@ -36,6 +39,7 @@ import {
   makeDeveloper,
   permissionsOf,
   removeDeveloper,
+  revokeInvitesBy,
 } from "../lib/developer-access";
 
 type Ctx = { Bindings: Env; Variables: Vars };
@@ -55,6 +59,15 @@ function actor(c: Context<Ctx>) {
 /** Which permissions may this actor assign at all? (UI hint; the server re-checks every write.) */
 function assignableFor(a: ReturnType<typeof actor>): AdminPermission[] {
   return ADMIN_PERMISSIONS.map((p) => p.key).filter((k) => canGrant(a.role, a.perms, [k]));
+}
+
+/**
+ * May a delegated manager touch a team member with these permissions? Only when that member holds
+ * nothing the manager doesn't hold (and never `team.manage`) — so a manager can't remove or strip a
+ * peer who has more access than they do. The owner is exempt from this rule.
+ */
+function withinActorsAccess(a: ReturnType<typeof actor>, theirs: readonly string[]): boolean {
+  return !theirs.includes("team.manage") && theirs.every((p) => a.perms.includes(p));
 }
 
 /* -------------------------------- list -------------------------------- */
@@ -88,11 +101,13 @@ app.get("/", async (c) => {
       ),
     );
 
+  const isOwner = a.role === "owner";
   const members = staff
     .map((u) => ({
       id: u.id,
-      email: u.email,
-      displayName: u.displayName,
+      // A delegated manager doesn't get to learn the owner's address or name from this list.
+      email: u.role === "owner" && !isOwner ? "" : u.email,
+      displayName: u.role === "owner" && !isOwner ? "Owner" : u.displayName,
       role: u.role as StaffRole,
       status: u.status,
       createdAt: u.createdAt,
@@ -103,7 +118,7 @@ app.get("/", async (c) => {
       manageable:
         isDelegatedRole(u.role) &&
         u.id !== a.id &&
-        (a.role === "owner" || !permissionsOf(u.permissions).includes("team.manage")),
+        (isOwner || withinActorsAccess(a, permissionsOf(u.permissions))),
     }))
     .sort((x, y) => {
       const rank = (r: StaffRole) => ADMIN_STAFF_ROLES.indexOf(r); // owner, admin, developer
@@ -117,7 +132,9 @@ app.get("/", async (c) => {
     presets: ROLE_PRESETS,
     permissionCatalogue: ADMIN_PERMISSIONS,
     members,
-    invites: invites.map((i) => ({
+    invites: invites
+      .filter((i) => isOwner || i.invitedBy === a.id) // a manager sees only the invitations they made
+      .map((i) => ({
       id: i.id,
       email: i.emailNormalized,
       permissions: permissionsOf(i.permissions),
@@ -142,8 +159,14 @@ async function loadManageable(c: Context<Ctx>) {
   if (!target) throw notFound("Team member not found.");
   if (target.role === "owner") throw forbidden("The owner account can't be changed.");
   if (!isDelegatedRole(target.role)) throw notFound("Team member not found.");
-  if (a.role !== "owner" && permissionsOf(target.permissions).includes("team.manage")) {
-    throw forbidden("Only the owner can manage a team member who can manage the team.");
+  if (a.role !== "owner") {
+    const theirs = permissionsOf(target.permissions);
+    if (theirs.includes("team.manage")) {
+      throw forbidden("Only the owner can manage a team member who can manage the team.");
+    }
+    if (!withinActorsAccess(a, theirs)) {
+      throw forbidden("You can only change team members whose access is within your own.");
+    }
   }
   return { a, target };
 }
@@ -162,7 +185,9 @@ app.post("/invite", async (c) => {
     where: eq(users.emailNormalized, body.email),
     columns: { id: true, role: true },
   });
-  if (existing?.role === "owner") throw badRequest("That address belongs to the owner account.");
+  if (existing?.role === "owner") {
+    throw badRequest(a.role === "owner" ? "That address belongs to the owner account." : "That address can't be invited.");
+  }
   if (existing && isDelegatedRole(existing.role)) throw conflict("That person is already on the team.");
 
   const inv = await createInvite(c.env, { email: body.email, permissions: perms, invitedBy: a.id });
@@ -188,6 +213,8 @@ app.delete("/invites/:id", async (c) => {
   const id = c.req.param("id") ?? "";
   const inv = await db.query.developerInvites.findFirst({ where: eq(developerInvites.id, id) });
   if (!inv || inv.acceptedAt || inv.revokedAt) throw notFound("Invitation not found.");
+  // A manager can only withdraw invitations they made themselves; the owner can withdraw any.
+  if (a.role !== "owner" && inv.invitedBy !== a.id) throw notFound("Invitation not found.");
   await db.update(developerInvites).set({ revokedAt: nowS() }).where(eq(developerInvites.id, id));
   await audit(c, {
     action: "team.invite_revoked",
@@ -218,10 +245,17 @@ app.post("/developers", async (c) => {
   const db = createDb(c.env);
   const user = await db.query.users.findFirst({
     where: eq(users.emailNormalized, body.email),
-    columns: { id: true, role: true, status: true },
+    columns: { id: true, role: true, status: true, emailVerifiedAt: true },
   });
-  if (!user) throw notFound("There is no VIBIN account with that email. Send an invitation instead.");
-  if (user.role === "owner") throw badRequest("That address belongs to the owner account.");
+  // Same answer for "no such account" and "address not verified": anyone can register an account with
+  // somebody else's address, so an unverified account must never be turned into staff by name. An
+  // invitation (the link goes to the real person, who then proves the account's password) is the way in.
+  if (!user || !user.emailVerifiedAt) {
+    throw notFound("There is no verified VIBIN account with that email. Send an invitation instead.");
+  }
+  if (user.role === "owner") {
+    throw badRequest(a.role === "owner" ? "That address belongs to the owner account." : "That address can't be added.");
+  }
   if (isDelegatedRole(user.role)) {
     throw conflict("That person is already on the team. The owner can change their role under Users.");
   }
@@ -255,6 +289,8 @@ app.patch("/developers/:id", async (c) => {
     .update(developerAccess)
     .set({ permissions: JSON.stringify(next), updatedAt: nowS() })
     .where(eq(developerAccess.userId, target.id));
+  // No longer allowed to manage the team -> the invitation links they handed out stop working.
+  if (before.includes("team.manage") && !next.includes("team.manage")) await revokeInvitesBy(c.env, target.id);
   await audit(c, {
     action: "team.permissions_changed",
     actorType: a.role === "owner" ? "owner" : "admin",

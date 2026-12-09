@@ -25,11 +25,14 @@ export type Need = AdminPermission | "owner";
 
 /** First match wins. Paths are relative to /api/admin/cc. */
 const RULES: ReadonlyArray<readonly [RegExp, Need]> = [
-  // Contact data of venues stays with the owner even inside the catalogue area.
-  [/^\/quality\/(shared-emails|link)(\/|$)/, "owner"],
-  [/^\/(activities|categories|data-quality|images|rankings|quality)(\/|$)/, "catalogue"],
+  // The whole quality / research area is the owner's: it holds the venues' contact e-mail addresses
+  // and the owner decisions (approve / exclude / restore) that the rules never overwrite. It is listed
+  // explicitly although "unmapped = owner" would already catch it, so nobody "tidies" it into catalogue.
+  [/^\/quality(\/|$)/, "owner"],
+  [/^\/(activities|categories|data-quality|images|rankings)(\/|$)/, "catalogue"],
   [/^\/(support|reports)(\/|$)/, "support"],
-  [/^\/(events|event-sources|events-coverage|rank-explain)(\/|$)/, "events"],
+  // rank-explain exposes a group's private filters and personalisation weights -> owner only (unmapped).
+  [/^\/(events|event-sources|events-coverage)(\/|$)/, "events"],
   [/^\/files(\/|$)/, "files.read"],
   [/^\/team(\/|$)/, "team.manage"],
 ];

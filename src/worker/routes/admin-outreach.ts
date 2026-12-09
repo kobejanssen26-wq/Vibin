@@ -13,7 +13,7 @@ import { audit } from "../lib/audit";
 import { toCsvLine, CSV_BOM, parseCsv } from "../lib/csv";
 import { badRequest, conflict, notFound } from "../lib/errors";
 import { newId } from "../lib/id";
-import { parseBody } from "../lib/validate";
+import { HTTP_URL_MESSAGE, isHttpUrl, parseBody } from "../lib/validate";
 import {
   AGGREGATOR_DOMAINS,
   classifyEmail,
@@ -714,7 +714,7 @@ app.post("/orgs/:id/contacts", async (c) => {
     z.object({
       email: z.string().trim().max(254),
       kind: kindEnum.optional(),
-      sourceUrl: z.string().trim().url().max(500),
+      sourceUrl: z.string().trim().url().max(500).refine(isHttpUrl, HTTP_URL_MESSAGE),
       note: z.string().trim().max(500).optional(),
     }),
   );

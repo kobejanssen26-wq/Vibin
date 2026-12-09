@@ -91,7 +91,7 @@ function AdminRoutes() {
         <Route path="/events" element={<Guard need="events"><Events /></Guard>} />
         <Route path="/providers" element={<Guard need="owner"><Providers /></Guard>} />
         <Route path="/outreach" element={<Guard need="owner"><Outreach /></Guard>} />
-        <Route path="/quality" element={<Guard need="catalogue"><Quality /></Guard>} />
+        <Route path="/quality" element={<Guard need="owner"><Quality /></Guard>} />
         <Route path="/swipe" element={<Guard need="owner"><SwipeManager /></Guard>} />
         <Route path="/providers/:id" element={<Guard need="owner"><ProviderDetail /></Guard>} />
         <Route path="/analytics" element={<Guard need="owner"><Analytics /></Guard>} />

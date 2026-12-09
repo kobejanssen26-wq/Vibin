@@ -143,6 +143,7 @@ export function UserDetail() {
               email={data.user.email}
               role={data.user.role}
               status={data.user.status}
+              emailVerified={!!data.user.emailVerifiedAt}
               permissions={data.staff?.permissions ?? null}
               onChanged={reload}
             />

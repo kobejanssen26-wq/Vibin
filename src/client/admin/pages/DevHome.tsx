@@ -6,7 +6,6 @@ import { RoleBadge } from "../roles";
 /** Landing page for admins and developers: what they may use, nothing about areas they can't reach. */
 const TOOLS: { to: string; label: string; need: string; text: string }[] = [
   { to: "/admin/activities", label: "Activities", need: "catalogue", text: "Browse, edit and verify activities; import CSV." },
-  { to: "/admin/quality", label: "Catalogue quality", need: "catalogue", text: "The quality audit and research results." },
   { to: "/admin/categories", label: "Categories", need: "catalogue", text: "Order and edit categories." },
   { to: "/admin/data-quality", label: "Data quality", need: "catalogue", text: "Missing or suspicious data." },
   { to: "/admin/events", label: "Live events", need: "events", text: "Events and ingestion sources." },
