@@ -496,6 +496,43 @@ async function run() {
     st.queue.length === 0 && st.hasMore === false && st.finished === true,
   );
 
+  // --- a small deck with a location filter must END (not wait for more cards for ever) ---
+  // The SQL pre-filter is a bounding box; activities in its corners are outside the circle and are never
+  // pooled. If they counted as "more available", `finished` never became true and the swipe screen showed
+  // its "loading more" spinner indefinitely.
+  const ed = client();
+  await signup(ed, "EndOfDeck");
+  const edGroup = (await ed("POST", "/groups", { name: `End ${uniq()}` })).json.group;
+  await ed("PUT", `/groups/${edGroup.id}/settings`, {
+    categories: ["relaxation"],
+    allActivities: false,
+    locationLabel: "Hoogstraten",
+    lat: null,
+    lng: null,
+    radiusKm: 25,
+    budgetBand: "any",
+    dateMode: "unknown",
+    dateSpecific: null,
+    timeBand: "unknown",
+    timeSpecific: null,
+  });
+  await ed("POST", `/groups/${edGroup.id}/start`, {});
+  let edState = (await ed("GET", `/groups/${edGroup.id}/swipe`)).json;
+  if (edState.deckSize > 0 && edState.deckSize <= 40) {
+    for (const c of [...edState.queue]) {
+      await ed("POST", `/groups/${edGroup.id}/swipe`, { activityId: c.activity.id, value: "nope" });
+    }
+    edState = (await ed("GET", `/groups/${edGroup.id}/swipe`)).json;
+    ok(
+      "a small location-filtered deck reports it is finished once every card is swiped",
+      edState.queue.length === 0 && edState.hasMore === false && edState.finished === true,
+    );
+    edState = (await ed("POST", `/groups/${edGroup.id}/swipe/extend`, {})).json;
+    ok("…and asking for more changes nothing", edState.queue.length === 0 && edState.hasMore === false && edState.finished === true);
+  } else {
+    console.log(`  (skipped end-of-small-deck check — deck for this filter has ${edState.deckSize} cards in this dataset)`);
+  }
+
   // --- "Swipe Again": reset an exhausted deck, group/members/chat untouched ---
   const beforeReset = (await sw("GET", `/groups/${sg.id}`)).json.group;
   const resetSt = (await sw("POST", `/groups/${sg.id}/swipe/reset`, {})).json;
@@ -528,9 +565,11 @@ async function run() {
   await signup(rag, "Restarter");
   const ragGroup = (await rag("POST", "/groups", { name: `Restart ${uniq()}` })).json.group;
   await rag("PUT", `/groups/${ragGroup.id}/settings`, {
+    // A small deck (a few spas near Hoogstraten) that fits in ONE batch: without a ranking context a
+    // batch is a random sample, so in a big pool "the same card comes back" would be a coin toss.
     categories: ["relaxation"],
     allActivities: false,
-    locationLabel: null,
+    locationLabel: "Hoogstraten",
     lat: null,
     lng: null,
     radiusKm: 25,

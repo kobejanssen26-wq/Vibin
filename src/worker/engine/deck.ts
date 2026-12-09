@@ -189,8 +189,9 @@ export async function buildDeckBatch(
 
   // hasMore: is the eligible-not-excluded set larger than what we just took?
   // Counted over the bounding box (a superset of the circle) so it can slightly
-  // over-report near the edge — harmless: the next batch simply comes back
-  // empty and flips hasMore to false.
+  // over-report near the edge. The swipe state itself does not rely on this value:
+  // it asks countEligibleActivities(), which checks the last few candidates against
+  // the exact circle, so a finished deck reports hasMore = false.
   let hasMore = false;
   if (ids.length === limit) {
     const countRows = await db
@@ -241,9 +242,19 @@ export async function eligibleCandidates(
 }
 
 /**
- * How many activities match the filters that this group hasn't pooled/voted on
- * yet. Counted over the bounding box, so with a radius it's an upper bound —
- * good enough to decide "can the client ask for another batch?".
+ * With this many candidates or fewer left, `countEligibleActivities` checks them against the exact
+ * circle (one extra, small query). Above it the bounding-box count is returned as is: with that many
+ * candidates some are certain to lie inside the circle (it fills ~40-78% of its box).
+ */
+const EXACT_CHECK_MAX = 200;
+
+/**
+ * How many activities match the filters that this group hasn't pooled/voted on yet — "can the client
+ * ask for another batch?". The SQL pre-filter is a bounding box (circle + a 2 km margin, with its
+ * corners), but `buildDeckBatch` only ever pools what is inside the circle. Counting the box alone
+ * would therefore leave a few never-pooled activities "available" for ever: `hasMore` stayed true,
+ * `finished` never became true and the swipe screen waited for more cards indefinitely. So when only a
+ * few candidates remain, they are checked against the exact radius.
  */
 export async function countEligibleActivities(
   db: DB,
@@ -259,5 +270,20 @@ export async function countEligibleActivities(
     .select({ n: sql<number>`count(*)` })
     .from(activities)
     .where(and(...where));
-  return rows[0]?.n ?? 0;
+  const n = rows[0]?.n ?? 0;
+  if (n === 0 || n > EXACT_CHECK_MAX || settings.lat == null || settings.lng == null) return n;
+
+  const points = await db
+    .select({ lat: activities.lat, lng: activities.lng })
+    .from(activities)
+    .where(and(...where))
+    .limit(EXACT_CHECK_MAX);
+  const glat = settings.lat / 1e6;
+  const glng = settings.lng / 1e6;
+  return points.filter(
+    (a) =>
+      a.lat != null &&
+      a.lng != null &&
+      haversineKm(glat, glng, a.lat / 1e6, a.lng / 1e6) <= settings.radiusKm,
+  ).length;
 }

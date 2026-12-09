@@ -66,6 +66,7 @@ Gevonden en gefixt in de code 🔧:
 - Te lichte kleine tekst (kleurcontrast) → donkerder gemaakt.
 - Categorie-carrousel op de landingspagina niet met toetsenbord te bedienen → opgelost.
 - Beveiligingsheaders (niemand mag VIBIN in een frame insluiten, dus ook het admin-paneel niet) → toegevoegd.
+- Swipe-scherm: bij een klein deck met een locatiefilter (bijv. alleen spa's rond een klein dorp) bleef het na de laatste kaart eindeloos "meer laden…" tonen in plaats van het eindscherm. De server telde "nog meer kaarten" in een vierkant rond de straal in plaats van in de cirkel zelf. Nu klopt het (met test).
 
 ## 3. Techniek en veiligheid
 
@@ -75,6 +76,7 @@ Gevonden en gefixt in de code 🔧:
 | ✅ Instellingen | E-mailverzending, versleuteling, herstelcode en support-mail staan ingesteld. |
 | 🔧 Rate limiter | Telt in het geheugen door als KV tijdelijk niet werkt (eerder liet hij dan alles door of blokkeerde hij het inloggen). Foute inlogpogingen tellen per IP, per e-mail + IP en per e-mail, zodat niemand een ander met een paar pogingen kan buitensluiten. |
 | ✅ Rollen en File Manager | Server-side afgedwongen. Een onafhankelijke beveiligingscontrole vond 16 punten, waaronder één ernstige; die zijn allemaal nagekeken en opgelost in de code (zie punt 5). 269 API-controles, 41 browsercontroles en 254 unit-tests slagen, plus de bestaande login-, outreach-, swipe- en voorbeeldtoegang-suites (24 + 24 + 174 + 146 + 42). |
+| 🔧 Automatische controle (CI) | Stond al weken rood: het inladen van de testdata crashte voordat er één test draaide (nu in stukjes), en 4 oude controles hingen aan die testdata (opgelost). De controle draait nu ook de beveiligingstests. Is alles groen, dan zet GitHub de site zelf live (`Deploy to Cloudflare`) — maar alleen als de Cloudflare-sleutels in GitHub staan (Settings → Environments → production). Zonder die sleutels blijft `deploy.bat` de manier. |
 | ⚠️ Outreach | Staat op **LIVE**: 91 mails verstuurd, 40 mislukt, **26 goedgekeurde mails wachten** en 8 concepten. Controleer in Admin → Outreach dat dit zo bedoeld is. |
 | ✅ "Binnenkort"-modus | Staat nog AAN. Alleen jij zet hem uit (Admin → Instellingen) op het moment dat je live gaat. |
 
@@ -109,6 +111,8 @@ code kan binnen zijn eigen 30 seconden nog een tweede keer worden gebruikt; opni
 rolwijziging; elke geweigerde poging apart loggen; medewerkers kunnen hun eigen andere sessies nog niet zelf
 beëindigen; het ophalen van afbeeldingen/evenementbronnen door medewerkers is nog niet per persoon begrensd.
 
-**Over de testsuite:** 4 oudere controles in `tests/integration.mjs` (datumplanning op openingsuren van "Bowling
-Leuven") falen op een kale testdatabase omdat de uurroosters daar niet zijn ingevuld; dat gebeurt ook op de vorige
-versie en staat los van deze wijzigingen.
+**Over de testsuite:** 4 oudere controles in `tests/integration.mjs` faalden op een kale testdatabase en ook op de
+vorige versie (dus niet door deze wijzigingen): drie over datumplanning op de openingsuren van "Bowling Leuven" (de
+testdatabase had geen uurroosters; die worden nu bij het opzetten ingevuld) en één over "Swipe opnieuw", die op een
+toevallig deck van 118 kaarten rekende (nu een klein, vast deck). Bij het uitzoeken daarvan kwam de swipe-fout uit punt 2
+aan het licht.

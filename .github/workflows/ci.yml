@@ -40,8 +40,12 @@ jobs:
           OWNER_RECOVERY_SECRET=ci-only-owner-recovery-secret
           EOF
           npx wrangler d1 migrations apply vibin-db --local
-          npm run db:seed:build
-          npx wrangler d1 execute vibin-db --local --file=./seed/seed.sql
+          # Chunked on purpose: loading the whole seed as ONE file (thousands of statements) crashes the
+          # local D1 (workerd "statementCache" error) before a single test has run.
+          npm run db:seed:local
+          # Production has structured opening hours (backfilled from the OSM cache, which CI doesn't have).
+          # Give the one venue the "smart time availability" test uses its real hours (Mo-Sa 13:00-01:00, Su 13:00-00:00).
+          npx wrangler d1 execute vibin-db --local --command "UPDATE activities SET opening_hours = '{\"Mon\":\"13:00-01:00\",\"Tue\":\"13:00-01:00\",\"Wed\":\"13:00-01:00\",\"Thu\":\"13:00-01:00\",\"Fri\":\"13:00-01:00\",\"Sat\":\"13:00-01:00\",\"Sun\":\"13:00-00:00\"}' WHERE title = 'Bowling Leuven'"
           npx wrangler dev --port 8787 --local &
           for i in $(seq 1 40); do
             curl -sf http://127.0.0.1:8787/api/health && break
@@ -53,6 +57,15 @@ jobs:
           npx wrangler d1 execute vibin-db --local --command "DELETE FROM admin_sessions; DELETE FROM admin_totp; DELETE FROM admin_recovery_codes; DELETE FROM credentials; DELETE FROM credential_access_log; DELETE FROM feature_flags; DELETE FROM system_settings WHERE key IN ('owner_setup_completed_at','maintenance_mode','maintenance_message'); UPDATE users SET role='user' WHERE role='owner';"
           BASE=http://127.0.0.1:8787 node tests/admin-security.mjs
           BASE=http://127.0.0.1:8787 node tests/integration.mjs
+
+      # Roles, invitations, authenticator enrolment (a password alone must never replace a confirmed
+      # one), permission gate and the File Manager (edits only ever go to a review branch). Boots its
+      # own `wrangler dev` on :8799 against a throw-away D1 + a mock GitHub; the vars are passed on its
+      # command line, so the .dev.vars file of the previous step is removed first.
+      - name: Developer access + security suite
+        run: |
+          rm -f .dev.vars
+          node tests/developer-access.mjs
 
   deploy:
     name: Deploy to Cloudflare
