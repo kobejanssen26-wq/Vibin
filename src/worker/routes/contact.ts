@@ -33,10 +33,11 @@ app.post("/", async (c) => {
       message: z.string().trim().min(5).max(4000),
     }),
   );
+  const oneLine = (t: string) => t.replace(/[\r\n\u2028\u2029]+/g, " ").trim();
   await sendEmail(c.env, {
     to: c.env.SUPPORT_EMAIL || c.env.EMAIL_FROM || "hello@vibin.be",
-    subject: `[VIBIN contact] ${REASONS[body.reason]} — ${body.name}`,
-    text: `From: ${body.name} <${body.email}>\nReason: ${REASONS[body.reason]}\n\n${body.message}`,
+    subject: `[VIBIN contact] ${REASONS[body.reason]} — ${oneLine(body.name)}`,
+    text: `From: ${oneLine(body.name)} <${body.email}>\nReason: ${REASONS[body.reason]}\n\n${body.message}`,
   });
   return c.json({ ok: true });
 });

@@ -20,6 +20,7 @@ import {
   Tr,
   fmtNum,
 } from "../ui";
+import { safeHref } from "../../lib/safe-url";
 
 interface Summary {
   rule: string;
@@ -244,7 +245,7 @@ export function Quality() {
                       {r.issues.map((i) => ISSUE_LABEL[i] ?? i).join(" · ") || "—"}
                       {r.websiteUrl && (
                         <div>
-                          <a href={r.websiteUrl} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">website ↗</a>
+                          <a href={safeHref(r.websiteUrl)} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">website ↗</a>
                         </div>
                       )}
                     </Td>

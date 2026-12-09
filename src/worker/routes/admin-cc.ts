@@ -46,6 +46,8 @@ import {
   IMPORT_TEMPLATE_HEADERS,
 } from "../lib/activity-csv-columns";
 import { OWNER_ONLY_ACTIVITY_FIELDS } from "../lib/activity-input";
+import { destroyAllSessions } from "../lib/session";
+import { rateLimit } from "../lib/ratelimit";
 import { audit } from "../lib/audit";
 import { ROLE_PRESETS, isDelegatedRole, normalizePermissions } from "@shared/constants";
 import { makeDeveloper, removeDeveloper } from "../lib/developer-access";
@@ -600,6 +602,9 @@ app.post("/users/:id/status", async (c) => {
     .update(users)
     .set({ status, updatedAt: Math.floor(Date.now() / 1000) })
     .where(eq(users.id, id));
+  // A suspended account must be locked out NOW, not whenever its session happens to expire (sessions slide
+  // for as long as someone keeps using them): end every normal and admin session of that account.
+  if (status === "suspended") await destroyAllSessions(c.env, id);
   await audit(c, {
     action: status === "suspended" ? "user.suspended" : "user.reactivated",
     targetType: "user",
@@ -1774,6 +1779,8 @@ app.post("/images/backfill-streetview", async (c) => {
   if (!c.env.GOOGLE_MAPS_API_KEY) {
     throw badRequest("GOOGLE_MAPS_API_KEY isn't configured — set it with `wrangler secret put GOOGLE_MAPS_API_KEY` first.");
   }
+  // Every row is a paid Google call: allow a handful of batches per hour, not an endless loop.
+  await rateLimit(c.env, "streetview-backfill", c.get("adminUserId") ?? "anon", 12, 3600);
   const { limit } = await parseBody(
     c,
     z.object({ limit: z.number().int().min(1).max(200).default(50) }),

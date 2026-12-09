@@ -12,6 +12,7 @@
  *      `config` JSON, and set `enabled = 1`
  *   3. implement `fetchRaw` for that adapter below (endpoint-specific mapping)
  */
+import { assertPublicHttpUrl } from "../../lib/url-safety";
 import type { EventSourceRow } from "../../db/schema";
 import type { Env } from "../../env";
 import {
@@ -35,6 +36,7 @@ const rssAdapter: EventSourceAdapter = {
     const cfg = safeJson(source.config);
     const url = typeof cfg.url === "string" ? cfg.url : null;
     if (!url) throw new SourceNotConfigured(`${source.name}: no "url" in config`);
+    assertPublicHttpUrl(url, `${source.name}: feed URL`);
     const res = await fetch(url, {
       headers: { "user-agent": "VIBIN/1.0 (+https://vibin.be)" },
       signal: AbortSignal.timeout(15_000),

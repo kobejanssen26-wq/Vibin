@@ -139,10 +139,10 @@ async function main() {
   await op.getByPlaceholder("developer@example.com").fill("dev.ui@test.local");
   ok("files:edit and manage-developers start unticked", !(await op.getByLabel(/Files: edit/).isChecked()) && !(await op.getByLabel(/Manage developers/).isChecked()));
   await op.getByRole("button", { name: "Create invite link" }).click();
-  const linkEl = op.locator("code", { hasText: "/admin/invite/" });
+  const linkEl = op.locator("code", { hasText: "/admin/invite#" });
   await linkEl.waitFor();
   const link = (await linkEl.innerText()).trim();
-  ok("an invitation link is shown", /\/admin\/invite\/[\w-]{64}$/.test(link), link);
+  ok("an invitation link is shown", /\/admin\/invite#[\w-]{64}$/.test(link), link);
   ok("the pending invitation is listed", (await op.getByText("dev.ui@test.local").count()) > 0);
   await op.screenshot({ path: path.join(SHOTS, "team-owner.png"), fullPage: true });
 
@@ -259,6 +259,40 @@ async function main() {
   await mp.getByRole("heading", { name: "Team / Developers" }).waitFor();
   ok("Team page fits a phone", await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await mp.screenshot({ path: path.join(SHOTS, "team-phone.png"), fullPage: true });
+
+  /* ------------------------------ documents page ---------------------------- */
+  console.log("\n[6b] Documents (letters, contracts, policies)");
+  await op.goto(`${BASE}/admin/documents`);
+  await op.getByRole("heading", { name: "Documents" }).waitFor();
+  await op.getByRole("treeitem", { name: "contracts" }).waitFor();
+  const sidebar = await op.locator("aside").first().innerText();
+  ok("the sidebar has a Documents entry next to File Manager", /Documents/.test(sidebar) && /File Manager/.test(sidebar), sidebar);
+  ok("the tree starts at the Documents folder (not the whole project)", (await op.getByRole("treeitem", { name: "letters" }).count()) > 0 && (await op.getByRole("treeitem", { name: "src" }).count()) === 0);
+  await op.getByRole("treeitem", { name: "contracts" }).click();
+  await op.getByRole("treeitem", { name: "partner.md" }).click();
+  await op.locator(".cm-content").waitFor();
+  ok("a contract opens in the editor", (await op.locator(".cm-content").innerText()).includes("Partner agreement"));
+  await op.getByRole("button", { name: "New document" }).click();
+  await op.getByRole("form", { name: "New document" }).waitFor();
+  await op.getByLabel("Folder").fill("documents/letters");
+  await op.getByLabel("Document name").fill("ui-note");
+  ok("the form shows exactly where the document will be created", (await op.getByText("documents/letters/ui-note.md").count()) > 0);
+  await op.getByRole("button", { name: "Create", exact: true }).click();
+  // wait until the NEW document itself is open in the editor (it loads after the form closes)
+  await op.locator(".cm-content", { hasText: "Ui note" }).waitFor();
+  ok("the new document exists on the review branch only", branches.get("admin-edits").has("documents/letters/ui-note.md") && !repo.has("documents/letters/ui-note.md"));
+  ok("it is open in the editor with a starter heading", (await op.locator(".cm-content").innerText()).includes("Ui note"));
+  await op.locator(".cm-content").click();
+  await op.keyboard.press("Control+End");
+  await op.keyboard.type("Hello from the UI test");
+  await op.keyboard.press("Control+s");
+  await op.getByText(/Saved to the review branch admin-edits/).waitFor();
+  ok("editing and saving it works", branches.get("admin-edits").get("documents/letters/ui-note.md").content.toString().includes("Hello from the UI test") && commits.every((c) => c.branch === "admin-edits"));
+  await op.screenshot({ path: path.join(SHOTS, "documents-desktop.png") });
+  await mp.goto(`${BASE}/admin/documents`);
+  await mp.getByRole("heading", { name: "Documents" }).waitFor();
+  ok("the Documents page fits a phone", await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  await mp.screenshot({ path: path.join(SHOTS, "documents-phone.png") });
 
   /* ------------------------------ roles in Users ---------------------------- */
   console.log("\n[7] owner → Users → Role & access");

@@ -5,7 +5,7 @@ import { useAdminAuth } from "../auth";
 import { Btn, Field, Input, Loading } from "../ui";
 
 /**
- * Landing page of a developer invitation link (/admin/invite/<token>). The person sets a password
+ * Landing page of a developer invitation link (/admin/invite#<token>). The person sets a password
  * (or, if they already have a VIBIN account, confirms with their current password) and is then taken
  * to the authenticator set-up that every admin account must complete before getting access.
  */
@@ -17,7 +17,9 @@ interface InviteInfo {
 }
 
 export function AcceptInvite() {
-  const { token = "" } = useParams();
+  // The token travels after the "#" (never sent to a server); the old /invite/<token> path form still works.
+  const { token: pathToken = "" } = useParams();
+  const token = (typeof window !== "undefined" ? window.location.hash.replace(/^#/, "") : "") || pathToken;
   const nav = useNavigate();
   const { refresh } = useAdminAuth();
   const [info, setInfo] = useState<InviteInfo | null>(null);
@@ -28,7 +30,11 @@ export function AcceptInvite() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    adminApi<InviteInfo>(`/auth/invite/${encodeURIComponent(token)}`)
+    if (!token) {
+      setInvalid(true);
+      return;
+    }
+    adminApi<InviteInfo>("/auth/invite/peek", { method: "POST", body: { token } })
       .then(setInfo)
       .catch(() => setInvalid(true));
   }, [token]);

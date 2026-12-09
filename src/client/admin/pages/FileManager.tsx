@@ -8,6 +8,9 @@ import { kindFor } from "./language";
  * File Manager: browse the project (the GitHub repository), open a file, edit it in a CodeMirror
  * editor and save it as a commit. Everything that matters is enforced on the server (permissions,
  * path validation, protected files); this page only presents it.
+ *
+ * `mode="documents"` is the same screen limited to the Documents folder (letters, contracts, policy texts):
+ * it needs `documents.read` instead of `files.read`, and offers "New document".
  */
 const CodeEditor = lazy(() => import("./CodeEditor"));
 
@@ -27,6 +30,10 @@ interface Config {
   /** Owner only: GitHub page where the review branch is compared with the live branch and merged. */
   reviewUrl?: string | null;
   canWrite: boolean;
+  canReadFiles?: boolean;
+  canReadDocuments?: boolean;
+  canCreateDocuments?: boolean;
+  documentsRoot?: string;
   maxEditBytes: number;
 }
 interface OpenFile {
@@ -54,11 +61,15 @@ const errText = (e: unknown) =>
 
 const DISCARD = "You have unsaved changes in this file. Discard them?";
 
-export function FileManager() {
+export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }) {
+  const docs = mode === "documents";
+  const rootPath = docs ? "documents" : "";
+  const title = docs ? "Documents" : "File Manager";
   const [config, setConfig] = useState<Config | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
   const [tree, setTree] = useState<Record<string, DirState>>({});
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set([""]));
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set([rootPath]));
+  const [creating, setCreating] = useState(false);
   const [file, setFile] = useState<OpenFile | null>(null);
   const [text, setText] = useState("");
   const [saved, setSaved] = useState("");
@@ -88,10 +99,10 @@ export function FileManager() {
     cc<Config>("/files/config")
       .then((c) => {
         setConfig(c);
-        if (c.configured) void loadDir("");
+        if (c.configured) void loadDir(rootPath);
       })
       .catch((e) => setConfigError(errText(e)));
-  }, [loadDir]);
+  }, [loadDir, rootPath]);
 
   const toggleDir = (path: string) => {
     setExpanded((prev) => {
@@ -200,12 +211,12 @@ export function FileManager() {
 
   /* --------------------------------- render -------------------------------- */
   if (configError) return <ErrorNote message={configError} />;
-  if (!config) return <Loading label="Loading File Manager…" />;
+  if (!config) return <Loading label={docs ? "Loading documents…" : "Loading File Manager…"} />;
 
   if (!config.configured) {
     return (
       <>
-        <PageTitle title="File Manager" />
+        <PageTitle title={title} />
         <Panel title="Connect the repository" subtitle="The File Manager edits the project through GitHub.">
           <div className="space-y-3 text-[13px] leading-relaxed text-slate-700">
             {config.problem && (
@@ -241,22 +252,22 @@ export function FileManager() {
     );
   }
 
-  const root = tree[""];
+  const root = tree[rootPath];
 
   const explorer = (
     <div className="flex h-full min-h-0 flex-col bg-[#252526] text-[13px] text-slate-300">
       <div className="flex items-center justify-between border-b border-white/10 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-        <span className="truncate">{config.repo}</span>
+        <span className="truncate">{docs ? "documents/" : config.repo}</span>
         <button
           className="rounded px-1.5 py-0.5 text-slate-400 hover:bg-white/10 hover:text-white"
-          onClick={() => void loadDir("")}
+          onClick={() => void loadDir(rootPath)}
           title="Refresh"
           aria-label="Refresh file list"
         >
           ↻
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto py-1" role="tree" aria-label="Project files">
+      <div className="min-h-0 flex-1 overflow-y-auto py-1" role="tree" aria-label={docs ? "Documents" : "Project files"}>
         {root?.loading && !root.entries && <p className="px-3 py-2 text-slate-500">Loading…</p>}
         {root?.error && <p className="px-3 py-2 text-rose-300">{root.error}</p>}
         {root?.entries?.map((e) => (
@@ -279,11 +290,18 @@ export function FileManager() {
   return (
     <>
       <PageTitle
-        title="File Manager"
+        title={title}
         right={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge tone="slate">Review branch: {config.branch}</Badge>
-            {!config.canWrite && <Badge tone="amber">View only</Badge>}
+            {docs
+              ? !config.canCreateDocuments && <Badge tone="amber">View only</Badge>
+              : !config.canWrite && <Badge tone="amber">View only</Badge>}
+            {docs && config.canCreateDocuments && (
+              <Btn variant="primary" className="!py-1 !text-xs" onClick={() => setCreating((v) => !v)}>
+                {creating ? "Cancel" : "New document"}
+              </Btn>
+            )}
             {config.reviewUrl && (
               <a
                 href={config.reviewUrl}
@@ -297,6 +315,22 @@ export function FileManager() {
           </div>
         }
       />
+      {docs && creating && (
+        <NewDocument
+          open={file}
+          text={text}
+          onCancel={() => setCreating(false)}
+          onCreated={async (path) => {
+            setCreating(false);
+            const parent = path.split("/").slice(0, -1).join("/");
+            // refresh the folder the new file landed in (and the ones above it, in case a folder was created)
+            const chain = parent.split("/").reduce<string[]>((acc, seg) => [...acc, acc.length ? `${acc[acc.length - 1]}/${seg}` : seg], []);
+            for (const dir of chain) await loadDir(dir);
+            setExpanded((prev) => new Set([...prev, ...chain]));
+            await openFile(path);
+          }}
+        />
+      )}
       <div className="flex h-[calc(100vh-10rem)] min-h-[440px] overflow-hidden rounded-lg border border-slate-700 bg-[#1e1e1e] shadow-sm">
         {/* explorer: always visible on large screens, a drawer on small ones */}
         <aside className="hidden w-64 shrink-0 border-r border-black/40 lg:block">{explorer}</aside>
@@ -373,9 +407,11 @@ export function FileManager() {
             {!file && (
               <div className="grid h-full place-items-center p-6 text-center text-sm text-slate-400">
                 <div>
-                  <p className="text-base font-semibold text-slate-200">Choose a file</p>
+                  <p className="text-base font-semibold text-slate-200">{docs ? "Choose a document" : "Choose a file"}</p>
                   <p className="mt-1">
-                    Pick a file in the list to view or edit it. Saving creates a commit on the review branch {config.branch}, not on the live site.
+                    {docs
+                      ? `Pick a document in the list to read or edit it. Changes are saved on the review branch ${config.branch}; documents are not part of the website.`
+                      : `Pick a file in the list to view or edit it. Saving creates a commit on the review branch ${config.branch}, not on the live site.`}
                   </p>
                 </div>
               </div>
@@ -425,11 +461,115 @@ export function FileManager() {
         </section>
       </div>
       <p className="mt-2 text-xs text-slate-500">
-        Edits are committed to the review branch <b>{config.branch}</b> in {config.repo} (created from the live branch on the first
-        save). Nothing reaches the live site until the owner merges that branch on GitHub and deploys. Server code and deployment
-        files can only be changed by the owner. Environment files, keys and credentials are never shown.
+        {docs ? (
+          <>
+            Documents are saved on the review branch <b>{config.branch}</b> in {config.repo}. They are not part of the website, so nothing on
+            the live site changes; the owner can merge the branch on GitHub to keep the main copy up to date. Never put passwords, keys or
+            users' personal data in a document.
+          </>
+        ) : (
+          <>
+            Edits are committed to the review branch <b>{config.branch}</b> in {config.repo} (created from the live branch on the first
+            save). Nothing reaches the live site until the owner merges that branch on GitHub and deploys. Server code and deployment
+            files can only be changed by the owner. Environment files, keys and credentials are never shown.
+          </>
+        )}
       </p>
     </>
+  );
+}
+
+function NewDocument({
+  open,
+  text,
+  onCancel,
+  onCreated,
+}: {
+  open: OpenFile | null;
+  text: string;
+  onCancel: () => void;
+  onCreated: (path: string) => void | Promise<void>;
+}) {
+  const parentOfOpen = open && open.path.includes("/") ? open.path.split("/").slice(0, -1).join("/") : "documents/letters";
+  const [folder, setFolder] = useState(parentOfOpen.startsWith("documents") ? parentOfOpen : "documents/letters");
+  const [name, setName] = useState("");
+  const [fromOpen, setFromOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const clean = (t: string) => t.trim().replace(/^\/+|\/+$/g, "");
+  const fileName = /\.[a-z]+$/i.test(name.trim()) ? name.trim() : `${name.trim()}.md`;
+  const path = `${clean(folder)}/${fileName}`;
+  const title = name.trim().replace(/\.[a-z]+$/i, "").replace(/[-_]+/g, " ");
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const content = fromOpen && open?.kind === "text" ? text : `# ${title ? title[0]!.toUpperCase() + title.slice(1) : "Nieuw document"}\n\n`;
+      await cc("/files/create", { method: "POST", body: { path, content, message: `Add ${path}` } });
+      await onCreated(path);
+    } catch (e2) {
+      setErr(errText(e2));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="mb-3 rounded-lg border border-slate-300 bg-white p-4 text-[13px] shadow-sm" aria-label="New document">
+      <p className="font-semibold text-slate-900">New document</p>
+      <p className="mt-0.5 text-xs text-slate-500">
+        It is added on the review branch, next to the other documents. Use a simple name (letters, digits, - _ .) that ends in .md, .txt or .html.
+      </p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className="text-xs font-medium text-slate-600">Folder</span>
+          <input
+            value={folder}
+            onChange={(e) => setFolder(e.target.value)}
+            className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
+            placeholder="documents/letters"
+            aria-label="Folder"
+          />
+        </label>
+        <label className="block">
+          <span className="text-xs font-medium text-slate-600">Name</span>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
+            placeholder="brief-aan-de-gemeente.md"
+            aria-label="Document name"
+            autoFocus
+          />
+        </label>
+      </div>
+      {open?.kind === "text" && (
+        <label className="mt-3 flex items-center gap-2 text-xs text-slate-700">
+          <input type="checkbox" checked={fromOpen} onChange={(e) => setFromOpen(e.target.checked)} />
+          Start from a copy of the open document <span className="font-mono text-slate-500">({open.name})</span>
+        </label>
+      )}
+      <p className="mt-2 text-xs text-slate-500">
+        Will be created as <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">{name.trim() ? path : `${clean(folder)}/…`}</code>
+      </p>
+      {err && (
+        <p role="alert" className="mt-2 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs text-rose-800">
+          {err}
+        </p>
+      )}
+      <div className="mt-3 flex gap-2">
+        <Btn type="submit" variant="primary" className="!py-1 !text-xs" loading={busy} disabled={!name.trim()}>
+          Create
+        </Btn>
+        <Btn type="button" variant="ghost" className="!py-1 !text-xs" onClick={onCancel}>
+          Cancel
+        </Btn>
+      </div>
+    </form>
   );
 }
 

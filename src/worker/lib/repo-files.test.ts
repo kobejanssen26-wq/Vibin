@@ -5,9 +5,12 @@ import {
   bytesToBase64,
   decodeText,
   DEFAULT_EDIT_BRANCH,
+  DOCUMENTS_ROOT,
+  isDocumentPath,
   isOwnerOnlyWrite,
   isSensitivePath,
   looksBinaryByName,
+  newDocumentPath,
   normalizeRepoPath,
   repoConfig,
 } from "./repo-files";
@@ -232,5 +235,41 @@ describe("misc helpers", () => {
     // with no GITHUB_BRANCH the File Manager uses the review branch, never "main"
     expect(repoConfig(base)).toMatchObject({ repo: "acme/vibin", branch: "admin-edits", base: "https://api.github.com" });
     expect(repoConfig({ ...base, GITHUB_BRANCH: "my-edits" } as Env)).toMatchObject({ branch: "my-edits" });
+  });
+});
+
+describe("documents folder", () => {
+  it("knows which paths belong to it (case-insensitively, so a differently-cased checkout can't dodge the rule)", () => {
+    expect(DOCUMENTS_ROOT).toBe("documents");
+    for (const p of ["documents", "documents/README.md", "documents/contracts/partner.md", "Documents/x.md", "DOCUMENTS/Letters/a.md"]) {
+      expect(isDocumentPath(p), p).toBe(true);
+    }
+    for (const p of ["", "docs/guide.md", "src/documents/x.ts", "documents-old/x.md", "mydocuments/x.md", "README.md"]) {
+      expect(isDocumentPath(p), p).toBe(false);
+    }
+  });
+  it("the documents are not 'owner-only to write': documents.write decides that, not the code rules", () => {
+    expect(isOwnerOnlyWrite("documents/contracts/partner.md")).toBe(false);
+    expect(isSensitivePath("documents/letters/outreach.md")).toBe(false);
+  });
+  it("accepts tidy new document paths", () => {
+    for (const p of ["documents/note.md", "documents/letters/thanks.md", "documents/policies/cookie-policy.html", "documents/a/b/c.txt", "documents/Letters/Thanks_2026.v2.md"]) {
+      expect(newDocumentPath(p), p).toBe(p);
+    }
+  });
+  it("refuses everything that isn't a tidy new document", () => {
+    for (const p of [
+      "", "documents", "documents/", "README.md", "src/client/x.md", "docs/x.md", "Documents/x.md", // wrong/other folder
+      "documents/a/b/c/d.md", // too deep
+      "documents/x.ts", "documents/x.json", "documents/x.png", "documents/x", "documents/x.md.exe", // not a text document
+      "documents/has space.md", "documents/ünï.md", "documents/.hidden.md", "documents/-lead.md", // untidy names
+      "documents/../src/worker/index.ts", "documents/%2e%2e/x.md", "documents/x.md?y", "documents\\x.md", "/documents/x.md",
+      "documents/.env.md", "documents/key.pem", "documents/secrets.md", // protected names
+      "documents/" + "a".repeat(70) + ".md", // over-long segment
+    ]) {
+      expect(newDocumentPath(p), p).toBeNull();
+    }
+    expect(newDocumentPath(42)).toBeNull();
+    expect(newDocumentPath(null)).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import { useLang } from "../lib/i18n";
 import { localizePrice } from "../lib/format";
 import { EVENT_KIND_ICON } from "@shared/constants";
 import type { EventDTO, GroupSettingsDTO } from "@shared/types";
+import { safeHref } from "../lib/safe-url";
 
 /**
  * "What's on nearby" — upcoming/live events around the group's chosen location,
@@ -66,7 +67,7 @@ export function NearbyEvents({ settings }: { settings: GroupSettingsDTO | null }
           return e.url ? (
             <a
               key={e.id}
-              href={e.url}
+              href={safeHref(e.url)}
               target="_blank"
               rel="noopener noreferrer"
               className="block transition-colors hover:bg-paper-soft"

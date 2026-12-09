@@ -49,6 +49,10 @@ export function createMockGitHub() {
   setFile("config/key.p8", "-----BEGIN-----");
   setFile("public/logo.png", Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 3]));
   setFile("big/huge.txt", "x".repeat(500_000));
+  setFile("documents/README.md", "# Documents\n");
+  setFile("documents/policies/privacy.md", "# Privacy policy\n");
+  setFile("documents/contracts/partner.md", "# Partner agreement\n");
+  setFile("documents/letters/outreach.md", "# Outreach letter\n");
 
   const mock = http.createServer((req, res) => {
     const u = new URL(req.url, "http://x");
@@ -134,8 +138,13 @@ export function createMockGitHub() {
         const files = branches.get(body.branch ?? defaultBranch);
         if (!files) return send(404, { message: "Branch not found" });
         const f = files.get(target);
-        if (!f) return send(404, { message: "Not Found" });
-        if (body.sha !== f.sha) return send(409, { message: "does not match" });
+        if (body.sha === undefined) {
+          // create a NEW file (no sha supplied): GitHub refuses when the path already exists
+          if (f) return send(422, { message: 'Invalid request. "sha" wasn\'t supplied.' });
+        } else {
+          if (!f) return send(404, { message: "Not Found" });
+          if (body.sha !== f.sha) return send(409, { message: "does not match" });
+        }
         const content = Buffer.from(body.content, "base64");
         files.set(target, fileOf(content));
         const commit = {
@@ -144,6 +153,7 @@ export function createMockGitHub() {
           branch: body.branch,
           author: body.author,
           committer: body.committer,
+          created: body.sha === undefined,
           sha: sha1(`${Date.now()}${target}${commits.length}`),
         };
         commits.push(commit);

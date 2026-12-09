@@ -19,7 +19,7 @@
  * nothing (see assertCanEnrol()).
  */
 import { Hono } from "hono";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
@@ -34,7 +34,7 @@ import {
   users,
 } from "../db/schema";
 import { displayNameSchema, emailSchema, parseBody, passwordSchema } from "../lib/validate";
-import { badRequest, conflict, forbidden, unauthorized } from "../lib/errors";
+import { badRequest, conflict, forbidden, notFound, unauthorized } from "../lib/errors";
 import { rateLimit, clientIp } from "../lib/ratelimit";
 import { hashPassword, sha256Hex, verifyPassword } from "../lib/password";
 import { newId } from "../lib/id";
@@ -50,8 +50,9 @@ import { encryptSecret, decryptSecret, hasEncryptionKey } from "../lib/crypto-bo
 import {
   generateTotpSecret,
   otpauthUri,
-  verifyTotp,
+  verifyTotpStep,
 } from "../lib/totp";
+import { claimTotpStep } from "../lib/totp-replay";
 import {
   consumeRecoveryCode,
   regenerateRecoveryCodes,
@@ -255,7 +256,13 @@ app.post("/mfa", requirePendingAdmin(), async (c) => {
   if (!totp?.confirmedAt) throw badRequest("No confirmed authenticator. Re-enrol first.");
 
   const secret = await decryptSecret(c.env, totp.secretEnc);
-  if (await verifyTotp(secret, code)) {
+  const step = await verifyTotpStep(secret, code);
+  if (step !== null) {
+    // A code works once: someone who saw or intercepted it can't reuse it inside its 30-second window.
+    if (!(await claimTotpStep(c.env, adminUserId, step))) {
+      await audit(c, { action: "admin.mfa_replay", actorId: adminUserId });
+      throw unauthorized("That code was already used. Wait for the next one.");
+    }
     await markMfaVerified(c.env, session.hash);
     await audit(c, { action: "admin.mfa_ok", actorId: adminUserId });
     return c.json({ ok: true });
@@ -321,7 +328,8 @@ app.post("/mfa/enroll/confirm", requirePendingAdmin(), async (c) => {
   const totp = await assertCanEnrol(c.env, adminUserId);
   if (!totp) throw badRequest("Start enrolment first.");
   const secret = await decryptSecret(c.env, totp.secretEnc);
-  if (!(await verifyTotp(secret, code))) {
+  const enrolStep = await verifyTotpStep(secret, code);
+  if (enrolStep === null || !(await claimTotpStep(c.env, adminUserId, enrolStep))) {
     throw unauthorized("That code didn't match. Check your authenticator clock.");
   }
 
@@ -437,8 +445,8 @@ app.post("/recover", async (c) => {
   return c.json({ ok: true });
 });
 
-/* --------------------- owner-only session management --------------- */
-app.get("/sessions", requireOwner(), async (c) => {
+/* --------------------- own-session management (every staff account) --------------- */
+app.get("/sessions", requireStaff(), async (c) => {
   const db = createDb(c.env);
   const current = c.get("adminSessionId");
   const rows = await db.query.adminSessions.findMany({
@@ -461,14 +469,20 @@ app.get("/sessions", requireOwner(), async (c) => {
   });
 });
 
-app.post("/sessions/revoke", requireOwner(), async (c) => {
+app.post("/sessions/revoke", requireStaff(), async (c) => {
   const { id } = await parseBody(c, z.object({ id: z.string().min(16).max(80) }));
+  // Your own sessions only: the list above is scoped to you, and so is this.
+  const own = await createDb(c.env).query.adminSessions.findFirst({
+    where: and(eq(adminSessions.id, id), eq(adminSessions.userId, c.get("adminUserId")!)),
+    columns: { id: true },
+  });
+  if (!own) throw notFound("That session doesn't exist.");
   await revokeAdminSession(c.env, id);
   await audit(c, { action: "admin.session_revoked", targetType: "admin_session", targetId: id });
   return c.json({ ok: true });
 });
 
-app.post("/sessions/revoke-all", requireOwner(), async (c) => {
+app.post("/sessions/revoke-all", requireStaff(), async (c) => {
   const n = await revokeAllAdminSessions(
     c.env,
     c.get("adminUserId")!,
@@ -515,9 +529,12 @@ app.post("/mfa/reset", requireStaff(), async (c) => {
  * creates (or upgrades) a normal VIBIN account with role 'developer'; the person then signs in to
  * /admin with the same credentials and enrols an authenticator before getting any access.
  */
-app.get("/invite/:token", async (c) => {
+// POST with the token in the body (and the link carrying it after the "#"), so it never appears in a URL path
+// that proxies, access logs or the Workers request log would keep.
+app.post("/invite/peek", async (c) => {
   await rateLimit(c.env, "admin-invite-peek", clientIp(c.req.raw), 30, 10 * 60);
-  const inv = await findOpenInvite(c.env, c.req.param("token") ?? "");
+  const { token } = await parseBody(c, z.object({ token: z.string().min(16).max(200) }));
+  const inv = await findOpenInvite(c.env, token);
   const eff = inv ? await effectiveInvite(c.env, inv) : null;
   if (!inv || !eff) throw unauthorized("This invitation is invalid or has expired.");
   const db = createDb(c.env);

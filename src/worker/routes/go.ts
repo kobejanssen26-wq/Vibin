@@ -27,6 +27,7 @@ import { activities } from "../db/schema";
 import { notFound } from "../lib/errors";
 import { track, type EventName } from "../lib/analytics";
 import { SESSION_COOKIE } from "@shared/constants";
+import { clientIp, rateLimitLocal } from "../lib/ratelimit";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -42,15 +43,18 @@ const SOURCE_SCREENS = new Set([
   "admin_preview",
 ]);
 
-function pickKind(
+export function pickKind(
   raw: string | undefined,
   a: { websiteUrl: string | null; bookingUrl: string | null; ticketUrl: string | null },
 ): { kind: Kind; url: string } | null {
   const want = KINDS.includes(raw as Kind) ? (raw as Kind) : null;
+  // Only ever redirect to a web address: anything else stored in the database (javascript:, data:, ...) is
+  // treated as "no link" rather than handed to a browser.
+  const web = (u: string | null) => (u && /^https?:\/\//i.test(u) ? u : null);
   const byKind: Record<Kind, string | null> = {
-    website: a.websiteUrl,
-    booking: a.bookingUrl,
-    ticket: a.ticketUrl,
+    website: web(a.websiteUrl),
+    booking: web(a.bookingUrl),
+    ticket: web(a.ticketUrl),
   };
   if (want) return byKind[want] ? { kind: want, url: byKind[want]! } : null;
   // no preference given -> most actionable destination first
@@ -61,6 +65,8 @@ function pickKind(
 }
 
 app.get("/activity/:id", async (c) => {
+  // Every click writes an analytics row: don't let one address turn this public endpoint into a write flood.
+  rateLimitLocal("go", clientIp(c.req.raw), 120, 60, c.env);
   const id = c.req.param("id");
   const db = createDb(c.env);
   const a = await db.query.activities.findFirst({ where: eq(activities.id, id) });
@@ -71,7 +77,8 @@ app.get("/activity/:id", async (c) => {
 
   const src = c.req.query("src");
   const sourceScreen = src && SOURCE_SCREENS.has(src) ? src : "unknown";
-  const groupId = c.req.query("groupId") || null;
+  const rawGroup = c.req.query("groupId") ?? "";
+  const groupId = /^[A-Za-z0-9_-]{1,40}$/.test(rawGroup) ? rawGroup : null;
 
   // identity for the dedupe window: the session if logged in, else the
   // session cookie's raw value if present (anonymous but stable), else the IP

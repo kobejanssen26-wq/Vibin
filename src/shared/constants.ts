@@ -168,7 +168,7 @@ export const GROUP_STATUSES = [
 ] as const;
 export type GroupStatus = (typeof GROUP_STATUSES)[number];
 
-export const INVITE_CODE_LENGTH = 6;
+export const INVITE_CODE_LENGTH = 8;
 // Session lifetime is a configurable, sliding inactivity window, not a fixed
 // constant — see worker/lib/session-config.ts (SESSION_INACTIVITY_DAYS env
 // var, default 14 days from last activity).
@@ -219,6 +219,8 @@ export const ADMIN_PERMISSIONS = [
   { key: "events", label: "Live events", description: "Live events and ingestion sources." },
   { key: "files.read", label: "Files: view", description: "Browse and open project files in the File Manager." },
   { key: "files.write", label: "Files: edit", description: "Save changes to project files (commits to the repository)." },
+  { key: "documents.read", label: "Documents: view", description: "Open the Documents folder: letters, contracts and policy texts. Separate from the project files." },
+  { key: "documents.write", label: "Documents: edit", description: "Edit documents and add new ones in the Documents folder." },
   { key: "team.manage", label: "Manage developers", description: "Invite and remove other developers (never the owner)." },
 ] as const;
 
@@ -229,11 +231,12 @@ export const ALL_ADMIN_PERMISSIONS: AdminPermission[] = ADMIN_PERMISSIONS.map((p
 /** Pre-selected when inviting someone. File editing and team management are opt-in. */
 export const DEFAULT_DEVELOPER_PERMISSIONS: AdminPermission[] = ["catalogue", "support", "events", "files.read"];
 
-/** Keep only known permission keys; `files.write` implies `files.read`. Order is stable. */
+/** Keep only known permission keys; `files.write` implies `files.read`, `documents.write` implies `documents.read`. Order is stable. */
 export function normalizePermissions(input: unknown): AdminPermission[] {
   const raw = Array.isArray(input) ? input : [];
   const set = new Set<string>(raw.filter((x): x is string => typeof x === "string"));
   if (set.has("files.write")) set.add("files.read");
+  if (set.has("documents.write")) set.add("documents.read");
   return ALL_ADMIN_PERMISSIONS.filter((p) => set.has(p));
 }
 

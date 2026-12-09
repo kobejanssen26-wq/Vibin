@@ -64,20 +64,14 @@ export async function consumeRecoveryCode(
   input: string,
 ): Promise<boolean> {
   const hash = await sha256Hex(normaliseCode(input));
-  const db = createDb(env);
-  const row = await db.query.adminRecoveryCodes.findFirst({
-    where: and(
-      eq(adminRecoveryCodes.userId, userId),
-      eq(adminRecoveryCodes.codeHash, hash),
-      isNull(adminRecoveryCodes.usedAt),
-    ),
-  });
-  if (!row) return false;
-  await db
-    .update(adminRecoveryCodes)
-    .set({ usedAt: Math.floor(Date.now() / 1000) })
-    .where(eq(adminRecoveryCodes.id, row.id));
-  return true;
+  // ONE statement that both finds the unused code and marks it used: two parallel requests with the same
+  // code can't both succeed (the loser's UPDATE matches no row), which a select-then-update could not promise.
+  const res = await env.DB.prepare(
+    `UPDATE admin_recovery_codes SET used_at = ?1 WHERE user_id = ?2 AND code_hash = ?3 AND used_at IS NULL`,
+  )
+    .bind(Math.floor(Date.now() / 1000), userId, hash)
+    .run();
+  return (res.meta?.changes ?? 0) === 1;
 }
 
 export async function remainingRecoveryCodes(

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { AdminApiError, cc } from "../api";
 import { useDebounced, useResource } from "../lib";
 import { Badge, Btn, ErrorNote, Input, Loading, Pager, Panel, Select, StatTile, Table, Td, Th, Tr, fmtNum } from "../ui";
+import { safeHref } from "../../lib/safe-url";
 
 const VERDICT_LABEL: Record<string, string> = {
   approved: "Goedgekeurd",
@@ -239,7 +240,7 @@ function ResearchDetail({ id, onClose, onChanged }: { id: string; onClose: () =>
                 <dt className="text-slate-500">Aanbieder</dt><dd>{data.activity.provider ?? "—"}</dd>
                 <dt className="text-slate-500">Adres</dt><dd>{[data.activity.address, data.activity.city].filter(Boolean).join(", ") || "—"}</dd>
                 <dt className="text-slate-500">Website</dt>
-                <dd>{data.activity.websiteUrl ? <a href={data.activity.websiteUrl} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">{data.activity.websiteUrl} ↗</a> : "—"}</dd>
+                <dd>{data.activity.websiteUrl ? <a href={safeHref(data.activity.websiteUrl)} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">{data.activity.websiteUrl} ↗</a> : "—"}</dd>
                 <dt className="text-slate-500">Status</dt><dd>{data.activity.status}{data.activity.active ? "" : " · verborgen"}</dd>
                 {data.audit && (<><dt className="text-slate-500">Regel-audit</dt><dd>{VERDICT_LABEL[data.audit.outcome]} · <span className="font-mono text-[11px]">{data.audit.rule}</span> · {data.audit.reason}</dd></>)}
               </dl>
@@ -278,7 +279,7 @@ function ResearchDetail({ id, onClose, onChanged }: { id: string; onClose: () =>
                     <li key={c.field} className="rounded-md border border-slate-200 bg-white p-2.5">
                       <div className="font-semibold">{FIELD_LABEL[c.field] ?? c.field} <Badge tone={c.verified ? "green" : "amber"}>{c.verified ? "bron bevestigd" : "niet automatisch bevestigd"}</Badge></div>
                       <div className="mt-1 grid grid-cols-[60px_1fr] gap-y-0.5"><span className="text-slate-500">Nu</span><span className="line-through decoration-rose-400">{c.from || "—"}</span><span className="text-slate-500">Wordt</span><span className="font-medium text-emerald-700">{c.to}</span></div>
-                      {c.sourceUrl && <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-brand-600 hover:underline">bron ↗</a>}
+                      {c.sourceUrl && <a href={safeHref(c.sourceUrl)} target="_blank" rel="noopener noreferrer" className="text-xs text-brand-600 hover:underline">bron ↗</a>}
                       {c.quote && <div className="text-[11px] italic text-slate-500">“{c.quote}”</div>}
                       {["address", "city", "website_url", "title", "provider"].includes(c.field) && (
                         <Btn className="mt-1.5 !px-2 !py-1" disabled={busy} onClick={() => act(async () => {
@@ -296,7 +297,7 @@ function ResearchDetail({ id, onClose, onChanged }: { id: string; onClose: () =>
               <Panel title={`Gebruikte bronnen (${r.sources.length})`} bodyClassName="p-3">
                 <ul className="space-y-0.5 text-[13px]">
                   {r.sources.map((s) => (
-                    <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">{s.url} ↗</a> <span className="text-xs text-slate-400">{s.kind} · {s.checkedAt}</span></li>
+                    <li key={s.url}><a href={safeHref(s.url)} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">{s.url} ↗</a> <span className="text-xs text-slate-400">{s.kind} · {s.checkedAt}</span></li>
                   ))}
                 </ul>
               </Panel>
@@ -363,7 +364,7 @@ function EvidenceList({ items }: { items: EvItem[] }) {
             {e.machineChecked && <span className="text-[11px] text-emerald-700">citaat op de bron teruggevonden</span>}
           </div>
           <div className="text-slate-700">{e.verified || e.found || "—"}{e.found && e.verified && e.found !== e.verified ? <span className="text-slate-400"> (catalogus: {e.found})</span> : null}</div>
-          {e.sourceUrl && <a href={e.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-brand-600 hover:underline">bron ↗</a>}
+          {e.sourceUrl && <a href={safeHref(e.sourceUrl)} target="_blank" rel="noopener noreferrer" className="text-xs text-brand-600 hover:underline">bron ↗</a>}
           {e.quote && <div className="text-[11px] italic text-slate-500">“{e.quote}”</div>}
           {e.note && <div className="text-[11px] text-slate-500">{e.note}</div>}
         </li>

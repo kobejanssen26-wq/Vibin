@@ -9,6 +9,7 @@ import { buildGroupDTO } from "../lib/group-view";
 import { systemMessage, notifyGroup } from "../lib/notify";
 import { track } from "../lib/analytics";
 import { LIMITS } from "@shared/constants";
+import { clientIp, rateLimit } from "../lib/ratelimit";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -38,7 +39,17 @@ async function loadInvite(db: ReturnType<typeof createDb>, code: string) {
 }
 
 /* ------------------------------ preview ------------------------------- */
+/**
+ * Invite codes are the only thing between a stranger and a private group, so guessing is throttled hard: per
+ * account (a throw-away account can't scan the code space) and per IP. New codes are 8 characters (~40 bits).
+ */
+async function throttleInviteGuessing(c: import("hono").Context<Ctx>) {
+  await rateLimit(c.env, "invite", uid(c), 20, 10 * 60);
+  await rateLimit(c.env, "invite-ip", clientIp(c.req.raw), 60, 10 * 60);
+}
+
 app.get("/:code", async (c) => {
+  await throttleInviteGuessing(c);
   const db = createDb(c.env);
   const { group } = await loadInvite(db, c.req.param("code"));
   const members = await db
@@ -71,6 +82,7 @@ app.get("/:code", async (c) => {
 
 /* ------------------------------- join -------------------------------- */
 app.post("/:code/join", async (c) => {
+  await throttleInviteGuessing(c);
   const db = createDb(c.env);
   const userId = uid(c);
   const { invite, group } = await loadInvite(db, c.req.param("code"));

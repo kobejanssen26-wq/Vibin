@@ -29,6 +29,7 @@ import { track } from "../lib/analytics";
 import { loadMe } from "../lib/me";
 import { CLIENT_HEADER, CLIENT_MOBILE } from "@shared/constants";
 import {
+  passwordChangedBody,
   resetEmailBody,
   sendEmail,
   verifyEmailBody,
@@ -140,11 +141,17 @@ app.post("/signup", async (c) => {
 
 /* -------------------------------- login --------------------------------- */
 app.post("/login", async (c) => {
-  await rateLimit(c.env, "login", clientIp(c.req.raw), 10, 10 * 60);
+  const ip = clientIp(c.req.raw);
+  await rateLimit(c.env, "login", ip, 10, 10 * 60);
   const body = await parseBody(
     c,
     z.object({ email: emailSchema, password: z.string().min(1).max(200) }),
   );
+  // Guessing one account's password from many addresses (credential stuffing): count per account too.
+  // Per address AND IP: a stranger hammering someone's address only locks out their own IP; the much
+  // higher per-address ceiling still brakes a distributed run without handing out a cheap lock-out.
+  await rateLimit(c.env, "login-email-ip", `${body.email}:${ip}`, 6, 10 * 60);
+  await rateLimit(c.env, "login-email", body.email, 40, 10 * 60);
   const db = createDb(c.env);
   const user = await db.query.users.findFirst({
     where: eq(users.emailNormalized, body.email),
@@ -216,6 +223,8 @@ app.post("/verify-email", async (c) => {
 app.post("/request-reset", async (c) => {
   await rateLimit(c.env, "reset-req", clientIp(c.req.raw), 5, 15 * 60);
   const body = await parseBody(c, z.object({ email: emailSchema }));
+  // Counted whether or not the address exists, so it can't be used to mail-bomb someone or to probe accounts.
+  await rateLimit(c.env, "reset-req-email", body.email, 3, 60 * 60);
   const db = createDb(c.env);
   const user = await db.query.users.findFirst({
     where: eq(users.emailNormalized, body.email),
@@ -269,6 +278,14 @@ app.post("/reset", async (c) => {
   ]);
   await destroyAllSessions(c.env, tok.userId);
   clearSessionCookie(c);
+  const owner = await db.query.users.findFirst({ where: eq(users.id, tok.userId), columns: { email: true } });
+  if (owner) {
+    await sendEmail(c.env, {
+      to: owner.email,
+      subject: "Your VIBIN password was changed",
+      text: passwordChangedBody(),
+    });
+  }
   return c.json({ ok: true });
 });
 

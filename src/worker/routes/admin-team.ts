@@ -203,7 +203,7 @@ app.post("/invite", async (c) => {
     ok: true,
     id: inv.id,
     expiresAt: inv.expiresAt,
-    link: `${c.env.APP_URL}/admin/invite/${inv.token}`,
+    link: `${c.env.APP_URL}/admin/invite#${inv.token}`, // after the "#": a fragment is never sent to any server
   });
 });
 

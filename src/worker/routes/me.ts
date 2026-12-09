@@ -25,7 +25,9 @@ import { hashPassword, sha256Hex, verifyPassword } from "../lib/password";
 import { destroyAllSessions } from "../lib/session";
 import { clearSessionCookie } from "../lib/cookies";
 import { newId } from "../lib/id";
-import { changeEmailVerifyBody, sendEmail } from "../lib/email";
+import { changeEmailVerifyBody, emailChangedNoticeBody, passwordChangedBody, sendEmail } from "../lib/email";
+import { rateLimit } from "../lib/ratelimit";
+import { sniffImageType } from "../lib/image-sniff";
 import type { NotificationDTO } from "@shared/types";
 import { LIMITS } from "@shared/constants";
 
@@ -70,6 +72,7 @@ app.post("/avatar", async (c) => {
       "Photo uploads aren't enabled on this deployment yet.",
     );
   }
+  await rateLimit(c.env, "avatar", uid(c), 10, 3600);
   const form = await c.req.formData();
   const file = form.get("file");
   if (!(file instanceof File)) throw badRequest("No file uploaded.");
@@ -77,10 +80,14 @@ app.post("/avatar", async (c) => {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
     throw badRequest("Use a JPEG, PNG or WebP image.");
   }
-  const ext = file.type.split("/")[1]!.replace("jpeg", "jpg");
+  // Trust the bytes, not the label the browser put on them: the stored type comes from the content itself.
+  const bytes = await file.arrayBuffer();
+  const real = sniffImageType(new Uint8Array(bytes));
+  if (!real) throw badRequest("That file isn't a valid JPEG, PNG or WebP image.");
+  const ext = real.split("/")[1]!.replace("jpeg", "jpg");
   const key = `avatars/${uid(c)}/${newId()}.${ext}`;
-  await c.env.MEDIA!.put(key, await file.arrayBuffer(), {
-    httpMetadata: { contentType: file.type },
+  await c.env.MEDIA!.put(key, bytes, {
+    httpMetadata: { contentType: real },
   });
   const db = createDb(c.env);
   await db
@@ -181,7 +188,7 @@ app.post("/push-tokens", async (c) => {
 app.delete("/push-tokens", async (c) => {
   const body = await parseBody(c, z.object({ token: z.string().min(1).max(400) }));
   const db = createDb(c.env);
-  await db.delete(pushTokens).where(eq(pushTokens.token, body.token));
+  await db.delete(pushTokens).where(and(eq(pushTokens.token, body.token), eq(pushTokens.userId, uid(c))));
   return c.json({ ok: true });
 });
 
@@ -248,7 +255,8 @@ app.get("/export", async (c) => {
 });
 
 app.post("/delete", async (c) => {
-  const body = await parseBody(c, z.object({ password: z.string().min(1) }));
+  await rateLimit(c.env, "pw-verify", uid(c), 6, 15 * 60); // password guesses with a stolen session
+  const body = await parseBody(c, z.object({ password: z.string().min(1).max(200) }));
   const db = createDb(c.env);
   const userId = uid(c);
   const user = await db.query.users.findFirst({ where: eq(users.id, userId) });
@@ -299,6 +307,7 @@ app.post("/delete", async (c) => {
 
 /* --------------------------- security settings -------------------------- */
 app.patch("/password", async (c) => {
+  await rateLimit(c.env, "pw-verify", uid(c), 6, 15 * 60); // password guesses with a stolen session
   const body = await parseBody(
     c,
     z.object({ currentPassword: z.string().min(1).max(200), newPassword: passwordSchema }),
@@ -317,10 +326,12 @@ app.patch("/password", async (c) => {
   // A changed password should sign the account out everywhere else — keep
   // only the session making this request alive.
   await destroyAllSessions(c.env, userId, c.get("sessionId") ?? undefined);
+  await sendEmail(c.env, { to: user.email, subject: "Your VIBIN password was changed", text: passwordChangedBody() });
   return c.json({ ok: true });
 });
 
 app.patch("/email", async (c) => {
+  await rateLimit(c.env, "pw-verify", uid(c), 6, 15 * 60); // password guesses with a stolen session
   const body = await parseBody(
     c,
     z.object({ newEmail: emailSchema, currentPassword: z.string().min(1).max(200) }),
@@ -360,6 +371,12 @@ app.patch("/email", async (c) => {
 
   // Same reasoning as password change: sign out other devices, not this one.
   await destroyAllSessions(c.env, userId, c.get("sessionId") ?? undefined);
+  // Tell the OLD address too — that is where a takeover would otherwise go unnoticed.
+  await sendEmail(c.env, {
+    to: user.email,
+    subject: "The email address on your VIBIN account was changed",
+    text: emailChangedNoticeBody(body.newEmail),
+  });
   return c.json({ ok: true, email: body.newEmail });
 });
 

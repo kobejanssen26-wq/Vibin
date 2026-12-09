@@ -112,6 +112,7 @@ app.get("/:id", async (c) => {
 });
 
 app.post("/:id/messages", async (c) => {
+  await rateLimit(c.env, "support-message", uid(c), 30, 3600);
   const { body } = await parseBody(c, z.object({ body: z.string().trim().min(1).max(4000) }));
   const db = createDb(c.env);
   const ticket = await db.query.supportTickets.findFirst({

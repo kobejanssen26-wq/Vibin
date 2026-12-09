@@ -112,7 +112,7 @@ const PW = "correct-horse-battery-1";
 /** Accept an invitation as a brand-new person and finish authenticator enrolment. */
 async function joinViaInvite(owner, email, permissions, displayName) {
   const inv = await owner.call("POST", `${CC}/team/invite`, permissions ? { email, permissions } : { email });
-  const token = inv.data?.link?.split("/").pop();
+  const token = inv.data?.link?.split("#").pop();
   const dev = new Client();
   const acc = await dev.call("POST", "/api/admin/auth/invite/accept", { token, password: PW, displayName });
   const enr = await dev.call("POST", "/api/admin/auth/mfa/enroll");
@@ -170,12 +170,12 @@ async function main() {
   r = await owner.call("POST", `${CC}/team/invite`, { email: "owner@test.local" });
   ok("can't invite the owner's own address", r.status === 400);
   r = await owner.call("POST", `${CC}/team/invite`, { email: "dev.a@test.local", permissions: ["catalogue", "files.read", "nonsense"] });
-  ok("invite creates a link (no email sent)", r.status === 200 && /\/admin\/invite\/[\w-]{64}$/.test(r.data.link ?? ""));
-  const tokenA = r.data.link.split("/").pop();
+  ok("invite creates a link (no email sent)", r.status === 200 && /\/admin\/invite#[\w-]{64}$/.test(r.data.link ?? ""));
+  const tokenA = r.data.link.split("#").pop();
   const anon = new Client();
-  r = await anon.call("GET", `/api/admin/auth/invite/${tokenA}`);
+  r = await anon.call("POST", "/api/admin/auth/invite/peek", { token: tokenA });
   ok("invite peek: email + no existing account + unknown permission dropped", r.status === 200 && r.data.email === "dev.a@test.local" && r.data.accountExists === false && JSON.stringify(r.data.permissions) === '["catalogue","files.read"]', r.data);
-  r = await anon.call("GET", `/api/admin/auth/invite/${"a".repeat(64)}`);
+  r = await anon.call("POST", "/api/admin/auth/invite/peek", { token: "a".repeat(64) });
   ok("unknown invite token is rejected", r.status === 401);
   r = await anon.call("POST", "/api/admin/auth/invite/accept", { token: tokenA, password: "short" });
   ok("weak password is refused", r.status === 400);
@@ -212,8 +212,13 @@ async function main() {
   }
   r = await devA.call("POST", `${CC}/users/${ownerId}/status`, { status: "suspended" });
   ok("a developer can't suspend the owner (403)", r.status === 403);
+  const ownerSessions = await owner.call("GET", "/api/admin/auth/sessions");
+  const ownerSessionIdForCheck = ownerSessions.data.sessions.find((x) => x.current).id;
   r = await devA.call("GET", "/api/admin/auth/sessions");
-  ok("owner-only session list is closed to developers", r.status === 403);
+  ok("a developer sees only their OWN admin sessions (never the owner's)", r.status === 200 && r.data.sessions.length >= 1 && r.data.sessions.every((x) => x.mfaVerifiedAt !== undefined) && !r.data.sessions.some((x) => x.id === ownerSessionIdForCheck), r.data);
+  r = await devA.call("POST", "/api/admin/auth/sessions/revoke", { id: ownerSessionIdForCheck });
+  ok("…and can't end the owner's session (404)", r.status === 404, r.status);
+  ok("…which keeps working", (await owner.call("GET", "/api/admin/auth/session")).data?.stage === "ready");
   r = await devA.call("PUT", `${CC}/settings`, { maintenance_mode: "0" });
   ok("settings are closed to developers", r.status === 403);
 
@@ -356,8 +361,8 @@ async function main() {
   // existing account invited via link: must prove the password
   r = await owner.call("POST", `${CC}/team/invite`, { email: "carol@test.local" });
   const carolSignup = await new Client().call("POST", "/api/auth/signup", { email: "carol@test.local", password: PW, displayName: "Carol" });
-  const carolTok = r.data.link.split("/").pop();
-  r = await anon.call("GET", `/api/admin/auth/invite/${carolTok}`);
+  const carolTok = r.data.link.split("#").pop();
+  r = await anon.call("POST", "/api/admin/auth/invite/peek", { token: carolTok });
   ok("invite for an existing account says so", r.data?.accountExists === true, r.data);
   r = await new Client().call("POST", "/api/admin/auth/invite/accept", { token: carolTok, password: "not-her-password-1" });
   ok("existing account needs its real password", r.status === 401 && carolSignup.status === 201);
@@ -368,7 +373,7 @@ async function main() {
 
   // revoked invitation
   r = await owner.call("POST", `${CC}/team/invite`, { email: "late@test.local" });
-  const lateTok = r.data.link.split("/").pop();
+  const lateTok = r.data.link.split("#").pop();
   const lateId = r.data.id;
   r = await owner.call("DELETE", `${CC}/team/invites/${lateId}`);
   ok("owner revokes an invitation", r.status === 200);
@@ -544,7 +549,7 @@ async function main() {
   // enrolment start needs the admin CSRF token (it is POST now)
   const csrfInv = await owner.call("POST", `${CC}/team/invite`, { email: "csrf@test.local", permissions: ["catalogue"] });
   const pend = new Client();
-  await pend.call("POST", "/api/admin/auth/invite/accept", { token: csrfInv.data.link.split("/").pop(), password: PW });
+  await pend.call("POST", "/api/admin/auth/invite/accept", { token: csrfInv.data.link.split("#").pop(), password: PW });
   r = await noCsrf(pend, "POST", "/api/admin/auth/mfa/enroll");
   ok("starting enrolment without the admin CSRF token is refused (403)", r.status === 403, r);
   r = await pend.call("POST", "/api/admin/auth/mfa/enroll");
@@ -653,9 +658,9 @@ async function main() {
   r = await mgr.dev.call("DELETE", `${CC}/team/invites/${ownerInvId}`);
   ok("…and can't withdraw the owner's invitation (404)", r.status === 404, r);
 
-  const inviteAs = async (client, email, perms) => (await client.call("POST", `${CC}/team/invite`, { email, permissions: perms })).data?.link?.split("/").pop();
+  const inviteAs = async (client, email, perms) => (await client.call("POST", `${CC}/team/invite`, { email, permissions: perms })).data?.link?.split("#").pop();
   const tokLose = await inviteAs(mgr.dev, "late1@test.local", ["catalogue"]);
-  r = await anon.call("GET", `/api/admin/auth/invite/${tokLose}`);
+  r = await anon.call("POST", "/api/admin/auth/invite/peek", { token: tokLose });
   ok("an invitation made by a manager works while the manager may manage the team", r.status === 200 && r.data.permissions.join() === "catalogue", r.data);
   r = await owner.call("PATCH", `${CC}/team/developers/${mgrId}`, { permissions: ["catalogue"] });
   ok("owner takes 'manage the team' away from the manager", r.status === 200, r);
@@ -738,6 +743,91 @@ async function main() {
   ok("…and the old admin session is dead at once (401/403)", r.status === 401 || r.status === 403, r.status);
   r = await new Client().call("POST", "/api/admin/auth/login", { email: "sec@test.local", password: PW });
   ok("the old password no longer signs in to /admin", r.status === 401, r.status);
+
+  /* ------------------------------ documents folder -------------------------- */
+  console.log("\n[K] Documents folder: its own permissions, separate from the project files");
+  const docR = await joinViaInvite(owner, "docs.r@test.local", ["documents.read"], "DocReader");
+  const docW = await joinViaInvite(owner, "docs.w@test.local", ["documents.write"], "DocWriter");
+  const fileDev = await joinViaInvite(owner, "files.only@test.local", ["files.read", "files.write"], "FilesOnly");
+  const stored = rows("SELECT permissions FROM developer_access WHERE user_id = (SELECT id FROM users WHERE email_normalized = 'docs.w@test.local')")[0];
+  ok("documents.write is stored together with documents.read", stored?.permissions === '["documents.read","documents.write"]', stored);
+
+  const entryNames = (res) => (res.data?.entries ?? []).map((e) => e.name).sort();
+  r = await docR.dev.call("GET", `${CC}/files/config`);
+  ok("viewer: config says documents yes, project files no, read-only", r.status === 200 && r.data.canReadDocuments === true && r.data.canReadFiles === false && r.data.canWrite === false && r.data.canCreateDocuments === false, r.data);
+  r = await docR.dev.call("GET", `${CC}/files/list?path=`);
+  ok("viewer: the repository root shows ONLY the Documents folder", r.status === 200 && JSON.stringify(entryNames(r)) === '["documents"]', entryNames(r));
+  r = await docR.dev.call("GET", `${CC}/files/list?path=documents`);
+  ok("viewer: can open the Documents folder", r.status === 200 && ["README.md", "contracts", "letters", "policies"].every((n) => entryNames(r).includes(n)), entryNames(r));
+  r = await docR.dev.call("GET", `${CC}/files/read?path=documents/contracts/partner.md`);
+  ok("viewer: can read a document, but not edit it", r.status === 200 && r.data.content.includes("Partner agreement") && r.data.canEdit === false, r.status);
+  const markA = calls.length;
+  for (const pth of ["README.md", "src/client/pages/Home.tsx", "docs/guide.md"]) {
+    r = await docR.dev.call("GET", `${CC}/files/read?path=${pth}`);
+    ok(`viewer: project file ${pth} is refused (403)`, r.status === 403, r.status);
+  }
+  for (const pth of ["src", "docs", "src/client"]) {
+    r = await docR.dev.call("GET", `${CC}/files/list?path=${pth}`);
+    ok(`viewer: project folder ${pth} is refused (403)`, r.status === 403, r.status);
+  }
+  ok("GitHub was never asked for any of those project files", !calls.slice(markA).some((c2) => /contents\/(README\.md|src|docs)/.test(c2)), calls.slice(markA));
+  const dRd = await docR.dev.call("GET", `${CC}/files/read?path=documents/README.md`);
+  r = await docR.dev.call("PUT", `${CC}/files/write`, { path: "documents/README.md", content: "# changed\n", sha: dRd.data.sha });
+  ok("viewer: saving a document is refused (403)", r.status === 403, r);
+  r = await docR.dev.call("POST", `${CC}/files/create`, { path: "documents/letters/viewer-try.md", content: "x" });
+  ok("viewer: adding a document is refused (403)", r.status === 403, r);
+
+  r = await docW.dev.call("GET", `${CC}/files/config`);
+  ok("editor: config says it may add and edit documents", r.status === 200 && r.data.canCreateDocuments === true && r.data.canWrite === true && r.data.canReadFiles === false, r.data);
+  r = await docW.dev.call("GET", `${CC}/files/list?path=`);
+  ok("editor: the root shows only the Documents folder", JSON.stringify(entryNames(r)) === '["documents"]', entryNames(r));
+  const beforeCommits = commits.length;
+  const letterRd = await docW.dev.call("GET", `${CC}/files/read?path=documents/letters/outreach.md`);
+  ok("editor: can open a document for editing", letterRd.status === 200 && letterRd.data.canEdit === true, letterRd.data);
+  r = await docW.dev.call("PUT", `${CC}/files/write`, { path: "documents/letters/outreach.md", content: "# Outreach letter v2\n", sha: letterRd.data.sha, message: "Improve the letter" });
+  ok("editor: saves a document", r.status === 200 && commits.length === beforeCommits + 1, r);
+  ok("…as a commit on the REVIEW branch, main untouched", commits.at(-1).path === "documents/letters/outreach.md" && commits.at(-1).branch === "admin-edits" && repo.get("documents/letters/outreach.md").content.toString() === "# Outreach letter\n");
+  r = await docW.dev.call("POST", `${CC}/files/create`, { path: "documents/letters/new-letter.md", content: "# New letter\n", message: "Add a letter" });
+  ok("editor: adds a NEW document (201)", r.status === 201 && r.data.path === "documents/letters/new-letter.md", r);
+  ok("…it exists on the review branch only", branches.get("admin-edits").has("documents/letters/new-letter.md") && !repo.has("documents/letters/new-letter.md") && commits.at(-1).created === true && commits.at(-1).branch === "admin-edits", commits.at(-1));
+  r = await docW.dev.call("GET", `${CC}/files/read?path=documents/letters/new-letter.md`);
+  ok("…and shows up straight away in the Documents view", r.status === 200 && r.data.content === "# New letter\n" && r.data.viewing === "admin-edits", r.data);
+  r = await docW.dev.call("POST", `${CC}/files/create`, { path: "documents/letters/new-letter.md", content: "overwrite!" });
+  ok("editor: can't 'create' over an existing document (409)", r.status === 409, r);
+  ok("…the existing one is unchanged", branches.get("admin-edits").get("documents/letters/new-letter.md").content.toString() === "# New letter\n");
+  for (const pth of ["src/client/pages/New.tsx", "docs/new.md", "documents/x.exe", "documents/../src/worker/x.md", "documents/has space.md", "documents/a/b/c/d.md", "README.md", "Documents/x.md"]) {
+    r = await docW.dev.call("POST", `${CC}/files/create`, { path: pth, content: "x" });
+    ok(`editor: can't create ${pth} (400)`, r.status === 400, r.status);
+  }
+  r = await docW.dev.call("GET", `${CC}/files/read?path=src/client/pages/Home.tsx`);
+  ok("editor: still can't read project files (403)", r.status === 403, r.status);
+  const homeRd2 = await owner.call("GET", `${CC}/files/read?path=src/client/pages/Home.tsx`);
+  r = await docW.dev.call("PUT", `${CC}/files/write`, { path: "src/client/pages/Home.tsx", content: "// x\n", sha: homeRd2.data.sha });
+  ok("editor: can't change project files (403)", r.status === 403, r.status);
+
+  r = await fileDev.dev.call("GET", `${CC}/files/list?path=`);
+  ok("project-files developer: the Documents folder is NOT in the list", r.status === 200 && !entryNames(r).includes("documents") && entryNames(r).includes("src"), entryNames(r));
+  r = await fileDev.dev.call("GET", `${CC}/files/read?path=documents/contracts/partner.md`);
+  ok("…can't read a contract (403)", r.status === 403, r.status);
+  r = await fileDev.dev.call("GET", `${CC}/files/list?path=documents`);
+  ok("…can't list the folder (403)", r.status === 403, r.status);
+  r = await fileDev.dev.call("PUT", `${CC}/files/write`, { path: "documents/README.md", content: "x", sha: dRd.data.sha });
+  ok("…can't edit a document even with files.write (403)", r.status === 403, r.status);
+  r = await fileDev.dev.call("POST", `${CC}/files/create`, { path: "documents/letters/sneaky.md", content: "x" });
+  ok("…can't add one either (403)", r.status === 403, r.status);
+  ok("nothing sneaky reached the repository", !branches.get("admin-edits").has("documents/letters/sneaky.md") && !branches.get("admin-edits").has("documents/letters/viewer-try.md"));
+
+  r = await owner.call("GET", `${CC}/files/list?path=`);
+  ok("owner: sees the project AND the Documents folder", entryNames(r).includes("documents") && entryNames(r).includes("src"), entryNames(r));
+  r = await owner.call("POST", `${CC}/files/create`, { path: "documents/policies/owner-note.md", content: "# Note\n" });
+  ok("owner: can add a document", r.status === 201, r);
+  const audits = rows("SELECT action, meta FROM audit_log WHERE action IN ('files.create', 'files.write_denied') ORDER BY created_at");
+  ok("creations are audited, and every refusal says why", audits.some((a) => a.action === "files.create") && audits.some((a) => a.action === "files.write_denied" && /no_documents_write/.test(a.meta)), audits.length);
+  ok("every commit of this whole run went to the review branch, none to main", commits.every((c2) => c2.branch === "admin-edits"), commits.map((c2) => c2.branch));
+
+  r = await owner.call("GET", `${CC}/team`);
+  const memberPerms = (email) => r.data.members.find((m) => m.email === email)?.permissions;
+  ok("the Team page shows who holds the document permissions", JSON.stringify(memberPerms("docs.r@test.local")) === '["documents.read"]' && JSON.stringify(memberPerms("docs.w@test.local")) === '["documents.read","documents.write"]', r.data.members?.map((m) => [m.email, m.permissions]));
 }
 
 function bad2() {

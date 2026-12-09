@@ -1,0 +1,40 @@
+# Verzoeken van organisaties en derden: corrigeren of verwijderen
+
+> Status: **concept** · Versie: 1.0-concept · Laatst bijgewerkt: 2026-12-09
+
+VIBIN toont activiteiten van aanbieders (gebaseerd op hun openbare gegevens). Een aanbieder — of iemand anders — kan vragen om een
+vermelding **te corrigeren** of **te verwijderen**, of kan melden dat iets niet klopt of inbreuk maakt (foto's, merknaam). Behandel dat
+**snel** (richtlijn: binnen **5 werkdagen**) en **vriendelijk**.
+
+## Stap 1 — Binnenkomst en controle
+
+1. Verzoek via hello@vibin.be, het contactformulier ("Activity correction"), een melding in de app of een antwoord op een outreach-mail.
+2. Noteer: wie, welke activiteit (zoek in **Admin → Activities**), wat wordt gevraagd, datum.
+3. **Controleer of de aanvrager bevoegd is**: komt het van een adres op de eigen website van de organisatie, of kan de aanvrager het bewijzen
+   (bv. antwoord vanaf het zakelijke adres)? Bij twijfel: laat de wijziging bevestigen via het adres dat op hun website staat.
+
+## Stap 2 — Beslissen
+
+| Verzoek | Wat je doet |
+|---|---|
+| **Gegevens corrigeren** (adres, openingsuren, prijs, website) | Pas de activiteit aan in **Admin → Activities** (of laat de aanbieder een bron geven). Zet bij een nieuwe, niet-gecontroleerde bron de status op "nakijken". |
+| **Activiteit verwijderen** (organisatie wil niet vermeld worden) | **Admin → Swipe Manager** (of Activities) → verwijderen (de activiteit wordt uitgeschakeld, niet fysiek gewist). Zet de organisatie en het adres op de **niet-contacteren-lijst** in **Admin → Outreach**. |
+| **Foto's of logo's verwijderen** | Vervang door een algemene afbeelding of verwijder de afbeeldings-URL; noteer wie dit vroeg. |
+| **Beweerde inbreuk op rechten / illegale inhoud** | Beoordeel snel. Is het duidelijk onrechtmatig: haal het weg en meld de aanvrager wat je deed. Twijfel: vraag juridisch advies; verwijder tijdelijk als het risico groot is. |
+
+Een verwijderverzoek van een organisatie wint **altijd** van een eerdere keuze om iets te behouden — behalve als er een wettelijke
+reden is om het niet te doen.
+
+## Stap 3 — Bevestigen
+
+Stuur een korte bevestiging: `letters/listing-correction-confirmation.md` of `letters/listing-removal-confirmation.md`. Zeg wat je deed en
+wanneer, en dat de wijziging mogelijk enkele uren duurt voor ze overal zichtbaar is.
+
+## Stap 4 — Vastleggen
+
+Houd in een eenvoudige lijst bij: datum, organisatie, activiteit-ID, verzoek, uitkomst, wie het deed. Dit kan in het logboek van
+**Admin → Outreach** of een kopie van onderstaande tabel.
+
+| Datum | Organisatie | Activiteit (ID) | Verzoek | Uitkomst | Door |
+|---|---|---|---|---|---|
+|  |  |  |  |  |  |

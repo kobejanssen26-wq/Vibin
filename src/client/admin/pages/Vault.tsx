@@ -17,6 +17,7 @@ import {
   Tr,
   fmtDate,
 } from "../ui";
+import { safeHref } from "../../lib/safe-url";
 
 const CATEGORIES = [
   "activity_provider",
@@ -252,7 +253,7 @@ export function Vault() {
                       )}
                       {c.url && (
                         <a
-                          href={c.url}
+                          href={safeHref(c.url)}
                           target="_blank"
                           rel="noreferrer"
                           className="block break-all text-[11px] text-brand-600 hover:underline"

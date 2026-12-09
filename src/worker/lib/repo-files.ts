@@ -100,6 +100,38 @@ export function isOwnerOnlyWrite(path: string): boolean {
   return OWNER_ONLY_WRITE.some((re) => re.test(p));
 }
 
+/* ------------------------------ documents folder ------------------------------ */
+
+/**
+ * The folder with letters, contracts and policy texts. It is governed by its OWN permissions (documents.read /
+ * documents.write), separate from the project files: someone may be given the documents without any access to the
+ * source code, and a developer with file access does not automatically see the contracts.
+ */
+export const DOCUMENTS_ROOT = "documents";
+
+/** True for the Documents folder itself and everything under it (matched case-insensitively). */
+export function isDocumentPath(path: string): boolean {
+  const p = path.toLowerCase();
+  return p === DOCUMENTS_ROOT || p.startsWith(`${DOCUMENTS_ROOT}/`);
+}
+
+const NEW_DOC_SEGMENT = /^[a-z0-9][a-z0-9._-]{0,63}$/i;
+const NEW_DOC_EXTENSION = /\.(md|txt|html?)$/i;
+
+/**
+ * A path a NEW document may be created at: exactly `documents/…` (lower-case folder name), at most three
+ * levels deep, tidy segment names, and a text extension. Returns the clean path, or null.
+ */
+export function newDocumentPath(input: unknown): string | null {
+  const p = normalizeRepoPath(input);
+  if (p === null) return null;
+  const segments = p.split("/");
+  if (segments[0] !== DOCUMENTS_ROOT || segments.length < 2 || segments.length > 4) return null;
+  if (!segments.every((s) => NEW_DOC_SEGMENT.test(s))) return null;
+  if (!NEW_DOC_EXTENSION.test(segments[segments.length - 1]!)) return null;
+  return isSensitivePath(p) ? null : p;
+}
+
 /** Extensions that are never shown as text (no download from GitHub either). */
 const BINARY_EXT =
   /\.(png|jpe?g|gif|webp|avif|ico|bmp|tiff?|woff2?|ttf|otf|eot|zip|gz|tgz|bz2|7z|rar|pdf|mp[34]|mov|webm|ogg|wav|wasm|bin|exe|dll|so|dylib|psd|ai|sketch)$/i;
@@ -345,6 +377,38 @@ export async function writeFile(
       author: COMMIT_IDENTITY,
     }),
   });
+  if (!res.ok) throw await failure(res, "That file");
+  const j = (await res.json()) as { content?: { sha?: string }; commit?: { sha?: string; html_url?: string } };
+  return {
+    sha: String(j.content?.sha ?? ""),
+    commitSha: String(j.commit?.sha ?? ""),
+    commitUrl: j.commit?.html_url ?? null,
+  };
+}
+
+/**
+ * Add a NEW file (a document) on the review branch. GitHub refuses a create for a path that already exists
+ * (422 without a `sha`), which is turned into a clear "already exists" so nothing is ever overwritten.
+ */
+export async function createFile(
+  cfg: RepoConfig,
+  path: string,
+  content: string,
+  message: string,
+): Promise<{ sha: string; commitSha: string; commitUrl: string | null }> {
+  const res = await gh(cfg, `/repos/${cfg.repo}/contents/${encodePath(path)}`, {
+    method: "PUT",
+    body: JSON.stringify({
+      message,
+      content: bytesToBase64(new TextEncoder().encode(content)),
+      branch: cfg.branch,
+      committer: COMMIT_IDENTITY,
+      author: COMMIT_IDENTITY,
+    }),
+  });
+  if (res.status === 422 || res.status === 409) {
+    throw new AppError(409, "exists", "A document with that name already exists. Choose another name.");
+  }
   if (!res.ok) throw await failure(res, "That file");
   const j = (await res.json()) as { content?: { sha?: string }; commit?: { sha?: string; html_url?: string } };
   return {

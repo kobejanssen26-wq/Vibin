@@ -9,6 +9,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Least privilege: the jobs only read the repository (the deploy job authenticates to Cloudflare with its own secrets).
+permissions:
+  contents: read
+
 jobs:
   verify:
     name: Typecheck · Test · Build
@@ -66,6 +70,12 @@ jobs:
         run: |
           rm -f .dev.vars
           node tests/developer-access.mjs
+
+      # Whole-site security: headers on every kind of response, JSON-only / size-capped requests, throttled sign-in
+      # that can't lock the owner out, suspended accounts, one-time authenticator codes, audit of refused requests.
+      # Boots its own staging-mode `wrangler dev` on :8806 (rate limits on, nothing is sent anywhere).
+      - name: Whole-site security suite
+        run: node tests/web-security.mjs
 
   deploy:
     name: Deploy to Cloudflare

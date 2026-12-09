@@ -1,7 +1,6 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { getCookie, setCookie } from "hono/cookie";
-import { secureHeaders } from "hono/secure-headers";
 import type { Env, Vars } from "./env";
 import { AppError, toResponse } from "./lib/errors";
 import { trackNow } from "./lib/analytics";
@@ -11,6 +10,7 @@ import { PREVIEW_COOKIE, PREVIEW_PASS_DAYS, signPass, verifyCode, verifyPass } f
 import { clientIp, rateLimit } from "./lib/ratelimit";
 import { withSession, requireAuth } from "./middleware/auth";
 import { withAdminSession, requireStaff, ccPermissionGate } from "./middleware/admin";
+import { canonicalOrigin, noStoreByDefault, requestLimits, securityHeaders } from "./middleware/web-hardening";
 import { resolveAdminSession } from "./lib/admin-session";
 import { ADMIN_SESSION_COOKIE, isStaffRole } from "@shared/constants";
 import { eq } from "drizzle-orm";
@@ -79,25 +79,9 @@ api.use("*", async (c, next) => {
   })(c, next);
 });
 
-api.use(
-  "*",
-  secureHeaders({
-    contentSecurityPolicy: {
-      defaultSrc: ["'self'"],
-      scriptSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-      fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
-      imgSrc: ["'self'", "data:", "blob:", "https:"],
-      connectSrc: ["'self'"],
-      frameAncestors: ["'none'"],
-      baseUri: ["'self'"],
-      formAction: ["'self'"],
-      objectSrc: ["'none'"],
-    },
-    crossOriginEmbedderPolicy: false,
-    referrerPolicy: "strict-origin-when-cross-origin",
-  }),
-);
+// Body size + content-type rules for every /api call (see middleware/web-hardening.ts).
+api.use("*", requestLimits);
+api.use("*", noStoreByDefault);
 api.use("*", withSession);
 
 // Liveness probe only — no environment details.
@@ -303,6 +287,9 @@ api.notFound((c) => c.json({ error: "not_found", message: "Unknown endpoint." },
 /* ------------------------------------------------------------------ */
 
 const app = new Hono<Ctx>();
+// One canonical https origin, and the same security headers on every response (pages, API, static files).
+app.use("*", canonicalOrigin);
+app.use("*", securityHeaders);
 app.route("/api", api);
 // Public opt-out page for outreach mail (HMAC-signed link, no session).
 app.route("/optout", outreachPublicRoutes);
@@ -406,7 +393,9 @@ app.all("*", async (c) => {
       });
     }
   }
-  return c.env.ASSETS.fetch(c.req.raw);
+  // A copy, because a response coming back from another fetch has immutable headers.
+  const asset = await c.env.ASSETS.fetch(c.req.raw);
+  return new Response(asset.body, asset);
 });
 
 export default {

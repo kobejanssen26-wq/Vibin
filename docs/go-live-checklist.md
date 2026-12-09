@@ -82,13 +82,17 @@ Gevonden en gefixt in de code 🔧:
 
 ## 4. Wat jij nog moet doen
 
-1. **Live zetten van de nieuwste versie:** dubbelklik op `deploy.bat` in de map `mingo-1.2` (of draai `git pull`, `npm install`, `npm run deploy`). Dit zet de fixes uit punt 2 en 3 live.
-2. Cloudflare betaald plan nemen (zie hierboven).
-3. De 32 activiteiten uit beslissing 1 bekijken en verbergen wat niet past.
-4. Outreach-wachtrij controleren.
-5. Optioneel: GitHub-token voor de File Manager (`npx wrangler secret put GITHUB_TOKEN`). De File Manager schrijft nooit rechtstreeks naar de live code, alleen naar een aparte tak `admin-edits`; jij leest de wijzigingen op GitHub, voegt ze samen en deployt zelf.
-6. Het Cloudflare-token waarmee de onderzoeksresultaten naar de database zijn geschreven intrekken.
-7. Als alles klopt: "binnenkort"-modus uitzetten = live.
+1. **Live zetten van de nieuwste versie:** dubbelklik op `deploy.bat` in de map `mingo-1.2` (of draai `git pull`, `npm install`, `npm run deploy`). Dit zet alle fixes uit punt 2, 3, 5 en 6 live.
+2. **Cloudflare instellen (±10 minuten, stappen in `docs/security-hardening.md` → "Cloudflare"):** Always Use HTTPS, de firewall-regels (WAF) en Bot Fight Mode aanzetten, een rate-limit-regel voor de inlogpagina's, DNSSEC.
+3. **E-mail tegen vervalsing:** de DMARC-regel van `p=none` naar `p=quarantine` (in twee stappen, zie hetzelfde document) en zorgen dat `security@`, `privacy@`, `hello@` en `contact@vibin.be` naar een mailbox gaan die je leest.
+4. Cloudflare betaald plan nemen (zie hierboven).
+5. De 32 activiteiten uit beslissing 1 bekijken en verbergen wat niet past.
+6. Outreach-wachtrij controleren.
+7. **Documenten:** open Admin → Documents, vul de bedrijfsgegevens in (`company-details.md`) en laat de privacyverklaring en gebruiksvoorwaarden door een jurist nakijken. Bepaal wie de map mag zien (Users → account → Role & access → *Documents: view/edit*).
+8. Optioneel: GitHub-token voor de File Manager (`npx wrangler secret put GITHUB_TOKEN`). De File Manager schrijft nooit rechtstreeks naar de live code, alleen naar een aparte tak `admin-edits`; jij leest de wijzigingen op GitHub, voegt ze samen en deployt zelf.
+9. Het Cloudflare-token waarmee de onderzoeksresultaten naar de database zijn geschreven intrekken.
+10. Een **back-up van de database** maken en bewaren (`npx wrangler d1 export vibin-db --remote --output backup.sql`) en dat vóór de lancering één keer oefenen.
+11. Als alles klopt: "binnenkort"-modus uitzetten = live.
 
 ## 5. Onafhankelijke beveiligingscontrole (rollen, inloggen, File Manager)
 
@@ -106,13 +110,50 @@ zijn opgelost, elk met een nieuwe test. Ze werken zodra je de nieuwste versie li
 | 🟠 Midden | De rate limiter viel weg als KV uitviel; één IP kon het inloggen van een ander account blokkeren. | Telt in geheugen door; inlogpogingen tellen per e-mail + IP. |
 | 🟡 Laag | Accounts met een niet-bevestigd e-mailadres konden zonder waarschuwing medewerker worden; een beheerder kon collega's met méér rechten aanpassen en zag het adres van de eigenaar; wachtwoord wijzigen beëindigde de admin-sessies niet; admin-verzoeken accepteerden ook formulier-tekst (cross-site formulier); een `javascript:`-link was als website in te voeren; uitnodigingstokens kwamen in het foutenlog. | Allemaal opgelost: toevoegen alleen bij bevestigd e-mailadres (de eigenaar krijgt een waarschuwing), collega's met meer rechten zijn onaanraakbaar, de eigenaar is anoniem in de lijst, sessies eindigen bij wachtwoordwijziging, alleen JSON, alleen http(s)-links, tokens worden uit het log gehaald. |
 
-**Bewust nog niet gedaan (klein risico, staat in `docs/developer-access.md` onder "Known limits"):** een eenmalige
-code kan binnen zijn eigen 30 seconden nog een tweede keer worden gebruikt; opnieuw je wachtwoord invoeren bij een
-rolwijziging; elke geweigerde poging apart loggen; medewerkers kunnen hun eigen andere sessies nog niet zelf
-beëindigen; het ophalen van afbeeldingen/evenementbronnen door medewerkers is nog niet per persoon begrensd.
+**Daarna nog verbeterd (zie punt 6):** een eenmalige inlogcode werkt nu echt maar één keer, geweigerde pogingen worden gelogd en medewerkers
+beheren hun eigen sessies. Wat nog openstaat: opnieuw je wachtwoord invoeren bij een rolwijziging (laag risico).
 
 **Over de testsuite:** 4 oudere controles in `tests/integration.mjs` faalden op een kale testdatabase en ook op de
 vorige versie (dus niet door deze wijzigingen): drie over datumplanning op de openingsuren van "Bowling Leuven" (de
 testdatabase had geen uurroosters; die worden nu bij het opzetten ingevuld) en één over "Swipe opnieuw", die op een
 toevallig deck van 118 kaarten rekende (nu een klein, vast deck). Bij het uitzoeken daarvan kwam de swipe-fout uit punt 2
+
+**Bekend, los van de beveiliging:** de oude testsuite voor de Swipe Manager (`tests/swipe.mjs`, niet in de automatische controle) is
+af en toe rood, ook op de versie van vóór de beveiligingsrondes (bewezen met een herhaalde run op die versie). De app zelf werkt;
+het gaat om een onbetrouwbare test. Opruimen staat als losse taak genoteerd.
 aan het licht.
+
+## 6. Tweede beveiligingsronde: de hele website
+
+Na de vraag om "alles zo veilig mogelijk te maken" heb ik **de hele site** doorgelicht (niet alleen het beheerpaneel): de echte
+website, alle gebruikersroutes, de database-aanroepen, de browser-kant, de bibliotheken, de DNS-instellingen en de bouwstraat.
+Alles staat uitgewerkt in `docs/security-hardening.md`. Samengevat:
+
+| Gevonden | Opgelost |
+|---|---|
+| 🔴 **Bekende kwetsbaarheden in de webserver-bibliotheek (Hono)** en de routering, deels in onderdelen die de rechtencontrole raken | Bijgewerkt naar de laatste veilige versies |
+| 🔴 **Uitnodigingscodes van groepen waren te raden** (6 tekens, geen begrenzing): een vreemde met een gratis account kon in een groep komen | Codes van 8 tekens, begrensd per account en per IP |
+| 🟠 **Wachtwoord raden via een gestolen sessie** kon onbeperkt (wachtwoord wijzigen/verwijderen) | 6 pogingen per 15 minuten; meldingen naar het adres van het account |
+| 🟠 **Een geschorst account bleef gewoon werken** tot de sessie verliep | Alle sessies eindigen meteen bij schorsen |
+| 🟠 Inloggen werd alleen per IP begrensd (aanvallen vanaf veel adressen); een sessielijst kon "vollopen" | Begrenzing ook per account; nieuwe, robuuste sessielijst |
+| 🟠 De site liep ook via `http://`, `www.` en een `workers.dev`-adres (buiten de firewall) | Alles wordt doorgestuurd naar `https://vibin.be`; het extra adres gaat uit |
+| 🟠 Geen echt inhoudsbeleid (CSP) op de pagina's; geen HSTS op alle pagina's; lettertype kwam van Google (IP-adressen van bezoekers) | Strikt beleid op elk antwoord; lettertype van VIBIN zelf |
+| 🟠 Geen grootte- en type-limiet op verzoeken; formulier-aanvallen op de login mogelijk | Max. 64 KB (beheer 2 MB), alleen JSON |
+| 🟡 De Street View-koppeling kon betaalde Google-aanroepen opstoken; evenementenbronnen konden willekeurige adressen laten ophalen | Cache + limieten; alleen publieke webadressen |
+| 🟡 Links uit de database zonder controle van het type; avatar op label i.p.v. inhoud gecontroleerd | Alleen `http(s)`; bytes gecontroleerd |
+| 🟡 Eenmalige codes herbruikbaar; herstelcode dubbel te gebruiken; uitnodigingslink met geheim in het pad | Eenmalig (en atomisch); geheim na de `#` |
+| ℹ️ Geen geheimen in de code of de geschiedenis (gecontroleerd); geen SQL-injectie; geen onveilige HTML in de pagina | — |
+
+**Buiten de code (alleen jij kunt dat):** DMARC staat op `p=none` (vervalste mails "van vibin.be" worden niet tegengehouden), DNSSEC staat
+uit en de firewallregels van Cloudflare moeten nog aan (stappen in `docs/security-hardening.md`).
+
+**Een eerlijk woord:** geen enkele website is onhackbaar. Wat nu klaarstaat is: weinig aanvalsoppervlak, meerdere lagen na elkaar,
+alles wat verdacht is wordt begrensd of gelogd, en geen enkele fout kan alles tegelijk openzetten. 72 nieuwe beveiligingscontroles (`tests/web-security.mjs`),
+47 extra beveiligingscontroles in `tests/developer-access.mjs` en 48 extra eenheidstests bewaken dit bij elke wijziging.
+
+## 7. Documenten en rechten
+
+Er is nu een map met brieven, overeenkomsten en beleidsteksten (`documents/`, 30 bestanden, Nederlands) en in het beheerpaneel een pagina
+**Documents** (naast de File Manager). De eigenaar bepaalt per persoon wie die map mag zien of aanpassen; dat staat los van de rechten
+voor de programmacode. Nieuwe documenten kunnen direct in het paneel worden gemaakt. Alles wat wordt aangepast komt op de review-tak,
+nooit op de live code. Details: `docs/developer-access.md` en `documents/README.md`.

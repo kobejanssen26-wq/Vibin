@@ -69,6 +69,11 @@ export async function getSession(
   }
 }
 
+/** One small KV key per live session of a user. Unlike a JSON list under one key there is no
+ *  read-modify-write race and no cap, and the key is refreshed with the session (see touchSession), so a
+ *  long-lived sliding session can never fall out of the index. */
+const indexKey = (userId: string, sessionId: string) => `usess:${userId}:${sessionId}`;
+
 /** Slides the session's expiration forward. Idempotent no-op if it was
  *  already touched recently (see SESSION_TOUCH_THRESHOLD_SECONDS) — callers
  *  should check that themselves to also decide whether to reissue cookies. */
@@ -78,19 +83,21 @@ export async function touchSession(
   record: SessionRecord,
 ): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
-  await env.KV.put(
-    key(sessionId),
-    JSON.stringify({ ...record, lastSeenAt: now }),
-    { expirationTtl: sessionInactivitySeconds(env) },
-  );
+  const ttl = { expirationTtl: sessionInactivitySeconds(env) };
+  await Promise.all([
+    env.KV.put(key(sessionId), JSON.stringify({ ...record, lastSeenAt: now }), ttl),
+    env.KV.put(indexKey(record.userId, sessionId), "1", ttl),
+  ]);
 }
 
 export async function destroySession(env: Env, sessionId: string): Promise<void> {
+  const record = await getSession(env, sessionId);
   await env.KV.delete(key(sessionId));
+  if (record) await env.KV.delete(indexKey(record.userId, sessionId));
 }
 
 /** Invalidate every session for a user (password reset, account deletion,
- *  password/email change). Pass `exceptSessionId` to keep the session making
+ *  suspension, password/email change). Pass `exceptSessionId` to keep the session making
  *  the current request alive (e.g. changing your own password shouldn't log
  *  out the device you're changing it from). Admin-panel sessions (a separate,
  *  D1-backed kind used by the owner / admins / developers) are ALWAYS ended too:
@@ -104,18 +111,36 @@ export async function destroyAllSessions(
     .update(adminSessions)
     .set({ revokedAt: Math.floor(Date.now() / 1000) })
     .where(and(eq(adminSessions.userId, userId), isNull(adminSessions.revokedAt)));
-  // KV has no secondary index; we keep a per-user set of session ids.
-  const idxKey = `user_sessions:${userId}`;
-  const raw = await env.KV.get(idxKey);
-  if (raw) {
-    const ids = (JSON.parse(raw) as string[]).filter((id) => id !== exceptSessionId);
-    await Promise.all(ids.map((id) => env.KV.delete(key(id))));
+
+  const ids = new Set<string>();
+  // Current index: one key per session.
+  const prefix = `usess:${userId}:`;
+  let cursor: string | undefined;
+  do {
+    const page = await env.KV.list({ prefix, cursor });
+    for (const k of page.keys) ids.add(k.name.slice(prefix.length));
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  // Older sessions were listed in one JSON array (kept readable so they can still be ended).
+  const legacyKey = `user_sessions:${userId}`;
+  const legacy = await env.KV.get(legacyKey);
+  if (legacy) {
+    try {
+      for (const id of JSON.parse(legacy) as string[]) if (typeof id === "string") ids.add(id);
+    } catch {
+      /* a corrupt legacy index is simply ignored */
+    }
+  }
+
+  const doomed = [...ids].filter((id) => id !== exceptSessionId);
+  await Promise.all(doomed.flatMap((id) => [env.KV.delete(key(id)), env.KV.delete(indexKey(userId, id))]));
+  if (legacy) {
     if (exceptSessionId) {
-      await env.KV.put(idxKey, JSON.stringify([exceptSessionId]), {
+      await env.KV.put(legacyKey, JSON.stringify([exceptSessionId]), {
         expirationTtl: sessionInactivitySeconds(env),
       });
     } else {
-      await env.KV.delete(idxKey);
+      await env.KV.delete(legacyKey);
     }
   }
 }
@@ -125,11 +150,7 @@ export async function trackUserSession(
   userId: string,
   sessionId: string,
 ): Promise<void> {
-  const idxKey = `user_sessions:${userId}`;
-  const raw = await env.KV.get(idxKey);
-  const ids = raw ? (JSON.parse(raw) as string[]) : [];
-  ids.push(sessionId);
-  await env.KV.put(idxKey, JSON.stringify(ids.slice(-20)), {
+  await env.KV.put(indexKey(userId, sessionId), "1", {
     expirationTtl: sessionInactivitySeconds(env),
   });
 }

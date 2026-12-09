@@ -4,7 +4,10 @@
   "main": "src/worker/index.ts",
   "compatibility_date": "2024-12-05",
   "compatibility_flags": ["nodejs_compat"],
-  "workers_dev": true,
+  // No second public address: the app is served only on its own domain (vibin.be), where the Cloudflare
+  // firewall / rate-limit rules and the canonical-host redirect apply. A *.workers.dev copy would bypass them.
+  "workers_dev": false,
+  "preview_urls": false,
   "alias": {
     "@shared/constants": "./src/shared/constants.ts",
     "@shared/types": "./src/shared/types.ts"

@@ -8,6 +8,7 @@ import { parseQuery } from "../lib/validate";
 import { notFound } from "../lib/errors";
 import { toActivityDTO } from "../lib/dto";
 import { ACTIVITY_CATEGORIES } from "@shared/constants";
+import { rateLimitLocal } from "../lib/ratelimit";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -18,6 +19,7 @@ const app = new Hono<Ctx>();
  * There is intentionally no "browse all activities" surface in the product.
  */
 app.get("/", async (c) => {
+  rateLimitLocal("activities", c.get("userId") ?? "anon", 120, 600, c.env); // not a bulk-export endpoint
   const db = createDb(c.env);
   const q = parseQuery(
     c,
@@ -40,6 +42,7 @@ app.get("/", async (c) => {
 });
 
 app.get("/:id", async (c) => {
+  rateLimitLocal("activities", c.get("userId") ?? "anon", 120, 600, c.env);
   const db = createDb(c.env);
   const activity = await db.query.activities.findFirst({
     where: eq(activities.id, c.req.param("id")),

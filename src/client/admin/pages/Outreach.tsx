@@ -22,6 +22,7 @@ import {
 import { OrgPanel } from "./OutreachOrgPanel";
 import { MSG_LABEL, MSG_TONE, VERIFY_LABEL, VERIFY_TONE } from "./OutreachShared";
 import { OutreachCampaign, OutreachImport, OutreachSent, OutreachSettings, OutreachSuppressions } from "./OutreachTabs";
+import { safeHref } from "../../lib/safe-url";
 
 export interface OrgRow {
   id: string;
@@ -443,7 +444,7 @@ function OrgsTab({ onChanged }: { onChanged: () => void }) {
                     </Td>
                     <Td className="text-xs">
                       {o.sourceUrl ? (
-                        <a href={o.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
+                        <a href={safeHref(o.sourceUrl)} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
                           {o.sourceType === "manual" ? "handmatig" : o.sourceType === "csv" ? "csv" : "website"} ↗
                         </a>
                       ) : "—"}

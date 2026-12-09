@@ -12,6 +12,7 @@ const TOOLS: { to: string; label: string; need: string; text: string }[] = [
   { to: "/admin/support", label: "Support", need: "support", text: "Help-desk tickets." },
   { to: "/admin/reports", label: "Reports", need: "support", text: "User reports to review." },
   { to: "/admin/files", label: "File Manager", need: "files.read", text: "Browse and edit the project files." },
+  { to: "/admin/documents", label: "Documents", need: "documents.read", text: "Letters, contracts and policy texts." },
   { to: "/admin/team", label: "Team / Developers", need: "team.manage", text: "Invite and manage other developers." },
 ];
 

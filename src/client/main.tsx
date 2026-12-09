@@ -6,6 +6,13 @@ import { ConfirmProvider } from "./components/Confirm";
 import { LangProvider } from "./lib/i18n";
 import { App } from "./App";
 import { installErrorTracking } from "./lib/track";
+// The typeface is served from VIBIN itself (bundled files), not from Google: no visitor address is sent to a third
+// party just to draw text, and the page policy needs no outside font or style source.
+import "@fontsource/plus-jakarta-sans/400.css";
+import "@fontsource/plus-jakarta-sans/500.css";
+import "@fontsource/plus-jakarta-sans/600.css";
+import "@fontsource/plus-jakarta-sans/700.css";
+import "@fontsource/plus-jakarta-sans/800.css";
 import "./index.css";
 
 installErrorTracking();

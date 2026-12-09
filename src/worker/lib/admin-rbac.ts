@@ -21,7 +21,15 @@ import type { Env } from "../env";
 import { createDb } from "../db/client";
 import { developerAccess } from "../db/schema";
 
-export type Need = AdminPermission | "owner";
+/** One permission, "owner", or a list of which holding ANY one is enough (the Files area also serves the Documents folder). */
+export type Need = AdminPermission | readonly AdminPermission[] | "owner";
+
+/** Does a person holding `perms` satisfy `need`? ("owner" is never satisfied by a permission list.) */
+export function satisfies(perms: readonly string[], need: Need): boolean {
+  if (need === "owner") return false;
+  if (typeof need === "string") return perms.includes(need);
+  return need.some((p) => perms.includes(p));
+}
 
 /** First match wins. Paths are relative to /api/admin/cc. */
 const RULES: ReadonlyArray<readonly [RegExp, Need]> = [
@@ -33,7 +41,10 @@ const RULES: ReadonlyArray<readonly [RegExp, Need]> = [
   [/^\/(support|reports)(\/|$)/, "support"],
   // rank-explain exposes a group's private filters and personalisation weights -> owner only (unmapped).
   [/^\/(events|event-sources|events-coverage)(\/|$)/, "events"],
-  [/^\/files(\/|$)/, "files.read"],
+  // The File Manager serves two areas the server tells apart per PATH: the project files (files.*) and the
+  // Documents folder (documents.*). Reaching the API takes either; what a request may touch is checked per path
+  // in routes/admin-files.ts.
+  [/^\/files(\/|$)/, ["files.read", "documents.read"]],
   [/^\/team(\/|$)/, "team.manage"],
 ];
 

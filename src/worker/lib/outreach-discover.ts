@@ -5,6 +5,7 @@
  * came from; nothing is guessed, composed from a name, or taken from a third
  * party.
  */
+import { isPublicHttpUrl } from "./url-safety";
 import type { Env } from "../env";
 import { newId } from "./id";
 import {
@@ -65,6 +66,7 @@ async function get(
   ua: string,
   timeoutMs = TIMEOUT_MS,
 ): Promise<{ res: Response; text: string } | null> {
+  if (!isPublicHttpUrl(url)) return null; // never visit an intranet / metadata address on a database value's say-so
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CATEGORY_ICON } from "@shared/constants";
 import { Badge } from "../ui";
 import type { SwipeCardData } from "./swipe-types";
+import { safeHref } from "../../lib/safe-url";
 
 export type SwipeDir = "delete" | "keep" | "later";
 
@@ -203,7 +204,7 @@ export function SwipeCardView({
           <Fact label="Website">
             {card.websiteUrl ? (
               <a
-                href={card.websiteUrl}
+                href={safeHref(card.websiteUrl)}
                 target="_blank"
                 rel="noreferrer noopener"
                 onPointerDown={(e) => e.stopPropagation()}

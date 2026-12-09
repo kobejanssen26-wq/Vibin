@@ -1,0 +1,18 @@
+# Keeps libraries and GitHub Actions patched: Dependabot opens a pull request when a new version (or a
+# security fix) is out. Nothing is merged or deployed by itself — the CI checks run on every PR first.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"

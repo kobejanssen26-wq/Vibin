@@ -68,3 +68,12 @@ export function changeEmailVerifyBody(url: string): OutboundEmail["text"] {
 export function resetEmailBody(url: string): OutboundEmail["text"] {
   return `Someone (hopefully you) asked to reset your VIBIN password.\n\nReset it here:\n${url}\n\nThis link expires in 1 hour. If you didn't request this, ignore this message — your password won't change.`;
 }
+
+/** Security notices: sent to the address on the account so a takeover doesn't go unnoticed. */
+export function passwordChangedBody(): OutboundEmail["text"] {
+  return `Your VIBIN password was just changed.\n\nIf that was you, there's nothing to do. If it wasn't, reset your password right away (Forgot password on the sign-in page) and contact us at hello@vibin.be.`;
+}
+
+export function emailChangedNoticeBody(newEmail: string): OutboundEmail["text"] {
+  return `The email address on your VIBIN account was just changed to ${newEmail}.\n\nIf that was you, there's nothing to do. If it wasn't, contact us at hello@vibin.be straight away so we can secure your account.`;
+}

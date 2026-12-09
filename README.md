@@ -344,7 +344,7 @@ The owner can give **any account a role** (Users → account → Role & access: 
 developers (Team / Developers): normal VIBIN accounts with a per-permission, server-enforced slice of the Command
 Center, behind the same password + authenticator. A **File Manager** lets permitted people
 browse and edit the repository's front-end source (saves become commits on a separate review branch that the owner merges on GitHub; nothing is live until that merge and the next deploy; server code is owner-only). Setup,
-permissions and safety rules: [docs/developer-access.md](docs/developer-access.md).
+permissions and safety rules: [docs/developer-access.md](docs/developer-access.md). Letters, contracts and policy texts live in [`documents/`](documents/README.md) with their own permissions; the full security picture is in [docs/security-hardening.md](docs/security-hardening.md).
 
 ### What's in it
 

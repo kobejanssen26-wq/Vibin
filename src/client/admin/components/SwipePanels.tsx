@@ -10,6 +10,7 @@ import {
   type ActivityFormValues,
 } from "./ActivityForm";
 import type { SwipeCardData, TrashPreview } from "./swipe-types";
+import { safeHref } from "../../lib/safe-url";
 
 const DAY_LABEL: Record<string, string> = { mon: "ma", tue: "di", wed: "wo", thu: "do", fri: "vr", sat: "za", sun: "zo" };
 const EVIDENCE_LABEL: Record<string, string> = {
@@ -133,7 +134,7 @@ export function DetailsDrawer({
             <Section title="Website & contact">
               <p>
                 {card.websiteUrl ? (
-                  <a className="break-all text-brand-700 underline" href={card.websiteUrl} target="_blank" rel="noreferrer noopener">
+                  <a className="break-all text-brand-700 underline" href={safeHref(card.websiteUrl)} target="_blank" rel="noreferrer noopener">
                     {card.websiteUrl}
                   </a>
                 ) : (
@@ -215,7 +216,7 @@ export function DetailsDrawer({
                       <li key={i} className="rounded border border-slate-200 p-2">
                         <b>{e.field}</b> — {e.status}: {e.verified || e.found}
                         {e.sourceUrl && (
-                          <a className="ml-2 text-brand-700 underline" href={e.sourceUrl} target="_blank" rel="noreferrer noopener">bron</a>
+                          <a className="ml-2 text-brand-700 underline" href={safeHref(e.sourceUrl)} target="_blank" rel="noreferrer noopener">bron</a>
                         )}
                       </li>
                     ))}

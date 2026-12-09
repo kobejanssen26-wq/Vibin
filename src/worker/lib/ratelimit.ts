@@ -66,7 +66,14 @@ export async function rateLimit(
  * the goal is only to stop one account from hammering something expensive behind us (e.g. the shared
  * GitHub token behind the File Manager), not to stop a determined attacker.
  */
-export function rateLimitLocal(bucket: string, key: string, limit: number, windowSec: number): void {
+export function rateLimitLocal(
+  bucket: string,
+  key: string,
+  limit: number,
+  windowSec: number,
+  env?: Env,
+): void {
+  if (env?.APP_ENV === "development") return; // local end-to-end tests make many calls, quickly
   if (!Number.isFinite(limit) || limit <= 0) throw tooMany();
   fallbackHit(`local:${bucket}:${key}:${Math.floor(Date.now() / 1000 / windowSec)}`, limit, windowSec);
 }

@@ -5,7 +5,8 @@ export interface Perm {
 }
 
 /**
- * Checkbox grid for the admin permission keys. `files.write` implies `files.read`. UI only: the
+ * Checkbox grid for the admin permission keys. `files.write` implies `files.read`, `documents.write` implies
+ * `documents.read`. UI only: the
  * server re-validates every permission list it receives.
  */
 export function PermPicker({
@@ -24,8 +25,11 @@ export function PermPicker({
   const toggle = (key: string) => {
     const on = value.includes(key);
     let next = on ? value.filter((k) => k !== key) : [...value, key];
-    if (!on && key === "files.write" && !next.includes("files.read")) next = [...next, "files.read"];
-    if (on && key === "files.read") next = next.filter((k) => k !== "files.write");
+    // "edit" needs "view": ticking edit ticks view; unticking view unticks edit (files and documents alike)
+    for (const area of ["files", "documents"]) {
+      if (!on && key === `${area}.write` && !next.includes(`${area}.read`)) next = [...next, `${area}.read`];
+      if (on && key === `${area}.read`) next = next.filter((k) => k !== `${area}.write`);
+    }
     onChange(next);
   };
   return (

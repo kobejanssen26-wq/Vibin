@@ -66,7 +66,7 @@ export function Sessions() {
 
   return (
     <>
-      <PageTitle title="Admin sessions" />
+      <PageTitle title="My sessions" />
       {error && <ErrorNote message={error} onRetry={reload} />}
       {note && (
         <p className="mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] text-emerald-700">

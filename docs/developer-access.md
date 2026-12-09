@@ -1,8 +1,9 @@
 # Roles, developer access & the admin File Manager
 
 Additions to the Command Center (`/admin`): a **role per account** (user / admin / developer, next to the single
-owner), a **Team / Developers** page, and a **File Manager** that lets authorised people read and edit the project's
-front-end source from the admin panel — into a **review branch**, never straight onto the live code.
+owner), a **Team / Developers** page, a **File Manager** that lets authorised people read and edit the project's
+front-end source from the admin panel — into a **review branch**, never straight onto the live code — and a separate
+**Documents** area for letters, contracts and policy texts (`documents/`), with its own permissions.
 
 ## Roles
 
@@ -44,6 +45,8 @@ gate, so the team can review the site while it is closed to the public.
 | `events` | Live events and ingestion sources | on | on |
 | `files.read` | Browse and open files in the File Manager | on | **off** |
 | `files.write` | Save changes to the front-end files (to the review branch). Implies `files.read` | **off** | **off** |
+| `documents.read` | Open the **Documents** folder (letters, contracts, policy texts) — and nothing of the source code. **Not** implied by `files.read` | **off** | **off** |
+| `documents.write` | Edit documents and add new ones in the Documents folder. Implies `documents.read`. **Not** implied by `files.write` | **off** | **off** |
 | `team.manage` | Invite/remove *other* team members (see below). Only the owner can grant it | **off** | **off** |
 
 **Everything not listed is owner-only** (users, groups, settings, credential vault, outreach, Swipe Manager,
@@ -96,6 +99,11 @@ written to the audit log (`team.*`, `files.*`).
   to replace the second factor. Starting the setup is a `POST` (no state change on a plain link/GET) and needs the admin
   CSRF header. To reset someone's authenticator the owner sets their role back to *User* and gives it again.
 - Admin endpoints only accept JSON bodies (`Content-Type: application/json`); a cross-site HTML form can't submit one.
+- **An authenticator code works once** (the matched 30-second step is recorded per account, atomically): a code that was seen
+  over a shoulder or intercepted can't be replayed. A recovery code is spent with a single `UPDATE … WHERE used_at IS NULL`, so two
+  parallel requests can't both succeed. (Local development skips the one-time rule so the test suites can sign in repeatedly.)
+- Every staff member can see and end **their own** admin sessions (**Admin → My sessions**); nobody else's.
+- Refused requests (a permission the person doesn't hold) are written to the audit log as `rbac.denied` (capped per account per hour).
 - Brute force: sign-in attempts are limited per IP, per email + IP and per email; code attempts per session and per
   account. If the rate-limit store (KV) is unreachable the limiter keeps counting in memory instead of switching off.
 - Changing or resetting a password, changing the email address or deleting the account ends **every** session,
@@ -147,6 +155,32 @@ leaked token can't write to it.
   (or "Update <path>") plus "Edited via the VIBIN admin File Manager (role, account <id>)" — no email address. The
   audit log (`files.write`) records the exact account, path, branch and commit.
 
+### Documents (letters, contracts, policy texts)
+
+The repository folder **`documents/`** holds ready-to-use templates: `policies/` (privacy, terms, cookies, retention, breach and
+request procedures, security rules, processors register), `contracts/` (partner, featured listing, photo licence, processing
+agreement, NDA, freelancer) and `letters/` (outreach, GDPR replies, confirmations, complaints). Start with `documents/README.md`.
+
+It is shown on its own page, **Admin → Documents**, and governed by **separate permissions** so the owner decides per person who sees
+what:
+
+| Person holds | Sees |
+|---|---|
+| nothing of the below | neither |
+| `documents.read` | only `documents/` (read-only) — the rest of the repository is refused (403) and never even requested from GitHub |
+| `documents.write` | `documents/` and may edit documents and **add new ones** (New document) |
+| `files.read` / `files.write` | the project files **but not `documents/`** (not listed, not readable, not writable) |
+| owner | everything |
+
+Rules, enforced on the server (`routes/admin-files.ts`, `lib/repo-files.ts`):
+
+- The repository root listing shows each person only the entries they may open (a documents-only person sees just `documents`).
+- New documents (`POST /files/create`) may only be created inside `documents/`, at most three levels deep, with a simple name
+  ending in `.md`, `.txt` or `.html`; an existing path is never overwritten (409). Like every save, they land on the
+  **review branch** (`admin-edits`), never on `main`.
+- Refused attempts are audited (`files.write_denied` with the reason); creations as `files.create`.
+- Never put passwords, keys or users' personal data in `documents/`: it lives in the Git repository.
+
 ### In the editor
 
 Folder tree, tabs, CodeMirror 6 with syntax highlighting (TypeScript/JavaScript/JSX, HTML, CSS, JSON, Markdown, SQL;
@@ -159,21 +193,19 @@ yet**. On a phone the tree opens as a drawer.
 - `npx vitest run` — path rules, branch rules, the RBAC table, rate limiter, log redaction (`src/worker/lib/*.test.ts`).
 - `node tests/developer-access.mjs` — end-to-end API suite against a throw-away local D1 with a mock GitHub
   (invites, MFA, permissions, privilege-escalation attempts, file read/write/conflict, review-branch behaviour, traversal
-  and secret paths, and the security-review regressions in section [J]). `DA_LOG=<file>` keeps the worker's console.
+  and secret paths, the security-review regressions in section [J] and the Documents permissions in [K]).
+  `DA_LOG=<file>` keeps the worker's console.
+- `node tests/web-security.mjs` — whole-site security checks against a staging-mode Worker (headers, request rules, throttles,
+  suspended accounts, one-time codes, own sessions, audit of refusals); see `docs/security-hardening.md`.
 - `node tests/developer-access-ui.mjs` — Playwright check of the screens (desktop + phone). Needs `npm run build`.
 
 ## Known limits
 
 - Edits are commits on a review branch, not a live preview; merging and deploying stay manual steps.
 - No creating/deleting/renaming files or folders, and no binary uploads, from the admin.
-- Invitations are copy-the-link, not emailed. The invitation token is part of the link's URL path (it is redacted in
-  VIBIN's own error log, but a proxy or Cloudflare's request logs may still show it — links are single-use and expire).
+- Invitations are copy-the-link, not emailed. The link carries its secret **after the `#`** (`/admin/invite#<token>`), which a
+  browser never sends to a server, and the page reads it through a POST body; the old `/admin/invite/<token>` path form still
+  opens (for links already handed out) but new links no longer use it.
 - One access token for the whole repository: protect it like any production credential (fine-grained, expiring,
   revoked when no longer needed).
-- A one-time authenticator code can be re-used inside its ±30 s window and two parallel requests can both spend the
-  same recovery code; both need the password *and* a code the attacker already has, so the risk is small, but a
-  one-use ledger for codes is a sensible follow-up.
-- Role changes and the permission-gate refusals are not yet protected by a password re-entry ("step-up") or logged one
-  by one; the owner's role changes are audited.
-- Staff can't yet end their own other sessions from the UI (only the owner can end everybody's).
-- Image back-fill and event-source fetches by staff are not yet throttled per person.
+- Role changes are not protected by a password re-entry ("step-up"); they are audited, owner-only and behind the second factor.

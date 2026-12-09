@@ -3,6 +3,7 @@ import { AdminApiError, cc } from "../api";
 import { useResource } from "../lib";
 import { Badge, Btn, ErrorNote, Field, Input, Loading, Select, fmtDate } from "../ui";
 import { MSG_LABEL, MSG_TONE, VERIFY_LABEL, VERIFY_TONE } from "./OutreachShared";
+import { safeHref } from "../../lib/safe-url";
 
 interface Detail {
   org: {
@@ -235,7 +236,7 @@ export function OrgPanel({ orgId, onClose, onChanged }: { orgId: string; onClose
                         </Select>
                       )}
                       {c.sourceUrl && (
-                        <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
+                        <a href={safeHref(c.sourceUrl)} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
                           Bron openen ↗
                         </a>
                       )}
@@ -674,7 +675,7 @@ function MessageContext({ ctx }: { ctx: NonNullable<Preview["context"]> }) {
               <li key={a.id}>
                 • {a.title}
                 {a.websiteUrl && /^https?:/i.test(a.websiteUrl) ? (
-                  <a href={a.websiteUrl} target="_blank" rel="noopener noreferrer" className="ml-1 text-brand-600 hover:underline">bron ↗</a>
+                  <a href={safeHref(a.websiteUrl)} target="_blank" rel="noopener noreferrer" className="ml-1 text-brand-600 hover:underline">bron ↗</a>
                 ) : null}
               </li>
             ))}

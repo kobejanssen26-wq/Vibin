@@ -13,6 +13,8 @@
  *   POST   /event-sources/:id/run   sync now
  *   GET    /events-coverage         per-municipality activity + event counts
  */
+import { isPublicHttpUrl } from "../lib/url-safety";
+import { rateLimit } from "../lib/ratelimit";
 import { Hono } from "hono";
 import { and, asc, between, desc, eq, gte, inArray, like, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -266,7 +268,13 @@ const sourceInput = z.object({
   kind: z.enum(["manual", "sports_api", "ticket_feed", "city_calendar", "ics", "rss"]),
   enabled: z.boolean().default(false),
   trust: z.enum(["official", "trusted", "third_party"]).default("third_party"),
-  config: z.record(z.unknown()).default({}),
+  // A feed address becomes a server-side request: only ordinary public http(s) addresses (see lib/url-safety.ts).
+  config: z
+    .record(z.unknown())
+    .default({})
+    .refine((cfg) => cfg.url === undefined || isPublicHttpUrl(cfg.url), {
+      message: "config.url must be a public http(s) web address.",
+    }),
   syncEveryMin: z.number().int().min(30).max(10080).default(720),
 });
 
@@ -312,6 +320,7 @@ app.patch("/event-sources/:id", async (c) => {
 });
 
 app.post("/event-sources/:id/run", async (c) => {
+  await rateLimit(c.env, "event-source-run", c.get("adminUserId") ?? "anon", 20, 3600); // each run fetches a remote feed
   const db = createDb(c.env);
   const src = await db.query.eventSources.findFirst({
     where: eq(eventSources.id, c.req.param("id")),

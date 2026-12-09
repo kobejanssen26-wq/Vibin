@@ -92,16 +92,28 @@ export async function verifyTotp(
   code: string,
   atSeconds = Math.floor(Date.now() / 1000),
 ): Promise<boolean> {
+  return (await verifyTotpStep(secretB32, code, atSeconds)) !== null;
+}
+
+/**
+ * Like verifyTotp, but returns WHICH 30-second step matched (or null). The caller records that step so the
+ * same code can't be used twice (RFC 6238 §5.2) — see lib/totp-replay.ts.
+ */
+export async function verifyTotpStep(
+  secretB32: string,
+  code: string,
+  atSeconds = Math.floor(Date.now() / 1000),
+): Promise<number | null> {
   const cleaned = code.replace(/\s+/g, "");
-  if (!/^\d{6}$/.test(cleaned)) return false;
+  if (!/^\d{6}$/.test(cleaned)) return null;
   const secret = base32Decode(secretB32);
   const step = Math.floor(atSeconds / STEP);
   for (const c of [step, step - 1, step + 1]) {
     // eslint-disable-next-line no-await-in-loop
     const expected = await hotp(secret, c);
-    if (timingSafeEqual(expected, cleaned)) return true;
+    if (timingSafeEqual(expected, cleaned)) return c;
   }
-  return false;
+  return null;
 }
 
 function timingSafeEqual(a: string, b: string): boolean {

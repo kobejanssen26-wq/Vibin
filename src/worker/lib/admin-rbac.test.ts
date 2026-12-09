@@ -6,7 +6,7 @@ import {
   isStaffRole,
   normalizePermissions,
 } from "@shared/constants";
-import { canGrant, requiredFor } from "./admin-rbac";
+import { canGrant, requiredFor, satisfies } from "./admin-rbac";
 
 describe("requiredFor (path -> permission)", () => {
   it("maps the developer areas to their permission", () => {
@@ -17,7 +17,9 @@ describe("requiredFor (path -> permission)", () => {
     expect(requiredFor("/support/tickets/1")).toBe("support");
     expect(requiredFor("/reports/7")).toBe("support");
     expect(requiredFor("/events-coverage")).toBe("events");
-    expect(requiredFor("/files/list")).toBe("files.read");
+    // the File Manager serves the project files and the Documents folder: holding either permission reaches it
+    expect(requiredFor("/files/list")).toEqual(["files.read", "documents.read"]);
+    expect(requiredFor("/files/create")).toEqual(["files.read", "documents.read"]);
     expect(requiredFor("/team/developers/x")).toBe("team.manage");
   });
 
@@ -133,5 +135,41 @@ describe("normalizePermissions", () => {
   });
   it("lists every permission once", () => {
     expect(new Set(ADMIN_PERMISSIONS.map((p) => p.key)).size).toBe(ADMIN_PERMISSIONS.length);
+  });
+});
+
+describe("satisfies (does a permission list meet a need?)", () => {
+  it("accepts any one of a list, a single key, and never 'owner'", () => {
+    const need = requiredFor("/files/read");
+    expect(satisfies(["files.read"], need)).toBe(true);
+    expect(satisfies(["documents.read"], need)).toBe(true);
+    expect(satisfies(["catalogue", "support"], need)).toBe(false);
+    expect(satisfies([], need)).toBe(false);
+    expect(satisfies(["catalogue"], "catalogue")).toBe(true);
+    expect(satisfies(["catalogue"], "events")).toBe(false);
+    expect(satisfies(["files.read", "documents.write", "catalogue"], "owner")).toBe(false);
+  });
+});
+
+describe("document permissions", () => {
+  it("are known keys, separate from the file permissions", () => {
+    const keys = ADMIN_PERMISSIONS.map((p) => p.key);
+    expect(keys).toContain("documents.read");
+    expect(keys).toContain("documents.write");
+    expect(normalizePermissions(["documents.read"])).toEqual(["documents.read"]);
+    expect(normalizePermissions(["files.read"])).toEqual(["files.read"]); // files.read does NOT open the documents
+  });
+  it("documents.write implies documents.read, files.write implies files.read — and neither implies the other", () => {
+    expect(normalizePermissions(["documents.write"])).toEqual(["documents.read", "documents.write"]);
+    expect(normalizePermissions(["files.write"])).toEqual(["files.read", "files.write"]);
+    expect(normalizePermissions(["files.write", "documents.write"])).toEqual(["files.read", "files.write", "documents.read", "documents.write"]);
+  });
+  it("are never in a preset: the owner ticks them on purpose", () => {
+    expect(ROLE_PRESETS.admin).not.toContain("documents.read");
+    expect(ROLE_PRESETS.developer).not.toContain("documents.read");
+  });
+  it("a manager can hand them out only if they hold them", () => {
+    expect(canGrant("developer", ["team.manage", "documents.read"], ["documents.read"])).toBe(true);
+    expect(canGrant("developer", ["team.manage"], ["documents.read"])).toBe(false);
   });
 });

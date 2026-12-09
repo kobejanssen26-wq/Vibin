@@ -100,7 +100,7 @@ function AdminRoutes() {
         <Route path="/system" element={<Guard need="owner"><System /></Guard>} />
         <Route path="/flags" element={<Guard need="owner"><Flags /></Guard>} />
         <Route path="/audit" element={<Guard need="owner"><AuditLog /></Guard>} />
-        <Route path="/sessions" element={<Guard need="owner"><Sessions /></Guard>} />
+        <Route path="/sessions" element={<Sessions />} />
         <Route path="/vault" element={<Guard need="owner"><Vault /></Guard>} />
         <Route path="/reports" element={<Guard need="support"><Reports /></Guard>} />
         <Route path="/reports/:id" element={<Guard need="support"><ReportDetail /></Guard>} />
@@ -118,6 +118,16 @@ function AdminRoutes() {
             </Guard>
           }
         />
+        <Route
+          path="/documents"
+          element={
+            <Guard need="documents.read">
+              <Suspense fallback={<Loading label="Loading documents…" />}>
+                <FileManager mode="documents" />
+              </Suspense>
+            </Guard>
+          }
+        />
         <Route path="*" element={<Soon title="Not found" />} />
       </Routes>
     </Shell>
@@ -129,6 +139,7 @@ export function AdminApp() {
     <AdminAuthProvider>
       <Routes>
         {/* Public (token-protected) landing page of a developer invitation link. */}
+        <Route path="/invite" element={<AcceptInvite />} />
         <Route path="/invite/:token" element={<AcceptInvite />} />
         <Route path="*" element={<AdminRoutes />} />
       </Routes>

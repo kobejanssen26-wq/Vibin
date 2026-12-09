@@ -4,6 +4,7 @@
  * No API key. We only fetch a URL the operator configured, so there's no
  * scraping / ToS question.
  */
+import { assertPublicHttpUrl } from "../../lib/url-safety";
 import type { EventSourceRow } from "../../db/schema";
 import type { Env } from "../../env";
 import { SourceNotConfigured, type EventSourceAdapter, type RawEvent } from "../types";
@@ -52,6 +53,7 @@ export const icsAdapter: EventSourceAdapter = {
   async fetchRaw(env: Env, source: EventSourceRow): Promise<RawEvent[]> {
     const cfg = safeConfig(source.config);
     if (!cfg.url) throw new SourceNotConfigured(`${source.name}: no "url" in config`);
+    assertPublicHttpUrl(cfg.url, `${source.name}: feed URL`);
 
     const res = await fetch(cfg.url, {
       headers: { "user-agent": "VIBIN/1.0 (+https://vibin.be)" },

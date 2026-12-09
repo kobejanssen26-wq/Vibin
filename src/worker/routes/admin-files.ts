@@ -1,6 +1,8 @@
 /**
  * Admin File Manager API — mounted at /api/admin/cc/files behind withAdminSession + requireStaff() +
- * ccPermissionGate() (`files.read` for everything here, `files.write` for saving).
+ * ccPermissionGate() (which admits `files.read` or `documents.read`). What a request may touch is decided HERE,
+ * per path: the Documents folder (letters, contracts, policy texts) is governed by `documents.read/write`, every
+ * other path by `files.read/write`. The two are independent — neither implies the other.
  *
  * The "project directory" is the GitHub repository (Workers have no filesystem). Every path is
  * validated on the server: clean relative paths only (no `..`, no absolute paths, no encoded tricks),
@@ -18,15 +20,18 @@ import { parseBody } from "../lib/validate";
 import { badRequest, conflict, forbidden, AppError } from "../lib/errors";
 import { rateLimit, rateLimitLocal } from "../lib/ratelimit";
 import { audit } from "../lib/audit";
-import { requirePermission } from "../middleware/admin";
 import {
   branchProblem,
+  createFile,
   defaultBranchOf,
+  DOCUMENTS_ROOT,
   ensureEditBranch,
+  isDocumentPath,
   isOwnerOnlyWrite,
   isSensitivePath,
   listDir,
   MAX_EDIT_BYTES,
+  newDocumentPath,
   normalizeRepoPath,
   readFile,
   repoConfig,
@@ -73,9 +78,24 @@ function vetPath(raw: unknown, allowRoot: boolean): string {
   return p;
 }
 
-function canWrite(c: { get: <K extends keyof Vars>(k: K) => Vars[K] }, path: string): boolean {
-  if (c.get("adminRole") === "owner") return true;
-  return c.get("adminPerms").includes("files.write") && !isOwnerOnlyWrite(path);
+type Who = { get: <K extends keyof Vars>(k: K) => Vars[K] };
+const isOwner = (c: Who) => c.get("adminRole") === "owner";
+const holds = (c: Who, perm: string) => isOwner(c) || c.get("adminPerms").includes(perm as never);
+
+/** May this person open `path`? The repository root is open to anyone with a files/documents permission (the
+ *  listing is then filtered entry by entry); the Documents folder needs documents.read, anything else files.read. */
+function canRead(c: Who, path: string): boolean {
+  if (isOwner(c)) return true;
+  if (path === "") return holds(c, "files.read") || holds(c, "documents.read");
+  return isDocumentPath(path) ? holds(c, "documents.read") : holds(c, "files.read");
+}
+
+/** May this person change `path`? Documents: documents.write. Everything else: files.write, except the files
+ *  that only the owner may change (server code, access control, build and deployment). */
+function canWrite(c: Who, path: string): boolean {
+  if (isOwner(c)) return true;
+  if (isDocumentPath(path)) return holds(c, "documents.write");
+  return holds(c, "files.write") && !isOwnerOnlyWrite(path);
 }
 
 /* -------------------------------- config -------------------------------- */
@@ -98,7 +118,11 @@ app.get("/config", async (c) => {
     repo: cfg?.repo ?? null,
     branch: cfg?.branch ?? null,
     reviewUrl: review,
-    canWrite: c.get("adminRole") === "owner" || c.get("adminPerms").includes("files.write"),
+    canWrite: holds(c, "files.write") || holds(c, "documents.write"),
+    canReadFiles: holds(c, "files.read"),
+    canReadDocuments: holds(c, "documents.read"),
+    canCreateDocuments: holds(c, "documents.write"),
+    documentsRoot: DOCUMENTS_ROOT,
     maxEditBytes: MAX_EDIT_BYTES,
   });
 });
@@ -108,6 +132,7 @@ app.get("/list", async (c) => {
   const cfg = configOr503(c.env);
   readBudget(c);
   const dir = vetPath(c.req.query("path") ?? "", true);
+  if (!canRead(c, dir)) throw forbidden("You don't have access to that folder.");
   const view = await viewConfig(cfg); // the review branch, or the default branch until it exists
   const entries = await listDir(view.cfg, dir);
   return c.json({
@@ -115,10 +140,14 @@ app.get("/list", async (c) => {
     branch: cfg.branch,
     branchExists: view.branchExists,
     viewing: view.cfg.branch,
-    entries: entries.map((e) => ({
-      ...e,
-      ownerOnly: e.type === "file" && isOwnerOnlyWrite(e.path),
-    })),
+    // Only what this person may open: the root of the repository shows the Documents folder to those who hold
+    // documents.read, and hides it from those who only hold files.read (and the other way round).
+    entries: entries
+      .filter((e) => canRead(c, e.path))
+      .map((e) => ({
+        ...e,
+        ownerOnly: e.type === "file" && isOwnerOnlyWrite(e.path),
+      })),
   });
 });
 
@@ -127,6 +156,8 @@ app.get("/read", async (c) => {
   const cfg = configOr503(c.env);
   readBudget(c);
   const path = vetPath(c.req.query("path"), false);
+  // Refused before GitHub is asked anything, so a forbidden path can't even be probed for existence.
+  if (!canRead(c, path)) throw forbidden("You don't have access to that file.");
   const view = await viewConfig(cfg);
   const file = await readFile(view.cfg, path);
   const name = path.split("/").pop() ?? path;
@@ -147,7 +178,7 @@ app.get("/read", async (c) => {
 });
 
 /* --------------------------------- write -------------------------------- */
-app.put("/write", requirePermission("files.write"), async (c) => {
+app.put("/write", async (c) => {
   const cfg = configOr503(c.env);
   const adminId = c.get("adminUserId")!;
   const body = await parseBody(
@@ -163,8 +194,15 @@ app.put("/write", requirePermission("files.write"), async (c) => {
   // Rate limit first, so denied attempts can't be used to flood the audit log either.
   await rateLimit(c.env, "files-write", adminId, 60, 10 * 60);
   if (!canWrite(c, path)) {
-    await audit(c, { action: "files.write_denied", targetType: "file", targetId: path, meta: { reason: "owner_only_file" } });
-    throw forbidden("Only the owner can change this file (server code, access control, build and deployment).");
+    const reason = isDocumentPath(path) ? "no_documents_write" : isOwnerOnlyWrite(path) ? "owner_only_file" : "no_files_write";
+    await audit(c, { action: "files.write_denied", targetType: "file", targetId: path, meta: { reason } });
+    throw forbidden(
+      isDocumentPath(path)
+        ? "You may view the documents but not change them."
+        : isOwnerOnlyWrite(path)
+          ? "Only the owner can change this file (server code, access control, build and deployment)."
+          : "You don't have permission to change project files.",
+    );
   }
   if (new TextEncoder().encode(body.content).length > MAX_EDIT_BYTES) {
     throw badRequest("That file is too large to save from the admin editor.");
@@ -194,6 +232,47 @@ app.put("/write", requirePermission("files.write"), async (c) => {
     meta: { branch: cfg.branch, bytes: body.content.length, commit: saved.commitSha },
   });
   return c.json({ ok: true, sha: saved.sha, branch: cfg.branch, commit: { sha: saved.commitSha, url: saved.commitUrl } });
+});
+
+/* -------------------------------- create -------------------------------- */
+/** Add a NEW document. Only inside the Documents folder, only text (.md / .txt / .html), never over an existing file. */
+app.post("/create", async (c) => {
+  const cfg = configOr503(c.env);
+  const adminId = c.get("adminUserId")!;
+  const body = await parseBody(
+    c,
+    z.object({
+      path: z.string().min(1).max(300),
+      content: z.string().max(MAX_EDIT_BYTES * 2),
+      message: z.string().max(200).optional(),
+    }),
+  );
+  const path = newDocumentPath(body.path);
+  if (!path) {
+    throw badRequest(
+      "A new document goes in the Documents folder (documents/…), at most three levels deep, with a simple name that ends in .md, .txt or .html.",
+    );
+  }
+  await rateLimit(c.env, "files-write", adminId, 60, 10 * 60); // shared with saving
+  if (!canWrite(c, path)) {
+    await audit(c, { action: "files.write_denied", targetType: "file", targetId: path, meta: { reason: "no_documents_write", op: "create" } });
+    throw forbidden("You don't have permission to add documents.");
+  }
+  if (new TextEncoder().encode(body.content).length > MAX_EDIT_BYTES) {
+    throw badRequest("That document is too large to create from the admin editor.");
+  }
+  await ensureEditBranch(cfg);
+  const role = c.get("adminRole") ?? "developer";
+  const firstLine = (body.message ?? "").split("\n")[0]!.replace(/[^\P{C}\t]/gu, "").trim().slice(0, 100);
+  const message = `${firstLine || `Add ${path}`}\n\nAdded via the VIBIN admin File Manager (${role}, account ${adminId.slice(0, 8)}).`;
+  const saved = await createFile(cfg, path, body.content, message);
+  await audit(c, {
+    action: "files.create",
+    targetType: "file",
+    targetId: path,
+    meta: { branch: cfg.branch, bytes: body.content.length, commit: saved.commitSha },
+  });
+  return c.json({ ok: true, path, sha: saved.sha, branch: cfg.branch, commit: { sha: saved.commitSha, url: saved.commitUrl } }, 201);
 });
 
 export default app;

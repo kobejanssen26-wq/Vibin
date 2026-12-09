@@ -4,6 +4,7 @@ import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
 import { activities } from "../db/schema";
 import { notFound } from "../lib/errors";
+import { clientIp, rateLimitLocal } from "../lib/ratelimit";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -27,7 +28,14 @@ const app = new Hono<Ctx>();
  */
 app.get("/streetview/:id", async (c) => {
   if (!c.env.GOOGLE_MAPS_API_KEY) throw notFound();
+  rateLimitLocal("streetview", clientIp(c.req.raw), 60, 60, c.env);
   const id = c.req.param("id");
+  // Every upstream call is billed by Google. The edge cache is keyed on the activity ONLY, so a query string
+  // (?x=1, ?x=2, ...) can't be used to pay for the same picture over and over.
+  const cache = (caches as unknown as { default: Cache }).default;
+  const cacheKey = new Request(new URL(`/api/media/streetview/${encodeURIComponent(id)}`, c.req.url).toString());
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
   const db = createDb(c.env);
   const a = await db.query.activities.findFirst({
     where: eq(activities.id, id),
@@ -42,13 +50,15 @@ app.get("/streetview/:id", async (c) => {
     `https://maps.googleapis.com/maps/api/streetview?size=1280x800&fov=90&location=${lat},${lng}&key=${c.env.GOOGLE_MAPS_API_KEY}`,
   );
   if (!upstream.ok || !upstream.body) throw notFound();
-  return new Response(upstream.body, {
+  const response = new Response(upstream.body, {
     headers: {
       "content-type": upstream.headers.get("content-type") ?? "image/jpeg",
       "cache-control": "public, max-age=31536000, immutable",
       "x-content-type-options": "nosniff",
     },
   });
+  c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
+  return response;
 });
 
 /**

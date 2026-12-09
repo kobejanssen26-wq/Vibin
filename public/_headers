@@ -1,11 +1,14 @@
-# Security headers for every page and asset: nobody may embed VIBIN (clickjacking, incl. the admin panel),
-# no MIME sniffing, no referrer leaks, no camera/microphone/payment prompts. (No full CSP on purpose.)
+# Security headers for every page and asset. The Worker (src/worker/middleware/web-hardening.ts) sends the same
+# set on everything it serves and OVERWRITES these; they are kept in step so the files stay safe even if the
+# Worker is ever bypassed for static files (run_worker_first off).
 /*
   X-Frame-Options: DENY
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), payment=(), geolocation=(self)
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=(), geolocation=(self)
 
 # Cloudflare asset headers.
 # Hashed build files never change content -> cache hard.

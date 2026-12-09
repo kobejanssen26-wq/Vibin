@@ -1,4 +1,4 @@
-import type { MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import { getCookie } from "hono/cookie";
 import { eq } from "drizzle-orm";
 import { ADMIN_CSRF_COOKIE, ADMIN_CSRF_HEADER, isStaffRole } from "@shared/constants";
@@ -7,8 +7,10 @@ import { createDb } from "../db/client";
 import { users } from "../db/schema";
 import { AppError, badRequest, forbidden, unauthorized } from "../lib/errors";
 import { resolveAdminSession } from "../lib/admin-session";
-import { allPermissions, loadPermissions, requiredFor } from "../lib/admin-rbac";
+import { allPermissions, loadPermissions, requiredFor, satisfies } from "../lib/admin-rbac";
 import type { AdminPermission } from "@shared/constants";
+import { audit } from "../lib/audit";
+import { rateLimitLocal } from "../lib/ratelimit";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 
@@ -124,6 +126,25 @@ export function requireStaff(): MiddlewareHandler<Ctx> {
 }
 
 /**
+ * A refused request is worth a line in the audit trail: someone probing for areas they were not given is exactly
+ * what you want to be able to see afterwards. Capped per account so a script hammering a forbidden path can't
+ * fill the log (and the audit write can never break the request).
+ */
+async function auditDenied(c: Context<Ctx>, path: string, need: string | readonly string[]): Promise<void> {
+  try {
+    rateLimitLocal("rbac-denied-log", c.get("adminUserId") ?? "anon", 20, 60 * 60, c.env);
+  } catch {
+    return; // already logged plenty for this account this hour
+  }
+  await audit(c, {
+    action: "rbac.denied",
+    actorType: c.get("adminRole") === "owner" ? "owner" : "admin",
+    actorId: c.get("adminUserId") ?? null,
+    meta: { method: c.req.method, path: path.slice(0, 120), needs: typeof need === "string" ? need : [...need] },
+  });
+}
+
+/**
  * Path-based permission gate for the Command Center API (mounted right after requireStaff()).
  * The owner passes everything. A developer passes only the areas whose permission they hold;
  * every path that is not explicitly mapped (see lib/admin-rbac.ts) is owner-only.
@@ -137,7 +158,8 @@ export function ccPermissionGate(): MiddlewareHandler<Ctx> {
     // c.req.path is exactly the path the router matches on, so the gate and the handler can never disagree.
     const rel = c.req.path.replace(/^\/api\/admin\/cc/, "") || "/";
     const need = requiredFor(rel);
-    if (need === "owner" || !c.get("adminPerms").includes(need)) {
+    if (!satisfies(c.get("adminPerms"), need)) {
+      await auditDenied(c, rel, need);
       throw forbidden("You don't have access to this section.");
     }
     return next();
