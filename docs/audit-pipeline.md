@@ -112,3 +112,32 @@ quality per activity change along the queue (`crawl.site_state` in every input a
 Lesson: a `manual` verdict is only acceptable after two independent attempts (see the rules). When an agent stops at
 the first failed fetch the result looks "safe" (it is honest) but nothing was researched, and the owner gets the work.
 Check `manual` share and sources per activity per batch range (see `research/out`) before launching the next range.
+
+## Result of the first pass (finished 2026-12-09)
+
+All 2,563 activities in the queue have a validated result in production (`activity_research`; the owner's Swipe Manager
+verdicts and deletions always won). Verdict mix over the final row per activity (the 4xxx re-runs replace the earlier row):
+
+| Verdict | Activities | Meaning |
+|---|---|---|
+| `approved` | 790 | exists, fits, data matches the sources |
+| `fix_data` | 563 | exists and fits; address/website/etc. corrected from sources (612 results carry corrections) |
+| `manual` | 1,121 | the owner (or a later pass) has to decide: not provable from public sources |
+| `exclude` | 71 | does not fit VIBIN (hidden from the app by the apply SQL) |
+| `closed` | 11 | permanently closed (hidden) |
+| `duplicate` | 7 | duplicate of another activity |
+
+Owner-kept activities (390, batches 3001-3086, default model): 205 `approved`, 131 `fix_data`, 37 `manual`, 14 `exclude`,
+3 `duplicate`. Only 2 of the 37 `manual` have no website at all; the rest need a closer look (see Admin -> Kwaliteit -> Onderzoek).
+
+Why 1,121 are `manual`: 756 have **no website in the catalogue** (mostly OpenStreetMap places: viewpoints, small nature
+spots, obscure venues; by existence 561 are confirmed but incomplete, 361 unconfirmed, 199 unknown) and 365 have a website but
+the claims could not be proven with two independent quotes. `manual` here is the honest outcome, not a failure of the run.
+
+Lessons from the run: usage windows (5 h) and the weekly limit were the bottleneck, not the pipeline; ~18 parallel agents used a
+window in roughly 2 hours and every agent resumed cleanly from its saved output files; cheap-model agents need the explicit
+"dead/missing website" procedure; the apply loop only touches production when there is new output, which kept D1 reads small.
+
+Optional pass 2 (only if wanted): re-run the 37 owner-kept `manual` and the 365 `manual` with a website using the default model
+(copy the input files to new batch numbers 5xxx; `INSERT OR REPLACE` overwrites the row). The 756 no-website `manual` places could
+instead be handled in bulk (keep as-is, or hide the ones with `existence = unconfirmed`).
