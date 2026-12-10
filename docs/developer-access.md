@@ -126,7 +126,9 @@ The app refuses to write to the repository's default branch (and to `main`/`mast
 
 1. GitHub → Settings → Developer settings → **Fine-grained personal access token**: only this repository,
    permission **Contents: Read and write**, nothing else. Set an expiry.
-2. `npx wrangler secret put GITHUB_TOKEN` and paste the token. (Never in a file, never in the repo.)
+2. Store it as a Worker **secret** named `GITHUB_TOKEN` — either in the Cloudflare dashboard (Workers & Pages → `vibin` →
+   Settings → Variables and Secrets → Add → type **Secret** → Deploy; no command line needed) or with
+   `npx wrangler secret put GITHUB_TOKEN`. Never in a file, never in the repo, never in a chat or e-mail.
 3. `GITHUB_REPO` / `GITHUB_BRANCH` are plain vars in `wrangler.jsonc` (`kobejanssen26-wq/Vibin`, `admin-edits`). Until
    the secret exists the File Manager shows a "not configured" page with these steps.
 

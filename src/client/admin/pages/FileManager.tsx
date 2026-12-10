@@ -217,7 +217,10 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
     return (
       <>
         <PageTitle title={title} />
-        <Panel title="Connect the repository" subtitle="The File Manager edits the project through GitHub.">
+        <Panel
+          title="Koppel de bestanden (eenmalig, ±5 minuten)"
+          subtitle="De File Manager en de Documents-pagina lezen de bestanden uit GitHub. Zolang die koppeling er niet is, is hier niets te zien."
+        >
           <div className="space-y-3 text-[13px] leading-relaxed text-slate-700">
             {config.problem && (
               <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">
@@ -225,27 +228,69 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
               </p>
             )}
             <p>
-              VIBIN runs on Cloudflare Workers, which have no filesystem of their own, so the File Manager works on the
-              GitHub repository (the real source of the site). It is switched on by one secret:
+              Waarom? VIBIN draait op Cloudflare en heeft zelf geen mappen: alle bestanden van de site (en de map met documenten) staan op
+              GitHub. Met een persoonlijk <b>token</b> (een soort sleuteltje) mag deze pagina ze lezen en aanpassen. Alleen de
+              eigenaar kan dit instellen.
             </p>
-            <ol className="list-decimal space-y-1 pl-5">
+            <ol className="list-decimal space-y-3 pl-5">
               <li>
-                On GitHub create a <b>fine-grained personal access token</b> for this one repository with{" "}
-                <b>Contents: Read and write</b> (nothing else).
+                <b>Maak een token op GitHub.</b>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-600">
+                  <li>
+                    Log in op <b>github.com</b>, klik rechtsboven op je profielfoto en kies <b>Settings</b>.
+                  </li>
+                  <li>
+                    Helemaal onderaan in het linkermenu: <b>Developer settings</b> → <b>Personal access tokens</b> →{" "}
+                    <b>Fine-grained tokens</b> → <b>Generate new token</b>.
+                  </li>
+                  <li>
+                    Naam: <b>VIBIN</b>. Bij <b>Expiration</b> kies je bv. 1 jaar.
+                  </li>
+                  <li>
+                    Bij <b>Repository access</b> kies je <b>Only select repositories</b> en selecteer je <b>Vibin</b>.
+                  </li>
+                  <li>
+                    Bij <b>Permissions</b> → <b>Repository permissions</b> → <b>Contents</b> kies je <b>Read and write</b>. Laat al het
+                    andere op "No access".
+                  </li>
+                  <li>
+                    Klik <b>Generate token</b> en <b>kopieer</b> het token (je ziet het maar één keer).
+                  </li>
+                </ul>
               </li>
               <li>
-                Store it as a Worker secret:{" "}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">npx wrangler secret put GITHUB_TOKEN</code>
+                <b>Zet het token in Cloudflare.</b>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-600">
+                  <li>
+                    Ga naar <b>dash.cloudflare.com</b> → <b>Workers &amp; Pages</b> → klik op <b>vibin</b> → <b>Settings</b> →{" "}
+                    <b>Variables and Secrets</b> → <b>Add</b>.
+                  </li>
+                  <li>
+                    Type: <b>Secret</b> (niet "Text"). Naam:{" "}
+                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">GITHUB_TOKEN</code> (precies zo). Waarde: plak het
+                    token. Klik <b>Deploy</b>.
+                  </li>
+                </ul>
               </li>
               <li>
-                Check <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">GITHUB_REPO</code> and{" "}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">GITHUB_BRANCH</code> in{" "}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">wrangler.jsonc</code> and deploy.
-                The branch must be a separate <b>review branch</b> (<code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">admin-edits</code>),
-                never <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">main</code>.
+                <b>Ververs deze pagina.</b> Je ziet nu de mappen en bestanden.
               </li>
             </ol>
-            <p className="text-slate-500">The token stays on the server; it is never sent to the browser.</p>
+            <p className="rounded-md bg-slate-50 px-3 py-2 text-slate-600">
+              <b>Let op:</b> plak het token nergens anders (niet in een e-mail of chat). Het blijft op de server en gaat nooit naar de browser.
+              Wijzigingen die je hier opslaat komen op een aparte tak (
+              <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">{config.branch ?? "admin-edits"}</code>
+              ) en gaan <b>nooit rechtstreeks live</b>.
+            </p>
+            <p className="text-xs text-slate-500">
+              For developers: the same thing is{" "}
+              <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">npx wrangler secret put GITHUB_TOKEN</code>;{" "}
+              <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">GITHUB_REPO</code> and{" "}
+              <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">GITHUB_BRANCH</code> (a review branch, never{" "}
+              <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">main</code>) are plain vars in{" "}
+              <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">wrangler.jsonc</code>. Only the owner can connect GitHub; everyone else:
+              ask the owner.
+            </p>
           </div>
         </Panel>
       </>
