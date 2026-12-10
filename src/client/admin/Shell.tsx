@@ -28,6 +28,7 @@ const NAV: { to: string; label: string; group: string; need: string }[] = [
   { to: "/admin/support", label: "Support", group: "Moderation", need: "support" },
   { to: "/admin/files", label: "File Manager", group: "Files", need: "files.read" },
   { to: "/admin/documents", label: "Documents", group: "Files", need: "documents.read" },
+  { to: "/admin/file-access", label: "File access", group: "Files", need: "owner" },
   { to: "/admin/team", label: "Team / Developers", group: "Developer", need: "team.manage" },
   { to: "/admin/audit", label: "Audit log", group: "Security", need: "owner" },
   { to: "/admin/sessions", label: "My sessions", group: "Security", need: "any" },

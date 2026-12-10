@@ -343,7 +343,7 @@ listed under **Security**; *Revoke all* logs out every other device.
 The owner can give **any account a role** (Users → account → Role & access: user / admin / developer) or invite
 developers (Team / Developers): normal VIBIN accounts with a per-permission, server-enforced slice of the Command
 Center, behind the same password + authenticator. A **File Manager** lets permitted people
-browse and edit the repository's front-end source (saves become commits on a separate review branch that the owner merges on GitHub; nothing is live until that merge and the next deploy; server code is owner-only). Setup,
+browse and edit the repository's front-end source (saves become commits on a separate review branch that the owner merges on GitHub; nothing is live until that merge and the next deploy). Every file has an **access level** — 1 = only the owner, 2 = + beheerders, 3 = + developers — and the keys to the kingdom (server code, rights, database, deployment, the admin panel) are locked at level 1; the owner adjusts the rest on Admin → File access. Setup,
 permissions and safety rules: [docs/developer-access.md](docs/developer-access.md). Letters, contracts and policy texts live in [`documents/`](documents/README.md) with their own permissions; the full security picture is in [docs/security-hardening.md](docs/security-hardening.md).
 
 ### What's in it

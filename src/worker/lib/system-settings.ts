@@ -9,6 +9,8 @@ export const SETTINGS = {
   maintenanceMessage: "maintenance_message",
   /** Salted hash of the "binnenkort" preview access code (see lib/preview-access.ts). Never the code itself. */
   previewAccessCode: "preview_access_code",
+  /** The owner's own file-access rules, as JSON (see lib/file-access.ts). Absent = the strict defaults only. */
+  fileAccessRules: "file_access_rules",
 } as const;
 
 export async function getSetting(

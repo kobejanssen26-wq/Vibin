@@ -41,9 +41,12 @@ const RULES: ReadonlyArray<readonly [RegExp, Need]> = [
   [/^\/(support|reports)(\/|$)/, "support"],
   // rank-explain exposes a group's private filters and personalisation weights -> owner only (unmapped).
   [/^\/(events|event-sources|events-coverage)(\/|$)/, "events"],
+  // WHO may open and change WHICH file is decided by the owner alone: this must stay above the generic files rule,
+  // otherwise a developer could rewrite the very rules that fence them in.
+  [/^\/files\/access(\/|$)/, "owner"],
   // The File Manager serves two areas the server tells apart per PATH: the project files (files.*) and the
   // Documents folder (documents.*). Reaching the API takes either; what a request may touch is checked per path
-  // in routes/admin-files.ts.
+  // (and per role level, lib/file-access.ts) in routes/admin-files.ts.
   [/^\/files(\/|$)/, ["files.read", "documents.read"]],
   [/^\/team(\/|$)/, "team.manage"],
 ];

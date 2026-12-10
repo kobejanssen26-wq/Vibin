@@ -24,6 +24,10 @@ De eigenaar bepaalt per persoon wie deze map mag zien of aanpassen (Users → ac
 | **Documents: edit** | documenten aanpassen en nieuwe toevoegen (nooit programmacode) |
 | **Files: view / edit** | de programmacode van de site; geeft **geen** toegang tot deze map |
 
+Daarbovenop geldt een **niveau per map** (Admin → *File access*, alleen de eigenaar past dat aan): `contracts/` is standaard alleen voor de eigenaar
+(niveau 1), `policies/` en de losse bestanden zijn voor eigenaar en beheerders (niveau 2) en `letters/` ook voor developers (niveau 3).
+Wie een document wil zien of aanpassen heeft dus het juiste recht **én** het juiste niveau nodig.
+
 Contracten bevatten vaak commerciële afspraken: geef het recht alleen aan wie het echt nodig heeft.
 **Zet nooit wachtwoorden, sleutels, IBAN-nummers van derden of persoonsgegevens van gebruikers in deze map.**
 Ondertekende contracten met persoonsgegevens horen niet in GitHub maar in een afgeschermde map (bv. een beveiligde schijf).

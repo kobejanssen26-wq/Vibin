@@ -168,7 +168,7 @@ async function main() {
   await dp.getByRole("heading", { name: /Welcome, Dev UI/ }).waitFor();
   ok("developer lands on their own dashboard", true);
   const nav = (await dp.locator("aside").innerText()).replace(/\s+/g, " ");
-  ok("sidebar shows only permitted areas", /File Manager/.test(nav) && /Activities/.test(nav) && !/Users/.test(nav) && !/Settings/.test(nav) && !/Credential vault/.test(nav) && !/Outreach/.test(nav) && !/Team \/ Developers/.test(nav) && !/Swipe/.test(nav), nav);
+  ok("sidebar shows only permitted areas", /File Manager/.test(nav) && /Activities/.test(nav) && !/Users/.test(nav) && !/Settings/.test(nav) && !/Credential vault/.test(nav) && !/Outreach/.test(nav) && !/Team \/ Developers/.test(nav) && !/Swipe/.test(nav) && !/File access/.test(nav), nav);
   await dp.screenshot({ path: path.join(SHOTS, "dev-dashboard.png") });
   await dp.goto(`${BASE}/admin/users`);
   await dp.getByText("No access").waitFor();
@@ -181,16 +181,23 @@ async function main() {
   await dp.goto(`${BASE}/admin/files`);
   await dp.getByRole("heading", { name: "File Manager" }).waitFor();
   await dp.getByText("View only").waitFor();
-  await dp.getByRole("treeitem", { name: "README.md" }).click();
-  await dp.locator(".cm-content").waitFor();
-  ok("a file opens in the editor", (await dp.locator(".cm-content").innerText()).includes("hello"));
-  ok("read-only: no Save button, 'Read-only' badge", (await dp.getByRole("button", { name: "Save", exact: true }).count()) === 0 && (await dp.getByText("Read-only").count()) > 0);
-  ok("environment files are not in the tree", (await dp.getByRole("treeitem", { name: ".env" }).count()) === 0);
+  const rootItems = (await dp.getByRole("treeitem").allInnerTexts()).map((t) => t.replace(/[▸▾•🔒]/g, "").trim());
+  ok("the developer's tree starts with only src and tests — not README, docs, public or the config files", rootItems.includes("src") && rootItems.includes("tests") && !rootItems.some((t) => /README|docs|public|deploy|package|wrangler|vite/.test(t)), rootItems);
   await dp.getByRole("treeitem", { name: "src" }).click();
-  await dp.getByRole("treeitem", { name: "worker" }).click();
-  await dp.getByRole("treeitem", { name: /index\.ts/ }).click();
-  await dp.getByText("Owner-only file").waitFor();
-  ok("protected files are marked owner-only", true);
+  await dp.getByRole("treeitem", { name: "client" }).click();
+  ok("inside src the server code and the shared rules aren't even listed", (await dp.getByRole("treeitem", { name: "worker" }).count()) === 0 && (await dp.getByRole("treeitem", { name: "shared" }).count()) === 0 && (await dp.getByRole("treeitem", { name: "admin" }).count()) === 0);
+  await dp.getByRole("treeitem", { name: "pages" }).click();
+  await dp.getByRole("treeitem", { name: "Home.tsx" }).click();
+  await dp.locator(".cm-content").waitFor();
+  ok("a file opens in the editor", (await dp.locator(".cm-content").innerText()).includes("Home"));
+  ok("read-only: no Save button, 'Read-only' badge", (await dp.getByRole("button", { name: "Save", exact: true }).count()) === 0 && (await dp.getByText("Read-only").count()) > 0);
+  ok("the toolbar says who may change the file", (await dp.getByText("Editable by: Owner + administrators + developers").count()) > 0);
+  ok("environment files are not in the tree", (await dp.getByRole("treeitem", { name: ".env" }).count()) === 0);
+  await dp.goto(`${BASE}/admin/file-access`);
+  await dp.getByText("No access").waitFor();
+  ok("the File access page is closed to a developer ('No access')", true);
+  const accessBlocked = await dp.evaluate(async () => (await fetch("/api/admin/cc/files/access")).status);
+  ok("…and so is its API (403)", accessBlocked === 403, accessBlocked);
   await dctx.close();
 
   /* ------------------------- owner: edit + save + warning ------------------- */
@@ -294,6 +301,81 @@ async function main() {
   ok("the Documents page fits a phone", await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await mp.screenshot({ path: path.join(SHOTS, "documents-phone.png") });
 
+  /* ------------------------------ file access page --------------------------- */
+  console.log("\n[6c] owner → File access (who may open / change which file)");
+  op.removeAllListeners("dialog");
+  const accessDialogs = [];
+  op.on("dialog", async (d) => {
+    accessDialogs.push(d.message());
+    await d.accept();
+  });
+  const ownerNav = await op.locator("aside").first().innerText();
+  ok("the owner's sidebar has File access next to File Manager and Documents", /File access/.test(ownerNav), ownerNav);
+  await op.goto(`${BASE}/admin/file-access`);
+  await op.getByRole("heading", { name: "File access" }).waitFor();
+  await op.getByText("Vergrendeld: alleen ik").first().waitFor();
+  ok("the three levels are explained in plain Dutch", (await op.getByText("Alleen ik (eigenaar)").count()) > 0 && (await op.getByText("Ik + beheerders", { exact: true }).count()) > 0 && (await op.getByText("Ik + beheerders + developers", { exact: true }).count()) > 0);
+  ok("locked areas show a lock instead of a selector", (await op.getByText("Vergrendeld: alleen ik").count()) >= 40 && (await op.getByLabel("Wie mag openen: src/worker/", { exact: true }).count()) === 0);
+  ok("an adjustable rule has a selector for opening and one for changing", (await op.getByLabel("Wie mag openen: src/client/pages/", { exact: true }).count()) === 1 && (await op.getByLabel("Wie mag aanpassen: src/client/pages/", { exact: true }).count()) === 1);
+  const rowsAll = await op.locator("tbody tr").count();
+  await op.getByPlaceholder("Zoek een bestand of map…").fill("login");
+  const rowsFiltered = await op.locator("tbody tr").count();
+  ok("the search box narrows the overview", rowsFiltered >= 1 && rowsFiltered < rowsAll, { rowsAll, rowsFiltered });
+  await op.getByPlaceholder("Zoek een bestand of map…").fill("");
+  await op.screenshot({ path: path.join(SHOTS, "file-access-desktop.png"), fullPage: true });
+
+  await op.getByPlaceholder("map/bestand.txt", { exact: true }).fill("src/client/pages/Home.tsx");
+  await op.getByRole("button", { name: "Controleer" }).click();
+  await op.getByText("openen: niveau 3, aanpassen: niveau 3").waitFor();
+  ok("the test box tells what each role may do with a path", (await op.getByText("✓ mag", { exact: true }).count()) === 6);
+  await op.getByPlaceholder("map/bestand.txt", { exact: true }).fill("src/worker/index.ts");
+  await op.getByRole("button", { name: "Controleer" }).click();
+  await op.getByText("openen: niveau 1, aanpassen: niveau 1").waitFor();
+  ok("…and says a locked path is for the owner alone", (await op.getByText("✓ mag", { exact: true }).count()) === 2 && (await op.getByText("✗ mag niet", { exact: true }).count()) === 4);
+
+  await op.getByPlaceholder("map/ of map/bestand.txt", { exact: true }).fill("assets/");
+  await op.getByRole("button", { name: "Toevoegen" }).click();
+  await op.getByText("Eigen regel", { exact: true }).waitFor();
+  await op.getByText("1 wijziging, nog niet opgeslagen.").waitFor();
+  ok("a new own rule shows up with an 'Eigen regel' badge and the page counts the change", true);
+  await op.getByRole("button", { name: "Opslaan" }).click();
+  await op.getByText("Opgeslagen. Dit geldt meteen voor iedereen.").waitFor();
+  ok("opening up something that was owner-only asks 'Zeker weten?' first", accessDialogs.some((d) => /alleen voor jou/.test(d) && /assets\//.test(d) && /Zeker weten/.test(d)), accessDialogs);
+  let ac = await api(ownerJar, "GET", "/api/admin/cc/files/access");
+  ok("the rule is stored on the server", ac.data.custom.length === 1 && ac.data.custom[0].pattern === "assets/" && ac.data.custom[0].read === 3 && ac.data.custom[0].write === 3, ac.data.custom);
+
+  await op.getByLabel("Wie mag aanpassen: src/client/pages/", { exact: true }).selectOption("2");
+  await op.getByText("Aangepast", { exact: true }).waitFor();
+  ok("changing a selector marks the row 'Aangepast' and offers 'Terugzetten'", (await op.getByRole("button", { name: "Terugzetten", exact: true }).count()) === 1);
+  await op.getByRole("button", { name: "Opslaan" }).click();
+  await op.getByText("Opgeslagen. Dit geldt meteen voor iedereen.").waitFor();
+  ac = await api(ownerJar, "GET", "/api/admin/cc/files/access");
+  ok("both rules are stored (pages: open 3, change 2)", ac.data.custom.length === 2 && ac.data.custom.some((x) => x.pattern === "src/client/pages/" && x.read === 3 && x.write === 2), ac.data.custom);
+  await op.getByPlaceholder("map/bestand.txt", { exact: true }).fill("src/client/pages/Home.tsx");
+  await op.getByRole("button", { name: "Controleer" }).click();
+  await op.getByText("openen: niveau 3, aanpassen: niveau 2").waitFor();
+  ok("the test box follows the saved rules at once (developers can open the pages but not change them)", (await op.getByText("✗ mag niet", { exact: true }).count()) === 1);
+  await op.screenshot({ path: path.join(SHOTS, "file-access-changed.png"), fullPage: true });
+
+  await op.getByRole("button", { name: "Alles terugzetten naar standaard" }).click();
+  await op.getByRole("button", { name: "Opslaan" }).click();
+  await op.getByText("Opgeslagen. Dit geldt meteen voor iedereen.").waitFor();
+  ac = await api(ownerJar, "GET", "/api/admin/cc/files/access");
+  ok("'Alles terugzetten naar standaard' + save clears every own rule", ac.data.custom.length === 0, ac.data.custom);
+
+  await mp.goto(`${BASE}/admin/file-access`);
+  await mp.getByRole("heading", { name: "File access" }).waitFor();
+  await mp.getByText("Vergrendeld: alleen ik").first().waitFor();
+  ok("the File access page fits a phone (no sideways page scroll)", await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  await sleep(900); // let the page's fade-in finish before taking the picture
+  await mp.screenshot({ path: path.join(SHOTS, "file-access-phone.png") });
+  await mp.getByPlaceholder("Zoek een bestand of map…").fill("app");
+  await sleep(300);
+  await mp.getByRole("heading", { name: "De app: onderdelen" }).scrollIntoViewIfNeeded();
+  await sleep(300);
+  await mp.screenshot({ path: path.join(SHOTS, "file-access-phone-rows.png") });
+  op.removeAllListeners("dialog");
+
   /* ------------------------------ roles in Users ---------------------------- */
   console.log("\n[7] owner → Users → Role & access");
   await op.goto(`${BASE}/admin/users`);
@@ -327,12 +409,35 @@ async function main() {
   const profileLinks = async (email, password) => {
     const c = await browser.newContext({ viewport: { width: 1000, height: 800 } });
     const pg = await c.newPage();
+    const seen = []; // what the page's own requests answered: shown if the sign-in does not go through
+    pg.on("response", async (res) => {
+      const u = new URL(res.url());
+      if (u.pathname === "/api/auth/login" || u.pathname === "/api/status") {
+        seen.push(`${res.request().method()} ${u.pathname} -> ${res.status()}${u.pathname === "/api/auth/login" ? ` ${(await res.text().catch(() => "")).slice(0, 160)}` : ""}`);
+      }
+    });
     await pg.goto(`${BASE}/login`);
-    await pg.getByLabel(/e-?mail/i).fill(email);
-    await pg.getByLabel(/wachtwoord|password/i).fill(password);
-    await pg.locator("form button[type=submit]").click();
-    await pg.waitForURL((u) => !u.pathname.startsWith("/login"));
-    await pg.goto(`${BASE}/settings`);
+    // The sign-in form is a React form that can still be settling right after the page loads; if it re-rendered
+    // after we typed, the fields are empty again and the browser refuses to submit. Retry a couple of times and
+    // report what the form looked like if it never goes through.
+    let sent = false;
+    let fields = "";
+    for (let attempt = 1; attempt <= 3 && !sent; attempt++) {
+      await pg.getByLabel(/e-?mail/i).fill(email);
+      await pg.getByLabel(/wachtwoord|password/i).fill(password);
+      const request = pg.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname === "/api/auth/login", { timeout: 10_000 }).then(() => true, () => false);
+      await pg.locator("form button[type=submit]").click();
+      sent = await request;
+      if (!sent) fields = `attempt ${attempt}: email "${await pg.getByLabel(/e-?mail/i).inputValue().catch(() => "?")}", password ${(await pg.getByLabel(/wachtwoord|password/i).inputValue().catch(() => "")).length} chars`;
+    }
+    // Wait for the page itself, not for every external picture to finish loading (those can hang in a sandbox).
+    try {
+      await pg.waitForURL((u) => !u.pathname.startsWith("/login"), { waitUntil: "domcontentloaded" });
+    } catch (e) {
+      const alerts = await pg.locator("[role=alert]").allInnerTexts().catch(() => []);
+      throw new Error(`signing in as ${email} did not leave /login (url ${pg.url()}); sent=${sent}; ${fields}; responses ${JSON.stringify(seen)}; alerts ${JSON.stringify(alerts)}; ${e.message.split("\n")[0]}`);
+    }
+    await pg.goto(`${BASE}/settings`, { waitUntil: "domcontentloaded" });
     await pg.getByText(/Jouw profiel|Your profile/).first().waitFor();
     const n = await pg.getByRole("link", { name: /Open (beheerpaneel|admin panel)/ }).count();
     await c.close();

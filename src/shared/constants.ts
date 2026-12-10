@@ -217,10 +217,10 @@ export const ADMIN_PERMISSIONS = [
   { key: "catalogue", label: "Catalogue", description: "Activities, categories, CSV import, data quality. Revenue terms and the owner's quality audit stay with the owner." },
   { key: "support", label: "Support & reports", description: "Help-desk tickets and user reports." },
   { key: "events", label: "Live events", description: "Live events and ingestion sources." },
-  { key: "files.read", label: "Files: view", description: "Browse and open project files in the File Manager." },
-  { key: "files.write", label: "Files: edit", description: "Save changes to project files (commits to the repository)." },
-  { key: "documents.read", label: "Documents: view", description: "Open the Documents folder: letters, contracts and policy texts. Separate from the project files." },
-  { key: "documents.write", label: "Documents: edit", description: "Edit documents and add new ones in the Documents folder." },
+  { key: "files.read", label: "Files: view", description: "Browse and open project files in the File Manager. Which files depends on their role (see File access)." },
+  { key: "files.write", label: "Files: edit", description: "Save changes to project files (to the review branch). Which files depends on their role (see File access)." },
+  { key: "documents.read", label: "Documents: view", description: "Open the Documents folder: letters, contracts and policy texts. Separate from the project files; the role decides which documents." },
+  { key: "documents.write", label: "Documents: edit", description: "Edit documents and add new ones in the Documents folder (as far as their role reaches)." },
   { key: "team.manage", label: "Manage developers", description: "Invite and remove other developers (never the owner)." },
 ] as const;
 
@@ -256,6 +256,35 @@ export const isStaffRole = (role: unknown): role is StaffRole => ADMIN_STAFF_ROL
 export const isDelegatedRole = (role: unknown): role is DelegatedRole => DELEGATED_ROLES.includes(role as DelegatedRole);
 
 export const ROLE_LABELS = { user: "User", admin: "Admin", developer: "Developer", owner: "Owner" } as const;
+
+/* -------------------------------------------------------------------------- */
+/* File access levels (which role may open / change which files)              */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Every file or folder of the project has an access LEVEL = the least-privileged role that may use it:
+ *   1  only the owner            (the most important files: login, rights, database, deployment, the admin panel)
+ *   2  owner + beheerder (admin) (important, but not the keys to the kingdom)
+ *   3  owner + beheerder + developer
+ * A person's own rank is owner 1, admin 2, developer 3; they may use a file when their rank is <= its level, so the
+ * owner always reaches everything and a developer only the level-3 files. "Open" and "change" have their own level
+ * (you can't change what you can't open). The rules per path live in the Worker (lib/file-access.ts); the owner
+ * adjusts them on the "File access" page, except the locked ones that keep the owner on top.
+ */
+export const FILE_LEVELS = [
+  // `label` is Dutch and speaks to the owner ("ik") on the File access page; `who` is neutral English for everybody
+  // else (the File Manager shows who may change the open file).
+  { level: 1, role: "owner", label: "Alleen ik (eigenaar)", who: "Owner only", short: "Eigenaar" },
+  { level: 2, role: "admin", label: "Ik + beheerders", who: "Owner + administrators", short: "Beheerder" },
+  { level: 3, role: "developer", label: "Ik + beheerders + developers", who: "Owner + administrators + developers", short: "Developer" },
+] as const;
+
+export type FileLevel = 1 | 2 | 3;
+
+/** owner 1, admin 2, developer 3; anything else gets no file access at all (4). */
+export function fileRank(role: unknown): number {
+  return role === "owner" ? 1 : role === "admin" ? 2 : role === "developer" ? 3 : 4;
+}
 
 /** Permissions pre-ticked when an account gets the role; the owner can change them per person. */
 export const ROLE_PRESETS: Record<DelegatedRole, AdminPermission[]> = {

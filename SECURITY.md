@@ -33,7 +33,7 @@ best-practice headers with no demonstrated impact, and social engineering.
 - Owner Command Center: separate DB-backed session, TOTP (RFC 6238) with one-time codes + atomically spent recovery codes,
   default-deny permissions per person enforced on the server, audit log (including refused attempts), per-person session
   management, invitation links that keep their secret after the `#`.
-- File Manager: edits only ever go to a review branch, never to the live code; server code is owner-only; secrets are invisible.
+- File Manager: edits only ever go to a review branch, never to the live code; every file has an access level (1 = owner only, 2 = + beheerders, 3 = + developers) and the keys to the kingdom (server code, rights, database, deployment, the admin panel) are locked at level 1; secrets are invisible.
 - Credential vault: AES-256-GCM, key server-side only, password re-auth to reveal, every access logged.
 - Rate limiting on sign-in (per IP, per account+IP and per account), password-checking endpoints, resets, invite codes, chat,
   group creation, contact and support forms, paid/remote calls.

@@ -49,7 +49,24 @@ export function createMockGitHub() {
   setFile("config/key.p8", "-----BEGIN-----");
   setFile("public/logo.png", Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 3]));
   setFile("big/huge.txt", "x".repeat(500_000));
+  // files for the three access levels (lib/file-access.ts)
+  setFile("src/client/components/Button.tsx", "export const Button = () => null;\n"); // level 3
+  setFile("src/client/components/logo.png", Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 3])); // level 3, binary
+  setFile("src/client/components/huge.txt", "x".repeat(500_000)); // level 3, too large for the editor
+  setFile("src/client/index.css", "body { margin: 0; }\n"); // level 3
+  setFile("src/client/pages/Login.tsx", "export const Login = () => null;\n"); // level 2 (password screens)
+  setFile("src/client/lib/i18n.tsx", "export const t = (k) => k;\n"); // level 2 (the texts)
+  setFile("src/client/lib/api.ts", "export const api = () => null;\n"); // level 1, adjustable
+  setFile("src/client/main.tsx", "// entry\n"); // level 1, adjustable
+  setFile("src/client/admin/AdminApp.tsx", "// admin panel\n"); // level 1, LOCKED
+  setFile("package.json", "{}\n"); // level 1, LOCKED
+  setFile("public/robots.txt", "User-agent: *\n"); // level 2
+  setFile("public/_headers", "/*\n  X-Frame-Options: DENY\n"); // level 1, LOCKED
+  setFile("docs/security-hardening.md", "# Security hardening\n"); // read 2, write 1
+  setFile("tests/helpers/x.mjs", "export {};\n"); // level 3
+  setFile("assets/logo.svg", "<svg/>\n"); // no rule: owner only until the owner says otherwise
   setFile("documents/README.md", "# Documents\n");
+  setFile("documents/company-details.md", "# Company details\n"); // level 2
   setFile("documents/policies/privacy.md", "# Privacy policy\n");
   setFile("documents/contracts/partner.md", "# Partner agreement\n");
   setFile("documents/letters/outreach.md", "# Outreach letter\n");

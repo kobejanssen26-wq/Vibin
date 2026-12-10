@@ -13,7 +13,9 @@
  * [J] security hardening: the password alone can't replace an authenticator (MFA bypass), JSON-only admin
  * bodies, %-encoded paths can't dodge the permission gate, owner-only quality area + revenue fields,
  * invitations follow their issuer's authority, peers with more access can't be removed, File Manager
- * server-side checks, password change ends admin sessions.
+ * server-side checks, password change ends admin sessions ·
+ * [L] file-access LEVELS: owner-only / owner+beheerder / owner+beheerder+developer per path, locked areas,
+ * the owner's own adjustable rules (owner-only API), live effect, tamper-proof fallbacks.
  */
 import { spawn, execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
@@ -237,19 +239,29 @@ async function main() {
   r = await devA.call("GET", `${CC}/files/list`);
   ok("before the first save the review branch doesn't exist: files are shown from main (read-only view)", r.data?.branchExists === false && r.data?.viewing === "main" && r.data?.branch === "admin-edits", r.data);
   const names = (r.data?.entries ?? []).map((e) => e.name);
-  ok("root listing shows folders first and hides .env / .dev.vars", r.status === 200 && names.includes("README.md") && names.includes("src") && !names.includes(".env") && !names.includes(".dev.vars") && r.data.entries[0].type === "dir", names);
+  ok("root listing shows folders first, only what a developer's level reaches, and hides .env / .dev.vars", r.status === 200 && names.includes("src") && names.includes("tests") && !names.includes("README.md") && !names.includes(".env") && !names.includes(".dev.vars") && r.data.entries[0].type === "dir", names);
+  r = await devA.call("GET", `${CC}/files/list?path=src/client`);
+  ok("navigate into a folder: only the developer-level parts of src/client are shown", r.status === 200 && ["components", "pages", "index.css"].every((n) => r.data.entries.some((e) => e.name === n)) && !r.data.entries.some((e) => ["admin", "lib", "main.tsx", "App.tsx"].includes(e.name)), r.data?.entries?.map((e) => e.name));
   r = await devA.call("GET", `${CC}/files/list?path=config`);
-  ok("sensitive file (*.pem) hidden inside a folder", r.status === 200 && r.data.entries.length === 0, r.data);
+  ok("a folder without a level for developers is refused (403), not shown empty", r.status === 403, r.status);
+  r = await owner.call("GET", `${CC}/files/list?path=config`);
+  ok("sensitive files (*.pem, *.p8) are hidden inside a folder even from the owner", r.status === 200 && r.data.entries.length === 0, r.data);
   r = await devA.call("GET", `${CC}/files/list?path=src/worker`);
-  ok("navigate into a folder", r.status === 200 && r.data.entries.some((e) => e.name === "lib" && e.type === "dir") && r.data.entries.some((e) => e.name === "index.ts" && e.ownerOnly === true));
-  r = await devA.call("GET", `${CC}/files/read?path=README.md`);
-  ok("read a text file: content + sha, not editable without files.write", r.status === 200 && r.data.kind === "text" && r.data.content.includes("hello") && /^[0-9a-f]{40}$/.test(r.data.sha) && r.data.canEdit === false, r.data);
-  r = await devA.call("GET", `${CC}/files/read?path=public/logo.png`);
+  ok("the server folder is closed to a developer (403)", r.status === 403, r.status);
+  r = await owner.call("GET", `${CC}/files/list?path=src/worker`);
+  ok("…while the owner navigates into it", r.status === 200 && r.data.entries.some((e) => e.name === "lib" && e.type === "dir") && r.data.entries.some((e) => e.name === "index.ts" && e.type === "file" && e.writeLevel === 1 && e.canChange === true), r.data?.entries);
+  r = await devA.call("GET", `${CC}/files/read?path=src/client/pages/Home.tsx`);
+  ok("read a text file: content + sha + its levels, not editable without files.write", r.status === 200 && r.data.kind === "text" && r.data.content.includes("Home") && /^[0-9a-f]{40}$/.test(r.data.sha) && r.data.canEdit === false && r.data.readLevel === 3 && r.data.writeLevel === 3, r.data);
+  r = await devA.call("GET", `${CC}/files/read?path=src/client/components/logo.png`);
   ok("binary files are not shown", r.status === 200 && r.data.kind === "binary" && r.data.content === null);
-  r = await devA.call("GET", `${CC}/files/read?path=big/huge.txt`);
+  r = await devA.call("GET", `${CC}/files/read?path=src/client/components/huge.txt`);
   ok("oversized files are not opened in the editor", r.status === 200 && r.data.kind === "too_large");
+  r = await devA.call("GET", `${CC}/files/read?path=src/client/pages/Missing.tsx`);
+  ok("missing file inside the developer's own area → 404", r.status === 404);
   r = await devA.call("GET", `${CC}/files/read?path=does/not/exist.ts`);
-  ok("missing file → 404", r.status === 404);
+  ok("a path outside their level is refused (403), never 'not found' — so it can't be used to probe what exists", r.status === 403, r.status);
+  r = await owner.call("GET", `${CC}/files/read?path=does/not/exist.ts`);
+  ok("the owner gets a plain 404 for a missing file", r.status === 404, r.status);
   for (const bad of [".env", ".dev.vars", "config/server.pem", ".git/config", "node_modules/x/y.js", "src/../.env", "../etc/passwd", "..%2f..%2fetc%2fpasswd", "%2e%2e/x", "src//x", "/etc/passwd", "src\\worker\\index.ts", ".env%00.txt"]) {
     r = await devA.call("GET", `${CC}/files/read?path=${encodeURIComponent(bad)}`);
     ok(`blocked read: ${JSON.stringify(bad)}`, r.status === 400 || r.status === 403, r.status);
@@ -257,41 +269,43 @@ async function main() {
   r = await devA.call("GET", `${CC}/files/read?path=${bad2()}`);
   ok("blocked read: raw percent-encoded traversal", r.status === 400 || r.status === 403 || r.status === 404, r.status);
   ok("the mock GitHub was never asked for a secret or an outside path", !calls.some((c) => /\.env|dev\.vars|\.pem|passwd|\.git\/|node_modules/.test(c)), calls.filter((c) => /\.env|dev\.vars|\.pem|passwd|\.git\/|node_modules/.test(c)));
-  r = await devA.call("PUT", `${CC}/files/write`, { path: "docs/guide.md", content: "hacked", sha: "0".repeat(40) });
+  r = await devA.call("PUT", `${CC}/files/write`, { path: "src/client/pages/Home.tsx", content: "hacked", sha: "0".repeat(40) });
   ok("saving without files.write is refused (403)", r.status === 403);
 
   /* ------------------------------ permissions ------------------------------ */
   console.log("\n[E] owner changes permissions");
   r = await owner.call("PATCH", `${CC}/team/developers/${devAId}`, { permissions: ["catalogue", "files.write"] });
   ok("owner grants files.write (read is implied)", r.status === 200 && JSON.stringify(r.data.permissions) === '["catalogue","files.read","files.write"]', r.data);
-  r = await devA.call("GET", `${CC}/files/read?path=docs/guide.md`);
+  r = await devA.call("GET", `${CC}/files/read?path=src/client/pages/Home.tsx`);
   ok("new permission applies immediately, file is editable", r.data.canEdit === true);
   const guideSha = r.data.sha;
-  r = await devA.call("PUT", `${CC}/files/write`, { path: "docs/guide.md", content: "# Guide\nedited by a developer ✓\n", sha: guideSha, message: "Improve guide" });
+  r = await devA.call("PUT", `${CC}/files/write`, { path: "src/client/pages/Home.tsx", content: "export const Home = () => 'edited by a developer ✓';\n", sha: guideSha, message: "Improve guide" });
   ok("save succeeds and returns the new sha + commit", r.status === 200 && r.data.ok && r.data.sha && r.data.commit?.sha, r.data);
-  ok("a commit reached the REVIEW branch, created from main on the first save", commits.length === 1 && commits[0].path === "docs/guide.md" && commits[0].branch === "admin-edits" && commits[0].message.startsWith("Improve guide") && /developer/.test(commits[0].message) && refCreations.length === 1 && refCreations[0].name === "admin-edits" && refCreations[0].from === "main", { commits, refCreations });
-  ok("the saved content is stored as UTF-8 on the review branch", branches.get("admin-edits").get("docs/guide.md").content.toString("utf8") === "# Guide\nedited by a developer ✓\n");
-  ok("main is untouched: nothing goes live without the owner merging the review branch", repo.get("docs/guide.md").content.toString("utf8") === "# Guide\n");
+  ok("a commit reached the REVIEW branch, created from main on the first save", commits.length === 1 && commits[0].path === "src/client/pages/Home.tsx" && commits[0].branch === "admin-edits" && commits[0].message.startsWith("Improve guide") && /developer/.test(commits[0].message) && refCreations.length === 1 && refCreations[0].name === "admin-edits" && refCreations[0].from === "main", { commits, refCreations });
+  ok("the saved content is stored as UTF-8 on the review branch", branches.get("admin-edits").get("src/client/pages/Home.tsx").content.toString("utf8") === "export const Home = () => 'edited by a developer ✓';\n");
+  ok("main is untouched: nothing goes live without the owner merging the review branch", repo.get("src/client/pages/Home.tsx").content.toString("utf8") === "export const Home = () => null;\n");
   ok("commits are authored by the File Manager identity, with no e-mail address in the message", commits[0].author?.name === "VIBIN File Manager" && commits[0].committer?.name === "VIBIN File Manager" && !/@/.test(commits[0].message), commits[0]);
-  r = await devA.call("PUT", `${CC}/files/write`, { path: "docs/guide.md", content: "second", sha: guideSha });
+  r = await devA.call("PUT", `${CC}/files/write`, { path: "src/client/pages/Home.tsx", content: "second", sha: guideSha });
   ok("a stale version can't overwrite newer work (409)", r.status === 409);
-  r = await devA.call("GET", `${CC}/files/read?path=docs/guide.md`);
+  r = await devA.call("GET", `${CC}/files/read?path=src/client/pages/Home.tsx`);
   const fresh = r.data.sha;
-  r = await devA.call("PUT", `${CC}/files/write`, { path: "docs/guide.md", content: "second", sha: fresh });
+  r = await devA.call("PUT", `${CC}/files/write`, { path: "src/client/pages/Home.tsx", content: "second", sha: fresh });
   ok("with the fresh version the save works", r.status === 200);
+  const markOwnerOnly = calls.length;
   for (const p of ["src/worker/index.ts", "src/worker/lib/admin-rbac.ts", "src/worker/lib/other.ts", "src/shared/constants.ts", "deploy.bat", "vite.config.ts", ".gitignore"]) {
     const rd = await devA.call("GET", `${CC}/files/read?path=${p}`);
-    ok(`owner-only file is shown read-only to developers: ${p}`, rd.data.ownerOnly === true && rd.data.canEdit === false);
-    r = await devA.call("PUT", `${CC}/files/write`, { path: p, content: "// pwned\n", sha: rd.data.sha });
+    ok(`owner-only file can't even be opened by a developer: ${p}`, rd.status === 403 && rd.data.content === undefined);
+    r = await devA.call("PUT", `${CC}/files/write`, { path: p, content: "// pwned\n", sha: "a".repeat(40) });
     ok(`developer can't change protected file: ${p}`, r.status === 403);
   }
+  ok("GitHub was never even asked for those owner-only files", !calls.slice(markOwnerOnly).some((c2) => /contents\/(src\/worker|src\/shared|deploy\.bat|vite\.config|\.gitignore)/.test(c2)), calls.slice(markOwnerOnly));
   for (const p of [".env", ".dev.vars", "../x", "new/file.ts"]) {
     r = await devA.call("PUT", `${CC}/files/write`, { path: p, content: "x", sha: "a".repeat(40) });
     ok(`developer can't write ${JSON.stringify(p)}`, r.status === 400 || r.status === 403 || r.status === 404, r.status);
   }
-  r = await devA.call("PUT", `${CC}/files/write`, { path: "README.md", content: "y".repeat(401_000), sha: "a".repeat(40) });
+  r = await devA.call("PUT", `${CC}/files/write`, { path: "src/client/pages/Home.tsx", content: "y".repeat(401_000), sha: "a".repeat(40) });
   ok("oversized save is refused", r.status === 400);
-  r = await devA.call("PUT", `${CC}/files/write`, { path: "README.md", content: "z" });
+  r = await devA.call("PUT", `${CC}/files/write`, { path: "src/client/pages/Home.tsx", content: "z" });
   ok("a save without a file version is refused", r.status === 400);
   r = await new Client().call("PUT", `${CC}/files/write`, { path: "README.md", content: "z", sha: "a".repeat(40) });
   ok("saving without a session is refused", r.status === 401);
@@ -694,15 +708,15 @@ async function main() {
   ok("…but can read and edit the client app", homeRd.data?.canEdit === true && homeRd.data?.branchExists === true && homeRd.data?.viewing === "admin-edits", homeRd.data);
   r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "src/client/pages/Home.tsx", content: "export const Home = () => 'hi';\n", sha: homeRd.data.sha, message: "Tweak home" });
   ok("…and the save lands on the review branch", r.status === 200 && commits.at(-1).path === "src/client/pages/Home.tsx" && commits.at(-1).branch === "admin-edits", r.data);
-  const logoRd = await writer.dev.call("GET", `${CC}/files/read?path=public/logo.png`);
-  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "public/logo.png", content: "not an image", sha: logoRd.data.sha });
+  const logoRd = await writer.dev.call("GET", `${CC}/files/read?path=src/client/components/logo.png`);
+  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "src/client/components/logo.png", content: "not an image", sha: logoRd.data.sha });
   ok("the server refuses to overwrite a binary file even with its real sha (400)", r.status === 400, r);
-  const hugeRd = await writer.dev.call("GET", `${CC}/files/read?path=big/huge.txt`);
-  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "big/huge.txt", content: "small", sha: hugeRd.data.sha });
+  const hugeRd = await writer.dev.call("GET", `${CC}/files/read?path=src/client/components/huge.txt`);
+  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "src/client/components/huge.txt", content: "small", sha: hugeRd.data.sha });
   ok("…or a file that is too large for the editor (400)", r.status === 400, r);
-  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "README.md", content: "x", sha: "b".repeat(40) });
+  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "src/client/pages/Home.tsx", content: "x", sha: "b".repeat(40) });
   ok("a wrong file version is a conflict (409)", r.status === 409, r);
-  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "docs/brand-new.md", content: "x", sha: "c".repeat(40) });
+  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "src/client/pages/BrandNew.tsx", content: "x", sha: "c".repeat(40) });
   ok("saving can't create files (404)", r.status === 404, r);
   for (const pth of [".envrc", "config/key.p8"]) {
     r = await writer.dev.call("GET", `${CC}/files/read?path=${pth}`);
@@ -723,9 +737,9 @@ async function main() {
   // after the owner merges and deletes the review branch, the next read shows main and the next save recreates it
   const refsBefore = refCreations.length;
   branches.delete("admin-edits");
-  r = await writer.dev.call("GET", `${CC}/files/read?path=docs/guide.md`);
+  r = await writer.dev.call("GET", `${CC}/files/read?path=src/client/components/Button.tsx`);
   ok("branch deleted after a merge: files are shown from main again", r.status === 200 && r.data.branchExists === false && r.data.viewing === "main", r.data);
-  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "docs/guide.md", content: "# Guide v2\n", sha: r.data.sha });
+  r = await writer.dev.call("PUT", `${CC}/files/write`, { path: "src/client/components/Button.tsx", content: "export const Button = () => 'v2';\n", sha: r.data.sha });
   ok("…and the next save recreates the review branch from main", r.status === 200 && refCreations.length === refsBefore + 1 && commits.at(-1).branch === "admin-edits", { status: r.status, refs: refCreations.length });
   r = await owner.call("GET", `${CC}/files/config`);
   ok("the owner gets a 'review & merge on GitHub' link target only when GitHub's real API is used (none against the mock)", r.status === 200 && r.data.reviewUrl === null, r.data);
@@ -758,9 +772,13 @@ async function main() {
   r = await docR.dev.call("GET", `${CC}/files/list?path=`);
   ok("viewer: the repository root shows ONLY the Documents folder", r.status === 200 && JSON.stringify(entryNames(r)) === '["documents"]', entryNames(r));
   r = await docR.dev.call("GET", `${CC}/files/list?path=documents`);
-  ok("viewer: can open the Documents folder", r.status === 200 && ["README.md", "contracts", "letters", "policies"].every((n) => entryNames(r).includes(n)), entryNames(r));
-  r = await docR.dev.call("GET", `${CC}/files/read?path=documents/contracts/partner.md`);
-  ok("viewer: can read a document, but not edit it", r.status === 200 && r.data.content.includes("Partner agreement") && r.data.canEdit === false, r.status);
+  ok("viewer (a developer): the Documents folder shows only the developer-level part — the letters", r.status === 200 && JSON.stringify(entryNames(r)) === '["letters"]', entryNames(r));
+  r = await docR.dev.call("GET", `${CC}/files/read?path=documents/letters/outreach.md`);
+  ok("viewer: can read a letter, but not edit it", r.status === 200 && r.data.content.includes("Outreach letter") && r.data.canEdit === false, r.status);
+  for (const pth of ["documents/contracts/partner.md", "documents/policies/privacy.md", "documents/README.md"]) {
+    r = await docR.dev.call("GET", `${CC}/files/read?path=${pth}`);
+    ok(`viewer (a developer): ${pth} is above their level (403)`, r.status === 403, r.status);
+  }
   const markA = calls.length;
   for (const pth of ["README.md", "src/client/pages/Home.tsx", "docs/guide.md"]) {
     r = await docR.dev.call("GET", `${CC}/files/read?path=${pth}`);
@@ -771,8 +789,8 @@ async function main() {
     ok(`viewer: project folder ${pth} is refused (403)`, r.status === 403, r.status);
   }
   ok("GitHub was never asked for any of those project files", !calls.slice(markA).some((c2) => /contents\/(README\.md|src|docs)/.test(c2)), calls.slice(markA));
-  const dRd = await docR.dev.call("GET", `${CC}/files/read?path=documents/README.md`);
-  r = await docR.dev.call("PUT", `${CC}/files/write`, { path: "documents/README.md", content: "# changed\n", sha: dRd.data.sha });
+  const dRd = await docR.dev.call("GET", `${CC}/files/read?path=documents/letters/outreach.md`);
+  r = await docR.dev.call("PUT", `${CC}/files/write`, { path: "documents/letters/outreach.md", content: "# changed\n", sha: dRd.data.sha });
   ok("viewer: saving a document is refused (403)", r.status === 403, r);
   r = await docR.dev.call("POST", `${CC}/files/create`, { path: "documents/letters/viewer-try.md", content: "x" });
   ok("viewer: adding a document is refused (403)", r.status === 403, r);
@@ -792,6 +810,10 @@ async function main() {
   ok("…it exists on the review branch only", branches.get("admin-edits").has("documents/letters/new-letter.md") && !repo.has("documents/letters/new-letter.md") && commits.at(-1).created === true && commits.at(-1).branch === "admin-edits", commits.at(-1));
   r = await docW.dev.call("GET", `${CC}/files/read?path=documents/letters/new-letter.md`);
   ok("…and shows up straight away in the Documents view", r.status === 200 && r.data.content === "# New letter\n" && r.data.viewing === "admin-edits", r.data);
+  for (const pth of ["documents/policies/dev-try.md", "documents/contracts/dev-try.md", "documents/dev-try.md"]) {
+    r = await docW.dev.call("POST", `${CC}/files/create`, { path: pth, content: "x" });
+    ok(`editor (a developer) can't add a document outside the letters: ${pth} (403)`, r.status === 403, r.status);
+  }
   r = await docW.dev.call("POST", `${CC}/files/create`, { path: "documents/letters/new-letter.md", content: "overwrite!" });
   ok("editor: can't 'create' over an existing document (409)", r.status === 409, r);
   ok("…the existing one is unchanged", branches.get("admin-edits").get("documents/letters/new-letter.md").content.toString() === "# New letter\n");
@@ -811,7 +833,7 @@ async function main() {
   ok("…can't read a contract (403)", r.status === 403, r.status);
   r = await fileDev.dev.call("GET", `${CC}/files/list?path=documents`);
   ok("…can't list the folder (403)", r.status === 403, r.status);
-  r = await fileDev.dev.call("PUT", `${CC}/files/write`, { path: "documents/README.md", content: "x", sha: dRd.data.sha });
+  r = await fileDev.dev.call("PUT", `${CC}/files/write`, { path: "documents/letters/outreach.md", content: "x", sha: dRd.data.sha });
   ok("…can't edit a document even with files.write (403)", r.status === 403, r.status);
   r = await fileDev.dev.call("POST", `${CC}/files/create`, { path: "documents/letters/sneaky.md", content: "x" });
   ok("…can't add one either (403)", r.status === 403, r.status);
@@ -828,6 +850,235 @@ async function main() {
   r = await owner.call("GET", `${CC}/team`);
   const memberPerms = (email) => r.data.members.find((m) => m.email === email)?.permissions;
   ok("the Team page shows who holds the document permissions", JSON.stringify(memberPerms("docs.r@test.local")) === '["documents.read"]' && JSON.stringify(memberPerms("docs.w@test.local")) === '["documents.read","documents.write"]', r.data.members?.map((m) => [m.email, m.permissions]));
+
+  /* ------------------------------ file access levels ------------------------ */
+  console.log("\n[L] file access levels: owner only / owner + beheerder / owner + beheerder + developer");
+  // A beheerder (role admin) who may use the project files and the documents. `writer` (files.write) and `docW`
+  // (documents.write) are developers. Same permissions, different ROLE: the role decides how far the levels reach.
+  const beh = await joinViaInvite(owner, "beheerder@test.local", ["files.write", "documents.write"], "Beheerder");
+  const behId = idOf("beheerder@test.local");
+  r = await owner.call("PUT", `${CC}/users/${behId}/role`, { role: "admin", permissions: ["files.write", "documents.write"] });
+  ok("a beheerder (role admin) with the file and document permissions", r.status === 200 && r.data.role === "admin", r.data);
+  const B = beh.dev;
+  const D = writer.dev;
+  r = await B.call("GET", `${CC}/files/config`);
+  ok("the config tells the page the role", r.status === 200 && r.data.role === "admin" && r.data.canWrite === true, r.data);
+
+  console.log("  – beheerder (level 2 and 3)");
+  r = await B.call("GET", `${CC}/files/list?path=`);
+  ok("beheerder: the root shows the level-2 and level-3 areas", ["src", "docs", "public", "documents", "tests", "README.md"].every((n) => entryNames(r).includes(n)), entryNames(r));
+  ok("…and none of the owner-only machinery", !["deploy.bat", "package.json", "vite.config.ts", ".gitignore", "big", "config", "assets"].some((n) => entryNames(r).includes(n)), entryNames(r));
+  r = await B.call("GET", `${CC}/files/list?path=src`);
+  ok("beheerder: src shows only client (the server code and the shared rules are the owner's)", JSON.stringify(entryNames(r)) === '["client"]', entryNames(r));
+  r = await B.call("GET", `${CC}/files/list?path=src/client`);
+  ok("beheerder: src/client has pages, components, css and the texts folder — not the admin panel or the app plumbing", ["components", "index.css", "lib", "pages"].every((n) => entryNames(r).includes(n)) && !["admin", "main.tsx"].some((n) => entryNames(r).includes(n)), entryNames(r));
+  r = await B.call("GET", `${CC}/files/list?path=src/client/lib`);
+  ok("beheerder: in src/client/lib only the translations are theirs", JSON.stringify(entryNames(r)) === '["i18n.tsx"]', entryNames(r));
+  r = await B.call("GET", `${CC}/files/list?path=public`);
+  ok("beheerder: public/ hides the locked headers file", !entryNames(r).includes("_headers") && entryNames(r).includes("robots.txt"), entryNames(r));
+  const readme = await B.call("GET", `${CC}/files/read?path=README.md`);
+  ok("beheerder opens README.md (level 2) and may edit it", readme.status === 200 && readme.data.readLevel === 2 && readme.data.writeLevel === 2 && readme.data.canEdit === true, readme.data);
+  r = await B.call("PUT", `${CC}/files/write`, { path: "README.md", content: "# VIBIN\nedited by a beheerder\n", sha: readme.data.sha, message: "Update readme" });
+  ok("…and the save lands on the review branch", r.status === 200 && commits.at(-1).path === "README.md" && commits.at(-1).branch === "admin-edits" && /admin/.test(commits.at(-1).message), commits.at(-1));
+  for (const pth of ["src/client/pages/Login.tsx", "src/client/lib/i18n.tsx", "public/robots.txt", "docs/guide.md", "documents/policies/privacy.md", "documents/company-details.md", "src/client/pages/Home.tsx", "tests/helpers/x.mjs"]) {
+    const rd = await B.call("GET", `${CC}/files/read?path=${pth}`);
+    ok(`beheerder opens and may edit ${pth}`, rd.status === 200 && rd.data.canEdit === true && rd.data.readLevel >= 2, rd.data);
+  }
+  const secDoc = await B.call("GET", `${CC}/files/read?path=docs/security-hardening.md`);
+  ok("beheerder may READ the security notes but not change them (level 2 to open, level 1 to change)", secDoc.status === 200 && secDoc.data.readLevel === 2 && secDoc.data.writeLevel === 1 && secDoc.data.canEdit === false, secDoc.data);
+  r = await B.call("PUT", `${CC}/files/write`, { path: "docs/security-hardening.md", content: "weakened", sha: secDoc.data.sha });
+  ok("…saving it is refused (403) and says only the owner may", r.status === 403 && /owner/.test(r.data?.message ?? ""), r);
+  r = await B.call("GET", `${CC}/files/list?path=docs`);
+  ok("docs/: security-hardening.md is listed read-only, guide.md editable", r.data.entries.find((e) => e.name === "security-hardening.md")?.canChange === false && r.data.entries.find((e) => e.name === "guide.md")?.canChange === true, r.data.entries);
+
+  const markB = calls.length;
+  for (const pth of ["src/worker/index.ts", "src/shared/constants.ts", "src/client/admin/AdminApp.tsx", "package.json", "deploy.bat", "vite.config.ts", ".gitignore", "public/_headers", "src/client/lib/api.ts", "src/client/main.tsx", "documents/contracts/partner.md", "assets/logo.svg", "big/huge.txt"]) {
+    r = await B.call("GET", `${CC}/files/read?path=${pth}`);
+    ok(`beheerder can't open ${pth} (403)`, r.status === 403, r.status);
+    r = await B.call("PUT", `${CC}/files/write`, { path: pth, content: "// pwned\n", sha: "a".repeat(40) });
+    ok(`…nor change it (403)`, r.status === 403, r.status);
+  }
+  for (const pth of ["src/worker", "src/shared", "src/client/admin", "migrations", "documents/contracts", "assets"]) {
+    r = await B.call("GET", `${CC}/files/list?path=${pth}`);
+    ok(`beheerder can't list ${pth} (403)`, r.status === 403, r.status);
+  }
+  const askedB = calls.slice(markB).filter((c2) => /contents\/(src\/worker|src\/shared|src\/client\/admin|src\/client\/lib\/api|src\/client\/main|package\.json|deploy\.bat|vite\.config|\.gitignore|public\/_headers|documents\/contracts|assets|big|migrations)/.test(c2));
+  ok("GitHub was never even asked for any of those", askedB.length === 0, askedB);
+  r = await B.call("POST", `${CC}/files/create`, { path: "documents/policies/new-policy.md", content: "# New policy\n" });
+  ok("beheerder adds a policy document (level 2) → 201", r.status === 201, r);
+  r = await B.call("POST", `${CC}/files/create`, { path: "documents/contracts/new-contract.md", content: "# Contract\n" });
+  ok("…but no contract (level 1) → 403", r.status === 403, r);
+  ok("…nothing was created there", !branches.get("admin-edits").has("documents/contracts/new-contract.md"));
+
+  console.log("  – developer (level 3 only)");
+  r = await D.call("GET", `${CC}/files/list?path=`);
+  ok("developer: the root shows only src and tests", JSON.stringify(entryNames(r)) === '["src","tests"]', entryNames(r));
+  for (const pth of ["src/client/components/Button.tsx", "src/client/index.css", "tests/helpers/x.mjs"]) {
+    const rd = await D.call("GET", `${CC}/files/read?path=${pth}`);
+    ok(`developer opens and may edit ${pth}`, rd.status === 200 && rd.data.readLevel === 3 && rd.data.canEdit === true, rd.data);
+  }
+  const markD = calls.length;
+  for (const pth of ["src/client/pages/Login.tsx", "src/client/lib/i18n.tsx", "public/robots.txt", "README.md", "docs/guide.md", "docs/security-hardening.md", "src/client/lib/api.ts", "src/client/admin/AdminApp.tsx", "package.json", "assets/logo.svg"]) {
+    r = await D.call("GET", `${CC}/files/read?path=${pth}`);
+    ok(`developer can't open ${pth} (403)`, r.status === 403, r.status);
+    r = await D.call("PUT", `${CC}/files/write`, { path: pth, content: "// pwned\n", sha: "a".repeat(40) });
+    ok(`…nor change it (403)`, r.status === 403, r.status);
+  }
+  ok("GitHub was never asked for those either", !calls.slice(markD).some((c2) => /contents\/(src\/client\/pages\/Login|src\/client\/lib\/(i18n|api)|public\/robots|README|docs\/|src\/client\/admin|package\.json|assets)/.test(c2)), calls.slice(markD).filter((c2) => /Login|i18n|api\.ts|robots|README|docs\/|admin|package\.json|assets/.test(c2)));
+  for (const pth of ["documents/policies/privacy.md", "documents/company-details.md", "documents/README.md"]) {
+    r = await docW.dev.call("GET", `${CC}/files/read?path=${pth}`);
+    ok(`a developer with documents.write still can't open ${pth} (level 2)`, r.status === 403, r.status);
+  }
+  r = await docW.dev.call("GET", `${CC}/files/read?path=documents/letters/outreach.md`);
+  ok("…but the letters are theirs (level 3)", r.status === 200 && r.data.readLevel === 3 && r.data.canEdit === true, r.data);
+
+  console.log("  – the owner reaches everything except the secret files");
+  for (const pth of ["src/worker/index.ts", "src/client/admin/AdminApp.tsx", "package.json", "public/_headers", "documents/contracts/partner.md", "assets/logo.svg"]) {
+    r = await owner.call("GET", `${CC}/files/read?path=${pth}`);
+    ok(`owner opens ${pth}`, r.status === 200 && r.data.canEdit === true, r.status);
+  }
+  for (const pth of [".env", ".dev.vars", "config/server.pem"]) {
+    r = await owner.call("GET", `${CC}/files/read?path=${pth}`);
+    ok(`…but even the owner never sees ${pth}`, r.status === 403, r.status);
+  }
+
+  console.log("  – only the owner can see or change the rules");
+  for (const [m, pth, body] of [["GET", "/files/access"], ["PUT", "/files/access", { rules: [] }], ["POST", "/files/access/check", { path: "README.md" }]]) {
+    for (const [who, c2] of [["beheerder", B], ["developer", D]]) {
+      r = await c2.call(m, CC + pth, body);
+      ok(`${who} can't use ${m} ${pth} (403)`, r.status === 403, r.status);
+    }
+  }
+  r = await new Client().call("GET", `${CC}/files/access`);
+  ok("…nor can anybody who is signed out (401)", r.status === 401, r.status);
+  for (const pth of ["/files/%61ccess", "/files//access", "/files/Access", "/files/access/"]) {
+    r = await D.call("GET", CC + pth);
+    ok(`a developer gets nothing from ${pth} (an error, no data)`, [400, 401, 403, 404].includes(r.status) && !r.text.includes("levels"), r.status);
+  }
+  r = await owner.call("GET", `${CC}/files/access`);
+  ok("owner: the overview lists the three levels, every shipped rule (locked ones marked) and no own rule yet", r.status === 200 && r.data.levels.length === 3 && r.data.rules.length >= 40 && r.data.custom.length === 0 && r.data.maxCustomRules === 200 && r.data.rules.some((x) => x.pattern === "src/worker/" && x.locked && x.read === 1 && x.write === 1) && r.data.rules.some((x) => x.pattern === "src/client/pages/" && !x.locked && x.read === 3), r.data && { n: r.data.rules?.length });
+  ok("…the locked rules are the keys to the kingdom", ["src/worker/", "src/shared/", "src/client/admin/", "migrations/", ".github/", "deploy.bat", "wrangler.jsonc", "package.json", "public/_headers"].every((pt) => r.data.rules.find((x) => x.pattern === pt)?.locked === true));
+  r = await owner.call("POST", `${CC}/files/access/check`, { path: "src/worker/index.ts" });
+  ok("owner: checking a locked path says so, for every role", r.status === 200 && r.data.locked === true && r.data.read === 1 && r.data.roles.owner.change === true && r.data.roles.admin.open === false && r.data.roles.developer.open === false, r.data);
+  r = await owner.call("POST", `${CC}/files/access/check`, { path: "src/client/pages/Login.tsx" });
+  ok("…a level-2 path: beheerder yes, developer no", r.status === 200 && r.data.read === 2 && r.data.roles.admin.change === true && r.data.roles.developer.open === false && r.data.decidedBy === "src/client/pages/Login.tsx", r.data);
+  r = await owner.call("POST", `${CC}/files/access/check`, { path: "anything/unknown.txt" });
+  ok("…a path no rule mentions: owner only (default-deny)", r.status === 200 && r.data.source === "fallback" && r.data.decidedBy === null && r.data.roles.admin.open === false, r.data);
+  r = await owner.call("POST", `${CC}/files/access/check`, { path: ".env" });
+  ok("…a secret file is hidden for everybody, and the page says so", r.status === 200 && r.data.secret === true && /geheim/.test(r.data.message), r.data);
+  for (const pth of ["", "/", "../x", "a/../b", "src\\worker", "a%2fb", "x".repeat(400)]) {
+    r = await owner.call("POST", `${CC}/files/access/check`, { path: pth });
+    ok(`the test box refuses ${JSON.stringify(pth.slice(0, 20))} (400)`, r.status === 400, r.status);
+  }
+
+  console.log("  – what the owner may and may not save");
+  const put = (rules) => owner.call("PUT", `${CC}/files/access`, { rules });
+  for (const pattern of ["src/worker/", "src/worker/lib/admin-rbac.ts", "SRC/Shared/", "src/client/admin/pages/", "package.json", "public/_headers", ".github/workflows/ci.yml", "migrations/", "deploy.bat", "wrangler.jsonc", "vite.config.ts", "tsconfig.json"]) {
+    r = await put([{ pattern, read: 3, write: 3 }]);
+    ok(`a locked area can't be loosened, even by the owner: ${pattern} (400, says why)`, r.status === 400 && /vergrendeld/.test(r.data?.message ?? ""), r.data);
+  }
+  r = await put([{ pattern: ".env", read: 3, write: 3 }]);
+  ok("a secret file can't get a rule (400)", r.status === 400 && /geheim/.test(r.data?.message ?? ""), r.data);
+  for (const bad of [{ pattern: "../x/", read: 3, write: 3 }, { pattern: "src/*", read: 3, write: 3 }, { pattern: "", read: 3, write: 3 }, { pattern: "assets/", read: 4, write: 1 }, { pattern: "assets/", read: 3, write: 0 }, { pattern: "assets/", read: "3", write: 3 }, { pattern: 7, read: 3, write: 3 }]) {
+    r = await put([bad]);
+    ok(`a bad rule is refused: ${JSON.stringify(bad)} (400)`, r.status === 400, r.status);
+  }
+  r = await put([{ pattern: "assets/", read: 3, write: 3 }, { pattern: "ASSETS/", read: 2, write: 2 }]);
+  ok("the same folder twice is refused (400)", r.status === 400, r.data);
+  r = await owner.call("PUT", `${CC}/files/access`, { rules: "nope" });
+  ok("a rules list of the wrong shape is refused (400)", r.status === 400, r.status);
+  r = await put(Array.from({ length: 201 }, (_, i) => ({ pattern: `assets/f${i}/`, read: 3, write: 3 })));
+  ok("more than 200 own rules are refused (400)", r.status === 400, r.status);
+  r = await owner.call("GET", `${CC}/files/access`);
+  ok("none of the refused attempts stored anything", r.data.custom.length === 0, r.data.custom);
+  {
+    const cookie = [...owner.jar].map(([k, v]) => `${k}=${v}`).join("; ");
+    let res = await fetch(`${BASE}${CC}/files/access`, { method: "PUT", headers: { "content-type": "application/json", cookie }, body: JSON.stringify({ rules: [{ pattern: "assets/", read: 3, write: 3 }] }) });
+    ok("saving without the admin CSRF token is refused (403)", res.status === 403, res.status);
+    res = await fetch(`${BASE}${CC}/files/access`, { method: "PUT", headers: { "content-type": "text/plain", cookie, "x-vibin-admin-csrf": owner.jar.get("vibin_admin_csrf") }, body: JSON.stringify({ rules: [] }) });
+    ok("a non-JSON body is refused (415)", res.status === 415, res.status);
+  }
+
+  console.log("  – the owner adjusts the levels (live, no deploy)");
+  r = await put([{ pattern: "src/client/lib/", read: 3, write: 3 }, { pattern: "assets/", read: 2, write: 2 }]);
+  ok("owner opens the app plumbing to developers and assets/ to beheerders", r.status === 200 && r.data.custom.length === 2 && r.data.rules.find((x) => x.pattern === "src/client/lib/")?.source === "adjusted" && r.data.rules.find((x) => x.pattern === "assets/")?.source === "custom", r.data);
+  r = await D.call("GET", `${CC}/files/read?path=src/client/lib/api.ts`);
+  ok("it applies AT ONCE: a developer can now open and edit src/client/lib/api.ts", r.status === 200 && r.data.readLevel === 3 && r.data.canEdit === true, r.data);
+  r = await D.call("GET", `${CC}/files/list?path=src/client`);
+  ok("…and the folder shows up for them", r.data?.entries?.some((e) => e.name === "lib") === true, entryNames(r));
+  r = await D.call("GET", `${CC}/files/read?path=src/client/main.tsx`);
+  ok("…while the app's other plumbing (main.tsx) stays closed (403)", r.status === 403, r.status);
+  r = await B.call("GET", `${CC}/files/read?path=assets/logo.svg`);
+  ok("a beheerder opens assets/logo.svg after the owner opened that folder", r.status === 200 && r.data.readLevel === 2 && r.data.canEdit === true, r.data);
+  r = await D.call("GET", `${CC}/files/read?path=assets/logo.svg`);
+  ok("…a developer still can't (403)", r.status === 403, r.status);
+  r = await B.call("GET", `${CC}/files/list?path=`);
+  ok("…and assets/ appears in the beheerder's root", entryNames(r).includes("assets"), entryNames(r));
+  for (const pth of ["src/worker/index.ts", "src/client/admin/AdminApp.tsx", "package.json", "public/_headers"]) {
+    for (const [who, c2] of [["beheerder", B], ["developer", D]]) {
+      r = await c2.call("GET", `${CC}/files/read?path=${pth}`);
+      ok(`${who} still can't open the locked ${pth} (403)`, r.status === 403, r.status);
+    }
+  }
+  r = await owner.call("GET", `${CC}/audit?action=files.access_changed`);
+  ok("the change is in the audit log, with what was added", r.status === 200 && JSON.stringify(r.data).includes("files.access_changed") && JSON.stringify(r.data).includes("assets/ 2/2"), r.data && JSON.stringify(r.data).slice(0, 300));
+
+  r = await put([{ pattern: "src/client/pages/", read: 2, write: 2 }, { pattern: "src/client/components/", read: 3, write: 1 }]);
+  ok("owner tightens the pages for developers and makes the components read-only for them", r.status === 200 && r.data.custom.length === 2, r.data);
+  r = await D.call("GET", `${CC}/files/read?path=src/client/pages/Home.tsx`);
+  ok("tightening applies at once: the developer loses src/client/pages/Home.tsx (403)", r.status === 403, r.status);
+  r = await B.call("GET", `${CC}/files/read?path=src/client/pages/Home.tsx`);
+  ok("…the beheerder keeps it", r.status === 200 && r.data.canEdit === true, r.data);
+  r = await D.call("GET", `${CC}/files/read?path=src/client/components/Button.tsx`);
+  ok("read 3 / change 1: the developer can open the components but not edit them", r.status === 200 && r.data.readLevel === 3 && r.data.writeLevel === 1 && r.data.canEdit === false, r.data);
+  r = await D.call("PUT", `${CC}/files/write`, { path: "src/client/components/Button.tsx", content: "// nope\n", sha: r.data.sha });
+  ok("…saving is refused (403) and says only the owner may", r.status === 403 && /owner/.test(r.data?.message ?? ""), r);
+  r = await D.call("GET", `${CC}/files/list?path=src/client/components`);
+  ok("…the tree marks them read-only for that developer", r.data.entries.every((e) => e.type !== "file" || e.canChange === false) && r.data.entries.some((e) => e.type === "file"), r.data.entries);
+  r = await D.call("GET", `${CC}/files/list?path=src/client`);
+  ok("…and the pages folder is gone from their tree", !entryNames(r).includes("pages") && !entryNames(r).includes("lib"), entryNames(r));
+
+  r = await put([{ pattern: "documents/contracts/", read: 2, write: 2 }]);
+  ok("owner lowers the contracts to beheerder level", r.status === 200, r.data);
+  r = await B.call("GET", `${CC}/files/read?path=documents/contracts/partner.md`);
+  ok("a beheerder with documents.read now opens a contract", r.status === 200 && r.data.canEdit === true, r.data);
+  r = await B.call("POST", `${CC}/files/create`, { path: "documents/contracts/new-contract.md", content: "# Contract\n" });
+  ok("…and may add one (201)", r.status === 201, r);
+  r = await docR.dev.call("GET", `${CC}/files/read?path=documents/contracts/partner.md`);
+  ok("…a developer with documents.read still can't (403)", r.status === 403, r.status);
+
+  r = await put([]);
+  ok("owner resets everything to the defaults", r.status === 200 && r.data.custom.length === 0 && r.data.rules.every((x) => x.source === "default"), r.data);
+  r = await D.call("GET", `${CC}/files/read?path=src/client/pages/Home.tsx`);
+  ok("…the developer has the pages back", r.status === 200 && r.data.canEdit === true, r.status);
+  for (const [who, c2, pth] of [["developer", D, "src/client/lib/api.ts"], ["beheerder", B, "assets/logo.svg"], ["beheerder", B, "documents/contracts/partner.md"]]) {
+    r = await c2.call("GET", `${CC}/files/read?path=${pth}`);
+    ok(`…and the ${who} lost ${pth} again (403)`, r.status === 403, r.status);
+  }
+
+  console.log("  – a damaged or hand-edited setting can never open anything up");
+  const store = (value) => sql(`INSERT INTO system_settings (key, value) VALUES ('file_access_rules', '${value.replace(/'/g, "''")}') ON CONFLICT(key) DO UPDATE SET value = excluded.value;`);
+  store(JSON.stringify({ v: 1, rules: [{ pattern: "src/worker/", read: 3, write: 3 }, { pattern: "assets/", read: 3, write: 3 }] }));
+  r = await D.call("GET", `${CC}/files/read?path=src/worker/index.ts`);
+  ok("a stored rule that tries to open the server code is ignored (403)", r.status === 403, r.status);
+  r = await D.call("GET", `${CC}/files/read?path=assets/logo.svg`);
+  ok("…and so is the rest of that damaged list: back to the strict defaults (403)", r.status === 403, r.status);
+  store("{not json at all");
+  r = await D.call("GET", `${CC}/files/read?path=src/client/pages/Home.tsx`);
+  ok("an unreadable setting falls back to the defaults (developer keeps level 3)", r.status === 200, r.status);
+  r = await D.call("GET", `${CC}/files/read?path=src/worker/index.ts`);
+  ok("…and the server code stays closed (403)", r.status === 403, r.status);
+  store(JSON.stringify({ v: 1, rules: [{ pattern: "assets/", read: 3, write: 3 }] }));
+  r = await D.call("GET", `${CC}/files/read?path=assets/logo.svg`);
+  ok("a well-formed stored rule works (the same setting the owner's page writes)", r.status === 200, r.status);
+  sql("DELETE FROM system_settings WHERE key = 'file_access_rules';");
+  r = await D.call("GET", `${CC}/files/read?path=assets/logo.svg`);
+  ok("…and removing it closes the folder again", r.status === 403, r.status);
+
+  const lvlAudits = rows("SELECT action, meta FROM audit_log WHERE action IN ('files.read_denied', 'files.write_denied') ORDER BY created_at");
+  ok("refusals because of the level are audited, with the reason and the level that was needed", lvlAudits.some((a2) => a2.action === "files.read_denied" && /file_level/.test(a2.meta)) && lvlAudits.some((a2) => a2.action === "files.write_denied" && /file_level/.test(a2.meta) && /need/.test(a2.meta)), lvlAudits.length);
+  ok("every commit of this whole run went to the review branch, none to main", commits.every((c2) => c2.branch === "admin-edits"), commits.map((c2) => c2.branch));
+  ok("main never changed: README.md is still the original", repo.get("README.md").content.toString() === "# VIBIN\nhello\n");
 }
 
 function bad2() {

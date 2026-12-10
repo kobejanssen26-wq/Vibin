@@ -7,7 +7,6 @@ import {
   DEFAULT_EDIT_BRANCH,
   DOCUMENTS_ROOT,
   isDocumentPath,
-  isOwnerOnlyWrite,
   isSensitivePath,
   looksBinaryByName,
   newDocumentPath,
@@ -110,70 +109,6 @@ describe("isSensitivePath", () => {
   });
 });
 
-describe("isOwnerOnlyWrite", () => {
-  it("protects the access-control and deployment machinery from developer edits", () => {
-    for (const p of [
-      "src/worker/index.ts",
-      "src/worker/middleware/admin.ts",
-      "src/worker/lib/admin-rbac.ts",
-      "src/worker/lib/developer-access.ts",
-      "src/worker/lib/repo-files.ts",
-      "src/worker/lib/password.ts",
-      "src/worker/routes/admin-auth.ts",
-      "src/worker/routes/admin-team.ts",
-      "src/worker/routes/admin-files.ts",
-      "src/worker/db/schema.ts",
-      "src/shared/constants.ts",
-      "migrations/0017_developer_access.sql",
-      ".github/workflows/deploy.yml",
-      "wrangler.jsonc",
-      "package.json",
-      "CLAUDE.md",
-    ]) {
-      expect(isOwnerOnlyWrite(p), p).toBe(true);
-    }
-    for (const p of ["src/client/pages/Home.tsx", "src/client/components/Button.tsx", "README.md", "docs/audit-pipeline.md", "tests/helpers/x.mjs", "public/robots.txt"]) {
-      expect(isOwnerOnlyWrite(p), p).toBe(false);
-    }
-  });
-
-  it("keeps ALL server code, shared constants and the build / deploy toolchain with the owner", () => {
-    for (const p of [
-      "src/worker/routes/me.ts", // account endpoints
-      "src/worker/routes/admin-cc.ts", // role endpoint, user delete, settings
-      "src/worker/routes/admin-outreach-mail.ts", // mass mail
-      "src/worker/lib/id.ts", // token generation
-      "src/worker/lib/ratelimit.ts",
-      "src/worker/lib/email.ts", // reset / verification links
-      "src/worker/lib/validate.ts",
-      "src/worker/routes/activities.ts",
-      "deploy.bat", // runs on the owner's computer
-      "vite.config.ts",
-      "vitest.config.ts",
-      "postcss.config.js",
-      "tailwind.config.ts",
-      "eslint.config.js",
-      "drizzle.config.ts",
-      "tsconfig.json",
-      "tsconfig.worker.json",
-      "scripts/smoke.ps1",
-      "scripts/audit/run.sh",
-      "seed/build-seed.ts",
-      ".gitignore", // could un-ignore .dev.vars
-      ".gitattributes",
-      "public/_headers",
-    ]) {
-      expect(isOwnerOnlyWrite(p), p).toBe(true);
-    }
-  });
-
-  it("doesn't let letter case slip a protected path past the check", () => {
-    for (const p of ["SRC/worker/index.ts", "Src/Worker/Lib/Admin-Rbac.ts", "Deploy.BAT", "CLAUDE.MD", ".GitHub/workflows/ci.yml", "Wrangler.jsonc"]) {
-      expect(isOwnerOnlyWrite(p), p).toBe(true);
-    }
-  });
-});
-
 describe("isSensitivePath (extra spellings)", () => {
   it("hides key files and env look-alikes in every common spelling", () => {
     for (const p of [
@@ -248,8 +183,8 @@ describe("documents folder", () => {
       expect(isDocumentPath(p), p).toBe(false);
     }
   });
-  it("the documents are not 'owner-only to write': documents.write decides that, not the code rules", () => {
-    expect(isOwnerOnlyWrite("documents/contracts/partner.md")).toBe(false);
+  it("the documents are not secret files: who may open them is decided by documents.* and the file levels", () => {
+    expect(isSensitivePath("documents/contracts/partner.md")).toBe(false);
     expect(isSensitivePath("documents/letters/outreach.md")).toBe(false);
   });
   it("accepts tidy new document paths", () => {

@@ -68,38 +68,6 @@ export function isSensitivePath(path: string): boolean {
     .some((seg) => SENSITIVE_SEGMENT.some((re) => re.test(seg)));
 }
 
-/**
- * What only the owner may change. Anyone with `files.read` can still read these. A developer with
- * `files.write` edits what users SEE (the client app, public assets, docs, tests); everything that
- * runs on the server or builds / ships the product stays with the owner: the whole Worker
- * (`src/worker/`, including login, permissions, outreach mail and the database layer), the shared
- * constants that define roles, migrations, and the build / deploy / CI / config machinery that executes
- * on the owner's computer or in CI. (Defence in depth: the real boundary is that edits only ever go to
- * a review branch — see repoConfig / branchProblem.)
- */
-const OWNER_ONLY_WRITE: readonly RegExp[] = [
-  /^src\/worker\//,
-  /^src\/shared\//,
-  /^migrations\//,
-  /^\.github\//,
-  /^scripts\//,
-  /^seed\//,
-  /^deploy\.bat$/,
-  /^\.git(ignore|attributes)$/,
-  /^wrangler\.jsonc?$/,
-  /^package(-lock)?\.json$/,
-  /^(vite|vitest|postcss|tailwind|eslint|drizzle)\.config\.[cm]?[jt]s$/,
-  /^tsconfig[\w.-]*\.json$/,
-  /^public\/_(headers|redirects)$/,
-  /^(claude|security)\.md$/,
-];
-
-/** Matched case-insensitively, so `SRC/Worker/index.ts` can't slip past on a case-insensitive checkout. */
-export function isOwnerOnlyWrite(path: string): boolean {
-  const p = path.toLowerCase();
-  return OWNER_ONLY_WRITE.some((re) => re.test(p));
-}
-
 /* ------------------------------ documents folder ------------------------------ */
 
 /**

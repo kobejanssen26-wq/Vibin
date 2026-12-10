@@ -157,3 +157,11 @@ Er is nu een map met brieven, overeenkomsten en beleidsteksten (`documents/`, 30
 **Documents** (naast de File Manager). De eigenaar bepaalt per persoon wie die map mag zien of aanpassen; dat staat los van de rechten
 voor de programmacode. Nieuwe documenten kunnen direct in het paneel worden gemaakt. Alles wat wordt aangepast komt op de review-tak,
 nooit op de live code. Details: `docs/developer-access.md` en `documents/README.md`.
+
+## 8. Wie mag welke bestanden (niveaus)
+
+Elk bestand en elke map heeft een **niveau**: **1** = alleen de eigenaar, **2** = eigenaar + beheerders, **3** = eigenaar + beheerders + developers.
+Inloggen, rechten, database, live zetten en het beheerpaneel zelf staan **vergrendeld** op niveau 1: geen beheerder of developer kan er ooit bij,
+en dat kan ook niet worden losgezet. De rest past de eigenaar zelf aan op **Admin → File access** (overzicht, zoekveld, "test een pad", eigen regels,
+alles terugzetten). Wijzigingen gelden direct en komen in het logboek (`files.access_changed`). Op deze pagina komt een lege lijst eigen regels: de
+standaardinstellingen zijn al streng (alles wat nergens genoemd wordt is alleen voor de eigenaar). Dit werkt pas in productie na de volgende deploy.

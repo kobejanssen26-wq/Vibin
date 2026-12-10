@@ -20,6 +20,10 @@ describe("requiredFor (path -> permission)", () => {
     // the File Manager serves the project files and the Documents folder: holding either permission reaches it
     expect(requiredFor("/files/list")).toEqual(["files.read", "documents.read"]);
     expect(requiredFor("/files/create")).toEqual(["files.read", "documents.read"]);
+    // who may open / change which file is the owner's decision alone (a developer must not rewrite their own fence)
+    expect(requiredFor("/files/access")).toBe("owner");
+    expect(requiredFor("/files/access/")).toBe("owner");
+    expect(requiredFor("/files/access/check")).toBe("owner");
     expect(requiredFor("/team/developers/x")).toBe("team.manage");
   });
 

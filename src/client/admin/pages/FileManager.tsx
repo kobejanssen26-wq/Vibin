@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FILE_LEVELS, type FileLevel } from "@shared/constants";
 import { cc } from "../api";
 import { AdminApiError } from "../api";
 import { Badge, Btn, ErrorNote, Loading, PageTitle, Panel } from "../ui";
@@ -19,8 +20,13 @@ interface Entry {
   path: string;
   type: "dir" | "file";
   size: number;
-  ownerOnly: boolean;
+  /** Files only: who may change it (1 = only the owner, 2 = + beheerders, 3 = + developers) and whether YOU may. */
+  writeLevel?: FileLevel;
+  canChange?: boolean;
 }
+
+/** "Owner only" / "Owner + administrators" / … for a level. */
+const whoMayChange = (level: FileLevel | undefined) => FILE_LEVELS.find((l) => l.level === level)?.who ?? "";
 interface Config {
   configured: boolean;
   /** Why it can't run even though a token exists (e.g. it was pointed at the live branch). */
@@ -29,6 +35,7 @@ interface Config {
   branch: string | null;
   /** Owner only: GitHub page where the review branch is compared with the live branch and merged. */
   reviewUrl?: string | null;
+  role?: string | null;
   canWrite: boolean;
   canReadFiles?: boolean;
   canReadDocuments?: boolean;
@@ -43,7 +50,8 @@ interface OpenFile {
   sha: string;
   size: number;
   content: string | null;
-  ownerOnly: boolean;
+  readLevel: FileLevel;
+  writeLevel: FileLevel;
   canEdit: boolean;
   branch: string;
   /** false until the first save: the file shown is read from the live branch. */
@@ -406,12 +414,18 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
                 </span>
                 <span className="hidden min-w-0 truncate text-xs text-slate-400 md:inline">{file.path}</span>
                 <span className="ml-auto flex shrink-0 items-center gap-1.5">
+                  <span
+                    className="hidden rounded bg-white/10 px-1.5 py-0.5 text-[11px] text-slate-300 sm:inline"
+                    title="Who may change this file. The owner sets this under File access."
+                  >
+                    Editable by: {whoMayChange(file.writeLevel)}
+                  </span>
                   {file.kind === "text" && file.canEdit ? (
                     <Btn variant="primary" className="!py-1 !text-xs" disabled={!dirty} loading={saving} onClick={() => void save()}>
                       Save
                     </Btn>
                   ) : (
-                    <Badge tone="amber">{file.ownerOnly ? "Owner-only file" : "Read-only"}</Badge>
+                    <Badge tone="amber">Read-only</Badge>
                   )}
                   <Btn variant="ghost" className="!py-1 !text-xs !text-slate-300 hover:!bg-white/10" onClick={() => void reload()}>
                     Reload
@@ -640,6 +654,7 @@ function TreeNode({
   const pad = { paddingLeft: `${8 + depth * 14}px` };
   if (entry.type === "file") {
     const active = activePath === entry.path;
+    const locked = entry.canChange === false; // you may open it, but not change it
     return (
       <button
         role="treeitem"
@@ -649,11 +664,11 @@ function TreeNode({
         className={`flex w-full items-center gap-1.5 py-[3px] pr-2 text-left hover:bg-white/10 ${
           active ? "bg-[#37373d] text-white" : ""
         } ${opening === entry.path ? "opacity-60" : ""}`}
-        title={entry.ownerOnly ? `${entry.path} (owner-only file)` : entry.path}
+        title={locked ? `${entry.path} (read-only for you; editable by: ${whoMayChange(entry.writeLevel).toLowerCase()})` : entry.path}
       >
         <span className="w-3 shrink-0 text-center text-[10px] text-slate-500">•</span>
         <span className="truncate">{entry.name}</span>
-        {entry.ownerOnly && <span className="ml-auto text-[10px] text-amber-300/80">🔒</span>}
+        {locked && <span className="ml-auto text-[10px] text-amber-300/80" aria-label="Read-only for you">🔒</span>}
       </button>
     );
   }

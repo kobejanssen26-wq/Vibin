@@ -144,11 +144,10 @@ leaked token can't write to it.
   `.env*` (also `.envrc`), `.dev.vars*`, `.git`, `node_modules`, `.wrangler`, `.claude`, key/certificate files
   (`*.pem`, `*.key`, `*.p8`, `*.ppk`, `id_*`, `*.tfvars`, …), `.npmrc`, `secrets*`, `credentials*`, service-account
   files, SQLite/DB files. Secrets also never live in the repository — they are Worker secrets.
-- **Owner-only to write** (developers can still read them): **all server code** (`src/worker/`, `src/shared/`),
-  migrations, deploy/CI/tooling (`.github/`, `scripts/`, `seed/`, `deploy.bat`, `wrangler.jsonc`, `package*.json`,
-  `*.config.*`, `tsconfig*`, `.gitignore`/`.gitattributes`, `public/_headers`, `_redirects`) and `CLAUDE.md`/security
-  notes. What developers can edit is the front-end (`src/client/`), static pages, docs and similar. A denied attempt is
-  audited as `files.write_denied`.
+- **Who may open or change which file** is decided per path by **access levels** (next section). The keys to the kingdom
+  — server code, rights, migrations, deployment, the admin panel itself — are level 1: a beheerder or developer can't even
+  open them. A denied attempt is audited as `files.read_denied` / `files.write_denied`, and a path outside someone's level
+  is refused with 403 (never "not found"), so it can't be used to probe what exists.
 - Saves update **existing text files only** (no create / delete / rename), need the file's current version (`sha`) and
   fail with a clear conflict message if someone else changed it meanwhile. The server re-checks that the file exists,
   is text and not too large (400 KB) before saving — whatever the browser claims. Saves are rate-limited (60 / 10 min),
@@ -156,6 +155,39 @@ leaked token can't write to it.
 - The commit is authored as "VIBIN File Manager" (`noreply@vibin.be`); the message is the first line the editor typed
   (or "Update <path>") plus "Edited via the VIBIN admin File Manager (role, account <id>)" — no email address. The
   audit log (`files.write`) records the exact account, path, branch and commit.
+
+### File access levels (who may open and change which file)
+
+On top of the permissions above, **every file and folder has an access level**: the least-privileged role that may use it.
+
+| Level | Who | What lives here (defaults) |
+|---|---|---|
+| **1** | only the owner | login, rights, database, deployment, the admin panel: `src/worker/`, `src/shared/`, `src/client/admin/`, `migrations/`, `seed/`, `scripts/`, `.github/`, `deploy.bat`, `wrangler.jsonc`, `package*.json`, `index.html`, `*.config.*`, `tsconfig*`, `.gitignore`/`.gitattributes`, `CLAUDE.md`, `SECURITY.md`, `public/_headers`, `_redirects`, `sw.js`, `.well-known/` (**locked**); plus, adjustable: `src/client/lib/` (how the app talks to the server), `main.tsx`, `App.tsx`, `documents/contracts/` |
+| **2** | owner + beheerders | the app's texts (`i18n.tsx`, `Legal.tsx`), the password screens (`Login`, `Signup`, `ForgotPassword`, `ResetPassword`, `VerifyEmail`, `Profile`, `authLayout`), `public/`, `brand/`, `docs/`, `README.md`, `documents/` (policies, company details) |
+| **3** | owner + beheerders + developers | the ordinary pages (`src/client/pages/`), components, `index.css`, `tests/`, `documents/letters/` |
+
+- A person may use a path when their rank (owner 1, beheerder 2, developer 3) is at most its level. **Opening and changing have
+  their own level** — e.g. beheerders may *read* `docs/security-hardening.md` but only the owner changes it — and you can't
+  change what you can't open. The owner reaches everything except the secret files.
+- Anything **no rule mentions is owner-only** (default-deny), like unknown admin API paths.
+- **Both gates apply**: the person's own permission from Team (`files.*` / `documents.*`) *and* the file's level for their
+  role. A developer with `documents.write` can add letters, not policies.
+- The tree only shows folders that contain something the person may open (a developer sees `src → client → pages` but not
+  `src/worker`); forbidden paths are refused before GitHub is asked anything.
+- **Locked areas** (the level-1 list above marked *locked*) can never be lowered — not by the owner's own rules, not by a
+  hand-edited setting: the engine always takes the strictest of the matching rule and every covering locked rule. This keeps
+  the owner on top.
+- **The owner adjusts the rest on Admin → File access** (owner only, in Dutch): an overview grouped by topic with a selector
+  for "who may open" and "who may change" per row, a lock for the locked rows, *Aangepast* / *Terugzetten*, own rules for
+  other folders or files (`map/` or `map/bestand.txt`, at most 200), a test box ("what may each role do with this path?"),
+  search, reset to the defaults, and a "Zeker weten?" question before something that is owner-only gets opened up. A change
+  applies to everyone at once and is audited as `files.access_changed` (what was added / removed). It is stored as JSON in
+  `system_settings` under `file_access_rules` — no migration. An unreadable or unsafe stored value falls back to the strict
+  defaults.
+- API (owner only — a rule above the generic files rule in `lib/admin-rbac.ts`, re-checked in each handler):
+  `GET` / `PUT /api/admin/cc/files/access`, `POST /api/admin/cc/files/access/check`.
+- Code: `src/worker/lib/file-access.ts` (the table + the engine, unit-tested in `file-access.test.ts`), enforced in
+  `routes/admin-files.ts`. Refusals are audited with `reason: file_level` and the level that was needed.
 
 ### Documents (letters, contracts, policy texts)
 
@@ -173,6 +205,9 @@ what:
 | `documents.write` | `documents/` and may edit documents and **add new ones** (New document) |
 | `files.read` / `files.write` | the project files **but not `documents/`** (not listed, not readable, not writable) |
 | owner | everything |
+
+The access levels above apply inside `documents/` too: `contracts/` is level 1 (owner only), `letters/` level 3, the rest level 2 —
+so a developer with `documents.read` only sees the letters.
 
 Rules, enforced on the server (`routes/admin-files.ts`, `lib/repo-files.ts`):
 
@@ -195,7 +230,7 @@ yet**. On a phone the tree opens as a drawer.
 - `npx vitest run` — path rules, branch rules, the RBAC table, rate limiter, log redaction (`src/worker/lib/*.test.ts`).
 - `node tests/developer-access.mjs` — end-to-end API suite against a throw-away local D1 with a mock GitHub
   (invites, MFA, permissions, privilege-escalation attempts, file read/write/conflict, review-branch behaviour, traversal
-  and secret paths, the security-review regressions in section [J] and the Documents permissions in [K]).
+  and secret paths, the security-review regressions in section [J], the Documents permissions in [K] and the access levels in [L]: tiers per role, locked areas, the owner's own rules, live effect).
   `DA_LOG=<file>` keeps the worker's console.
 - `node tests/web-security.mjs` — whole-site security checks against a staging-mode Worker (headers, request rules, throttles,
   suspended accounts, one-time codes, own sessions, audit of refusals); see `docs/security-hardening.md`.

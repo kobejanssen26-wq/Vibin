@@ -40,7 +40,7 @@
   Geweigerde pogingen komen in het auditlog (`rbac.denied`).
 - Iedere medewerker ziet en beëindigt de **eigen** sessies (Admin → My sessions).
 - Uitnodigingslinks bevatten het geheim **na de `#`**, dat nooit naar een server of logbestand gaat.
-- File Manager: schrijft nooit naar de live code, alleen naar de review-tak; servercode is alleen voor de eigenaar; documenten hebben eigen rechten.
+- File Manager: schrijft nooit naar de live code, alleen naar de review-tak; elk bestand heeft een **niveau** (1 = alleen de eigenaar, 2 = + beheerders, 3 = + developers): inloggen, rechten, database, uitrol en het beheerpaneel staan **vergrendeld** op niveau 1 en kunnen niemand anders openen; de eigenaar past de rest zelf aan op Admin → File access; documenten hebben eigen rechten.
 
 ### Gegevens en misbruik
 
@@ -124,7 +124,7 @@ Nu staat DMARC op `p=none` (alleen kijken). Maak het in twee stappen strenger, z
 |---|---|
 | `npx vitest run` | Koppen/CSP, doorverwijzingen, groottelimieten, content-type, afbeeldingscontrole, adressen die niet opgehaald mogen worden, rechtenregels, pad-regels |
 | `node tests/web-security.mjs` | Draait een echte Worker in *staging*-modus: koppen op elk soort antwoord, begrensde logins (en dat de eigenaar niet buitengesloten kan worden), wachtwoord-teller, uitnodigingscodes, geschorste accounts, eenmalige codes, herstelcode-race, eigen sessies, auditlog, link zonder geheim in het pad |
-| `node tests/developer-access.mjs` | Rollen, uitnodigingen, authenticator-regels, File Manager (review-tak), Documenten-rechten |
+| `node tests/developer-access.mjs` | Rollen, uitnodigingen, authenticator-regels, File Manager (review-tak), Documenten-rechten, bestandsniveaus (eigenaar / beheerder / developer) |
 | `node tests/admin-auth.mjs`, `admin-security.mjs`, `integration.mjs`, `outreach.mjs`, `swipe.mjs`, `preview-access.mjs` | Bestaande suites blijven slagen |
 | `node tests/developer-access-ui.mjs` | De schermen in een echte browser (ook: geen CSP-fouten in de console) |
 | CI op GitHub | Alles hierboven (behalve de browsertest) bij elke wijziging |
