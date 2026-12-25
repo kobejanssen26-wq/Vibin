@@ -23,6 +23,7 @@ const NAV: { to: string; label: string; group: string; need: string }[] = [
   { to: "/admin/funnel", label: "Funnel & retention", group: "Insight", need: "owner" },
   { to: "/admin/errors", label: "Errors", group: "Ops", need: "owner" },
   { to: "/admin/system", label: "System health", group: "Ops", need: "owner" },
+  { to: "/admin/system-info", label: "Systeeminformatie", group: "Ops", need: "owner" },
   { to: "/admin/flags", label: "Feature flags", group: "Ops", need: "owner" },
   { to: "/admin/reports", label: "Reports", group: "Moderation", need: "support" },
   { to: "/admin/support", label: "Support", group: "Moderation", need: "support" },

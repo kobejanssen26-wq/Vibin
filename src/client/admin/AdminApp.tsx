@@ -35,6 +35,7 @@ import { SupportTicket } from "./pages/SupportTicket";
 import { Team } from "./pages/Team";
 import { DevHome } from "./pages/DevHome";
 import { FileAccess } from "./pages/FileAccess";
+import { SystemInfo } from "./pages/SystemInfo";
 import { AcceptInvite } from "./pages/AcceptInvite";
 
 // The editor (CodeMirror) is a big chunk: only fetched when the File Manager is opened.
@@ -129,6 +130,7 @@ function AdminRoutes() {
             </Guard>
           }
         />
+        <Route path="/system-info" element={<Guard need="owner"><SystemInfo /></Guard>} />
         <Route path="/file-access" element={<Guard need="owner"><FileAccess /></Guard>} />
         <Route path="*" element={<Soon title="Not found" />} />
       </Routes>

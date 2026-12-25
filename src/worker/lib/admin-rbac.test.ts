@@ -24,6 +24,8 @@ describe("requiredFor (path -> permission)", () => {
     expect(requiredFor("/files/access")).toBe("owner");
     expect(requiredFor("/files/access/")).toBe("owner");
     expect(requiredFor("/files/access/check")).toBe("owner");
+    // the system facts (database size, tables, what is connected) are the owner's
+    expect(requiredFor("/sysinfo")).toBe("owner");
     expect(requiredFor("/team/developers/x")).toBe("team.manage");
   });
 

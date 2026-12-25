@@ -86,7 +86,7 @@ geen lege pagina's.
 | Fase | Onderdeel | Stand |
 |---|---|---|
 | 1 | Website-audit, scrollproblemen, responsive | **klaar** (zie boven) |
-| 2 | Systeeminformatie | gepland |
+| 2 | Systeeminformatie | **klaar**: Admin → Systeeminformatie (6 tabbladen: overzicht, schema, techniek, database, integraties, veelgestelde vragen). Echte gegevens: versies uit `package.json`, tabellen/grootte/migraties/koppelingen live uit de omgeving, nooit een geheim. Eigenaar-only. Test: `tests/upgrade-ui.mjs` + `tests/upgrade-api.mjs`. |
 | 3 | Databasebeheer + Excel | gepland |
 | 4 | File Manager voor documenten | gepland |
 | 5 | Bedrijven & Partners, contractgenerator | gepland |
@@ -96,3 +96,14 @@ geen lege pagina's.
 | 9 | Back-ups en logboeken | gepland |
 
 (De tabel wordt bijgewerkt zodra een fase af is.)
+
+## 4. Fase 2 — Systeeminformatie
+
+* **Waar**: Admin → *Systeeminformatie* (alleen de eigenaar).
+* **Draait VIBIN op Microsoft SQL Server?** Nee: Cloudflare D1 (SQLite). Bewijs in het project: `wrangler.jsonc` (`d1_databases`), `src/worker/db/client.ts`
+  (`drizzle-orm/d1`), `drizzle.config.ts` (`dialect: "sqlite"`). SSMS kan daar niet mee verbinden (geen servernaam/poort/SQL-login). Alternatieven staan op de pagina
+  (dit paneel, het Cloudflare-dashboard, of een kopie via `wrangler d1 export` in *DB Browser for SQLite*).
+* **Back-up/herstel** (gecontroleerd in de Cloudflare-documentatie): D1 *Time Travel* staat altijd aan, herstel tot elke minuut van de laatste 7 dagen (gratis) of 30 dagen
+  (betaald); `wrangler d1 time-travel info|restore`; het herstelcommando geeft het vorige herstelpunt terug zodat een herstel ongedaan gemaakt kan worden.
+* **D1-limieten die de ontwerpkeuzes bepalen** (zelfde bron): 2 MB per rij/blob, 100 KB per SQL-opdracht, max. 100 gebonden waarden per query, 50 bytes per `LIKE`-patroon
+  (daarom zoeken we met `instr()`), 500 MB (gratis) / 10 GB (betaald) per database.

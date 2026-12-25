@@ -43,6 +43,7 @@ import adminVaultRoutes from "./routes/admin-vault";
 import adminQualityRoutes from "./routes/admin-quality";
 import adminSwipeRoutes from "./routes/admin-swipe";
 import adminTeamRoutes from "./routes/admin-team";
+import adminSysinfoRoutes from "./routes/admin-sysinfo";
 import adminFilesRoutes from "./routes/admin-files";
 import adminOutreachRoutes from "./routes/admin-outreach";
 import adminOutreachMailRoutes from "./routes/admin-outreach-mail";
@@ -235,6 +236,7 @@ commandCenter.route("/", adminQualityRoutes); // catalogue quality audit
 commandCenter.route("/", adminSwipeRoutes); // owner swipe manager: keep / delete / later
 commandCenter.route("/outreach", adminOutreachRoutes); // provider outreach: orgs, contacts, settings
 commandCenter.route("/outreach", adminOutreachMailRoutes); // drafts, approval, send, campaigns
+commandCenter.route("/", adminSysinfoRoutes); // Systeeminformatie: what is connected, database size/tables (owner only)
 commandCenter.route("/team", adminTeamRoutes); // developers: invite, permissions, remove (team.manage)
 commandCenter.route("/files", adminFilesRoutes); // File Manager on the GitHub repository (files.read / files.write)
 api.route("/admin/cc", commandCenter);
