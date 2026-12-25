@@ -138,7 +138,7 @@ app.put("/upload", async (c) => {
     return c.json({ file: { id: saved.id, name: saved.name, size: saved.size, renamed: saved.renamed } }, 201);
   } catch (e) {
     const code = e instanceof AppError ? (e.details as { code?: string } | undefined)?.code : undefined;
-    if (code === "file_type" || code === "too_large" || code === "content_mismatch" || code === "empty" || code === "storage_full") {
+    if (code === "file_type" || code === "too_large" || code === "content_mismatch" || code === "active_content" || code === "empty" || code === "storage_full") {
       await audit(c, { action: "storage.upload_rejected", targetType: "doc_folder", targetId: folder, meta: { reason: code, name: name.slice(0, 120), size: bytes.length } });
     }
     throw e;

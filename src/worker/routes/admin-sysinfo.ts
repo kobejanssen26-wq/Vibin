@@ -84,6 +84,9 @@ export const TABLE_NOTES: Record<string, string> = {
   credentials: "De versleutelde kluis met gegevens van externe diensten",
   credential_access_log: "Wie wanneer iets uit de kluis heeft bekeken",
   d1_migrations: "Bijhouden welke database-updates al zijn uitgevoerd",
+  // Back-ups
+  backup_snapshots: "Elke back-up die VIBIN van zichzelf maakt: wanneer, welke soort, gelukt of niet (Admin → Back-ups)",
+  backup_parts: "De versleutelde inhoud van die back-ups, in stukken (zonder de sleutel onleesbaar)",
   // Bedrijven & Partners, contracten, financiën
   partner_companies: "Bedrijven waar VIBIN mee werkt: profiel, ondernemingsnummer, status (Admin → Bedrijven & Partners)",
   partner_contacts: "Contactpersonen van die bedrijven",

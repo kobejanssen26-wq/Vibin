@@ -9,7 +9,8 @@ import { activities } from "../db/schema";
 import { newId } from "./id";
 import { allowedStatus, assessActivity, type Assessment } from "./activity-quality";
 import { ensureAdminProvider, scaleLatLng, type ActivityInput } from "./activity-input";
-import { likeEscape, reliableUrlKey, titleKey, urlKey } from "./owner-swipe";
+import { reliableUrlKey, titleKey, urlKey } from "./owner-swipe";
+import { likeContains } from "./query";
 
 /** The quality verdict for a not-yet-existing activity (same rule as the CSV import). */
 export function assessInput(body: ActivityInput): Assessment {
@@ -85,7 +86,7 @@ export async function findLookalikes(env: Env, a: { title: string; city: string 
     const byUrl = await env.DB.prepare(
       `SELECT id, title, city, active, website_url, provider_website FROM activities
         WHERE lower(coalesce(website_url, '')) LIKE ?1 ESCAPE '\\' OR lower(coalesce(provider_website, '')) LIKE ?1 ESCAPE '\\' LIMIT 40`,
-    ).bind(`%${likeEscape(host)}%`).all<{ id: string; title: string; city: string | null; active: number; website_url: string | null; provider_website: string | null }>();
+    ).bind(likeContains(host, true)).all<{ id: string; title: string; city: string | null; active: number; website_url: string | null; provider_website: string | null }>();
     for (const r of byUrl.results) {
       const same = urlKey(r.website_url) === uKey || urlKey(r.provider_website) === uKey;
       if (same && !duplicates.some((d) => d.id === r.id)) duplicates.push({ id: r.id, title: r.title, city: r.city, active: !!r.active, reason: "Zelfde website" });

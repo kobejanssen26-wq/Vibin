@@ -193,6 +193,33 @@ export function contentMatches(sniff: Sniff, bytes: Uint8Array): boolean {
 }
 const hasNul = (b: Uint8Array) => b.slice(0, 8192).includes(0);
 
+/**
+ * An SVG is a picture, but also a small web page: it can carry a <script>, event handlers (onload=…), links that run script, embedded HTML
+ * (<foreignObject>) and references to outside addresses (trackers). A logo needs none of that, so a file that has it is refused.
+ * Returns what was found (in Dutch, for the message), or null for a clean file. (The download is always a locked-down attachment as well;
+ * this keeps the file itself harmless if somebody opens it in a browser later.)
+ */
+export function svgActiveContent(bytes: Uint8Array): string | null {
+  const text = new TextDecoder("utf-8").decode(bytes);
+  const checks: Array<[RegExp, string]> = [
+    [/<\s*script\b/i, "een script"],
+    // deliberately simple: "on…=" anywhere after a space, quote or slash. A cleverer "only inside a tag" pattern can be fooled with a ">" inside an attribute value.
+    [/[\s"'/]on[a-z]+\s*=/i, "een gebeurtenis-handler (zoals onload)"],
+    [/javascript\s*:/i, "een javascript:-verwijzing"],
+    [/data\s*:\s*(text\/html|application\/xhtml|image\/svg)/i, "ingebedde pagina's of afbeeldingen (data:-adres)"],
+    [/<\s*foreignObject\b/i, "ingebedde HTML (foreignObject)"],
+    [/<\s*(iframe|embed|object|applet|form|input|meta|base|link)\b/i, "een ingebed onderdeel dat er niet in thuishoort"],
+    // an entity that points at a file or an address (XXE) or that smuggles in markup; the plain "name -> text" entities old Illustrator files carry are fine
+    [/<!ENTITY\s+\S+\s+(SYSTEM|PUBLIC)\b/i, "een externe XML-verwijzing"],
+    [/<!ENTITY\s+\S+\s+["'][^"']*</i, "een XML-entiteit met markup"],
+    [/(?:xlink:)?href\s*=\s*["']\s*(?:https?:)?\/\//i, "een verwijzing naar een extern adres"],
+    [/url\(\s*["']?\s*(?:https?:)?\/\//i, "een verwijzing naar een extern adres in de opmaak"],
+    [/@import\b/i, "een @import in de opmaak"],
+  ];
+  for (const [re, what] of checks) if (re.test(text)) return what;
+  return null;
+}
+
 export function typeGroupOf(ext: string): FileKind["group"] | "other" {
   return ALLOWED_TYPES[ext]?.group ?? "other";
 }

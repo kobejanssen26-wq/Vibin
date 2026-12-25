@@ -739,6 +739,27 @@ function Faq({ info }: { info: Info | null }) {
       ),
     },
     {
+      q: "Hoe maak ik een back-up, en hoe zet ik die terug?",
+      a: (
+        <>
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>
+              <strong>Admin → Systeem → Back-ups → Nu een back-up maken.</strong> Hij wordt meteen teruggelezen en gecontroleerd. Daarnaast maakt VIBIN elke dag zelf een back-up (aan/uit-vinkje op dezelfde pagina).
+            </li>
+            <li>
+              <strong>Downloaden</strong> en op je eigen computer of schijf bewaren: alleen dan overleef je het verlies van de hele database. <strong>Bewaar ook de ENCRYPTION_KEY apart</strong>: zonder die sleutel is elke back-up onleesbaar.
+            </li>
+            <li>
+              <strong>Terugzetten…</strong>: je ziet eerst wat er zou veranderen (toegevoegd, gewijzigd, verwijderd), typt het woord HERSTEL, en VIBIN maakt automatisch een herstelpunt van nu. Het terugzetten gebeurt in één keer of helemaal niet.
+            </li>
+          </ol>
+          <p className="mt-1.5">
+            De inhoud van de bestanden (de PDF&apos;s zelf) zit niet in een back-up, wel de lijst ervan; de knop “Bewaarde bestanden controleren” toont wat ontbreekt of beschadigd is. Alles staat uitgelegd in <code>docs/backups.md</code>.
+          </p>
+        </>
+      ),
+    },
+    {
       q: "Hoe pas ik veel gegevens tegelijk aan (Excel)?",
       a: (
         <>

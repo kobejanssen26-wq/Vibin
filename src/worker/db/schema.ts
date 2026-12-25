@@ -2099,3 +2099,52 @@ export type DbChangeSet = typeof dbChangeSets.$inferSelect;
 export type PartnerCompany = typeof partnerCompanies.$inferSelect;
 export type Contract = typeof contracts.$inferSelect;
 export type FinanceEntry = typeof financeEntries.$inferSelect;
+
+/* -------------------------------------------------------------------------- */
+/* Back-ups (Fase 9): snapshots of the tables, sealed under ENCRYPTION_KEY.    */
+/* -------------------------------------------------------------------------- */
+
+/** One back-up: when, what kind, whether it worked and what is in it (the manifest has no data and no secrets). */
+export const backupSnapshots = sqliteTable(
+  "backup_snapshots",
+  {
+    id: text("id").primaryKey(),
+    /** Where the back-up was first made (stays the same when it is imported on another copy of the site). */
+    uid: text("uid").notNull(),
+    /** daily (automatic) | manual | pre_restore | imported */
+    kind: text("kind").notNull(),
+    /** running | ok | failed */
+    status: text("status").notNull(),
+    createdAt: integer("created_at").notNull(),
+    finishedAt: integer("finished_at"),
+    createdBy: text("created_by"),
+    manifest: text("manifest"),
+    sizeBytes: integer("size_bytes").notNull().default(0),
+    error: text("error"),
+    verifiedAt: integer("verified_at"),
+    verifyOk: integer("verify_ok"),
+    note: text("note"),
+  },
+  (t) => ({
+    createdIdx: index("backup_snapshots_created_idx").on(t.createdAt),
+    uidIdx: index("backup_snapshots_uid_idx").on(t.uid),
+  }),
+);
+
+/** The rows of one table in one back-up, in sealed blocks below D1's 2 MB row limit. */
+export const backupParts = sqliteTable(
+  "backup_parts",
+  {
+    snapshotId: text("snapshot_id")
+      .notNull()
+      .references(() => backupSnapshots.id, { onDelete: "cascade" }),
+    tableName: text("table_name").notNull(),
+    part: integer("part").notNull(),
+    rows: integer("rows").notNull(),
+    sha256: text("sha256").notNull(),
+    data: blob("data", { mode: "buffer" }).notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.snapshotId, t.tableName, t.part] }),
+  }),
+);

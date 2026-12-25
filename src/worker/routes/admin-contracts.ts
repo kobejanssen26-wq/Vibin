@@ -23,6 +23,7 @@ import { companyFolderId, contentDisposition, sha256Hex } from "../lib/doc-store
 import { getSetting, setSetting } from "../lib/system-settings";
 import { searchVariants } from "../lib/db-admin";
 import { rateLimitLocal } from "../lib/ratelimit";
+import { offsetParam } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -267,7 +268,7 @@ app.get("/", async (c) => {
     parts.push(`(${ors.join(" OR ")})`);
   }
   const limit = Math.min(Math.max(Number(sp.get("limit") ?? 50) || 50, 1), 100);
-  const offset = Math.max(Number(sp.get("offset") ?? 0) || 0, 0);
+  const offset = offsetParam(sp.get("offset"));
   const where = parts.length ? `WHERE ${parts.join(" AND ")}` : "";
   const [rows, total, by] = await c.env.DB.batch([
     c.env.DB.prepare(`SELECT x.*, p.name AS company_name FROM contracts x JOIN partner_companies p ON p.id = x.company_id ${where} ORDER BY x.updated_at DESC LIMIT ${limit} OFFSET ${offset}`).bind(...binds),

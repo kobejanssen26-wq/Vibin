@@ -166,13 +166,15 @@ export const XLSX_LIMITS = {
   /** the compressed file */
   fileBytes: 5 * 1024 * 1024,
   entries: 300,
-  entryBytes: 30 * 1024 * 1024,
-  totalBytes: 60 * 1024 * 1024,
+  // what may come OUT of the zip (a whole 10,000-row table is about 10 MB of XML). Kept modest because the worker has 128 MB of memory in total.
+  entryBytes: 20 * 1024 * 1024,
+  totalBytes: 32 * 1024 * 1024,
   rows: 10001, // header + 10,000 data rows (a whole table of ~6,000 activities must fit)
   columns: 80,
   cellChars: 5000,
 };
 
+const UNZIP_SLICE = 2 * 1024;
 const NEEDED = (name: string) => name === "xl/workbook.xml" || name === "xl/_rels/workbook.xml.rels" || name === "xl/sharedStrings.xml" || /^xl\/worksheets\/[^/]+\.xml$/.test(name);
 
 /** Unzip only the parts we read, counting what comes out so a file that lies about its size is stopped. */
@@ -224,7 +226,12 @@ function unzipNeeded(data: Uint8Array): Record<string, string> {
   });
   unzip.register(UnzipInflate);
   try {
-    unzip.push(data, true);
+    // In small slices: one `push` of the whole file would unpack everything in one go (a 300 KB file can hold 300 MB of zeros) before our
+    // counter ever sees a byte. A 2 KB slice can unpack to at most ~2 MB (deflate best ratio is about 1000:1), and we stop at the first slice that is too much.
+    for (let at = 0; at < data.length && !failure; at += UNZIP_SLICE) {
+      const end = Math.min(data.length, at + UNZIP_SLICE);
+      unzip.push(data.subarray(at, end), end === data.length);
+    }
   } catch {
     throw failure ?? new XlsxError("Dit Excel-bestand is beschadigd of geen echt .xlsx-bestand.");
   }

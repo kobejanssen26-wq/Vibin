@@ -30,6 +30,7 @@ import {
   sendMessageNow,
   type Actor,
 } from "../lib/outreach-send";
+import { pageParam } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -466,7 +467,7 @@ app.post("/retry-failed", async (c) => {
 /** Everything that was approved, queued, sent or failed: who, to what address, when. */
 app.get("/log", async (c) => {
   const url = new URL(c.req.url);
-  const pg = Math.max(1, Number(url.searchParams.get("page")) || 1);
+  const pg = pageParam(url.searchParams.get("page"));
   const status = url.searchParams.get("status") || "";
   const where = ["m.status IN ('approved','queued','sending','sent','failed')"];
   const binds: unknown[] = [];

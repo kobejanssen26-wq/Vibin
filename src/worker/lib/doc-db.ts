@@ -31,6 +31,7 @@ import {
   numberedName,
   readChunks,
   sha256Hex,
+  svgActiveContent,
   sysFolderId,
   typeGroupOf,
   writeChunks,
@@ -522,6 +523,10 @@ export async function storeFile(env: Env, who: Who, args: StoreArgs) {
   const size = args.bytes.length;
   if (size === 0) throw badRequest("Dit bestand is leeg.", { code: "empty" });
   if (size > MAX_FILE_BYTES) throw new AppError(413, "payload_too_large", `Dit bestand is te groot (maximaal ${Math.round(MAX_FILE_BYTES / 1024 / 1024)} MB).`, { code: "too_large" });
+  if (verdict.kind.sniff === "svg" && contentMatches("svg", args.bytes)) {
+    const active = svgActiveContent(args.bytes);
+    if (active) throw badRequest(`Dit SVG-bestand bevat ${active}. Een logo heeft dat niet nodig en het is een veiligheidsrisico. Gebruik een SVG zonder scripts of een PNG.`, { code: "active_content" });
+  }
   if (!contentMatches(verdict.kind.sniff, args.bytes)) {
     throw badRequest(`De inhoud van dit bestand past niet bij de extensie .${verdict.ext}. Is het wel een echt ${verdict.ext.toUpperCase()}-bestand?`, { code: "content_mismatch" });
   }

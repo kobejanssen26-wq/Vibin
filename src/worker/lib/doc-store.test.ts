@@ -1,22 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  ALLOWED_TYPES,
-  AREAS,
-  COMPANY_SUBFOLDERS,
-  MAX_NAME_LENGTH,
-  STANDARD_TREE,
-  canUseArea,
-  classify,
-  cleanName,
-  contentDisposition,
-  contentMatches,
-  extensionOf,
-  extensionsOfGroup,
-  mayCrossAreas,
-  nameKey,
-  numberedName,
-  sysFolderId,
-} from "./doc-store";
+import { ALLOWED_TYPES, AREAS, COMPANY_SUBFOLDERS, MAX_NAME_LENGTH, STANDARD_TREE, canUseArea, classify, cleanName, contentDisposition, contentMatches, extensionOf, extensionsOfGroup, mayCrossAreas, nameKey, numberedName, sysFolderId, svgActiveContent } from "./doc-store";
 
 const bytes = (...n: number[]) => new Uint8Array(n);
 const text = (s: string) => new TextEncoder().encode(s);
@@ -201,5 +184,49 @@ describe("contentDisposition", () => {
     expect(h).toContain('filename="Caf_ _x_.pdf"'.replace("_ _", "_ _"));
     expect(h).toContain("filename*=UTF-8''Caf%C3%A9%20%22x%22.pdf");
     expect(contentDisposition("inline", "a\r\nSet-Cookie: x=1.pdf")).not.toMatch(/[\r\n]/);
+  });
+});
+
+describe("svgActiveContent", () => {
+  const enc = (s: string) => new TextEncoder().encode(s);
+  const wrap = (inner: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">${inner}</svg>`;
+
+  it("lets an ordinary logo through", () => {
+    expect(svgActiveContent(enc(wrap('<rect width="10" height="10" fill="#2f3cff"/><path d="M1 1h8v8H1z" stroke="white"/><text x="1" y="5">Karting online</text>')))).toBeNull();
+    expect(svgActiveContent(enc(wrap('<defs><linearGradient id="g"><stop offset="0" stop-color="red"/></linearGradient></defs><rect fill="url(#g)" width="5" height="5"/>')))).toBeNull();
+    expect(svgActiveContent(enc(wrap('<use xlink:href="#a"/><image href="data:image/png;base64,iVBORw0KGgo="/>')))).toBeNull();
+  });
+  it("lets the plain entities and doctype of old Illustrator / Inkscape exports through", () => {
+    const illustrator = `<?xml version="1.0" encoding="utf-8"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [<!ENTITY ns_extend "http://ns.adobe.com/Extensibility/1.0/">]>${wrap("<g/>")}`;
+    expect(svgActiveContent(enc(illustrator))).toBeNull();
+  });
+  it("refuses scripts, handlers, script links and embedded pages", () => {
+    const bad: Record<string, string> = {
+      script: wrap("<script>alert(1)</script>"),
+      "script with attributes": wrap('<SCRIPT type="text/javascript">x</SCRIPT>'),
+      onload: '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>',
+      "onclick on a child": wrap('<a><rect onclick = "x()" width="1" height="1"/></a>'),
+      "onmouseover with odd spacing": wrap('<rect\nonmouseover\n=\n"x"/>'),
+      "javascript link": wrap('<a href="javascript:alert(1)"><rect/></a>'),
+      "javascript link, odd spacing": wrap('<a xlink:href="java&#x73;cript:1"><rect/></a><a href=" JavaScript :x"/>'),
+      foreignObject: wrap("<foreignObject><body xmlns='http://www.w3.org/1999/xhtml'>hi</body></foreignObject>"),
+      iframe: wrap("<iframe src='/x'></iframe>"),
+      "data html": wrap('<image href="data:text/html;base64,PHNjcmlwdD4="/>'),
+      "external image (tracker)": wrap('<image href="https://tracker.example/p.png"/>'),
+      "external xlink": wrap('<image xlink:href="//tracker.example/p.png"/>'),
+      "external css": wrap('<style>rect{fill:url(https://tracker.example/x)}</style><rect/>'),
+      "css import": wrap("<style>@import 'https://x.example/a.css';</style>"),
+      "xxe entity": '<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><svg xmlns="http://www.w3.org/2000/svg"><text>&xxe;</text></svg>',
+      "entity with markup": '<!DOCTYPE svg [<!ENTITY pwn "<script>alert(1)</script>">]><svg xmlns="http://www.w3.org/2000/svg">&pwn;</svg>',
+    };
+    for (const [name, svg] of Object.entries(bad)) expect(svgActiveContent(enc(svg)), name).not.toBeNull();
+  });
+  it("looks at the whole file, not only the first few kilobytes", () => {
+    const padding = "<!-- " + "x".repeat(200_000) + " -->";
+    expect(svgActiveContent(enc(wrap(padding + "<script>alert(1)</script>")))).toBe("een script");
+  });
+  it("says what it found, in words a person understands", () => {
+    expect(svgActiveContent(enc(wrap("<script>1</script>")))).toBe("een script");
+    expect(svgActiveContent(enc('<svg onload="x()"/>'))).toMatch(/gebeurtenis-handler/);
   });
 });

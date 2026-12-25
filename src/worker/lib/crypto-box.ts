@@ -77,3 +77,27 @@ export async function decryptSecret(
 export function generateEncryptionKey(): string {
   return b64encode(crypto.getRandomValues(new Uint8Array(32)));
 }
+
+/**
+ * The same AES-256-GCM, for raw bytes (a back-up part) instead of a string, with "additional authenticated data": the sealed bytes only open when
+ * the same label is given again, so a part cannot be swapped for another part or table undetected.  Wire format: [ 12-byte IV | ciphertext | 16-byte tag ].
+ */
+export async function sealBytes(env: { ENCRYPTION_KEY?: string }, bytes: Uint8Array, aad: string): Promise<Uint8Array> {
+  if (!hasEncryptionKey(env)) throw new Error("ENCRYPTION_KEY is not configured.");
+  const key = await importKey(env.ENCRYPTION_KEY!);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode(aad) }, key, bytes));
+  const out = new Uint8Array(iv.length + ct.length);
+  out.set(iv, 0);
+  out.set(ct, iv.length);
+  return out;
+}
+
+/** Opens what `sealBytes` sealed; throws when the key, the label or a single byte is different. */
+export async function openBytes(env: { ENCRYPTION_KEY?: string }, packed: Uint8Array, aad: string): Promise<Uint8Array> {
+  if (!hasEncryptionKey(env)) throw new Error("ENCRYPTION_KEY is not configured.");
+  if (packed.length < 12 + 16) throw new Error("sealed data is too short");
+  const key = await importKey(env.ENCRYPTION_KEY!);
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: packed.slice(0, 12), additionalData: enc.encode(aad) }, key, packed.slice(12));
+  return new Uint8Array(pt);
+}

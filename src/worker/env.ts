@@ -80,6 +80,8 @@ export interface Env {
    * database as the app, so this keeps them from filling it. Optional — defaults to 300.
    */
   DOCS_MAX_TOTAL_MB?: string;
+  /** Back-ups: the largest snapshot (sealed size) the Worker will make, in MB. Optional — defaults to 150. */
+  BACKUP_MAX_MB?: string;
   /** Development / staging only: "fail" makes the outreach mock provider return an error
    *  (used by the integration tests). Ignored in production. */
   OUTREACH_MOCK_PROVIDER?: string;

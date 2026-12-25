@@ -7,6 +7,7 @@ import {
   maxBodyBytes,
   noStoreByDefault,
   requestLimits,
+  sameOriginWrites,
   securityHeaders,
 } from "./web-hardening";
 
@@ -209,5 +210,45 @@ describe("the File Manager upload and the Excel import are the only admin writes
     expect(allowedContentTypes("/api/admin/cc/storage/folders").test("application/octet-stream")).toBe(false);
     expect(allowedContentTypes("/api/admin/cc/files/save").test("application/octet-stream")).toBe(false);
     expect(maxBodyBytes("/api/admin/cc/storage/folders")).toBe(2 * 1024 * 1024);
+  });
+});
+
+describe("sameOriginWrites", () => {
+  const a = app(sameOriginWrites);
+  const send = (method: string, headers: Record<string, string> = {}, over: Partial<Env> = {}) =>
+    a.request("https://vibin.be/api/anything", { method, headers: { "content-type": "application/json", ...headers }, body: method === "GET" ? undefined : "{}" }, env(over));
+
+  it("never looks at reads", async () => {
+    const headers: Record<string, string>[] = [{}, { "sec-fetch-site": "cross-site" }, { origin: "https://evil.example" }];
+    for (const h of headers) expect((await send("GET", h)).status).toBe(200);
+  });
+  it("lets writes through that carry no browser headers (the mobile app, scripts, curl)", async () => {
+    for (const m of ["POST", "PUT", "PATCH", "DELETE"]) expect((await send(m)).status, m).toBe(200);
+  });
+  it("lets a normal same-origin browser write through", async () => {
+    expect((await send("POST", { "sec-fetch-site": "same-origin", origin: "https://vibin.be" })).status).toBe(200);
+    expect((await send("POST", { origin: "https://vibin.be:443" })).status).toBe(200); // the default port is the same origin
+    expect((await send("POST", { "sec-fetch-site": "none" })).status).toBe(200);
+  });
+  it("refuses a write that another website, or another subdomain, caused", async () => {
+    for (const site of ["cross-site", "same-site"]) {
+      const res = await send("POST", { "sec-fetch-site": site });
+      expect(res.status, site).toBe(403);
+      expect(((await res.json()) as { error: string }).error).toBe("forbidden");
+    }
+  });
+  it("refuses a foreign, look-alike, downgraded or null Origin", async () => {
+    for (const origin of ["https://evil.example", "https://vibin.be.evil.example", "https://evil.example/https://vibin.be", "http://vibin.be", "https://www.vibin.be", "https://vibin.be:8443", "null", "not a url", ""]) {
+      expect((await send("POST", { origin })).status, JSON.stringify(origin)).toBe(403);
+    }
+  });
+  it("lets local addresses through only in development", async () => {
+    expect((await send("POST", { origin: "http://localhost:5173" })).status).toBe(403);
+    expect((await send("POST", { origin: "http://127.0.0.1:5173" })).status).toBe(403);
+    expect((await send("POST", { origin: "http://localhost:5173" }, { APP_ENV: "development", APP_URL: "http://127.0.0.1:8787" })).status).toBe(200);
+    expect((await send("POST", { origin: "http://evil.localhost.evil.example" }, { APP_ENV: "development", APP_URL: "http://127.0.0.1:8787" })).status).toBe(403);
+  });
+  it("a misconfigured APP_URL never takes the site down (writes without an Origin still work)", async () => {
+    expect((await send("POST", {}, { APP_URL: "not a url" })).status).toBe(200);
   });
 });

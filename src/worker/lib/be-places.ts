@@ -3965,9 +3965,9 @@ const POSTCODE_BUCKETS: { lo: number; hi: number; at: LatLng }[] = [
 ];
 
 function lookupName(key: string): LatLng | null {
-  if (PLACES[key]) return PLACES[key]!;
-  const alias = ALIASES[key];
-  if (alias && PLACES[alias]) return PLACES[alias]!;
+  if (Object.hasOwn(PLACES, key)) return PLACES[key]!;
+  const alias = Object.hasOwn(ALIASES, key) ? ALIASES[key] : undefined;
+  if (alias && Object.hasOwn(PLACES, alias)) return PLACES[alias]!;
   return null;
 }
 

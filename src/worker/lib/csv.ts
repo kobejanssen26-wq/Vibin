@@ -2,12 +2,12 @@
  *  mangles Dutch/French accented characters (é, è, ë, ï, ç, ù, …). */
 export const CSV_BOM = "﻿";
 
-const FORMULA_PREFIX = /^[=+\-@]/;
+const FORMULA_PREFIX = /^[=+\-@\t\r]/;
 
 /**
  * CSV-escape one cell: quote it if it contains a comma/quote/newline, and
  * neutralize spreadsheet formula injection by prefixing values that start
- * with = + - @ with a leading apostrophe (Excel/Sheets then treat them as
+ * with = + - @ (or a tab / carriage return, which some spreadsheets skip before reading a formula) with a leading apostrophe (Excel/Sheets then treat them as
  * literal text instead of evaluating them as a formula).
  */
 export function escapeCsvCell(v: string | number | null | undefined): string {

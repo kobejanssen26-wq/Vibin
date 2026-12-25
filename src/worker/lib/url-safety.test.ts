@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertPublicHttpUrl, isPublicHttpUrl } from "./url-safety";
+import { assertPublicHttpUrl, fetchPublicHttp, isPublicHttpUrl } from "./url-safety";
 
 describe("isPublicHttpUrl", () => {
   it("accepts ordinary public web addresses", () => {
@@ -34,5 +34,53 @@ describe("isPublicHttpUrl", () => {
   it("assertPublicHttpUrl throws with the field name", () => {
     expect(() => assertPublicHttpUrl("http://127.0.0.1/", "Feed URL")).toThrow(/Feed URL/);
     expect(() => assertPublicHttpUrl("https://example.com/", "Feed URL")).not.toThrow();
+  });
+});
+
+describe("fetchPublicHttp", () => {
+  const redirect = (to: string, status = 302) => new Response(null, { status, headers: { location: to } });
+  const ok = () => new Response("fine", { status: 200 });
+  const fakeFetch = (routes: Record<string, () => Response>) => {
+    const seen: string[] = [];
+    const impl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      seen.push(url);
+      expect(init?.redirect).toBe("manual"); // the redirects are ours to follow
+      const r = routes[url];
+      if (!r) throw new Error(`unexpected request to ${url}`);
+      return r();
+    }) as typeof fetch;
+    return { impl, seen };
+  };
+
+  it("returns an ordinary answer untouched", async () => {
+    const { impl } = fakeFetch({ "https://example.com/a": ok });
+    expect(await (await fetchPublicHttp(impl, "https://example.com/a")).text()).toBe("fine");
+  });
+  it("follows redirects between public addresses, including relative ones", async () => {
+    const { impl, seen } = fakeFetch({ "https://example.com/a": () => redirect("/b"), "https://example.com/b": () => redirect("https://www.example.org/c", 301), "https://www.example.org/c": ok });
+    expect(await (await fetchPublicHttp(impl, "https://example.com/a")).text()).toBe("fine");
+    expect(seen).toEqual(["https://example.com/a", "https://example.com/b", "https://www.example.org/c"]);
+  });
+  it("refuses a redirect to an internal address and never requests it", async () => {
+    for (const target of ["http://169.254.169.254/latest/meta-data/", "http://localhost:8787/api/admin", "http://10.0.0.1/", "http://intranet/", "file:///etc/passwd", "http://[::1]/"]) {
+      const { impl, seen } = fakeFetch({ "https://example.com/a": () => redirect(target) });
+      await expect(fetchPublicHttp(impl, "https://example.com/a"), target).rejects.toThrow(/public http\(s\) web address/);
+      expect(seen, target).toEqual(["https://example.com/a"]);
+    }
+  });
+  it("refuses a start address that is not public, without requesting anything", async () => {
+    const { impl, seen } = fakeFetch({});
+    await expect(fetchPublicHttp(impl, "http://127.0.0.1/")).rejects.toThrow();
+    expect(seen).toEqual([]);
+  });
+  it("gives up on a redirect loop", async () => {
+    const { impl } = fakeFetch({ "https://example.com/a": () => redirect("https://example.com/a") });
+    await expect(fetchPublicHttp(impl, "https://example.com/a")).rejects.toThrow(/Too many redirects/);
+  });
+  it("hands back a redirect that has no Location, and a 304, as they are", async () => {
+    const { impl } = fakeFetch({ "https://example.com/a": () => new Response(null, { status: 302 }), "https://example.com/b": () => new Response(null, { status: 304 }) });
+    expect((await fetchPublicHttp(impl, "https://example.com/a")).status).toBe(302);
+    expect((await fetchPublicHttp(impl, "https://example.com/b")).status).toBe(304);
   });
 });

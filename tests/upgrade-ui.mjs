@@ -9,6 +9,7 @@
  *       on a computer and a phone, and what a person with fewer rights sees
  *   [3] Databasebeheer: browse, search, filter, sort, edit (with validation and undo), Excel export, import (preview, apply, undo), history,
  *       read-only tables, on a computer and a phone, and no access for staff
+ *   [5] Back-ups (make, check, download, preview + restore with the typed word), the six-part menu, the warning banner, and no access for staff
  *   [4] Bedrijven & Partners, Contract Creator (wizard, VIBIN's own data, PDF/Word download, approval flow, new version) and Financiën
  *       (invoice, part payment, cancel, overview), on a computer and a phone, and what people with fewer rights see
  */
@@ -736,6 +737,72 @@ async function main() {
     ok("someone with only finance rights sees the finance overview", /Openstaand per bedrijf/.test(await p2.locator("body").innerText()));
     ok("…and the menu shows Financiën only", /Financiën/.test(await p2.locator("aside").first().innerText()) && !/Bedrijven & Partners/.test(await p2.locator("aside").first().innerText()));
     await ctx2.close();
+  }
+
+  /* ------------------------------------ Back-ups + menu ------------------------------------ */
+  console.log("\n[5] Back-ups en het menu");
+  for (const [label, w, hgt, touch] of [["computer", 1366, 900, false], ["phone", 390, 844, true]].filter(([l]) => !process.env.ONLY || process.env.ONLY === l)) {
+    const { ctx, page, errors } = await open(w, hgt, touch);
+    const phone = label === "phone";
+    if (!phone) {
+      // (the first pass starts without any back-up; the phone pass comes after it and finds one already there)
+      await page.goto(`${h.BASE}/admin`, { waitUntil: "domcontentloaded" });
+      await page.getByRole("status").filter({ hasText: "Er is nog geen back-up gemaakt." }).waitFor();
+      ok(`(${label}) before the first back-up every admin page shows a warning bar, with a link to Back-ups`, (await page.getByRole("link", { name: "Naar de back-ups" }).count()) === 1);
+      const side = (await page.locator("aside").first().innerText()).replace(/\s+/g, " ");
+      const heads = ["DASHBOARD", "ACTIVITEITEN", "BEDRIJVEN", "BESTANDEN", "DATABASE", "SYSTEEM"].map((x) => side.indexOf(x));
+      ok(`(${label}) the menu has six sections, in this order: Dashboard, Activiteiten, Bedrijven, Bestanden, Database, Systeem`, heads.every((x, i) => x >= 0 && (i === 0 || x > heads[i - 1])), heads);
+      ok(`(${label}) every page is still in the menu (nothing was lost)`, ["Users", "Groups", "Activities", "Swipe Manager", "Outreach", "Databasebeheer", "Bedrijven & Partners", "Contracten", "Financiën", "Bestanden", "Project files (code)", "Back-ups", "Systeeminformatie", "Audit log", "Credential vault", "Settings", "Analytics", "Reports", "Support", "File access"].every((x) => side.includes(x)));
+      await page.getByRole("link", { name: "Naar de back-ups" }).click();
+      await page.getByRole("heading", { name: "Back-ups", exact: true }).waitFor();
+      await page.getByText("Er is nog geen back-up gemaakt.").first().waitFor();
+      ok(`(${label}) no warning bar on the Back-ups page itself (it says it in the page)`, (await page.getByRole("link", { name: "Naar de back-ups" }).count()) === 0);
+    } else {
+      await page.goto(`${h.BASE}/admin/backups`, { waitUntil: "domcontentloaded" });
+      await page.getByRole("heading", { name: "Back-ups", exact: true }).waitFor();
+    }
+    await page.getByRole("button", { name: "Nu een back-up maken" }).click();
+    await page.getByRole("status").filter({ hasText: "Back-up gemaakt en gecontroleerd" }).waitFor();
+    await page.getByText("Alles in orde: de laatste back-up is van").waitFor();
+    ok(`(${label}) a back-up is made and checked; the card turns green`, (await page.getByText("gecontroleerd", { exact: true }).count()) > 0);
+    await page.getByRole("button", { name: "Controleren", exact: true }).first().click();
+    await page.getByRole("status").filter({ hasText: "Gecontroleerd: alles is in orde" }).waitFor();
+    ok(`(${label}) 'Controleren' reads everything again and says it is fine`, true);
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Downloaden" }).first().click()]);
+    ok(`(${label}) 'Downloaden' gives a .vibinbackup file`, /^vibin-backup-.*\.vibinbackup$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+    await page.screenshot({ path: path.join(SHOTS, `backups-${label}.png`), fullPage: true });
+    ok(`(${label}) the Back-ups page fits the screen`, (await sideways(page)) <= 1 && (await spill(page)).length === 0, { s: await sideways(page), spill: await spill(page) });
+
+    // change something, look, then restore with the typed word
+    const key = `ui_probe_${label}`;
+    h.sql(`INSERT INTO system_settings (key, value, updated_at) VALUES ('${key}', 'x', unixepoch())`);
+    await page.getByRole("button", { name: "Terugzetten…" }).first().click();
+    const dlg = page.getByRole("dialog");
+    await dlg.getByText(/verwijderd/).first().waitFor();
+    await dlg.getByRole("row", { name: /system_settings/ }).waitFor();
+    ok(`(${label}) the restore dialog first shows what would change (system_settings: 1 removed) and nothing has changed yet`, h.rows(`SELECT key FROM system_settings WHERE key = '${key}'`).length === 1);
+    const go = dlg.getByRole("button", { name: "Nu terugzetten" });
+    ok(`(${label}) 'Nu terugzetten' stays disabled until HERSTEL is typed`, await go.isDisabled());
+    await dlg.getByLabel(/Typ het woord/).fill("HERSTEL");
+    await go.click();
+    await page.getByRole("status").filter({ hasText: "is teruggezet" }).waitFor();
+    ok(`(${label}) restored: the extra row is gone, and a restore point of the situation before was made`, h.rows(`SELECT key FROM system_settings WHERE key = '${key}'`).length === 0 && Number(h.rows("SELECT COUNT(*) AS n FROM backup_snapshots WHERE kind = 'pre_restore' AND status = 'ok'")[0].n) >= 1);
+    ok(`(${label}) the restore and the back-up are in the audit log, in Dutch words`, (await (async () => { await page.goto(`${h.BASE}/admin/audit`, { waitUntil: "domcontentloaded" }); await page.getByText("Back-up teruggezet").first().waitFor(); return true; })()));
+    ok(`(${label}) no script errors`, errors.length === 0, errors.slice(0, 3));
+    await ctx.close();
+  }
+  {
+    const backupStaff = await h.joinViaInvite(owner, "backupstaff@test.local", ["storage.read", "partners.read", "contracts.read", "finance.read", "team.manage"], "BackupStaff");
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+    await ctx.addCookies(h.cookiesFor(backupStaff));
+    const page = await ctx.newPage();
+    await page.goto(`${h.BASE}/admin`, { waitUntil: "domcontentloaded" });
+    await page.locator("aside").first().waitFor();
+    ok("staff do not see Back-ups in the menu, and no warning bar", !(await page.locator("aside").first().innerText()).includes("Back-ups") && (await page.getByRole("link", { name: "Naar de back-ups" }).count()) === 0);
+    await page.goto(`${h.BASE}/admin/backups`, { waitUntil: "domcontentloaded" });
+    await page.getByText("No access").waitFor();
+    ok("…and the page itself says no access", true);
+    await ctx.close();
   }
 
   await browser.close();

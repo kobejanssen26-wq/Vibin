@@ -10,6 +10,8 @@ import { parseBody } from "../lib/validate";
 import { audit } from "../lib/audit";
 import { sendEmail } from "../lib/email";
 import { notifyUsers } from "../lib/notify";
+import { pageParam } from "../lib/query";
+import { likeContains } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -20,7 +22,7 @@ function pageMeta(total: number, page: number, pageSize: number) {
 
 app.get("/support/tickets", async (c) => {
   const url = new URL(c.req.url);
-  const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
+  const page = pageParam(url.searchParams.get("page"));
   const pageSize = Math.min(100, Math.max(5, Number(url.searchParams.get("pageSize")) || 25));
   const q = (url.searchParams.get("q") || "").trim().slice(0, 120);
   const status = url.searchParams.get("status");
@@ -31,7 +33,7 @@ app.get("/support/tickets", async (c) => {
   const args: unknown[] = [];
   if (q) {
     where.push("(t.subject LIKE ?" + (args.length + 1) + " OR u.email LIKE ?" + (args.length + 1) + " OR t.id = ?" + (args.length + 2) + ")");
-    args.push(`%${q}%`, q);
+    args.push(likeContains(q), q);
   }
   if (status && ["open", "pending", "resolved", "closed"].includes(status)) {
     where.push(`t.status = ?${args.length + 1}`);

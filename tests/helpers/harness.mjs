@@ -93,7 +93,7 @@ export function createHarness({ port, extraVars = [] }) {
     wrangler(["d1", "migrations", "apply", "vibin-db", "--local", "--persist-to", STATE]);
     console.log("• starting wrangler dev on", BASE);
     const vars = ["APP_ENV:development", `APP_URL:${BASE}`, "ENCRYPTION_KEY:ZGV2LW9ubHktMzItYnl0ZS1rZXktZG8tbm90LXNoaXA=", ...extraVars].flatMap((v) => ["--var", v]);
-    server = spawn(IS_WIN ? "npx.cmd" : "npx", ["wrangler", "dev", "--port", String(port), "--persist-to", STATE, ...vars], {
+    server = spawn(IS_WIN ? "npx.cmd" : "npx", ["wrangler", "dev", "--port", String(port), "--persist-to", STATE, "--test-scheduled", ...vars], {
       stdio: "ignore",
       shell: IS_WIN,
       detached: !IS_WIN,
@@ -124,8 +124,10 @@ export function createHarness({ port, extraVars = [] }) {
   async function ownerSetup(email = "owner@test.local", password = PW) {
     const owner = new Client();
     let r = await owner.call("POST", "/api/admin/auth/setup/begin", { email, password });
-    r = await owner.call("POST", "/api/admin/auth/mfa/enroll/confirm", { code: totp(r.data.secret) });
+    const secret = r.data.secret;
+    r = await owner.call("POST", "/api/admin/auth/mfa/enroll/confirm", { code: totp(secret) });
     if (r.status !== 200) throw new Error("owner setup failed " + r.text);
+    owner.totpSecret = secret; // so a test can sign this person in again later
     return owner;
   }
 

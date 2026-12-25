@@ -30,7 +30,6 @@ import {
   RESEARCH_FILTERS,
   VISIBILITY_FILTERS,
   buildQueueWhere,
-  likeEscape,
   planDecision,
   reliableUrlKey,
   titleKey,
@@ -39,6 +38,7 @@ import {
   type Decision,
   type QueueFilters,
 } from "../lib/owner-swipe";
+import { likeContains } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -266,7 +266,7 @@ app.get("/swipe/summary", async (c) => {
 /** Type-ahead for the city / organisation / e-mail filters. */
 app.get("/swipe/suggest", async (c) => {
   const q = parseQuery(c, z.object({ kind: z.enum(["city", "org", "email"]), q: z.string().trim().max(60).default("") }));
-  const like = `%${likeEscape(q.q)}%`;
+  const like = likeContains(q.q, true);
   if (q.kind === "city") {
     const r = await c.env.DB.prepare(
       `SELECT city AS value, COUNT(*) AS n FROM activities WHERE city IS NOT NULL AND city != '' AND city LIKE ?1 ESCAPE '\\'

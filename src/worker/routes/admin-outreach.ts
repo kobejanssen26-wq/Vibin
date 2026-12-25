@@ -32,6 +32,8 @@ import {
 } from "../lib/outreach-config";
 import { electPrimary, runDiscoveryBatch } from "../lib/outreach-discover";
 import { assessOrgs, backfillContactRoles, describeGroup, refreshOrgDrafts } from "../lib/outreach-draft";
+import { pageParam } from "../lib/query";
+import { likeContains } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -60,11 +62,11 @@ const READY_WHERE = `o.excluded = 0 AND o.discovery_status = 'found'
                    AND m.status IN ('sent','queued','sending','approved'))`;
 
 function page(url: URL, def = 25) {
-  const p = Math.max(1, Number(url.searchParams.get("page")) || 1);
+  const p = pageParam(url.searchParams.get("page"));
   const size = Math.min(100, Math.max(5, Number(url.searchParams.get("pageSize")) || def));
   return { page: p, pageSize: size, offset: (p - 1) * size };
 }
-const like = (s: string) => `%${s.replace(/[%_\\]/g, (m) => `\\${m}`)}%`;
+const like = (s: string) => likeContains(s, true);
 
 /** Cancel unsent messages (drafts, approvals, queued) matching a WHERE fragment. */
 async function cancelPending(env: Env, where: string, ...binds: unknown[]): Promise<number> {

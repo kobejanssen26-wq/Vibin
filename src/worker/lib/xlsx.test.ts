@@ -113,6 +113,17 @@ describe("reading hostile files", () => {
     big[1] = 0x4b;
     expect(() => readXlsx(big)).toThrow(/te groot/);
   });
+  it("stops a zip bomb early: refused without unpacking everything first (memory stays bounded)", () => {
+    // 150 MB of zeros in ~150 KB. Unpacking it in one go would hold 150 MB; in small slices the first slices over the limit stop it.
+    const bomb = zipSync({ "xl/worksheets/sheet1.xml": new Uint8Array(150 * 1024 * 1024) }, { level: 9 });
+    expect(bomb.length).toBeLessThan(400_000);
+    const before = process.memoryUsage().arrayBuffers;
+    const t0 = Date.now();
+    expect(() => readXlsx(bomb)).toThrow(/te veel gegevens/);
+    const grew = process.memoryUsage().arrayBuffers - before;
+    expect(Date.now() - t0).toBeLessThan(3000);
+    expect(grew, `grew by ${Math.round(grew / 1048576)} MB`).toBeLessThan(80 * 1024 * 1024);
+  });
   it("stops a zip bomb: a tiny file that unpacks to far too much", () => {
     const bomb = zipSync({ "xl/worksheets/sheet1.xml": new Uint8Array(XLSX_LIMITS.entryBytes + 1024 * 1024) }, { level: 9 });
     expect(bomb.length).toBeLessThan(200_000);

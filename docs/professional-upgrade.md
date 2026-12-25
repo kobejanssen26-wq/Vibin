@@ -89,11 +89,11 @@ geen lege pagina's.
 | 2 | Systeeminformatie | **klaar**: Admin → Systeeminformatie (6 tabbladen: overzicht, schema, techniek, database, integraties, veelgestelde vragen). Echte gegevens: versies uit `package.json`, tabellen/grootte/migraties/koppelingen live uit de omgeving, nooit een geheim. Eigenaar-only. Test: `tests/upgrade-ui.mjs` + `tests/upgrade-api.mjs`. |
 | 3 | Databasebeheer + Excel | **klaar (zie §6)**: Admin → Databasebeheer (alleen eigenaar). 15 tabellen bladeren/zoeken/filteren/sorteren, veilig aanpassen (per kolom gecontroleerd), Excel-export, Excel-import met voorafgaande controle, conflictmelding, bevestiging en ongedaan maken, geschiedenis. Automatisch synchroniseren: onderzocht, niet gebouwd. |
 | 4 | File Manager voor documenten | **klaar (zie §5)**: Admin → Bestanden. Privé in D1 (stukjes ≤ 900 KB, max. 10 MB/bestand, totaalgrens instelbaar), mappen per toegangsgebied, prullenbak, zoeken/filteren/sorteren, lijst + tegels, uploaden met wachtrij + slepen, bedrijfsdossiers (server-kant klaar; de bedrijfsmodule uit fase 5 maakt ze aan). |
-| 5 | Bedrijven & Partners, contractgenerator | gepland |
-| 6 | Betalingen (administratief) | gepland |
-| 7 | Securityaudit | gepland |
-| 8 | Navigatie | gepland |
-| 9 | Back-ups en logboeken | gepland |
+| 5 | Bedrijven & Partners, contractgenerator | **klaar (zie §7)**: Admin → Bedrijven & Partners, Contract Creator (4 soorten, PDF + Word, versies, goedkeuring door de eigenaar). De tekst is *niet* juridisch gecontroleerd. |
+| 6 | Betalingen (administratief) | **klaar (zie §8)**: facturen, betalingen, creditnota's per bedrijf, berekend openstaand/achterstallig. Alleen administratie; boekhoudkoppeling onderzocht, niet gebouwd. |
+| 7 | Securityaudit | **klaar (zie §9)**: `docs/security-audit-fase7.md`: 9 bevindingen gevonden en opgelost, geen kritieke of hoge; 10 punten voor een mens. |
+| 8 | Navigatie | **klaar (zie §10)**: de beheermenu's staan nu in zes delen: Dashboard / Activiteiten / Bedrijven / Bestanden / Database / Systeem. |
+| 9 | Back-ups en logboeken | **klaar (zie §11)**: `docs/backups.md`. Versleutelde back-ups (dagelijks + handmatig), controle, download, import, veilig terugzetten met herstelpunt, bestandencontrole, begrijpelijk logboek. |
 
 (De tabel wordt bijgewerkt zodra een fase af is.)
 
@@ -203,3 +203,52 @@ Overzichtspagina met totalen, achterstallige facturen en openstaand per bedrijf.
 
 **Getest:** `partners.test.ts` (10), `contract-templates.test.ts` (32), `finance.test.ts` (11), `tests/upgrade-api.mjs` secties D, E, F (425 checks in totaal), `tests/upgrade-ui.mjs` sectie 4 (Chromium, computer + telefoon: bedrijf toevoegen met tikfout, contactpersoon, dossier, wizard, VIBIN-gegevens, goedkeuring,
 downloads, nieuwe versie, facturen/betalingen/annuleren, overzicht, minder-rechten-gebruikers).
+
+## 9. Fase 7 — Beveiligingsronde
+
+Volledig rapport: `docs/security-audit-fase7.md`. Kort: alle 308 routes automatisch aangevallen op een lokale kopie (zonder inlog, met te weinig rechten, met vijandige invoer, met gevaarlijke bestanden en zip-bommen); 8 kleine problemen gevonden en opgelost (page/offset-fouten, lange zoektekst, `__proto__`-opzoekingen, herkomstcontrole van schrijfverzoeken, SVG met scripts, redirects bij het ophalen van feeds, CSV-formules met tab, ongebruikt ontwikkelpakket) en achteraf nog één echte zwakte gevonden doordat de test eerst de verkeerde route raakte (de zip-bom werd pas ná het volledig uitpakken geweigerd; nu in kleine stukjes en dus snel en met beperkt geheugen). Het aanvalsprogramma (`tests/security-probes.mjs`) staat in het project.
+
+## 10. Fase 8 — Overzichtelijker menu
+
+Het beheermenu is gegroepeerd in zes delen, met de bestaande pagina's eronder (niets verwijderd, niets hernoemd):
+Dashboard (Dashboard, Reports, Support, Analytics, Funnel) · Activiteiten (Activities, Swipe Manager, Live events, Providers, Categories, Catalogus-kwaliteit, Data quality) · Bedrijven (Bedrijven & Partners, Contracten, Financiën, Outreach) · Bestanden (Bestanden, Documents, Project files, File access) · Database (Databasebeheer, Users, Groups) · Systeem (Back-ups, Systeeminformatie, System health, Errors, Feature flags, Team, Audit log, My sessions, Credential vault, Settings). Wat iemand niet mag zien, staat niet in het menu (per recht, ongewijzigd).
+
+## 11. Fase 9 — Back-ups en logboek
+
+Zie `docs/backups.md` (voor de eigenaar) en `src/worker/lib/backup.ts` (techniek). Samengevat:
+- **Wat:** versleutelde kopie (AES-256-GCM, `ENCRYPTION_KEY`) van alle tabellen behalve aanmeldingen, eenmalige links, de bytes van bestanden en de back-ups zelf; per back-up een inhoudsopgave met aantallen en vingerafdrukken (geen gegevens, geen geheimen).
+- **Wanneer:** dagelijks automatisch (bestaande cron van 30 minuten kijkt of er één nodig is; uit te zetten), handmatig, en als automatisch herstelpunt vóór elk terugzetten. Bewaartermijnen: 7 dagelijkse + 4 wekelijkse, 10 handmatige, 5 herstelpunten, 5 geïmporteerde; de nieuwste goede nooit.
+- **Gecontroleerd:** elke back-up wordt direct teruggelezen (ontsleutelen, vingerafdruk, rijen tellen). Knop "Controleren" doet dat opnieuw; "Bewaarde bestanden controleren" hasht elk bestand opnieuw.
+- **Terugzetten:** voorbeeld (toegevoegd / gewijzigd / verwijderd per tabel) → woord HERSTEL → automatisch herstelpunt → één transactie, of niets. Logboeken worden nooit teruggezet.
+- **Ramp-route:** gedownload bestand + dezelfde sleutel op een lege kopie → importeren → terugzetten → inloggen met het oude wachtwoord en de oude authenticator. Echt doorlopen in `tests/backup-api.mjs` (93 controles).
+- **Logboek:** de audit log toont nu bij elke bekende actie een uitleg in gewoon Nederlands; alle back-upacties staan erin, de automatische als "systeem".
+- **Zichtbaarheid:** een gele balk op elke beheerpagina (alleen voor de eigenaar) als er geen recente back-up is, de laatste mislukte, of de sleutel ontbreekt; het scherm "Back-ups" toont laatste geslaagde back-up en laatste fout.
+- **Synchronisatielogboek:** er is nog geen externe koppeling die synchroniseert (Google Drive/Sheets, OneDrive, boekhouding: onderzocht, niet gebouwd; ze vragen een eigen account en toestemming). De geschiedenis van Excel-import/export staat in Databasebeheer → Geschiedenis; zodra een koppeling bestaat, hoort die zijn runs in dezelfde audit log te schrijven.
+- **Niet getest:** Cloudflare D1 Time Travel (vraagt een echt Cloudflare-account); het gedrag bij een heel grote database op de echte D1 (limieten van het betaalde plan: ±1.000 vragen en 30 s rekentijd per verzoek); en het automatisch draaien op de echte cron (lokaal getest met `--test-scheduled`).
+
+## 12. Eenvoudige gebruiksaanwijzing (geen code of SQL nodig)
+
+**Live zetten:** dubbelklik `deploy.bat`. Dat past ook de nieuwe database-onderdelen (migraties 0018–0021) toe en zet de nieuwe versie online. Wacht tot het zwarte venster "klaar" zegt; stuur me anders een foto ervan.
+
+**Dagelijks gebruik (Admin):**
+- *Dashboard* — wat aandacht vraagt (meldingen, support) en de cijfers.
+- *Activiteiten* — de catalogus: activiteiten, swipe-beheer, evenementen, aanbieders, categorieën, kwaliteit.
+- *Bedrijven* — **Bedrijven & Partners** (bedrijf toevoegen → contactpersonen → **Nieuw contract**), **Contracten** (alle contracten, status, PDF/Word), **Financiën** (wat openstaat), **Outreach**.
+- *Bestanden* — **Bestanden** (mappen, uploaden, bedrijfsdossiers), **Documents**, **Project files (code)**, **File access** (wie wat mag).
+- *Database* — **Databasebeheer** (tabel bekijken, aanpassen, Excel eruit en erin, ongedaan maken), **Users**, **Groups**.
+- *Systeem* — **Back-ups**, **Systeeminformatie** (uitleg + veelgestelde vragen), **System health**, **Errors**, **Audit log** (alles wat er gedaan is, in gewoon Nederlands), **Credential vault**, **Settings**.
+
+**Eenmalig, door jou:** (1) Admin → Contracten → *Gegevens van VIBIN* invullen (naam, adres, ondernemingsnummer, wie tekent, rechtbank); (2) de **ENCRYPTION_KEY** op een tweede plek bewaren; (3) een eerste **back-up maken** en één keer **downloaden**; (4) `GITHUB_TOKEN` alleen in Cloudflare als geheim zetten (de knop "Secret" bij de Worker), nooit ergens anders.
+
+**Het wekelijkse ritueel van twee minuten:** Admin → Back-ups: staat het kaartje op groen? Download de nieuwste back-up naar je eigen schijf.
+
+## 13. Tests die je zelf kunt laten lopen
+
+| Opdracht | Wat het controleert |
+|---|---|
+| `npm run typecheck` · `npm run lint` · `npm test` | types, stijl, ±520 eenheidstests |
+| `node tests/upgrade-api.mjs` | Systeeminformatie, bestandsbeheer, Databasebeheer, bedrijven, contracten, financiën (425) |
+| `node tests/backup-api.mjs` | back-ups: maken, controleren, downloaden, terugzetten, ramp-route op een lege kopie (93) |
+| `node tests/security-probes.mjs` | de aanval op alle 308 routes (zie `docs/security-audit-fase7.md`) |
+| `node tests/upgrade-ui.mjs` · `developer-access-ui.mjs` · `responsive-ui.mjs` | echte browser (Chromium), computer en telefoon |
+| `node tests/developer-access.mjs` · `web-security.mjs` | rechten per rol, web-beveiliging |

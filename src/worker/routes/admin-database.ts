@@ -17,6 +17,7 @@ import { newId } from "../lib/id";
 import { sha256Hex } from "../lib/doc-store";
 import { TABLES, TABLE_NAMES, exportCell, isTable, parseValue, planImport, resolveTable, rowRev, sameValue, searchVariants, toShown, type Col, type PlannedChange, type Resolved } from "../lib/db-admin";
 import { XlsxError, buildXlsx, readXlsx, type Cell, type SheetColumn } from "../lib/xlsx";
+import { offsetParam } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -136,7 +137,7 @@ app.get("/tables/:t/rows", async (c) => {
   const sort = t.byKey.has(sortKey) ? sortKey : t.sortCol;
   const dir = (sp.get("dir") ?? t.rule.dir ?? "asc") === "desc" ? "DESC" : "ASC";
   const limit = Math.min(Math.max(Number(sp.get("limit") ?? 25) || 25, 1), 100);
-  const offset = Math.max(Number(sp.get("offset") ?? 0) || 0, 0);
+  const offset = offsetParam(sp.get("offset"));
   const keys = [t.pk, ...t.cols.filter((x) => x.list && !x.pk).map((x) => x.key)];
   const [rows, total] = await c.env.DB.batch([
     c.env.DB.prepare(`SELECT ${keys.map(quote).join(", ")} FROM ${quote(t.name)}${sql} ORDER BY ${quote(sort)} ${dir}, ${quote(t.pk)} LIMIT ${limit} OFFSET ${offset}`).bind(...binds),
@@ -456,7 +457,7 @@ app.get("/changes", async (c) => {
 app.get("/changes/:id", async (c) => {
   const s = await getSet(c.env, c.req.param("id"));
   const t = await tableOr404(c.env, s.table_name);
-  const offset = Math.max(Number(c.req.query("offset") ?? 0) || 0, 0);
+  const offset = offsetParam(c.req.query("offset"));
   const changes = await c.env.DB.prepare("SELECT row_id, old_json, new_json, conflict FROM db_changes WHERE set_id = ? ORDER BY conflict, row_id LIMIT 100 OFFSET ?").bind(s.id, offset).all<ChangeRow>();
   const total = (await c.env.DB.prepare("SELECT COUNT(*) AS n FROM db_changes WHERE set_id = ?").bind(s.id).first<{ n: number }>())?.n ?? 0;
   const labels = await loadRows(c.env, t, ["title", "name", "label", "email"].filter((k) => t.byKey.has(k)), changes.results.map((x) => x.row_id));

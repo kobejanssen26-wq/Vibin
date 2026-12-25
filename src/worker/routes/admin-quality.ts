@@ -12,6 +12,8 @@ import { audit } from "../lib/audit";
 import { badRequest, conflict, notFound } from "../lib/errors";
 import { parseBody } from "../lib/validate";
 import { QUALITY_RULE } from "../lib/activity-quality";
+import { pageParam } from "../lib/query";
+import { likeContains } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -49,7 +51,7 @@ app.get("/quality/list", async (c) => {
   const outcome = url.searchParams.get("outcome") || "";
   const rule = (url.searchParams.get("rule") || "").slice(0, 60);
   const q = (url.searchParams.get("q") || "").trim().slice(0, 80);
-  const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
+  const page = pageParam(url.searchParams.get("page"));
   const pageSize = 25;
   const where: string[] = [];
   const binds: unknown[] = [];
@@ -63,7 +65,7 @@ app.get("/quality/list", async (c) => {
   }
   if (q) {
     where.push("a.title LIKE ?");
-    binds.push(`%${q}%`);
+    binds.push(likeContains(q));
   }
   const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
   const [rows, total] = await c.env.DB.batch([
@@ -252,7 +254,7 @@ app.get("/quality/research/list", async (c) => {
   const verdict = url.searchParams.get("verdict") || "";
   const filter = url.searchParams.get("filter") || "";
   const q = (url.searchParams.get("q") || "").trim().slice(0, 80);
-  const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
+  const page = pageParam(url.searchParams.get("page"));
   const pageSize = 25;
   const where: string[] = ["a.active = 1"];
   const binds: unknown[] = [];
@@ -278,7 +280,7 @@ app.get("/quality/research/list", async (c) => {
   }
   if (q) {
     where.push("a.title LIKE ?");
-    binds.push(`%${q}%`);
+    binds.push(likeContains(q));
   }
   const w = `WHERE ${where.map((x) => `(${x})`).join(" AND ")}`;
   const from = `FROM activities a LEFT JOIN activity_research r ON r.activity_id = a.id`;
@@ -439,11 +441,11 @@ app.get("/quality/shared-emails", async (c) => {
   const url = new URL(c.req.url);
   const relation = url.searchParams.get("relation") || "";
   const q = (url.searchParams.get("q") || "").trim().slice(0, 80);
-  const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
+  const page = pageParam(url.searchParams.get("page"));
   const pageSize = 15;
   const binds: unknown[] = [];
   const qSql = q ? `AND k.email LIKE ?` : "";
-  if (q) binds.push(`%${q}%`);
+  if (q) binds.push(likeContains(q));
   // Relation is computed from coordinates in JS, so page over a generous window and filter after.
   const window = relation ? 400 : pageSize;
   const offset = relation ? 0 : (page - 1) * pageSize;

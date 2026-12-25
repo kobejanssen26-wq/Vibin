@@ -27,14 +27,16 @@ const MB = 1024 * KB;
  *  panel sends some bigger JSON (File Manager saves, owner decisions); catalogue / outreach CSV imports
  *  travel inside one JSON string. */
 /**
- * The admin writes whose body IS a file instead of JSON: the File Manager upload and the Excel import of Databasebeheer. Each has its own
+ * The admin writes whose body IS a file instead of JSON: the File Manager upload, the Excel import of Databasebeheer and the import of a back-up file. Each has its own
  * size ceiling (the route enforces the exact limit; this is the hard stop for the platform). Nothing else under /api/admin takes a non-JSON body.
  */
 export const STORAGE_UPLOAD_PATH = "/api/admin/cc/storage/upload";
 export const DATABASE_IMPORT_PATH = "/api/admin/cc/database/import";
+export const BACKUP_IMPORT_PATH = "/api/admin/cc/backups/import";
 const BINARY_UPLOADS: Record<string, number> = {
   [STORAGE_UPLOAD_PATH]: 10 * MB + 64 * KB, // the 10 MB file limit, plus a little slack
   [DATABASE_IMPORT_PATH]: 5 * MB + 64 * KB, // an Excel file may be 5 MB
+  [BACKUP_IMPORT_PATH]: 60 * MB + 64 * KB, // a back-up file (the route itself refuses anything the site could not have made)
 };
 export const isBinaryUpload = (path: string): boolean => Object.prototype.hasOwnProperty.call(BINARY_UPLOADS, path);
 
@@ -80,6 +82,46 @@ export const requestLimits: MiddlewareHandler<Ctx> = async (c, next) => {
     maxSize: maxBodyBytes(path),
     onError: (ctx) => ctx.json({ error: "payload_too_large", message: "That request is too large." }, 413),
   })(c, next);
+};
+
+/* ------------------------------ same-origin writes ------------------------------ */
+
+const WRITE_FREE = new Set(["GET", "HEAD", "OPTIONS"]);
+
+function allowedOrigins(env: Env): { exact: Set<string>; anyLocal: boolean } {
+  const exact = new Set<string>();
+  try {
+    exact.add(new URL(env.APP_URL).origin);
+  } catch {
+    /* a misconfigured APP_URL must never take the site down */
+  }
+  return { exact, anyLocal: env.APP_ENV === "development" };
+}
+
+/**
+ * A browser says where a request comes from: `Sec-Fetch-Site` (same-origin / same-site / cross-site / none) and, on every write, `Origin`.
+ * A write that a page on ANOTHER website (or another subdomain of ours) caused is refused here, even if its cookies and token were somehow right —
+ * a second wall behind the CSRF token. Apps and scripts that are not browsers send neither header (a web page cannot make them send a write),
+ * so they are not affected. `Origin: null` (sandboxed pages, cross-origin redirects) is refused as well.
+ */
+export const sameOriginWrites: MiddlewareHandler<Ctx> = async (c, next) => {
+  if (WRITE_FREE.has(c.req.method.toUpperCase())) return next();
+  const refuse = () => c.json({ error: "forbidden", message: "This request came from another website, so it was refused." }, 403);
+  const site = c.req.header("sec-fetch-site");
+  if (site !== undefined && site !== "same-origin" && site !== "none") return refuse();
+  const origin = c.req.header("origin");
+  if (origin !== undefined) {
+    let normalised: URL;
+    try {
+      normalised = new URL(origin);
+    } catch {
+      return refuse(); // includes the literal "null"
+    }
+    const allowed = allowedOrigins(c.env);
+    const local = allowed.anyLocal && (normalised.hostname === "localhost" || normalised.hostname === "127.0.0.1") && (normalised.protocol === "http:" || normalised.protocol === "https:");
+    if (!allowed.exact.has(normalised.origin) && !local) return refuse();
+  }
+  return next();
 };
 
 /**

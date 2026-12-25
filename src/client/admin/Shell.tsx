@@ -1,46 +1,79 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAdminAuth, useCan } from "./auth";
 import { LogoMark } from "../components/Logo";
 import { GlobalSearch } from "./components/GlobalSearch";
+import { cc } from "./api";
 import { Btn } from "./ui";
 import { roleLabel } from "./roles";
 
 /** `need`: who sees the entry. "owner" = owner only, "any" = any signed-in staff, else a permission (admin/developer). */
 const NAV: { to: string; label: string; group: string; need: string }[] = [
-  { to: "/admin", label: "Dashboard", group: "", need: "any" },
-  { to: "/admin/users", label: "Users", group: "Data", need: "owner" },
-  { to: "/admin/groups", label: "Groups", group: "Data", need: "owner" },
-  { to: "/admin/swipe", label: "Swipe Manager", group: "Data", need: "owner" },
-  { to: "/admin/activities", label: "Activities", group: "Data", need: "catalogue" },
-  { to: "/admin/events", label: "Live events", group: "Data", need: "events" },
-  { to: "/admin/providers", label: "Providers", group: "Data", need: "owner" },
-  { to: "/admin/outreach", label: "Outreach", group: "Data", need: "owner" },
-  { to: "/admin/quality", label: "Catalogus-kwaliteit", group: "Data", need: "owner" },
-  { to: "/admin/categories", label: "Categories", group: "Data", need: "catalogue" },
-  { to: "/admin/database", label: "Databasebeheer", group: "Data", need: "owner" },
-  { to: "/admin/partners", label: "Bedrijven & Partners", group: "Companies", need: "partners.read" },
-  { to: "/admin/contracts", label: "Contracten", group: "Companies", need: "contracts.read" },
-  { to: "/admin/finance", label: "Financiën", group: "Companies", need: "finance.read" },
-  { to: "/admin/data-quality", label: "Data quality", group: "Insight", need: "catalogue" },
-  { to: "/admin/analytics", label: "Analytics", group: "Insight", need: "owner" },
-  { to: "/admin/funnel", label: "Funnel & retention", group: "Insight", need: "owner" },
-  { to: "/admin/errors", label: "Errors", group: "Ops", need: "owner" },
-  { to: "/admin/system", label: "System health", group: "Ops", need: "owner" },
-  { to: "/admin/system-info", label: "Systeeminformatie", group: "Ops", need: "owner" },
-  { to: "/admin/flags", label: "Feature flags", group: "Ops", need: "owner" },
-  { to: "/admin/reports", label: "Reports", group: "Moderation", need: "support" },
-  { to: "/admin/support", label: "Support", group: "Moderation", need: "support" },
-  { to: "/admin/storage", label: "Bestanden", group: "Files", need: "storage.read" },
-  { to: "/admin/files", label: "Project files (code)", group: "Files", need: "files.read" },
-  { to: "/admin/documents", label: "Documents", group: "Files", need: "documents.read" },
-  { to: "/admin/file-access", label: "File access", group: "Files", need: "owner" },
-  { to: "/admin/team", label: "Team / Developers", group: "Developer", need: "team.manage" },
-  { to: "/admin/audit", label: "Audit log", group: "Security", need: "owner" },
-  { to: "/admin/sessions", label: "My sessions", group: "Security", need: "any" },
-  { to: "/admin/vault", label: "Credential vault", group: "Security", need: "owner" },
-  { to: "/admin/settings", label: "Settings", group: "Security", need: "owner" },
+  // Six sections, in the order a person thinks in: what needs me, the activities, the companies, the files, the data, the system itself.
+  { to: "/admin", label: "Dashboard", group: "Dashboard", need: "any" },
+  { to: "/admin/reports", label: "Reports", group: "Dashboard", need: "support" },
+  { to: "/admin/support", label: "Support", group: "Dashboard", need: "support" },
+  { to: "/admin/analytics", label: "Analytics", group: "Dashboard", need: "owner" },
+  { to: "/admin/funnel", label: "Funnel & retention", group: "Dashboard", need: "owner" },
+  { to: "/admin/activities", label: "Activities", group: "Activiteiten", need: "catalogue" },
+  { to: "/admin/swipe", label: "Swipe Manager", group: "Activiteiten", need: "owner" },
+  { to: "/admin/events", label: "Live events", group: "Activiteiten", need: "events" },
+  { to: "/admin/providers", label: "Providers", group: "Activiteiten", need: "owner" },
+  { to: "/admin/categories", label: "Categories", group: "Activiteiten", need: "catalogue" },
+  { to: "/admin/quality", label: "Catalogus-kwaliteit", group: "Activiteiten", need: "owner" },
+  { to: "/admin/data-quality", label: "Data quality", group: "Activiteiten", need: "catalogue" },
+  { to: "/admin/partners", label: "Bedrijven & Partners", group: "Bedrijven", need: "partners.read" },
+  { to: "/admin/contracts", label: "Contracten", group: "Bedrijven", need: "contracts.read" },
+  { to: "/admin/finance", label: "Financiën", group: "Bedrijven", need: "finance.read" },
+  { to: "/admin/outreach", label: "Outreach", group: "Bedrijven", need: "owner" },
+  { to: "/admin/storage", label: "Bestanden", group: "Bestanden", need: "storage.read" },
+  { to: "/admin/documents", label: "Documents", group: "Bestanden", need: "documents.read" },
+  { to: "/admin/files", label: "Project files (code)", group: "Bestanden", need: "files.read" },
+  { to: "/admin/file-access", label: "File access", group: "Bestanden", need: "owner" },
+  { to: "/admin/database", label: "Databasebeheer", group: "Database", need: "owner" },
+  { to: "/admin/users", label: "Users", group: "Database", need: "owner" },
+  { to: "/admin/groups", label: "Groups", group: "Database", need: "owner" },
+  { to: "/admin/backups", label: "Back-ups", group: "Systeem", need: "owner" },
+  { to: "/admin/system-info", label: "Systeeminformatie", group: "Systeem", need: "owner" },
+  { to: "/admin/system", label: "System health", group: "Systeem", need: "owner" },
+  { to: "/admin/errors", label: "Errors", group: "Systeem", need: "owner" },
+  { to: "/admin/flags", label: "Feature flags", group: "Systeem", need: "owner" },
+  { to: "/admin/team", label: "Team / Developers", group: "Systeem", need: "team.manage" },
+  { to: "/admin/audit", label: "Audit log", group: "Systeem", need: "owner" },
+  { to: "/admin/sessions", label: "My sessions", group: "Systeem", need: "any" },
+  { to: "/admin/vault", label: "Credential vault", group: "Systeem", need: "owner" },
+  { to: "/admin/settings", label: "Settings", group: "Systeem", need: "owner" },
 ];
+
+/** The owner sees, on every page, when there is no recent back-up or the last attempt failed. Silent when all is well. */
+function BackupBanner() {
+  const [note, setNote] = useState<string | null>(null);
+  const location = useLocation();
+  useEffect(() => {
+    let live = true;
+    cc<{ status: { keyConfigured: boolean; stale: boolean; lastOk: { at: number } | null; lastFailed: { error: string | null } | null; autoEnabled: boolean } }>("/backups/status")
+      .then(({ status }) => {
+        if (!live) return;
+        if (!status.keyConfigured) setNote("Er kan geen back-up gemaakt worden: de ENCRYPTION_KEY ontbreekt.");
+        else if (status.lastFailed) setNote("De laatste back-up is mislukt. Kijk bij Back-ups voor de reden.");
+        else if (status.stale) setNote(status.lastOk ? "Je laatste back-up is meer dan een dag en een half oud." : "Er is nog geen back-up gemaakt.");
+        else setNote(null);
+      })
+      .catch(() => live && setNote(null));
+    return () => {
+      live = false;
+    };
+  }, [location.pathname]);
+  if (!note || location.pathname.startsWith("/admin/backups")) return null;
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-[13px] text-amber-900">
+      <span className="min-w-0 break-words">{note}</span>
+      <NavLink to="/admin/backups" className="shrink-0 font-semibold underline underline-offset-2">
+        Naar de back-ups
+      </NavLink>
+    </div>
+  );
+}
 
 export function Shell({ children }: { children: ReactNode }) {
   const { user, logout } = useAdminAuth();
@@ -144,6 +177,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </Btn>
             </div>
           </header>
+          {isOwner && <BackupBanner />}
           <main className="flex-1 p-4 sm:p-6">
             <div key={location.pathname} className="animate-float-up">
               {children}

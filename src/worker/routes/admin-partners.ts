@@ -14,6 +14,7 @@ import { searchVariants } from "../lib/db-admin";
 import { canUseArea } from "../lib/doc-store";
 import { ensureCompanyDossier, renameCompanyDossier } from "../lib/doc-db";
 import { companyCreate, companyPatch, contactCreate, contactPatch, domainOf, normalizeEnterpriseNumber, normalizeVat, PARTNER_STATUSES, STATUS_LABELS } from "../lib/partners";
+import { offsetParam } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -149,7 +150,7 @@ app.get("/companies", async (c) => {
     parts.push(`(${ors.join(" OR ")})`);
   }
   const limit = Math.min(Math.max(Number(sp.get("limit") ?? 25) || 25, 1), 100);
-  const offset = Math.max(Number(sp.get("offset") ?? 0) || 0, 0);
+  const offset = offsetParam(sp.get("offset"));
   const where = `WHERE ${parts.join(" AND ")}`;
   const canContracts = holds(c, "contracts.read");
   const [rows, total, byStatus] = await c.env.DB.batch([

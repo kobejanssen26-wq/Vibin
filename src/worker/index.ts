@@ -10,7 +10,7 @@ import { PREVIEW_COOKIE, PREVIEW_PASS_DAYS, signPass, verifyCode, verifyPass } f
 import { clientIp, rateLimit } from "./lib/ratelimit";
 import { withSession, requireAuth } from "./middleware/auth";
 import { withAdminSession, requireStaff, ccPermissionGate } from "./middleware/admin";
-import { canonicalOrigin, noStoreByDefault, requestLimits, securityHeaders } from "./middleware/web-hardening";
+import { canonicalOrigin, noStoreByDefault, requestLimits, sameOriginWrites, securityHeaders } from "./middleware/web-hardening";
 import { resolveAdminSession } from "./lib/admin-session";
 import { ADMIN_SESSION_COOKIE, isStaffRole } from "@shared/constants";
 import { eq } from "drizzle-orm";
@@ -49,6 +49,8 @@ import adminDatabaseRoutes from "./routes/admin-database";
 import adminPartnersRoutes from "./routes/admin-partners";
 import adminContractsRoutes from "./routes/admin-contracts";
 import adminFinanceRoutes from "./routes/admin-finance";
+import adminBackupsRoutes from "./routes/admin-backups";
+import { runBackupTick } from "./lib/backup";
 import adminFilesRoutes from "./routes/admin-files";
 import adminOutreachRoutes from "./routes/admin-outreach";
 import adminOutreachMailRoutes from "./routes/admin-outreach-mail";
@@ -85,7 +87,8 @@ api.use("*", async (c, next) => {
   })(c, next);
 });
 
-// Body size + content-type rules for every /api call (see middleware/web-hardening.ts).
+// A write that another website caused is refused; then body size + content-type rules for every /api call (see middleware/web-hardening.ts).
+api.use("*", sameOriginWrites);
 api.use("*", requestLimits);
 api.use("*", noStoreByDefault);
 api.use("*", withSession);
@@ -242,6 +245,7 @@ commandCenter.route("/", adminSwipeRoutes); // owner swipe manager: keep / delet
 commandCenter.route("/outreach", adminOutreachRoutes); // provider outreach: orgs, contacts, settings
 commandCenter.route("/outreach", adminOutreachMailRoutes); // drafts, approval, send, campaigns
 commandCenter.route("/", adminSysinfoRoutes); // Systeeminformatie: what is connected, database size/tables (owner only)
+commandCenter.route("/backups", adminBackupsRoutes); // back-ups: make, check, download, import, restore (owner only: not in the permission table)
 commandCenter.route("/finance", adminFinanceRoutes); // financial administration per company: invoices, payments, credit notes (finance.read / finance.write)
 commandCenter.route("/contracts", adminContractsRoutes); // contract creator: versions, PDF/Word, status flow (contracts.read / contracts.write, owner approves)
 commandCenter.route("/partners", adminPartnersRoutes); // companies & contact persons (partners.read / partners.write)
@@ -425,6 +429,12 @@ export default {
     ctx.waitUntil(
       runOutreachTick(env).catch((e) => {
         console.error("outreach tick failed", e);
+      }),
+    );
+    // one automatic back-up a day (the 30-minute cron only checks whether one is due)
+    ctx.waitUntil(
+      runBackupTick(env).catch((e) => {
+        console.error("backup tick failed", e);
       }),
     );
     ctx.waitUntil(

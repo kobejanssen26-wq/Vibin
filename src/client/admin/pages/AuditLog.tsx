@@ -1,5 +1,6 @@
 import { useSearchParams } from "react-router-dom";
 import { cc } from "../api";
+import { AUDIT_LABELS } from "../audit-labels";
 import { RangePicker, useResource } from "../lib";
 import {
   ErrorNote,
@@ -126,7 +127,10 @@ export function AuditLog() {
                     <Td className="text-xs">
                       {r.actorEmail || r.actorId || r.actorType}
                     </Td>
-                    <Td mono>{r.action}</Td>
+                    <Td mono>
+                      {r.action}
+                      {AUDIT_LABELS[r.action] && <span className="block font-sans text-xs font-normal text-slate-500">{AUDIT_LABELS[r.action]}</span>}
+                    </Td>
                     <Td className="text-xs">
                       {r.targetType ? (
                         <>
