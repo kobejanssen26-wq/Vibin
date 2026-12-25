@@ -1,8 +1,10 @@
-import { forwardRef, useEffect } from "react";
+import { forwardRef } from "react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { LogoMark } from "./Logo";
 import { IconClose } from "./icons";
+import { Overlay } from "./Overlay";
+import { SafeImage } from "./SafeImage";
 import { useLang } from "../lib/i18n";
 
 /* ------------------------------- Button ------------------------------- */
@@ -233,6 +235,11 @@ export function SectionHead({
 }
 
 /* ------------------------------- Modal ------------------------------ */
+/**
+ * Standard dialog (title + close button + content). Built on <Overlay>: drawn in <body>, the page behind is locked,
+ * Escape / a tap outside / the close button all close it, and when the content is taller than the screen only the
+ * content scrolls — the title and the close button stay in view.
+ */
 export function Modal({
   title,
   onClose,
@@ -243,40 +250,23 @@ export function Modal({
   children: ReactNode;
 }) {
   const { t } = useLang();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    const { overflow } = document.body.style;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = overflow;
-    };
-  }, [onClose]);
-
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-navy/50 p-4 backdrop-blur-sm sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div className="card-raised w-full max-w-sm animate-slide-up p-5">
-        <div className="mb-3 flex items-start justify-between gap-4">
+    <Overlay onClose={onClose} label={title} placement="sheet" backdropClassName="bg-navy/50 p-4 backdrop-blur-sm">
+      <div className="card-raised flex max-h-[calc(100vh-2rem)] w-full max-w-sm animate-slide-up flex-col [max-height:calc(100dvh-2rem)]">
+        <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5">
           <h2 className="text-lg font-bold">{title}</h2>
           <button
             type="button"
             aria-label={t("ui.close")}
             onClick={onClose}
-            className="-mr-1 -mt-1 grid h-8 w-8 place-items-center rounded-full text-navy-400 hover:bg-navy/5"
+            className="-mr-2 -mt-1 grid h-11 w-11 place-items-center rounded-full text-navy-400 hover:bg-navy/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             <IconClose size={18} />
           </button>
         </div>
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-2">{children}</div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 
@@ -300,15 +290,7 @@ export function Avatar({
     .slice(0, 2)
     .join("")
     .toUpperCase();
-  return url ? (
-    <img
-      src={url}
-      alt={name}
-      loading="lazy"
-      style={s}
-      className={`shrink-0 rounded-full object-cover ${className}`}
-    />
-  ) : (
+  const initials = (
     <span
       style={s}
       className={`grid shrink-0 place-items-center rounded-full bg-brand-500 font-bold text-white ${className}`}
@@ -316,6 +298,18 @@ export function Avatar({
     >
       {ini}
     </span>
+  );
+  return url ? (
+    <SafeImage
+      src={url}
+      alt={name}
+      loading="lazy"
+      style={s}
+      className={`shrink-0 rounded-full object-cover ${className}`}
+      fallback={initials}
+    />
+  ) : (
+    initials
   );
 }
 

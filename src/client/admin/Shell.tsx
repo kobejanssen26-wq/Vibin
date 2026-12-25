@@ -60,7 +60,7 @@ export function Shell({ children }: { children: ReactNode }) {
             to="/admin"
             end
             aria-label="Command Center home"
-            className="mb-4 flex items-center gap-2 rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            className="mb-4 flex min-h-[44px] items-center gap-2 rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 lg:min-h-0"
           >
             <LogoMark className="h-6 w-6 shrink-0" onDark />
             <span className="text-xs font-semibold text-white">
@@ -70,7 +70,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {groups.map((g) => (
             <div key={g} className="mb-3">
               {g && (
-                <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                <p className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   {g}
                 </p>
               )}
@@ -81,7 +81,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   end={n.to === "/admin"}
                   onClick={() => setOpen(false)}
                   className={({ isActive }) =>
-                    `relative block rounded-md px-2 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
+                    `relative block rounded-md px-2 py-2.5 text-[13px] font-medium lg:py-1.5 transition-colors duration-150 ${
                       isActive
                         ? "bg-white/10 text-white before:absolute before:-left-3 before:top-1/2 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-full before:bg-lime-400"
                         : "text-slate-400 hover:bg-white/5 hover:text-slate-200"

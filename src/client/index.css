@@ -43,6 +43,14 @@
 }
 
 @layer components {
+  /* -------- popups -------- */
+  /* Tallest a bottom sheet / dialog card may be. `vh` first (older browsers), `dvh` after it: on a phone `vh` is the
+     height WITHOUT the browser's address bar, so a `92vh` card is taller than the visible screen. */
+  .sheet-card {
+    max-height: 92vh;
+    max-height: min(92dvh, 52rem);
+  }
+
   /* -------- buttons -------- */
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-[15px] font-semibold
@@ -138,6 +146,81 @@
 /* swipe stack perspective */
 .swipe-stack {
   perspective: 1200px;
+}
+
+/*
+ * The swipe screen is one screenful: the card AND the four buttons are in view without scrolling on every phone
+ * (before, on a 360x640 phone the pass / like buttons sat below the fold and could only be reached by scrolling
+ * outside the card). The screen is the visible height minus the app header; the card takes whatever is left and keeps
+ * its 3:4.1 shape. Browsers without container-query units keep the older "card as wide as the column" layout.
+ */
+.swipe-page {
+  min-height: calc(100vh - 8rem);
+}
+@supports (height: 1dvh) and (height: 1cqh) {
+  .swipe-page {
+    height: calc(100dvh - 5.6rem - env(safe-area-inset-top));
+    min-height: 31rem;
+    margin-bottom: -5.5rem; /* <main> keeps 6rem of bottom padding; the swipe screen uses most of it */
+  }
+  .swipe-stage {
+    container-type: size;
+    min-height: 0;
+    flex: 1 1 0%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .swipe-stage .swipe-stack {
+    flex: none;
+    width: auto;
+    max-width: 100%;
+    height: min(100cqh, calc(100cqw / 0.7317));
+  }
+}
+
+/* A phone held sideways is only ~375px tall: card and buttons sit side by side, the filter summary is left out
+   (it is on the group page) and the app header scrolls away instead of staying stuck on top. */
+@media (orientation: landscape) and (max-height: 520px) {
+  header.sticky {
+    position: static;
+  }
+  .swipe-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1.25rem;
+    align-items: center;
+    height: auto;
+    min-height: 0;
+    margin-top: -0.5rem;
+    margin-bottom: 0;
+  }
+  .swipe-page > * {
+    grid-column: 1 / -1;
+  }
+  .swipe-page > :first-child {
+    margin-bottom: 0.25rem;
+  }
+  .swipe-page > .swipe-filters {
+    display: none;
+  }
+  .swipe-page > .swipe-stage {
+    grid-column: 1;
+    grid-row: 3;
+    height: 15.5rem;
+    flex: none;
+  }
+  .swipe-page > .swipe-buttons {
+    grid-column: 2;
+    grid-row: 3;
+    flex-direction: column;
+    margin-top: 0;
+    gap: 0.6rem;
+  }
+  .swipe-page > .swipe-count {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
 }
 
 /* ------------------------------------------------------------------ *

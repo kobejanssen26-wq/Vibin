@@ -136,7 +136,13 @@ export function SwipeCard({
       onPointerUp={onUp}
       onPointerCancel={onUp}
     >
-      <article className="card-raised group relative h-full overflow-hidden">
+      <article
+        className={`card-raised group relative h-full overflow-hidden ${
+          // the card BEHIND the top one only has to look like a card: its text would otherwise peek out under the top card
+          interactive ? "" : "[&>*]:invisible"
+        }`}
+        aria-hidden={interactive ? undefined : true}
+      >
         {/* edge glow feedback */}
         <div
           className="pointer-events-none absolute inset-0 z-10 rounded-3xl ring-4 ring-inset ring-brand-500 transition-opacity"
@@ -214,7 +220,8 @@ export function SwipeCard({
           <Stamp text={t("swipeCard.stampLoveIt")} cls="text-lime-500 border-lime-500" op={superOp} rotate={-7} pos="left-1/2 -translate-x-1/2 bottom-6" />
 
           <div className="absolute bottom-3 left-3 right-3 text-white">
-            <h2 className="text-[22px] font-extrabold leading-tight drop-shadow-sm">
+            {/* two lines at most: a long name must not run up into the category label above it */}
+            <h2 className="line-clamp-2 text-lg font-extrabold leading-tight drop-shadow-sm min-[360px]:text-[22px]">
               {activity.title}
             </h2>
             <p className="mt-0.5 flex items-center gap-1 text-sm text-white/90">

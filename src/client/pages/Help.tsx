@@ -77,7 +77,7 @@ export function Help() {
         <div className="card divide-y divide-paper-line">
           {FAQ_IDS.map((n) => (
             <details key={n} className="group px-4 py-3">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-navy marker:hidden">
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-semibold text-navy marker:hidden">
                 {t(`help.faq.${n}.q` as Key)}
                 <IconChevronRight
                   size={16}

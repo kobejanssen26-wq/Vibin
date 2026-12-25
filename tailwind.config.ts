@@ -147,12 +147,15 @@ export default {
           "100%": { transform: "scaleX(1)" },
         },
       },
+      // fill-mode `backwards`, NOT `both`: with `both` the last keyframe (`transform: translateY(0)`) stays applied after
+      // the animation ends, and any element with a transform becomes the containing block of its `position: fixed`
+      // descendants — so every popup inside a page that had faded in was positioned against the PAGE instead of the screen.
       animation: {
-        "fade-in": "fade-in 0.15s ease-out both",
-        "pop-in": "pop-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both",
-        "float-up": "float-up 0.32s ease-out both",
-        "slide-up": "slide-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both",
-        "avatar-in": "avatar-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "fade-in": "fade-in 0.15s ease-out backwards",
+        "pop-in": "pop-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards",
+        "float-up": "float-up 0.32s ease-out backwards",
+        "slide-up": "slide-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards",
+        "avatar-in": "avatar-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards",
         "lime-sweep": "lime-sweep 0.9s ease-out both",
         "ring-pulse": "ring-pulse 1.4s ease-out infinite",
         shimmer: "shimmer 1.6s infinite",

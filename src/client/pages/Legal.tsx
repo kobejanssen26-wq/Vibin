@@ -11,7 +11,7 @@ export function Legal({ tab }: { tab: "privacy" | "terms" }) {
     <div className="mx-auto max-w-2xl px-5 py-10">
       <Link
         to="/"
-        className="mb-8 inline-flex items-center gap-1 text-sm font-semibold text-navy-500 hover:text-navy"
+        className="-ml-2 mb-6 inline-flex min-h-[44px] items-center gap-1 px-2 text-sm font-semibold text-navy-500 hover:text-navy"
       >
         <IconArrowLeft size={16} /> {t("contact.back")}
       </Link>

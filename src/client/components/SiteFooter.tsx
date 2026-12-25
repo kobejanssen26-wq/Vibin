@@ -46,7 +46,7 @@ export function SiteFooter() {
           </p>
           <div className="flex items-center gap-4">
             <LanguageSwitcher />
-            <Link to="/login" className="text-xs font-semibold text-navy-500 hover:text-navy">
+            <Link to="/login" className="inline-flex min-h-[44px] items-center px-2 text-xs font-semibold text-navy-500 hover:text-navy">
               {t("footer.login")}
             </Link>
           </div>
@@ -60,7 +60,7 @@ function FooterCol({ title, children }: { title: string; children: React.ReactNo
   return (
     <div>
       <h3 className="text-xs font-bold uppercase tracking-wide text-navy-400">{title}</h3>
-      <ul className="mt-3 space-y-2.5">{children}</ul>
+      <ul className="mt-2 space-y-0">{children}</ul>
     </div>
   );
 }
@@ -68,7 +68,7 @@ function FooterCol({ title, children }: { title: string; children: React.ReactNo
 function FooterLink({ to, children }: { to: string; children: React.ReactNode }) {
   return (
     <li>
-      <Link to={to} className="text-sm text-navy-500 hover:text-navy">
+      <Link to={to} className="inline-flex min-h-[44px] items-center text-sm text-navy-500 hover:text-navy sm:min-h-0 sm:py-1.5">
         {children}
       </Link>
     </li>
@@ -86,7 +86,7 @@ function LanguageSwitcher() {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`${t("footer.language")}: ${LANGUAGES.find((l) => l.code === lang)?.label}`}
-        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-navy-500 hover:bg-paper-card hover:text-navy"
+        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-navy-500 hover:bg-paper-card hover:text-navy"
       >
         <IconGlobe size={15} aria-hidden="true" />
         {LANGUAGES.find((l) => l.code === lang)?.label}

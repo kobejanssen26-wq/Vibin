@@ -10,6 +10,7 @@ import {
 } from "../components/ui";
 import { PageHeader } from "../components/PageHeader";
 import { ReportButton } from "../components/ReportButton";
+import { SafeImage } from "../components/SafeImage";
 import {
   IconCalendar,
   IconChat,
@@ -96,13 +97,11 @@ export function PlanView() {
       <div className="lg:grid lg:grid-cols-[1.6fr_1fr] lg:items-start lg:gap-6">
       <article className="card overflow-hidden">
         <div className="relative h-48 w-full overflow-hidden">
-          {a.imageUrl ? (
-            <img
-              src={a.imageUrl}
-              alt={a.title}
-              className="h-full w-full object-cover"
-            />
-          ) : (
+          <SafeImage
+            src={a.imageUrl}
+            alt={a.title}
+            className="h-full w-full object-cover"
+            fallback={
             <div className="relative grid h-full w-full place-items-center bg-vibin-blue">
               <div
                 className="absolute inset-0 opacity-[0.12]"
@@ -116,7 +115,8 @@ export function PlanView() {
                 {a.categoryIcon}
               </span>
             </div>
-          )}
+            }
+          />
           <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-navy/75 to-transparent" />
           <span className="chip absolute left-3 top-3 border-white/20 bg-white/90 backdrop-blur">
             {a.categoryIcon} {a.categoryLabel}

@@ -1,0 +1,98 @@
+# VIBIN — professionele upgrade (december 2026)
+
+Dit document is het werkdossier van de grote upgrade: wat VIBIN al had, wat ontbrak, welke keuzes gemaakt zijn en
+waarom, en de stand per fase. Het wordt bijgewerkt bij elke fase.
+
+## 1. Analyse: wat bestaat er al?
+
+| Onderdeel | Wat het werkelijk is (uit de code) |
+|---|---|
+| Website (voorkant) | React 18 + TypeScript + Vite 6 + Tailwind 3 + React Router 7. Eén app die op elk scherm werkt. |
+| Beheerpaneel | Zelfde app, onder `/admin/*`; aparte inlog (wachtwoord + authenticator), eigen sessie en CSRF-beveiliging. |
+| Backend | Eén Cloudflare Worker met Hono 4 (`src/worker`), validatie met Zod, database-toegang met Drizzle. |
+| Database | **Cloudflare D1** (dat is SQLite, géén Microsoft SQL Server), binding `DB`, database `vibin-db`, 18 migraties, 52 tabellen. |
+| Tijdelijke gegevens | Cloudflare KV (`KV`): sessies, begrenzing van pogingen. |
+| Hosting | Cloudflare Workers (code + de gebouwde website als "assets"), domein `vibin.be`. Elke 30 minuten draait een geplande taak (live events). |
+| Bestanden | Geen eigen bestandsopslag. Optioneel R2 (`MEDIA`) voor foto's, niet ingeschakeld. De File Manager in het paneel bewerkt de **code** via GitHub. |
+| E-mail | Resend (alleen als `EMAIL_API_KEY` is ingesteld). |
+| Andere diensten | Google Street View (foto's, optioneel), Anthropic (eerste antwoord in de helpdesk, optioneel), GitHub (File Manager). |
+| Bedrijven | Er is geen bedrijfsdossier. Wel `outreach_orgs` (één rij per website-domein, met contactadressen) en `providers` (alleen de 2 gegevensbronnen). |
+| Contracten | 6 contractsjablonen als tekstbestanden in `documents/contracts/` (Markdown, laten nakijken door een jurist). Geen generator. |
+| Excel | Alleen CSV-import van activiteiten. Geen XLSX. |
+| Back-ups | Geen eigen back-up in de app. Wel Cloudflare "Time Travel" (herstel tot 7/30 dagen terug, afhankelijk van het plan). |
+
+### Wat ontbreekt voor jouw doel
+
+Een centrale plek met: uitleg over hoe alles werkt, databasebeheer en Excel, een echte bestandsbeheerder voor
+documenten (per bedrijf), bedrijfsdossiers met contracten en betalingen, en een back-upsysteem dat gecontroleerd wordt.
+
+### Belangrijkste keuzes
+
+* **Geen nieuw systeem ernaast.** Alles komt in dezelfde Worker, dezelfde database en hetzelfde beheerpaneel. Nieuwe tabellen komen
+  er alleen bij (nooit weggehaald of gewijzigd), via migraties die bestaande gegevens ongemoeid laten.
+* **Documenten staan in de database (D1), niet in GitHub en (nog) niet in R2.** Een Git-repository is geen veilige plek voor contracten
+  en facturen (elke wijziging blijft voor altijd bewaard en is breed leesbaar). R2 vereist een extra account-stap en een
+  extra instelling voordat de site uitgerold kan worden. D1 werkt meteen, valt automatisch onder dezelfde back-up en dezelfde
+  toegangscontrole, en past bij contracten, facturen, logo's en Excel-bestanden tot 10 MB per bestand. De bestandslaag is zo gebouwd
+  dat R2 of Google Drive later kunnen worden toegevoegd zonder de rest te herschrijven.
+* **Google Drive en Microsoft OneDrive/Excel Online** vragen een toestemming van jou (OAuth) en eigen sleutels. Dat kan ik niet zelf regelen;
+  het onderzoek staat in sectie 4 en op de pagina *Systeeminformatie → Integraties*.
+
+## 2. Fase 1 — audit van de hele website
+
+Methode: echte Chromium-browser (Playwright), 18 schermformaten voor de gewone site (kleine tot grote telefoons, staand en liggend,
+tablets, laptops, desktop, 4K en ultrabreed) en 8 formaten voor het beheerpaneel, 496 metingen: scrollbalk opzij, elementen buiten beeld,
+fouten in de console, mislukte aanvragen, lege pagina's, kleine tikdoelen, kleine tekst, kapotte afbeeldingen. Daarnaast handmatig:
+schermafbeeldingen bekeken en alle popups, swipe-gebaren, toetsenbord en focus getest.
+
+### Gevonden en opgelost
+
+| # | Probleem | Oorzaak | Oplossing |
+|---|---|---|---|
+| 1 | **"Meer info" opent op een verkeerde plek; het kruisje is niet bereikbaar** (je meldde dit) | De pagina wordt ingeschoven met een animatie (`animate-float-up`) die na afloop een `transform` bleef behouden. Een element met een `transform` is voor alle `position: fixed`-kinderen de "bovenliggende ruimte". Elke popup lag dus niet op het scherm maar op de **hele pagina** (op een telefoon van 700 px hoog liep hij 100 px onder het scherm uit; de pagina erachter was vergrendeld, dus je kon niet bij de knoppen). | Animaties behouden hun laatste stap niet meer (`backwards` i.p.v. `both`) **én** alle popups worden nu rechtstreeks in `<body>` getekend (`Overlay`), dus geen enkele ouder kan ze nog verschuiven. |
+| 2 | Het kruisje scrolde mee met de inhoud | Het stond in de scrollende inhoud | Het kruisje staat vast in de hoek van de popup, de inhoud scrolt eronder. |
+| 3 | Pagina achter de popup scrolde mee / sprong naar boven | Alleen `overflow: hidden` op `<body>` | Slot dat de scrollpositie onthoudt en na sluiten exact terugzet (werkt ook op iPhone). |
+| 4 | Popup hoger dan het zichtbare scherm op telefoons | `92vh` telt de adresbalk niet mee | `dvh`-eenheden met terugval. |
+| 5 | Geen toetsenbordbeheer in popups | — | Focus gaat in de popup, blijft erin (Tab), gaat terug naar waar je was; Escape sluit alleen de bovenste popup; tikken ernaast sluit (zonder dat de tik door de popup heen op iets eronder valt). |
+| 6 | Match-viering kon vastlopen op een liggende telefoon (knop buiten beeld, niet scrollbaar) | `overflow-hidden` + gecentreerd | Scrolt nu veilig vanaf de bovenkant. |
+| 7 | Vaste knoppenbalk (groepsinstellingen) en zijpanelen in het beheerpaneel hadden hetzelfde "verschoven" probleem | Zelfde oorzaak als 1 | Opgelost door de animatiefout. |
+| 8 | Swipe-knoppen (pass / like) onder de vouw op telefoons ≤ 700 px hoog | Kaart had een vaste verhouding van de breedte | Kaart + knoppen passen nu altijd in één scherm (container-eenheden); liggend: knoppen naast de kaart. |
+| 9 | Lange titel liep over het categorielabel; tekst van de kaart *achter* de bovenste kaart stak eronder uit | — | Titel max. 2 regels; achtergrondkaart toont geen tekst. |
+| 10 | Kapotte afbeelding toonde een icoon met alt-tekst (detailscherm, plan, datumstem, viering, avatars, startpagina) | Alleen de swipekaart had een terugval | `SafeImage`: valt terug op een kleurvlak of initialen. |
+| 11 | Beheerpaneel: filterbalken liepen buiten het scherm op telefoons (gebruikers, activiteiten, events, outreach, kwaliteit, support, audit, groepen, data-kwaliteit) | Rechterdeel van de paginakop had `shrink-0` | Mag nu naar de volgende regel; trechter-rijen passen op 360 px. |
+| 12 | Te kleine tikdoelen (< 32 px): terug-links, "wachtwoord vergeten", FAQ-rijen, rapporteer-knop, lid-knoppen, taalknop, menu van het beheerpaneel | — | Minimaal 40–44 px tikvlak. |
+
+### Test die dit bewaakt
+
+`node tests/responsive-ui.mjs` (na `npm run build`): start een eigen server, doorloopt 11 schermformaten (320 px smalle telefoon tot 2560 px monitor,
+staand en liggend) en controleert 179 dingen: popup precies op het scherm, kruisje bereikbaar, pagina erachter vergrendeld en na sluiten terug op
+dezelfde plek, Escape / tik ernaast / kruisje, toetsenbordfocus, swipe-kaart + knoppen in beeld, viering doorgaan-knop bereikbaar,
+dialogen binnen beeld, geen zijwaartse scrollbalk op 13 pagina's.
+
+### Niet gevonden / geen probleem
+
+Geen horizontale scrollbalk op de gewone site op geen enkel van de 18 formaten; geen fouten in de console; geen mislukte aanvragen;
+geen lege pagina's.
+
+### Bekend en bewust zo
+
+* Foto's van activiteiten staan op de websites van de aanbieders en worden daarvandaan geladen (zo is de gegevensset opgebouwd).
+  Dat kan trager zijn of mislukken; er is nu overal een nette terugval. Voor privacy (het IP-adres van de bezoeker gaat naar die sites) en
+  snelheid is een eigen kopie (R2) op termijn beter.
+* De startpagina toont als voorbeeld een foto van de website van het Museum of Illusions.
+
+## 3. Status per fase
+
+| Fase | Onderdeel | Stand |
+|---|---|---|
+| 1 | Website-audit, scrollproblemen, responsive | **klaar** (zie boven) |
+| 2 | Systeeminformatie | gepland |
+| 3 | Databasebeheer + Excel | gepland |
+| 4 | File Manager voor documenten | gepland |
+| 5 | Bedrijven & Partners, contractgenerator | gepland |
+| 6 | Betalingen (administratief) | gepland |
+| 7 | Securityaudit | gepland |
+| 8 | Navigatie | gepland |
+| 9 | Back-ups en logboeken | gepland |
+
+(De tabel wordt bijgewerkt zodra een fase af is.)
