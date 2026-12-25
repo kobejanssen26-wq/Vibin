@@ -84,6 +84,13 @@ export const TABLE_NOTES: Record<string, string> = {
   credentials: "De versleutelde kluis met gegevens van externe diensten",
   credential_access_log: "Wie wanneer iets uit de kluis heeft bekeken",
   d1_migrations: "Bijhouden welke database-updates al zijn uitgevoerd",
+  // Bedrijven & Partners, contracten, financiën
+  partner_companies: "Bedrijven waar VIBIN mee werkt: profiel, ondernemingsnummer, status (Admin → Bedrijven & Partners)",
+  partner_contacts: "Contactpersonen van die bedrijven",
+  contracts: "Contracten met bedrijven: soort, status, afspraken, start en einde",
+  contract_versions: "Elke versie van een contract, onveranderlijk, met de volledige tekst en een vingerafdruk",
+  contract_events: "De geschiedenis van een contract (gemaakt, nieuwe versie, elke statuswijziging, wie en waarom)",
+  finance_entries: "Facturen, betalingen en creditnota's per bedrijf (alleen administratie: er wordt niets betaald of verstuurd)",
   // Databasebeheer (Admin -> Databasebeheer)
   db_change_sets: "Elke aanpassing en Excel-import vanuit Databasebeheer (wie, wanneer, welk bestand, toegepast of ongedaan gemaakt)",
   db_changes: "Per rij de oude en nieuwe waarden van die wijzigingen, waarmee ongedaan maken kan",

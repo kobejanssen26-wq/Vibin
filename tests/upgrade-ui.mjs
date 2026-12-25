@@ -9,6 +9,8 @@
  *       on a computer and a phone, and what a person with fewer rights sees
  *   [3] Databasebeheer: browse, search, filter, sort, edit (with validation and undo), Excel export, import (preview, apply, undo), history,
  *       read-only tables, on a computer and a phone, and no access for staff
+ *   [4] Bedrijven & Partners, Contract Creator (wizard, VIBIN's own data, PDF/Word download, approval flow, new version) and Financiën
+ *       (invoice, part payment, cancel, overview), on a computer and a phone, and what people with fewer rights see
  */
 import path from "node:path";
 import fs from "node:fs";
@@ -470,6 +472,270 @@ async function main() {
     await page.getByText("No access").waitFor();
     ok("…and the page itself says 'No access' (the server refuses as well)", true);
     await ctx.close();
+  }
+
+
+  /* ------------------------ Bedrijven, contracten, financiën ------------------------ */
+  console.log("\n[4] Bedrijven & Partners, Contracten, Financiën");
+  const pr = await h.joinViaInvite(owner, "partnerread@test.local", ["storage.read", "partners.read"], "PartnerRead");
+  const fin = await h.joinViaInvite(owner, "finonly@test.local", ["finance.read"], "FinOnly");
+  const dlSave = async (page, click) => {
+    const [download] = await Promise.all([page.waitForEvent("download"), click()]);
+    const file = path.join(SHOTS, `dl-${Date.now()}-${download.suggestedFilename().replace(/[^\w.-]/g, "_")}`);
+    await download.saveAs(file);
+    return { name: download.suggestedFilename(), bytes: fs.readFileSync(file) };
+  };
+
+  for (const [label, w, hgt, touch] of [["computer", 1366, 900, false], ["phone", 390, 844, true]].filter(([l]) => !process.env.ONLY || process.env.ONLY === l)) {
+    const { ctx, page, errors } = await open(w, hgt, touch);
+    const phone = label === "phone";
+    const nameCo = phone ? "Bowling Brugge" : "Karting Gent";
+    const legalCo = `${nameCo} NV`;
+    const number = phone ? "0203.430.576" : "0403.170.701";
+    await page.goto(`${h.BASE}/admin/partners`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Bedrijven & Partners" }).waitFor();
+    if (!phone) await page.getByText("Er zijn nog geen bedrijven").waitFor();
+    ok(`(${label}) the list page loads and the sidebar has the new entries`, phone || /Bedrijven & Partners[\s\S]*Contracten[\s\S]*Financiën/.test(await page.locator("aside").first().innerText()));
+
+    // add a company: a typo in the enterprise number is explained next to the field
+    await page.getByRole("button", { name: "Nieuw bedrijf" }).click();
+    const dlg = page.getByRole("dialog");
+    await dlg.getByLabel(/^Naam \(zoals je die gebruikt\)/).fill(nameCo);
+    await dlg.getByLabel("Officiële naam").fill(legalCo);
+    await dlg.getByLabel("Ondernemingsnummer").fill(number.slice(0, -1) + (number.endsWith("1") ? "2" : "7"));
+    await dlg.getByLabel("Gemeente").fill("Gent");
+    await dlg.getByLabel("Website").fill(`https://www.${nameCo.toLowerCase().replace(/ /g, "")}.be`);
+    await dlg.getByRole("button", { name: "Bedrijf toevoegen" }).click();
+    await dlg.getByText(/geen geldig Belgisch ondernemingsnummer/).first().waitFor();
+    ok(`(${label}) a mistyped enterprise number is refused in plain words, the form stays filled in`, (await dlg.getByLabel(/^Naam \(zoals/).inputValue()) === nameCo);
+    await dlg.getByLabel("Ondernemingsnummer").fill(number);
+    await dlg.getByRole("button", { name: "Bedrijf toevoegen" }).click();
+    await page.getByRole("heading", { name: nameCo }).waitFor();
+    const companyId = page.url().split("/partners/")[1].split(/[#?]/)[0];
+    ok(`(${label}) the company is created and its page opens`, /^[\w-]{10,}$/.test(companyId), page.url());
+    ok(`(${label}) the profile shows the enterprise number and status`, (await page.locator("body").innerText()).includes(number) && /Prospect/.test(await page.locator("body").innerText()));
+    ok(`(${label}) no sideways scrollbar, nothing runs out of its panel`, (await sideways(page)) <= 1 && (await spill(page)).length === 0, { s: await sideways(page), spill: await spill(page) });
+
+    // contacts
+    await page.getByRole("tab", { name: /Contactpersonen/ }).click();
+    await page.getByRole("button", { name: "Contactpersoon toevoegen" }).click();
+    const cd = page.getByRole("dialog");
+    await cd.getByLabel(/^Naam/).fill("An Peeters");
+    await cd.getByLabel("Functie").fill("zaakvoerder");
+    await cd.getByLabel("E-mail").fill("not-an-email");
+    await cd.getByRole("button", { name: "Opslaan" }).click();
+    await cd.getByText(/geldig e-mailadres/).first().waitFor();
+    await cd.getByLabel("E-mail").fill(`an@${nameCo.toLowerCase().replace(/ /g, "")}.be`);
+    await cd.getByRole("button", { name: "Opslaan" }).click();
+    await page.getByText("hoofdcontact").first().waitFor();
+    ok(`(${label}) a contact person is added; the first one becomes the main contact`, true);
+
+    // edit the company
+    await page.getByRole("tab", { name: "Overzicht" }).click();
+    await page.getByRole("button", { name: "Aanpassen" }).click();
+    await page.getByRole("dialog").getByLabel("Status van de samenwerking").selectOption("active");
+    await page.getByRole("dialog").getByRole("button", { name: "Opslaan" }).click();
+    await page.getByText("De gegevens zijn opgeslagen.").waitFor();
+    await page.getByText("Actieve samenwerking").first().waitFor();
+    ok(`(${label}) the status can be changed`, true);
+
+    // the dossier
+    await page.getByRole("button", { name: "Dossier openen" }).click();
+    await page.getByRole("heading", { name: "Bestanden" }).waitFor();
+    await page.getByRole("navigation", { name: "Waar je bent" }).getByText(nameCo).waitFor();
+    for (const f of ["Contracten", "Facturen", "Betalingen", "Contactgegevens", "Afbeeldingen"]) await page.getByRole("button", { name: new RegExp(`^${f}`) }).first().waitFor();
+    ok(`(${label}) the dossier folder opens with its five folders`, true);
+    await page.goBack();
+    await page.getByRole("heading", { name: nameCo }).waitFor();
+
+    // Contract Creator
+    await page.getByRole("tab", { name: /Contracten/ }).click();
+    await page.getByText(/Er zijn nog geen contracten/).waitFor();
+    await page.getByRole("button", { name: "Nieuw contract" }).last().click();
+    await page.getByRole("heading", { name: "Nieuw contract" }).waitFor();
+    await page.getByRole("button", { name: "Volgende" }).click().catch(() => {});
+    await page.getByText("Kies eerst welke soort samenwerking").waitFor();
+    ok(`(${label}) the wizard does not let you skip choosing a kind (says so)`, true);
+    await page.getByLabel(/Commissie per boeking/).check();
+    ok(`(${label}) the main contact is chosen by default`, /An Peeters/.test(await page.getByLabel("Wie ondertekent voor het bedrijf?").evaluate((el) => el.options[el.selectedIndex].text)));
+    await page.getByRole("button", { name: "Volgende" }).click();
+    await page.getByLabel("Commissiepercentage").fill("12,5");
+    await page.getByRole("button", { name: "Volgende" }).click();
+    await page.getByLabel("Opzegtermijn (dagen)").waitFor();
+    ok(`(${label}) no sideways scrollbar on the wizard`, (await sideways(page)) <= 1 && (await spill(page)).length === 0, { s: await sideways(page), spill: await spill(page) });
+    await page.getByRole("button", { name: "Controleren" }).click();
+    // the first time, VIBIN's own data is asked for (nothing is guessed); once it is saved the check just goes on
+    const askedForParty = await Promise.race([
+      page.getByRole("heading", { name: "Gegevens van VIBIN zelf" }).waitFor().then(() => true),
+      page.getByText("Controleer het contract").waitFor().then(() => false),
+    ]);
+    if (askedForParty) {
+      ok(`(${label}) VIBIN's own data is asked for first (nothing is guessed)`, /nog niet ingevuld/.test(await page.locator("body").innerText()));
+      await page.getByLabel(/Juridische naam van het bedrijf achter VIBIN/).fill("VIBIN Projects BV");
+      await page.getByLabel("Adres van de zetel").fill("Voorbeeldstraat 1, 9000 Gent");
+      await page.getByLabel("Ondernemingsnummer").fill("0403.170.701");
+      await page.getByLabel(/Wie ondertekent voor VIBIN/).fill("Kobe Janssen");
+      await page.getByLabel("Functie").fill("zaakvoerder");
+      await page.getByLabel("Plaats waar contracten opgemaakt worden").fill("Gent");
+      await page.getByLabel("Bevoegde rechtbank").fill("ondernemingsrechtbank Gent");
+      await page.getByRole("button", { name: "Opslaan", exact: true }).click();
+      await page.getByText("Controleer het contract").waitFor(); // saving VIBIN's data carries straight on with the check
+    }
+    await page.getByText("Controleer het contract").waitFor();
+    const previewText = await page.locator("pre").first().innerText();
+    ok(`(${label}) the generated contract text is shown for checking, with the company, number and terms`, previewText.includes(legalCo) && previewText.includes(number) && previewText.includes("12,5 % op de netto-ticketprijs") && previewText.includes("An Peeters, zaakvoerder") && previewText.includes("VIBIN Projects BV"), previewText.slice(0, 300));
+    ok(`(${label}) the page says it is a concept that is not legally checked, and lists what a lawyer should check`, /nog niet juridisch gecontroleerd/.test(await page.locator("body").innerText()) && /Aansprakelijkheid/.test(await page.locator("body").innerText()));
+    ok(`(${label}) the check step fits the screen`, (await sideways(page)) <= 1 && (await spill(page)).length === 0, { s: await sideways(page), spill: await spill(page) });
+    await page.screenshot({ path: path.join(SHOTS, `contract-preview-${label}.png`), fullPage: true });
+    await page.getByRole("button", { name: "Opslaan als concept" }).click();
+    await page.getByText("Concept", { exact: true }).first().waitFor();
+    const contractId = page.url().split("/contracts/")[1].split(/[#?]/)[0];
+    ok(`(${label}) saving makes a draft contract`, /^[\w-]{10,}$/.test(contractId), page.url());
+
+    // the contract page
+    await page.getByRole("heading", { name: new RegExp(`Commissie per boeking — ${nameCo}`) }).waitFor();
+    const text1 = await page.locator("pre").first().innerText();
+    ok(`(${label}) the text tab shows what is in the documents`, text1.includes(legalCo));
+    await page.getByRole("tab", { name: "Versies" }).click();
+    await page.getByText("Versie 1").first().waitFor();
+    const pdf = await dlSave(page, () => page.getByRole("button", { name: "PDF" }).first().click());
+    ok(`(${label}) the PDF downloads as a real PDF, named after the company`, pdf.name === `Contract ${legalCo} v1.pdf` && pdf.bytes.subarray(0, 5).toString() === "%PDF-", pdf.name);
+    const docx = await dlSave(page, () => page.getByRole("button", { name: "Word" }).first().click());
+    ok(`(${label}) the Word file downloads as a real .docx`, docx.name === `Contract ${legalCo} v1.docx` && docx.bytes[0] === 0x50 && docx.bytes[1] === 0x4b, docx.name);
+    await page.getByRole("tab", { name: "Geschiedenis" }).click();
+    await page.getByText("Contract gemaakt").waitFor();
+    ok(`(${label}) the history shows the contract was made`, true);
+
+    // the status flow (the owner does it all here)
+    await page.getByRole("button", { name: "Ter goedkeuring voorleggen" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Bevestigen" }).click();
+    await page.getByText("Wacht op goedkeuring").first().waitFor();
+    await page.getByRole("button", { name: /Goedkeuren/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Bevestigen" }).click();
+    await page.getByRole("dialog").getByText(/toch wilt goedkeuren/).first().waitFor();
+    ok(`(${label}) approving without acknowledging that the text is not legally checked is refused, with an explanation`, true);
+    await page.getByRole("dialog").getByRole("checkbox").check();
+    await page.getByRole("dialog").getByRole("button", { name: "Bevestigen" }).click();
+    await page.getByText("Verstuurd").first().waitFor();
+    await page.getByRole("button", { name: "Als getekend vastleggen" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Bevestigen" }).click();
+    await page.getByText("Getekend", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "Activeren" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Bevestigen" }).click();
+    await page.getByText("Actief", { exact: true }).first().waitFor();
+    ok(`(${label}) the contract goes draft → approval → sent → signed → active`, true);
+    const finalPdf = await (async () => { await page.getByRole("tab", { name: "Versies" }).click(); return dlSave(page, () => page.getByRole("button", { name: "PDF" }).first().click()); })();
+    ok(`(${label}) after approval the PDF is the definitive one (made again, no watermark)`, finalPdf.name === `Contract ${legalCo} v1 (definitief).pdf` && finalPdf.bytes.subarray(0, 5).toString() === "%PDF-", finalPdf.name);
+    await page.getByRole("tab", { name: "Juridisch nakijken" }).click();
+    await page.getByRole("button", { name: /Vastleggen: door een jurist nagekeken/ }).click();
+    await page.getByRole("button", { name: "Controle intrekken" }).waitFor();
+    ok(`(${label}) the owner can record that a lawyer checked it`, true);
+    ok(`(${label}) the contract page fits the screen`, (await sideways(page)) <= 1 && (await spill(page)).length === 0, { s: await sideways(page), spill: await spill(page) });
+
+    // a second contract, then a new version
+    await page.goto(`${h.BASE}/admin/partners/${companyId}/contracts/new`, { waitUntil: "domcontentloaded" });
+    await page.getByLabel(/Vaste vergoeding/).check();
+    await page.getByRole("button", { name: "Volgende" }).click();
+    await page.getByLabel(/Vaste vergoeding \(in euro/).fill("250,00");
+    await page.getByRole("button", { name: "Volgende" }).click();
+    await page.getByRole("button", { name: "Controleren" }).click();
+    await page.getByText("Controleer het contract").waitFor();
+    ok(`(${label}) a fixed-fee contract previews with the fee and the sponsored-listing rules`, /€ 250,00 per maand/.test(await page.locator("pre").first().innerText()) && /Gesponsord/.test(await page.locator("pre").first().innerText()));
+    await page.getByRole("button", { name: "Opslaan als concept" }).click();
+    await page.getByRole("heading", { name: /Vaste vergoeding/ }).waitFor();
+    await page.getByRole("button", { name: "Nieuwe versie maken" }).click();
+    await page.getByRole("heading", { name: "Nieuwe versie maken" }).waitFor();
+    await page.getByRole("button", { name: "Volgende" }).click();
+    await page.getByLabel(/Vaste vergoeding \(in euro/).fill("300,00");
+    await page.getByRole("button", { name: "Volgende" }).click();
+    await page.getByRole("button", { name: "Controleren" }).click();
+    await page.getByText("Controleer het contract").waitFor();
+    await page.getByRole("button", { name: "Nieuwe versie opslaan" }).click();
+    await page.getByRole("heading", { name: /Vaste vergoeding/ }).waitFor();
+    await page.getByRole("tab", { name: "Versies" }).click();
+    await page.getByText("Versie 2").first().waitFor();
+    ok(`(${label}) a changed contract becomes version 2; version 1 stays`, (await page.getByText(/Versie 1/).count()) > 0 && /€ 300,00/.test((await page.getByRole("tab", { name: "Tekst" }).click(), await page.locator("pre").first().innerText())));
+
+    // the contracts list
+    await page.goto(`${h.BASE}/admin/contracts`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Contracten" }).waitFor();
+    await page.getByText(new RegExp(`Commissie per boeking — ${nameCo}`)).first().waitFor();
+    ok(`(${label}) the contracts list shows both contracts with their status`, (await page.locator("body").innerText()).includes("Actief") && (await page.locator("body").innerText()).includes("Concept"));
+    await page.getByRole("button", { name: /^Actief/ }).click();
+    await page.waitForFunction(() => !document.body.innerText.includes("Vaste vergoeding (uitgelichte"), null, { timeout: 8000 });
+    ok(`(${label}) the status filter narrows the list`, true);
+
+    // finance
+    await page.goto(`${h.BASE}/admin/partners/${companyId}#financien`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Factuur toevoegen" }).click();
+    const fd = page.getByRole("dialog");
+    await fd.getByLabel("Factuurnummer").fill(`2026-${label === "phone" ? "002" : "001"}`);
+    await fd.getByLabel("Bedrag (in euro)").fill("veel");
+    await fd.getByRole("button", { name: "Opslaan" }).click();
+    await fd.getByText(/Vul een bedrag in/).waitFor();
+    await fd.getByLabel("Bedrag (in euro)").fill("1.250,00");
+    await fd.getByLabel("Omschrijving").fill("Commissie november");
+    await fd.getByRole("button", { name: "Opslaan" }).click();
+    await page.getByText("Open", { exact: true }).first().waitFor();
+    const invText = await page.locator("body").innerText();
+    ok(`(${label}) an invoice is added; the summary shows it as open`, /€\s?1\.250,00/.test(invText) && /openstaand/i.test(invText), invText.slice(0, 400)); // (tile labels are upper-cased by CSS, and innerText follows that)
+    await page.getByRole("button", { name: "Betaling toevoegen" }).click();
+    const pd = page.getByRole("dialog");
+    await pd.getByLabel("Bedrag (in euro)").fill("2000");
+    await pd.getByLabel("Voor welke factuur?").selectOption({ index: 1 });
+    await pd.getByRole("button", { name: "Opslaan" }).click();
+    await pd.getByText(/groter dan wat nog openstaat/).waitFor();
+    ok(`(${label}) a payment bigger than what is open is refused, saying how much is open`, true);
+    await pd.getByLabel("Bedrag (in euro)").fill("500,00");
+    await pd.getByRole("button", { name: "Opslaan" }).click();
+    await page.getByText("Deels betaald").first().waitFor();
+    const ftext = await page.locator("body").innerText();
+    ok(`(${label}) a part payment leaves the rest open (computed, not typed)`, /nog € 750,00/.test(ftext) || /€ 750,00/.test(ftext), ftext.slice(0, 400));
+    ok(`(${label}) the finance panel fits the screen`, (await sideways(page)) <= 1 && (await spill(page)).length === 0, { s: await sideways(page), spill: await spill(page) });
+    await page.screenshot({ path: path.join(SHOTS, `finance-${label}.png`), fullPage: true });
+    await (phone ? page.getByRole("button", { name: /Betaling/ }).first() : page.getByRole("button", { name: /Betaling|^—$/ }).first()).click().catch(() => {});
+    await page.keyboard.press("Escape");
+    await page.goto(`${h.BASE}/admin/finance`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Financiën" }).waitFor();
+    await page.getByRole("link", { name: nameCo }).first().waitFor();
+    ok(`(${label}) the finance overview shows the totals and the company with something open`, /€ 750,00/.test(await page.locator("body").innerText()) && /Openstaand per bedrijf/.test(await page.locator("body").innerText()));
+    ok(`(${label}) overview fits the screen`, (await sideways(page)) <= 1 && (await spill(page)).length === 0, { s: await sideways(page), spill: await spill(page) });
+
+    // archive is refused while a contract runs
+    await page.goto(`${h.BASE}/admin/partners/${companyId}`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Dit bedrijf archiveren" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Archiveren" }).click();
+    await page.getByRole("dialog").getByText(/lopende contracten/).waitFor();
+    ok(`(${label}) a company with a running contract cannot be archived (the popup says why)`, true);
+    await page.keyboard.press("Escape");
+    ok(`(${label}) no script errors`, errors.length === 0, errors.slice(0, 3));
+    await ctx.close();
+  }
+
+  // people with fewer rights
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+    await ctx.addCookies(h.cookiesFor(pr));
+    const page = await ctx.newPage();
+    await page.goto(`${h.BASE}/admin/partners`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Bedrijven & Partners" }).waitFor();
+    ok("a reader sees the companies but no 'new company' button", (await page.getByRole("button", { name: "Nieuw bedrijf" }).count()) === 0);
+    await page.getByRole("link", { name: "Karting Gent" }).first().click();
+    await page.getByRole("heading", { name: "Karting Gent" }).waitFor();
+    const t = await page.locator("body").innerText();
+    ok("…the company page has no edit buttons, and no tabs for contracts or money", (await page.getByRole("button", { name: "Aanpassen" }).count()) === 0 && (await page.getByRole("tab", { name: /Contracten/ }).count()) === 0 && (await page.getByRole("tab", { name: "Financiën" }).count()) === 0 && !/Nieuw contract/.test(t));
+    ok("…and the menu has no Contracten / Financiën", !/Contracten|Financiën/.test(await page.locator("aside").first().innerText()));
+    await page.goto(`${h.BASE}/admin/contracts`, { waitUntil: "domcontentloaded" });
+    await page.getByText("No access").waitFor();
+    await ctx.close();
+    const ctx2 = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+    await ctx2.addCookies(h.cookiesFor(fin));
+    const p2 = await ctx2.newPage();
+    await p2.goto(`${h.BASE}/admin/finance`, { waitUntil: "domcontentloaded" });
+    await p2.getByRole("heading", { name: "Financiën" }).waitFor();
+    ok("someone with only finance rights sees the finance overview", /Openstaand per bedrijf/.test(await p2.locator("body").innerText()));
+    ok("…and the menu shows Financiën only", /Financiën/.test(await p2.locator("aside").first().innerText()) && !/Bedrijven & Partners/.test(await p2.locator("aside").first().innerText()));
+    await ctx2.close();
   }
 
   await browser.close();

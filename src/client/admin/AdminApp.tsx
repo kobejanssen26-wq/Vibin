@@ -38,6 +38,10 @@ import { FileAccess } from "./pages/FileAccess";
 import { SystemInfo } from "./pages/SystemInfo";
 import { Storage } from "./pages/Storage";
 import { Database } from "./pages/Database";
+import { Partners } from "./pages/Partners";
+import { PartnerDetail } from "./pages/PartnerDetail";
+import { ContractDetail, ContractEdit, ContractNew, Contracts } from "./pages/ContractPages";
+import { Finance } from "./pages/Finance";
 import { AcceptInvite } from "./pages/AcceptInvite";
 
 // The editor (CodeMirror) is a big chunk: only fetched when the File Manager is opened.
@@ -132,6 +136,13 @@ function AdminRoutes() {
             </Guard>
           }
         />
+        <Route path="/partners" element={<Guard need="partners.read"><Partners /></Guard>} />
+        <Route path="/partners/:id" element={<Guard need="partners.read"><PartnerDetail /></Guard>} />
+        <Route path="/partners/:id/contracts/new" element={<Guard need="contracts.write"><ContractNew /></Guard>} />
+        <Route path="/contracts" element={<Guard need="contracts.read"><Contracts /></Guard>} />
+        <Route path="/contracts/:id" element={<Guard need="contracts.read"><ContractDetail /></Guard>} />
+        <Route path="/contracts/:id/edit" element={<Guard need="contracts.write"><ContractEdit /></Guard>} />
+        <Route path="/finance" element={<Guard need="finance.read"><Finance /></Guard>} />
         <Route path="/database" element={<Guard need="owner"><Database /></Guard>} />
         <Route path="/storage" element={<Guard need="storage.read"><Storage /></Guard>} />
         <Route path="/system-info" element={<Guard need="owner"><SystemInfo /></Guard>} />

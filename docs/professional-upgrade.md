@@ -170,3 +170,36 @@ Microsoft Graph (OneDrive/SharePoint-Excel, periodiek "veranderd?" vragen via de
 **Getest** (alleen wat echt gedraaid is): `db-admin.test.ts` (28) + `xlsx.test.ts` (19, incl. openpyxl-kruiscontrole), `tests/upgrade-api.mjs` sectie C (HTTP, wegwerp-D1; o.a. SQL in zoekopdracht/sorteerkolom/kolomnaam, conflicten, verouderde controle,
 dezelfde import twee keer, zip-bom, bestand zonder id, CSRF, personeel zonder toegang, audit zonder waarden), `tests/upgrade-ui.mjs` sectie 3 (Chromium, computer + telefoon: zoeken/filteren/sorteren, aanpassen met foutmelding, ongedaan maken, export-download,
 import-wizard, geschiedenis, alleen-lezen tabel, personeel ziet niets).
+
+## 7. Fase 5 — Bedrijven & Partners en de Contract Creator
+
+**Bedrijven.** `partner_companies` + `partner_contacts` (migratie 0020). Profiel: naam, officiële naam, ondernemingsnummer (Belgische controlecijfers, 97-proef, gecontroleerd bij opslaan zodat een tikfout niet op een contract belandt), btw (BE + hetzelfde nummer),
+adres, website, e-mail, telefoon, aantal locaties, status (prospect / in gesprek / actief / gepauzeerd / beëindigd), interne notities. Hergebruik van bestaande gegevens: een bedrijf kan overgenomen worden uit `outreach_orgs` (naam, website,
+tot drie e-mailadressen als contactpersoon). Dubbelen: zelfde ondernemingsnummer = geweigerd, zelfde website-domein = waarschuwing die bevestigd kan worden. Nooit verwijderen, alleen archiveren (niet met een lopend contract).
+Bij het aanmaken ontstaat meteen het dossier `Bedrijven/<naam>/{Contracten, Facturen, Betalingen, Contactgegevens, Afbeeldingen}`; een nieuwe naam hernoemt de map mee.
+
+**Sjablonen = data, geen verzonnen juridische tekst.** `lib/contract-templates.ts` is de tekst van `documents/contracts/partner-agreement.md` en `featured-listing-terms.md` met `{{variabelen}}` en nesting-veilige `{{#if}}`-blokken
+(`{{bedrijfsnaam}}`, `{{ondernemingsnummer}}`, `{{adres}}`, `{{contactpersoon}}`, `{{commissietype}}`, `{{commissiepercentage}}`, `{{startdatum}}`, `{{looptijd}}` …). Vier soorten: commissie, vaste vergoeding (uitgelichte vermelding), affiliate, andere.
+Drie keuzes gaan buiten het oorspronkelijke sjabloon (foto's/teksten alleen na toestemming of helemaal niet; vermelding in de app ja/nee; "overige afspraken") en worden daarom *expliciet als juridisch na te kijken gemarkeerd*. Een ontbrekende variabele blokkeert het
+aanmaken; de gegevens van VIBIN zelf (juridische naam, zetel, ondernemingsnummer, wie tekent, rechtbank) worden eenmalig door de eigenaar ingevuld en nooit geraden. Elke waarde wordt als gewone tekst afgedrukt (een bedrijfsnaam als `{{#if x}}` of `<script>` blijft tekst).
+
+**Uitvoer.** PDF met `pdf-lib` (A4, koppen, vet, opsommingen, handtekeningblok, bijlage-tabel, paginanummering, CONCEPT-watermerk zolang het geen goedgekeurd contract is; tekens buiten WinAnsi worden `?` in plaats van de PDF te laten mislukken; te lange woorden worden afgekapt)
+en Word met een eigen minimale `.docx`-schrijver op `fflate`. Onafhankelijk gecontroleerd met `pdftotext`, `pypdf` (titel, auteur, paginatekst) en `python-docx` (stijlen, opsommingen, tabellen, vetgedrukte runs, voettekst, A4).
+
+**Versies, status en goedkeuring.** Elke opgeslagen toestand is een onveranderlijke versie met de volledige tekst en SHA-256; de PDF/Word van elke versie staat in het dossier. Stroom: concept → ter goedkeuring → *verstuurd* (alleen de **eigenaar** keurt goed en moet erkennen dat de tekst nog niet juridisch is nagekeken)
+→ getekend (met datum, niet in de toekomst) → actief (pas vanaf de startdatum) → beëindigd (met reden); verlopen wordt berekend uit de einddatum. Bij goedkeuring worden de bestanden opnieuw gemaakt zonder watermerk (`… (definitief)`), maar alleen als de tekst nog klopt met de huidige bedrijfsgegevens.
+Een nieuwe versie maakt een eerder vastgelegde juridische controle ongeldig. De volledige geschiedenis (wie, wanneer, waarom) is zichtbaar; audit-log zonder bedragen of tekst.
+
+**Rechten.** `partners.*`, `contracts.*`, `finance.*` (elk lezen/schrijven). Een contract maken vraagt `contracts.write` én `partners.read`. Contractbestanden zijn downloadbaar met alleen `contracts.read` (de app zelf schrijft naar het dossier, niet de persoon).
+
+**Wat dit niet is.** Geen juridisch advies, geen e-mail/e-handtekening (het contract wordt niet automatisch verstuurd: de eigenaar stuurt het zelf door; elektronisch ondertekenen via een dienst als Adobe Sign/Dropbox Sign/itsme is onderzocht, vraagt een eigen account en is niet gebouwd).
+
+## 8. Fase 6 — Financiële administratie
+
+`finance_entries`: factuur, betaling, creditnota; bedragen in hele centen, alleen EUR. **Openstaand/achterstallig wordt berekend** uit de betalingen en creditnota's die naar een factuur verwijzen (nooit ingetypt) en kan niet negatief worden; een betaling groter dan wat openstaat wordt geweigerd (met het openstaande bedrag).
+Een boeking wordt nooit verwijderd en haar bedrag/datum nooit aangepast: een fout wordt *geannuleerd met reden* en opnieuw ingevoerd, zodat de geschiedenis compleet blijft. Een factuur met betalingen kan niet geannuleerd worden. Dubbel factuurnummer = geweigerd.
+De vervaldatum volgt standaard de betalingstermijn uit het contract. Bij het bedrijf staan de afspraken uit het lopende contract naast de cijfers. Een factuurdocument uit de map Facturen/Betalingen van *dat* bedrijf kan aan een boeking gekoppeld worden.
+Overzichtspagina met totalen, achterstallige facturen en openstaand per bedrijf. **Boekhoudkoppeling** (Yuki, Exact Online, Billit, Odoo, Peppol): onderzocht, niet gebouwd — vraagt een eigen account/API-sleutel en een keuze over welk systeem de bron van waarheid is.
+
+**Getest:** `partners.test.ts` (10), `contract-templates.test.ts` (32), `finance.test.ts` (11), `tests/upgrade-api.mjs` secties D, E, F (425 checks in totaal), `tests/upgrade-ui.mjs` sectie 4 (Chromium, computer + telefoon: bedrijf toevoegen met tikfout, contactpersoon, dossier, wizard, VIBIN-gegevens, goedkeuring,
+downloads, nieuwe versie, facturen/betalingen/annuleren, overzicht, minder-rechten-gebruikers).

@@ -5,6 +5,7 @@
  *   [C] Databasebeheer (browse, search, edit allowed columns only, Excel export / import with preview, conflicts, undo)
  *   [D] Bedrijven & Partners (profiles, contacts, validation, duplicates, dossiers, take over from outreach, archive, permissions)
  *   [E] Contracten (VIBIN's own data, preview, create with PDF + Word in the dossier, versions, status flow with owner approval, legal review, downloads)
+ *   [F] Financiële administratie (invoices, payments, credit notes, computed balances, overdue, cancelling, linked invoice files, permissions)
  *
  *   node tests/upgrade-api.mjs
  */
@@ -1030,6 +1031,145 @@ wb.save(sys.argv[2])`, path.join(dir, "export.xlsx"), path.join(dir, "saved.xlsx
   ok("creating, new versions, status changes, downloads, legal review, VIBIN's data and refusals are in the audit log", ["contract.create", "contract.version", "contract.status", "contract.download", "contract.legal_review", "contract.party_update", "contract.denied"].every((k) => ca[k] > 0), ca);
   const caMeta = JSON.stringify(h.rows("SELECT meta FROM audit_log WHERE action LIKE 'contract.%'"));
   ok("…without copying contract text or amounts into it", !caMeta.includes("12,5") && !caMeta.includes("Partnerovereenkomst") && !caMeta.includes("commissionPercentage"));
+
+  /* ============================================================================================ *
+   * [F] Financiële administratie
+   * ============================================================================================ */
+  console.log("\n[F] Financiële administratie");
+  const F = `${CC}/finance`;
+  const fRead = await h.joinViaInvite(owner, "fread@test.local", ["finance.read"], "FRead");
+  const fWrite = await h.joinViaInvite(owner, "fwrite@test.local", ["finance.write"], "FWrite");
+  const fFull = await h.joinViaInvite(owner, "ffull@test.local", ["finance.write", "storage.write", "partners.read", "contracts.read"], "FFull");
+  const entry = (id) => h.rows(`SELECT * FROM finance_entries WHERE id = '${id}'`)[0];
+  const money = (p, extra = {}) => ({ companyId: cb, ...p, ...extra });
+
+  // --- doors ---
+  r = await guest.call("GET", `${F}/overview`);
+  ok("staff without the finance permission: 403", r.status === 403);
+  r = await new h.Client().call("GET", `${F}/overview`);
+  ok("nobody signed out: 401", r.status === 401);
+  r = await fRead.call("GET", `${F}/overview`);
+  ok("a finance reader sees the overview (still empty)", r.status === 200 && r.data.totals.openCents === 0 && r.data.currency === "EUR", r.data);
+  r = await fRead.call("POST", `${F}/entries`, money({ kind: "invoice", reference: "X-1", amountCents: 100, entryDate: "2026-12-01" }));
+  ok("…but cannot add anything (403)", r.status === 403);
+
+  // --- invoices ---
+  const badEntry = async (body, re, label, status = 400) => {
+    const x = await fWrite.call("POST", `${F}/entries`, body);
+    ok(`refused: ${label}`, x.status === status && re.test(JSON.stringify(x.data)), { status: x.status, data: x.data });
+  };
+  await badEntry(money({ kind: "invoice", amountCents: 100, entryDate: "2026-12-01" }), /factuurnummer/, "an invoice without a number");
+  await badEntry(money({ kind: "invoice", reference: "X-1", amountCents: 0, entryDate: "2026-12-01" }), /groter zijn dan 0/, "an amount of zero");
+  await badEntry(money({ kind: "invoice", reference: "X-1", amountCents: -100, entryDate: "2026-12-01" }), /groter zijn dan 0/, "a negative amount");
+  await badEntry(money({ kind: "invoice", reference: "X-1", amountCents: 12.5, entryDate: "2026-12-01" }), /hele centen/, "an amount with a fraction of a cent");
+  await badEntry(money({ kind: "invoice", reference: "X-1", amountCents: 100, entryDate: "2026-02-30" }), /bestaande datum/, "an impossible date");
+  await badEntry(money({ kind: "invoice", reference: "X-1", amountCents: 100, entryDate: "2026-12-01", dueDate: "2026-11-01" }), /vervaldatum/, "a due date before the invoice date");
+  await badEntry(money({ kind: "invoice", reference: "X-1", amountCents: 100, entryDate: "2099-01-01" }), /toekomst/, "a date years in the future");
+  await badEntry(money({ kind: "invoice", reference: "X-1", amountCents: 100, entryDate: "2026-12-01", method: "cash" }), /betaalwijze/, "a payment method on an invoice");
+  await badEntry({ companyId: "nope", kind: "invoice", reference: "X-1", amountCents: 100, entryDate: "2026-12-01" }, /bestaat niet/, "an unknown company", 404);
+  await badEntry(money({ kind: "banana", reference: "X-1", amountCents: 100, entryDate: "2026-12-01" }), /Some fields|invalid|kind/i, "an unknown kind");
+  r = await fWrite.call("POST", `${F}/entries`, money({ kind: "invoice", reference: "2026-001", amountCents: 125000, entryDate: "2026-12-01", description: "Commissie november" }));
+  const i1 = r.data?.entry?.id;
+  ok("an invoice is added; the due date follows the payment term of the company's contract (30 days)", r.status === 201 && r.data.entry.kindLabel === "Factuur" && r.data.entry.dueDate === "2026-12-31" && r.data.entry.state === "open" && r.data.entry.openCents === 125000, r.data);
+  r = await fWrite.call("POST", `${F}/entries`, money({ kind: "invoice", reference: "2026-001", amountCents: 100, entryDate: "2026-12-02" }));
+  ok("the same invoice number again is refused (409)", r.status === 409 && r.data.details?.duplicateOf === i1);
+  r = await fWrite.call("POST", `${F}/entries`, money({ kind: "invoice", reference: "2026-002", amountCents: 80000, entryDate: "2026-01-05", dueDate: "2026-02-04" }));
+  const i2 = r.data?.entry?.id;
+  ok("an invoice past its due date is overdue", r.data.entry.state === "overdue" && r.data.entry.stateLabel === "Achterstallig", r.data);
+
+  // --- payments and credit notes ---
+  r = await fWrite.call("POST", `${F}/entries`, money({ kind: "payment", amountCents: 200000, entryDate: "2026-12-10", relatedEntryId: i1 }));
+  ok("a payment larger than what is open is refused, saying how much is open", r.status === 400 && r.data.details?.code === "over_settled" && r.data.details.openCents === 125000, r.data);
+  r = await fWrite.call("POST", `${F}/entries`, money({ kind: "payment", amountCents: 50000, entryDate: "2026-12-10", method: "bank_transfer", relatedEntryId: i1, reference: "Overschrijving 10/12" }));
+  const p1 = r.data?.entry?.id;
+  ok("a part payment is recorded against the invoice", r.status === 201 && r.data.entry.methodLabel === "Overschrijving" && r.data.entry.relatedEntryId === i1);
+  r = await fRead.call("GET", `${F}/companies/${cb}`);
+  let inv1 = r.data.entries.find((e) => e.id === i1);
+  ok("…and the invoice now shows 'partly paid' with the open amount computed", inv1.state === "partial" && inv1.openCents === 75000 && inv1.settledCents === 50000, inv1);
+  r = await fWrite.call("POST", `${F}/entries`, money({ kind: "credit_note", reference: "CN-1", amountCents: 25000, entryDate: "2026-12-12", relatedEntryId: i1 }));
+  const cn1 = r.data?.entry?.id;
+  r = await fWrite.call("POST", `${F}/entries`, money({ kind: "payment", amountCents: 50000, entryDate: "2026-12-15", relatedEntryId: i1 }));
+  const p2 = r.data?.entry?.id;
+  r = await fRead.call("GET", `${F}/companies/${cb}`);
+  inv1 = r.data.entries.find((e) => e.id === i1);
+  ok("a credit note and a second payment settle the rest: the invoice is paid", inv1.state === "paid" && inv1.openCents === 0 && inv1.settledCents === 125000, inv1);
+  r = await fWrite.call("POST", `${F}/entries`, money({ kind: "payment", amountCents: 1, entryDate: "2026-12-16", relatedEntryId: i1 }));
+  ok("nothing more can be allocated to a paid invoice (400)", r.status === 400);
+  r = await fWrite.call("POST", `${F}/entries`, { companyId: kg, kind: "payment", amountCents: 100, entryDate: "2026-12-16", relatedEntryId: i2 });
+  ok("a payment cannot point at another company's invoice (400)", r.status === 400);
+  r = await fWrite.call("POST", `${F}/entries`, money({ kind: "payment", amountCents: 500, entryDate: "2026-12-16", relatedEntryId: p1 }));
+  ok("…nor at something that is not an invoice (400)", r.status === 400);
+  r = await fWrite.call("POST", `${F}/entries`, money({ kind: "payment", amountCents: 7777, entryDate: "2026-12-17", description: "Voorschot" }));
+  const p3 = r.data?.entry?.id;
+  ok("a payment without an invoice is fine (an advance)", r.status === 201 && r.data.entry.relatedEntryId === null);
+
+  // --- the numbers ---
+  r = await fRead.call("GET", `${F}/companies/${cb}`);
+  ok("the company summary adds up exactly, in cents", r.data.summary.invoicedCents === 205000 && r.data.summary.paidCents === 107777 && r.data.summary.creditedCents === 25000 && r.data.summary.openCents === 80000 && r.data.summary.overdueCents === 80000 && r.data.summary.balanceCents === 205000 - 25000 - 107777, r.data.summary);
+  ok("…the newest entries come first, each with its kind", r.data.entries[0].kind && r.data.entries.length === 6 && r.data.entries.map((e) => e.entryDate).join() === [...r.data.entries.map((e) => e.entryDate)].sort().reverse().join());
+  ok("a finance reader who may not read contracts does not see the contract terms, nor the invoice files (no storage rights)", r.data.agreed === null && r.data.dossierFolderId === null, { agreed: r.data.agreed, d: r.data.dossierFolderId });
+  r = await owner.call("GET", `${F}/companies/${cb}`);
+  ok("the owner sees the agreed terms next to the money (from the signed contract) and the invoice folder", r.data.agreed?.paymentDays === 30 && r.data.agreed.status === "signed" && r.data.dossierFolderId === `co_${cb}_facturen`, r.data.agreed);
+  r = await fRead.call("GET", `${F}/overview`);
+  ok("the overview shows the totals, the open balance per company and the overdue invoices", r.data.totals.invoicedCents === 205000 && r.data.totals.openCents === 80000 && r.data.totals.overdueCents === 80000 && r.data.totals.paidCents === 107777 && r.data.companies[0].companyName === "Contractbedrijf" && r.data.overdue.length === 1 && r.data.overdue[0].reference === "2026-002" && r.data.overdue[0].companyName === "Contractbedrijf", r.data);
+
+  // --- editing and cancelling ---
+  r = await fWrite.call("PATCH", `${F}/entries/${i2}`, { amountCents: 1 });
+  ok("the amount of an entry cannot be edited (a mistake is cancelled and entered again) (400)", r.status === 400);
+  r = await fWrite.call("PATCH", `${F}/entries/${i2}`, { entryDate: "2026-01-01" });
+  ok("…nor its date (400)", r.status === 400);
+  r = await fWrite.call("PATCH", `${F}/entries/${i2}`, { reference: "2026-001" });
+  ok("an invoice number that exists is refused (409)", r.status === 409);
+  r = await fWrite.call("PATCH", `${F}/entries/${i2}`, { dueDate: "2026-01-01" });
+  ok("a due date before the invoice date is refused (400)", r.status === 400);
+  r = await fWrite.call("PATCH", `${F}/entries/${i2}`, { dueDate: "2027-02-04", note: "Afbetalingsplan afgesproken", description: "Commissie december" });
+  ok("the due date, a note and the description can be changed (and the invoice is no longer overdue)", r.status === 200 && r.data.entry.dueDate === "2027-02-04" && r.data.entry.note === "Afbetalingsplan afgesproken" && r.data.entry.state === "open", r.data);
+  r = await fWrite.call("PATCH", `${F}/entries/${p1}`, { dueDate: "2027-01-01" });
+  ok("a payment has no due date (400)", r.status === 400);
+  r = await fWrite.call("POST", `${F}/entries/${i1}/cancel`, { reason: "Fout bedrag" });
+  ok("an invoice with payments on it cannot be cancelled before those are (409)", r.status === 409);
+  r = await fWrite.call("POST", `${F}/entries/${p2}/cancel`, { reason: "x" });
+  ok("a reason is needed to cancel (400)", r.status === 400);
+  r = await fWrite.call("POST", `${F}/entries/${p2}/cancel`, { reason: "Betaling teruggestort" });
+  ok("a payment is cancelled with a reason", r.status === 200 && r.data.entry.cancelled === true && r.data.entry.cancelReason === "Betaling teruggestort" && entry(p2).cancelled_at > 0);
+  r = await fRead.call("GET", `${F}/companies/${cb}`);
+  ok("…and the invoice has that amount open again", r.data.entries.find((e) => e.id === i1).openCents === 50000 && r.data.summary.paidCents === 57777, r.data.summary);
+  r = await fWrite.call("POST", `${F}/entries/${p2}/cancel`, { reason: "nog eens" });
+  ok("cancelling twice is refused (409)", r.status === 409);
+  r = await fWrite.call("PATCH", `${F}/entries/${p2}`, { note: "x" });
+  ok("a cancelled entry cannot be edited (409)", r.status === 409);
+  r = await fWrite.call("POST", `${F}/entries`, money({ kind: "payment", amountCents: 100, entryDate: "2026-12-18", relatedEntryId: i2 }));
+  const p4 = r.data.entry.id;
+  r = await fWrite.call("POST", `${F}/entries/${i2}/cancel`, { reason: "Dubbel ingegeven" });
+  ok("an invoice with an active payment still cannot be cancelled", r.status === 409);
+  await fWrite.call("POST", `${F}/entries/${p4}/cancel`, { reason: "Vergissing" });
+  r = await fWrite.call("POST", `${F}/entries/${i2}/cancel`, { reason: "Dubbel ingegeven" });
+  r = await fRead.call("GET", `${F}/overview`);
+  ok("a cancelled invoice drops out of every total", r.status === 200 && r.data.totals.invoicedCents === 125000 && r.data.totals.overdueCents === 0 && r.data.overdue.length === 0, r.data.totals);
+  r = await fWrite.call("POST", `${F}/entries`, money({ kind: "payment", amountCents: 100, entryDate: "2026-12-18", relatedEntryId: i2 }));
+  ok("nothing can be linked to a cancelled invoice (400)", r.status === 400);
+
+  // --- invoice documents ---
+  r = await fWrite.call("GET", `${F}/companies/${cb}/files`);
+  ok("listing a company's invoice files needs file access as well (403 without it)", r.status === 403);
+  const upPdf = await owner.call("PUT", `${S}/upload?folder=co_${cb}_facturen&name=${encodeURIComponent("Factuur 2026-001.pdf")}`, Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"), { "content-type": "application/octet-stream" }, true);
+  const invFile = upPdf.data?.file?.id;
+  const otherFile = (await owner.call("PUT", `${S}/upload?folder=sys_marketing&name=${encodeURIComponent("Ergens anders.pdf")}`, Buffer.from("%PDF-1.4\n%%EOF"), { "content-type": "application/octet-stream" }, true)).data?.file?.id;
+  r = await fFull.call("GET", `${F}/companies/${cb}/files`);
+  ok("someone with finance and file access sees the files in the company's invoice folder", r.status === 200 && r.data.files.some((f) => f.id === invFile && f.linked === false), r.data);
+  r = await fFull.call("POST", `${F}/entries/${i1}/file`, { fileId: invFile });
+  ok("an invoice file is linked to its invoice (and the file knows it)", r.status === 200 && r.data.entry.fileId === invFile && h.rows(`SELECT link_type, link_id FROM doc_files WHERE id = '${invFile}'`)[0].link_type === "invoice", r.data);
+  r = await fFull.call("POST", `${F}/entries/${i1}/file`, { fileId: otherFile });
+  ok("a file from somewhere else is refused (400)", r.status === 400);
+  r = await fWrite.call("POST", `${F}/entries/${i1}/file`, { fileId: invFile });
+  ok("linking needs file access (403 without it)", r.status === 403);
+  r = await fFull.call("POST", `${F}/entries/${p1}/file`, { fileId: invFile });
+  ok("a payment has no invoice document (400)", r.status === 400);
+  r = await fFull.call("POST", `${F}/entries/${i1}/file`, { fileId: null });
+  ok("a link can be removed", r.status === 200 && r.data.entry.fileId === null);
+
+  const fa = Object.fromEntries(h.rows("SELECT action, COUNT(*) AS n FROM audit_log WHERE action LIKE 'finance.%' GROUP BY action").map((x) => [x.action, x.n]));
+  ok("every entry, change, cancellation and file link is in the audit log", ["finance.create", "finance.update", "finance.cancel", "finance.file"].every((k) => fa[k] > 0), fa);
 }
 
 try {

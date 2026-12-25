@@ -711,6 +711,34 @@ function Faq({ info }: { info: Info | null }) {
       ),
     },
     {
+      q: "Hoe maak ik een contract met een bedrijf?",
+      a: (
+        <>
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>
+              <strong>Admin → Bedrijven &amp; Partners</strong>: voeg het bedrijf toe (of neem het over uit de outreach-gegevens) en zet minstens de officiële naam en het ondernemingsnummer erin, plus een contactpersoon.
+            </li>
+            <li>
+              Eenmalig, door de eigenaar: <strong>Contracten → Gegevens van VIBIN</strong> (juridische naam, adres, ondernemingsnummer, wie tekent, rechtbank). Dat wordt nooit geraden.
+            </li>
+            <li>
+              Op de pagina van het bedrijf: <strong>Nieuw contract</strong> → soort (commissie, vaste vergoeding, affiliate, andere) → financiële afspraken → voorwaarden → controle van de tekst → <strong>Opslaan als concept</strong>.
+            </li>
+            <li>De PDF en het Word-bestand staan meteen in het dossier van het bedrijf (map Contracten). De eigenaar keurt goed; daarna maak je het contract als getekend en later actief.</li>
+          </ol>
+          <p className="mt-1.5">De tekst komt uit je eigen sjablonen in <code>documents/contracts</code> en is <strong>niet juridisch gecontroleerd</strong>: het scherm toont per contract waar een jurist naar moet kijken.</p>
+        </>
+      ),
+    },
+    {
+      q: "Waar zie ik wat een bedrijf nog moet betalen?",
+      a: (
+        <>
+          Op de pagina van het bedrijf, tabblad <strong>Financiën</strong> (en alle bedrijven samen bij <strong>Admin → Financiën</strong>): facturen, betalingen en creditnota’s. Wat nog openstaat wordt berekend uit de betalingen, niet ingetypt. Het is een administratie: VIBIN betaalt, verstuurt of int hier niets.
+        </>
+      ),
+    },
+    {
       q: "Hoe pas ik veel gegevens tegelijk aan (Excel)?",
       a: (
         <>
