@@ -10,6 +10,11 @@
  *   10 audit busy while the owner deletes · 11 survives refresh/DB read-back · 12 owner only
  * plus: optimistic locking (stale version, two tabs racing), quality rule, duplicates,
  * "previously deleted" protection, relations (votes) preserved, import never resurrects.
+ *
+ * Determinism: a group's swipe deck is shuffled on purpose (ORDER BY RANDOM() + a shuffle), so no scenario may pick an
+ * activity by its position in it. Every activity a scenario changes is named explicitly and belongs to that scenario alone
+ * (see "fixture ownership" in main()). Calls that only prepare state go through prepared(), so a refused one (stale
+ * version, 5xx …) is reported at its own line instead of surfacing as a puzzling failure of some later check.
  */
 import { spawn, execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
@@ -180,6 +185,23 @@ async function main() {
   const S = (method, p, body) => call(admin, method, `/api/admin/cc/swipe${p}`, body, method === "GET" ? {} : csrf());
   const CC = (method, p, body) => call(admin, method, `/api/admin/cc${p}`, body, method === "GET" ? {} : csrf());
   const decide = (id, decision, expectedVersion) => S("POST", "/decide", { activityId: id, decision, expectedVersion });
+  /**
+   * A call that only prepares state for later checks. Silent when it works; when it does not (409 version conflict, 5xx …) it
+   * counts as a failure right here. It adds nothing to the passed count, so a green run still totals exactly the real checks.
+   */
+  const prepared = async (what, pending, expected = 200) => {
+    const res = await pending;
+    if (res.status !== expected) {
+      fail++;
+      console.error(`  ✗ (voorbereiding) ${what} → ${res.status}, verwacht ${expected}\n      ${JSON.stringify(res.data).slice(0, 300)}`);
+    }
+    return res;
+  };
+  // Fixture ownership: every activity a scenario changes by id belongs to that scenario alone (its version starts at 0 and
+  // nothing else touches it), and nothing is ever picked "by position" from the shuffled group deck. s6 and s12 are read-only.
+  //   s1 keep, stale-version guard, re-research · s2 edit title, selected-purge probe · s3 later, edit address · s4 delete/restore/undo
+  //   s5 audit-hidden: keep + undo · s7 two tabs racing · s8 "previously deleted", trash · s9 receives a vote only
+  //   s10 deleted from a running group deck, then undone · s11 gets a group match, then lands in the trash · p1-p4 audit pipeline
   const anonPurge = () => call(jar(), "POST", "/api/admin/cc/swipe/trash/purge", { confirm: "x", mode: "all", expectedCount: 0 });
   const act = (id) => dbq(`SELECT active, status FROM activities WHERE id='${id}'`)[0];
   const dec = (id) => dbq(`SELECT decision, version, prev_active, prev_status FROM owner_activity_decisions WHERE activity_id='${id}'`)[0];
@@ -262,7 +284,7 @@ async function main() {
   r = await decide("s7", finalS7.decision === "delete" ? "delete" : "keep", 1);
   ok("dezelfde beslissing nogmaals = geen nieuwe versie (idempotent)", r.status === 200 && r.data.noop === true && dec("s7").version === 1, r.data);
   // tidy: bring s7 back to a known state for later scenarios
-  if (finalS7.decision === "delete") await decide("s7", "keep", 1);
+  if (finalS7.decision === "delete") await prepared("s7 weer behouden", decide("s7", "keep", 1));
 
   /* ---- 1. swipe left (+ 8 gone from VIBIN) ---- */
   console.log("\n1 + 8 · naar links: verwijderen, en weg uit de gewone VIBIN-ervaring");
@@ -289,12 +311,13 @@ async function main() {
   ok("groep gestart", r.status === 200, { status: r.status, data: r.data });
   r = await M("GET", `/groups/${gid}/swipe`);
   const deckIds = r.data.queue.map((c) => c.activity.id);
-  ok("groep heeft een lopend deck met activiteiten", deckIds.length >= 5, deckIds);
-  // cards that earlier scenarios already gave a verdict (s1, s7) are skipped: this one must start at version 0
-  const fresh0 = deckIds.filter((x) => !["s1", "s7"].includes(x));
-  const victim = fresh0[0];
-  const voted = fresh0[1];
-  await M("POST", `/groups/${gid}/swipe`, { activityId: voted, value: "like" });
+  // The deck order is random, so it must never decide WHICH activity a scenario uses. Taking "the first card" (or the first
+  // one without a verdict yet) landed on s3, s4 or s8 about one run in three, and those are used further down at version 0.
+  // These two appear in no other scenario; the deck only has to contain them.
+  const victim = "s10"; // the owner deletes it while this running deck holds it (and a member voted on it), then undoes that
+  const voted = "s9"; // a card that only receives a vote: relations must survive the deletion of its neighbour
+  ok("groep heeft een lopend deck met activiteiten", deckIds.length >= 5 && deckIds.includes(victim) && deckIds.includes(voted), deckIds);
+  await prepared("lid 1 stemt op de 'voted'-kaart", M("POST", `/groups/${gid}/swipe`, { activityId: voted, value: "like" }));
   const votesBefore = dbq(`SELECT COUNT(*) AS n FROM activity_votes WHERE activity_id='${voted}'`)[0].n;
   r = await M2("POST", `/groups/${gid}/swipe`, { activityId: victim, value: "like" });
   ok("lid 2 stemt op de kaart die straks verwijderd wordt", r.status === 200, r.data);
@@ -362,7 +385,7 @@ async function main() {
 
   /* ---- 5. restore ---- */
   console.log("\n5 · herstellen van een verwijderde activiteit");
-  r = await decide("s4", "delete", 0);
+  await prepared("s4 verwijderen", decide("s4", "delete", 0));
   r = await S("GET", "/queue?review=delete");
   const s4v = r.data.cards.find((c) => c.id === "s4").version;
   r = await decide("s4", "later", s4v);
@@ -410,7 +433,7 @@ async function main() {
   r = await S("POST", "/activities", { ...fresh({ title: "Chocoladewinkel Centrum", categoryId: "food_drinks", subcategory: "Chocolate shop", provider: "Chocoladewinkel Centrum", websiteUrl: "https://choco-centrum.be", city: "Gent" }), force: true });
   ok("…maar als eigenaar kun je het forceren", r.status === 201, r.data);
   // previously deleted
-  await decide("s8", "delete", 0);
+  await prepared("s8 verwijderen", decide("s8", "delete", 0));
   r = await S("POST", "/activities", fresh({ title: "Minigolf Theta", city: "Aalst", websiteUrl: "https://www.s8.be" }));
   ok("eerder verwijderde activiteit opnieuw toevoegen → 409 'previously_deleted'", r.status === 409 && r.data.details?.code === "previously_deleted" && r.data.details.deleted.some((d) => d.id === "s8"), r.data);
   r = await S("POST", "/activities", { ...fresh({ title: "Minigolf Theta", city: "Aalst", websiteUrl: "https://www.s8.be" }), allowExcluded: true, allowDuplicate: true });
@@ -451,7 +474,7 @@ async function main() {
       ('p2','p-test','Pipeline Normaal Ok','sport','Gent','Gent','10_25','https://p2.be','needs_review',1,100),
       ('p3','p-test','Pipeline Wordt Verwijderd','sport','Gent','Gent','10_25','https://p3.be','needs_review',1,100),
       ('p4','p-test','Pipeline Behouden','sport','Gent','Gent','10_25','https://p4.be','needs_review',1,100);`);
-  await decide("p4", "keep", 0);
+  await prepared("p4 behouden", decide("p4", "keep", 0));
   // The audit starts NOW: it snapshots the catalogue (p3 is still visible) …
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "vibin-audit-"));
   const snap = path.join(work, "snapshot.db");
@@ -524,9 +547,9 @@ async function main() {
   const trashRows = () => dbq("SELECT d.activity_id AS id FROM owner_activity_decisions d JOIN activities a ON a.id = d.activity_id WHERE d.decision = 'delete' AND a.active = 0").map((x) => x.id);
   // a group really uses one activity: both members like it → a match; then the owner deletes it
   r = await M("GET", `/groups/${gid}/swipe`);
-  const usedId = r.data.queue.map((c) => c.activity.id).find((id) => !dec(id));
-  ok("er is een kaart zonder eerdere beslissing voor de match-test", !!usedId, r.data.queue.map((c) => c.activity.id));
-  await M("POST", `/groups/${gid}/swipe`, { activityId: usedId, value: "like" });
+  const usedId = "s11"; // fixed, like victim/voted: "the first card without a verdict" depended on the random deck order
+  ok("er is een kaart zonder eerdere beslissing voor de match-test", r.data.queue.some((c) => c.activity.id === usedId) && !dec(usedId), r.data.queue.map((c) => c.activity.id));
+  await prepared("lid 1 liket de match-kaart", M("POST", `/groups/${gid}/swipe`, { activityId: usedId, value: "like" }));
   r = await M2("POST", `/groups/${gid}/swipe`, { activityId: usedId, value: "like" });
   ok("beide leden liken → de groep heeft een match", !!r.data.newMatch, r.data);
   const usedV = (await S("GET", `/activity/${usedId}`)).data.card.version;
