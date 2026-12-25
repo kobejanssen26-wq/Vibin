@@ -252,3 +252,15 @@ Zie `docs/backups.md` (voor de eigenaar) en `src/worker/lib/backup.ts` (techniek
 | `node tests/security-probes.mjs` | de aanval op alle 308 routes (zie `docs/security-audit-fase7.md`) |
 | `node tests/upgrade-ui.mjs` · `developer-access-ui.mjs` · `responsive-ui.mjs` | echte browser (Chromium), computer en telefoon |
 | `node tests/developer-access.mjs` · `web-security.mjs` | rechten per rol, web-beveiliging |
+
+## 14. Automatisch online zetten aanzetten (twee knoppen in GitHub)
+
+De bouwstraat (`.github/workflows/ci.yml`) zet de site zelf online zodra de tests slagen **en** er twee geheimen in GitHub staan. Hij doet dan, in deze volgorde: terugkeerpunt van de database in het logboek zetten → databasemigraties toepassen → Worker en bestanden online zetten → controleren dat `https://vibin.be/api/health` antwoordt. Zonder de geheimen slaat hij de stap over en zegt dat netjes (zoals nu).
+
+1. Cloudflare → *My Profile* → *API Tokens* → *Create Token* → sjabloon **Edit Cloudflare Workers** → daaraan toevoegen: *Account → D1 → Edit*. Kopieer het token (je ziet het maar één keer).
+2. GitHub → de repository → *Settings* → *Environments* → **production** → *Add environment secret*:
+   - `CLOUDFLARE_API_TOKEN` = het token van stap 1
+   - `CLOUDFLARE_ACCOUNT_ID` = het account-ID van Cloudflare (staat in de adresbalk van het Cloudflare-dashboard, of rechts op de overzichtspagina van je account)
+3. Klaar. De eerstvolgende wijziging op `main` wordt vanzelf online gezet. Een mislukte test of migratie zet niets online.
+
+Plak het token alleen daar, nooit in een chat. Het `GITHUB_TOKEN` voor het bestandsbeheer is iets anders en blijft een geheim in Cloudflare.
