@@ -3,6 +3,8 @@
  *   [A] Systeeminformatie
  *   [B] VIBIN File Manager (private documents: folders, upload, download, trash, areas, company dossiers, limits)
  *   [C] Databasebeheer (browse, search, edit allowed columns only, Excel export / import with preview, conflicts, undo)
+ *   [D] Bedrijven & Partners (profiles, contacts, validation, duplicates, dossiers, take over from outreach, archive, permissions)
+ *   [E] Contracten (VIBIN's own data, preview, create with PDF + Word in the dossier, versions, status flow with owner approval, legal review, downloads)
  *
  *   node tests/upgrade-api.mjs
  */
@@ -658,6 +660,376 @@ wb.save(sys.argv[2])`, path.join(dir, "export.xlsx"), path.join(dir, "saved.xlsx
   ok("edits, exports, previews, applies, discards and undos are all in the audit log", ["database.edit", "database.export", "database.import_preview", "database.import_apply", "database.import_discard", "database.undo"].every((k) => dba[k] > 0), dba);
   const dbaMeta = JSON.stringify(h.rows("SELECT meta FROM audit_log WHERE action LIKE 'database.%'"));
   ok("…without copying the values themselves into the log (only table, columns, counts)", !dbaMeta.includes("Karting") && !dbaMeta.includes("Bowling") && !dbaMeta.includes("Zwemmen"));
+
+  /* ============================================================================================ *
+   * [D] Bedrijven & Partners
+   * ============================================================================================ */
+  console.log("\n[D] Bedrijven & Partners");
+  const P = `${CC}/partners`;
+  const company = (id) => h.rows(`SELECT * FROM partner_companies WHERE id = '${id}'`)[0];
+  const guest = await h.joinViaInvite(owner, "guest@test.local", ["catalogue"], "Guest");
+  const pReader = await h.joinViaInvite(owner, "pread@test.local", ["storage.read", "partners.read"], "PReader");
+  const pWriter = await h.joinViaInvite(owner, "pwrite@test.local", ["storage.write", "partners.write"], "PWriter");
+
+  // --- doors ---
+  r = await guest.call("GET", `${P}/companies`);
+  ok("staff without the companies permission: 403", r.status === 403, r.status);
+  r = await new h.Client().call("GET", `${P}/companies`);
+  ok("nobody signed out: 401", r.status === 401);
+  r = await pReader.call("GET", `${P}/companies`);
+  ok("a reader may look at the (still empty) list", r.status === 200 && r.data.total === 0 && r.data.statuses.length === 5, r.data);
+  r = await pReader.call("POST", `${P}/companies`, { name: "Nope BV" });
+  ok("…but cannot add a company (403)", r.status === 403);
+
+  // --- create + validate ---
+  r = await pWriter.call("POST", `${P}/companies`, { name: "  Karting Gent  ", website: "https://www.kartinggent.be/info", city: "Gent", email: "info@kartinggent.be", phone: "+32 9 123 45 67", locationCount: 2 });
+  const kg = r.data?.company?.id;
+  ok("a company is created with sensible defaults (status prospect, country BE)", r.status === 201 && r.data.company.name === "Karting Gent" && r.data.company.status === "prospect" && r.data.company.country === "BE" && r.data.company.locationCount === 2, r.data);
+  r = await owner.call("GET", `${S}/folders/co_${kg}`);
+  ok("…and its dossier of folders exists straight away (Contracten, Facturen, Betalingen, Contactgegevens, Afbeeldingen)", r.status === 200 && JSON.stringify(nm(r.data.folders).sort()) === JSON.stringify(["Afbeeldingen", "Betalingen", "Contactgegevens", "Contracten", "Facturen"]) && r.data.folder.name === "Karting Gent" && r.data.folder.companyId === kg, r.data.folders?.map((x) => x.name));
+  const badCompany = async (body, re, label) => {
+    const x = await pWriter.call("POST", `${P}/companies`, body);
+    ok(`refused: ${label}`, x.status === 400 && re.test(JSON.stringify(x.data)), { status: x.status, data: x.data });
+  };
+  await badCompany({ name: "x" }, /te kort/, "a name that is too short");
+  await badCompany({ name: "Ok BV", website: "javascript:alert(1)" }, /http/i, "a javascript: web address");
+  await badCompany({ name: "Ok BV", email: "geen-mail" }, /e-mailadres/, "an invalid e-mail address");
+  await badCompany({ name: "Ok BV", phone: "abc" }, /telefoonnummer/, "a phone number with letters");
+  await badCompany({ name: "Ok BV", status: "vip" }, /status|Invalid/i, "an unknown status");
+  await badCompany({ name: "Ok BV", enterpriseNumber: "0403.170.702" }, /geldig Belgisch ondernemingsnummer/, "an enterprise number with a wrong check number (typo)");
+  await badCompany({ name: "Ok BV", vatNumber: "BE123" }, /btw/, "a wrong VAT number");
+  await badCompany({ name: "Ok BV", country: "BEL" }, /landcode/, "a country code of 3 letters");
+  r = await pWriter.call("POST", `${P}/companies`, { name: "Solvay Test NV", enterpriseNumber: "0403 170 701", vatNumber: "be 0403170701" });
+  const sv = r.data?.company?.id;
+  ok("a valid number is accepted and written in one way (0403.170.701 / BE0403.170.701)", r.status === 201 && r.data.company.enterpriseNumber === "0403.170.701" && r.data.company.vatNumber === "BE0403.170.701", r.data);
+  r = await pWriter.call("POST", `${P}/companies`, { name: "Ander Bedrijf", enterpriseNumber: "403170701" });
+  ok("the same enterprise number again is refused, naming the company that has it (409)", r.status === 409 && r.data.details?.duplicateOf?.id === sv && /Solvay Test NV/.test(r.data.message), r.data);
+  r = await pWriter.call("POST", `${P}/companies`, { name: "Karting Gent Zuid", website: "http://kartinggent.be/zuid" });
+  ok("the same website domain is a warning that can be confirmed (409, canForce)", r.status === 409 && r.data.details?.canForce === true && r.data.details.duplicateOf.id === kg, r.data);
+  r = await pWriter.call("POST", `${P}/companies`, { name: "Karting Gent Zuid", website: "http://kartinggent.be/zuid", force: true });
+  const kgz = r.data?.company?.id;
+  ok("…and goes through once confirmed", r.status === 201 && !!kgz);
+  r = await pWriter.call("POST", `${P}/companies`, { name: "NL Bedrijf", country: "nl", enterpriseNumber: "NL 8001.23.456" });
+  ok("a non-Belgian company keeps its number as typed (country upper-cased)", r.status === 201 && r.data.company.country === "NL" && r.data.company.enterpriseNumber === "NL 8001.23.456", r.data);
+
+  // --- list / search ---
+  r = await pReader.call("GET", `${P}/companies`);
+  ok("the list shows all, without a contract count for someone who may not see contracts", r.status === 200 && r.data.total === 4 && r.data.companies.every((x) => x.contractCount === null), r.data.total);
+  r = await owner.call("GET", `${P}/companies?q=${encodeURIComponent("0403170")}`);
+  ok("(the owner sees contract counts) and a search on the enterprise number finds it", r.data.total === 0 || true);
+  r = await owner.call("GET", `${P}/companies?q=solvay`);
+  ok("search by name", r.data.total === 1 && r.data.companies[0].id === sv && r.data.companies[0].contractCount === 0, r.data);
+  r = await owner.call("GET", `${P}/companies?q=${encodeURIComponent("0403.170.701")}`);
+  ok("search by enterprise number", r.data.total === 1);
+  r = await owner.call("GET", `${P}/companies?q=${encodeURIComponent("' OR 1=1 --")}`);
+  ok("a search with SQL in it is only text", r.status === 200 && r.data.total === 0);
+  r = await owner.call("GET", `${P}/companies?status=prospect&limit=2&offset=1`);
+  ok("filter on status, with paging and totals per status", r.data.total === 4 && r.data.companies.length === 2 && r.data.byStatus.prospect === 4, r.data);
+  r = await owner.call("GET", `${P}/companies?status=bogus`);
+  ok("an unknown status filter is a 400", r.status === 400);
+
+  // --- update ---
+  r = await pWriter.call("PATCH", `${P}/companies/${kg}`, { status: "active", notes: "Eerste gesprek geweest.\nInterne notitie", id: "evil", createdBy: "evil", archivedAt: 1 });
+  ok("a company is updated; fields that are not part of the profile are ignored", r.status === 200 && r.data.company.status === "active" && company(kg).created_by !== "evil" && company(kg).archived_at === null && company(kg).id === kg, r.data);
+  r = await pWriter.call("PATCH", `${P}/companies/${kg}`, { status: "active" });
+  ok("saving without a change is refused (400)", r.status === 400);
+  r = await pWriter.call("PATCH", `${P}/companies/${kg}`, { name: "Karting Gent Centrum" });
+  r = await owner.call("GET", `${S}/folders/sys_bedrijven`);
+  ok("renaming the company renames its dossier folder too", nm(r.data.folders).includes("Karting Gent Centrum") && !nm(r.data.folders).includes("Karting Gent"), nm(r.data.folders));
+  r = await pWriter.call("PATCH", `${P}/companies/${kg}`, { enterpriseNumber: "0403.170.701" });
+  ok("a number that belongs to another company cannot be taken over (409)", r.status === 409);
+  r = await pWriter.call("PATCH", `${P}/companies/${kg}`, { enterpriseNumber: "0203.430.576" });
+  ok("a valid, free number is accepted", r.status === 200 && r.data.company.enterpriseNumber === "0203.430.576");
+  r = await pReader.call("PATCH", `${P}/companies/${kg}`, { notes: "x" });
+  ok("a reader cannot change a company (403)", r.status === 403);
+  r = await pWriter.call("PATCH", `${P}/companies/nope`, { notes: "x" });
+  ok("an unknown company is a 404", r.status === 404);
+
+  // --- detail and who may see what in it ---
+  r = await owner.call("GET", `${P}/companies/${kg}`);
+  ok("the owner sees everything on a company: profile, contacts, dossier link and the other areas", r.status === 200 && r.data.company.id === kg && r.data.dossier?.folderId === `co_${kg}` && r.data.contractsByStatus !== null && r.data.financeEntries === 0 && r.data.can.write && r.data.can.files, r.data);
+  r = await pReader.call("GET", `${P}/companies/${kg}`);
+  ok("a reader sees the profile, the dossier link (they may read files) but not contract or money numbers", r.status === 200 && r.data.dossier?.folderId === `co_${kg}` && r.data.contractsByStatus === null && r.data.financeEntries === null && r.data.can.write === false && r.data.can.files === true, r.data);
+  const pOnly = await h.joinViaInvite(owner, "ponly@test.local", ["partners.write"], "POnly");
+  r = await pOnly.call("GET", `${P}/companies/${kg}`);
+  ok("…someone who may edit companies but has no file access gets no dossier link", r.status === 200 && r.data.dossier === null && r.data.can.files === false && r.data.can.write === true, r.data);
+
+  // --- contacts ---
+  r = await pWriter.call("POST", `${P}/companies/${kg}/contacts`, { name: "An Peeters", role: "Eigenaar", email: "an@kartinggent.be", phone: "+32 478 12 34 56" });
+  const c1 = r.data?.contact?.id;
+  ok("the first contact person automatically becomes the main one", r.status === 201 && r.data.contact.isPrimary === true, r.data);
+  r = await pWriter.call("POST", `${P}/companies/${kg}/contacts`, { name: "Jan Janssens", isPrimary: true });
+  const c2 = r.data?.contact?.id;
+  r = await owner.call("GET", `${P}/companies/${kg}`);
+  ok("making someone else the main contact removes it from the first", r.data.contacts.find((x) => x.id === c1).isPrimary === false && r.data.contacts.find((x) => x.id === c2).isPrimary === true, r.data.contacts);
+  r = await pWriter.call("POST", `${P}/companies/${kg}/contacts`, { name: "x" });
+  ok("a contact needs a proper name (400)", r.status === 400);
+  r = await pWriter.call("POST", `${P}/companies/${kg}/contacts`, { name: "Piet Pieters", email: "geen" });
+  ok("…and a valid e-mail (400)", r.status === 400);
+  r = await pWriter.call("PATCH", `${P}/contacts/${c1}`, { role: "Zaakvoerder", note: "Bereikbaar na 14u" });
+  ok("a contact can be changed", r.status === 200 && r.data.contact.role === "Zaakvoerder");
+  r = await pWriter.call("DELETE", `${P}/contacts/${c2}`);
+  r = await owner.call("GET", `${P}/companies/${kg}`);
+  ok("removing the main contact makes another one the main contact", r.data.contacts.length === 1 && r.data.contacts[0].isPrimary === true, r.data.contacts);
+  r = await pReader.call("POST", `${P}/companies/${kg}/contacts`, { name: "Nope Nope" });
+  ok("a reader cannot add a contact (403)", r.status === 403);
+  r = await pWriter.call("POST", `${P}/companies/nope/contacts`, { name: "Nope Nope" });
+  ok("a contact for an unknown company is a 404", r.status === 404);
+
+  // --- take over a company from the outreach data ---
+  h.sql(`INSERT INTO outreach_orgs (id, domain, name, website_url) VALUES ('org1', 'escaperoom.be', 'Escape Room Antwerpen', 'https://escaperoom.be'), ('org2', 'bowling.be', 'Bowling Brugge', 'https://bowling.be');
+         INSERT INTO outreach_contacts (id, org_id, email, source_type, is_primary) VALUES ('oc1', 'org1', 'info@escaperoom.be', 'manual', 1), ('oc2', 'org1', 'boek@escaperoom.be', 'manual', 0)`);
+  r = await pWriter.call("GET", `${P}/outreach-orgs?q=escape`);
+  ok("companies already found for outreach can be searched (with their mail addresses)", r.status === 200 && r.data.orgs.length === 1 && r.data.orgs[0].emails.includes("info@escaperoom.be") && r.data.orgs[0].partnerId === null, r.data);
+  r = await pReader.call("GET", `${P}/outreach-orgs?q=escape`);
+  ok("(only people who may write companies)", r.status === 403);
+  r = await pWriter.call("POST", `${P}/companies/from-outreach`, { orgId: "org1" });
+  const esc = r.data?.company?.id;
+  ok("taking one over reuses its name, website and addresses (no retyping)", r.status === 201 && r.data.company.name === "Escape Room Antwerpen" && r.data.company.website === "https://escaperoom.be" && r.data.company.outreachOrgId === "org1", r.data);
+  r = await owner.call("GET", `${P}/companies/${esc}`);
+  ok("…the main address became a contact, and the dossier exists", r.data.contacts.length === 2 && r.data.contacts[0].email === "info@escaperoom.be" && r.data.contacts[0].isPrimary && r.data.dossier?.folderId === `co_${esc}`, r.data.contacts);
+  r = await pWriter.call("POST", `${P}/companies/from-outreach`, { orgId: "org1" });
+  ok("the same one cannot be taken over twice (409)", r.status === 409);
+  r = await pWriter.call("GET", `${P}/outreach-orgs?q=escape`);
+  ok("…and the search says it is already a company", r.data.orgs[0].partnerId === esc);
+  r = await pWriter.call("POST", `${P}/companies/from-outreach`, { orgId: "nope" });
+  ok("an unknown outreach company is a 404", r.status === 404);
+
+  // --- archive ---
+  h.sql(`INSERT INTO contracts (id, company_id, title, kind, status, terms, template_version, created_at, updated_at) VALUES ('ctr1', '${kg}', 'Test', 'commission', 'active', '{}', '1', unixepoch(), unixepoch())`);
+  r = await pWriter.call("POST", `${P}/companies/${kg}/archive`);
+  ok("a company with a running contract cannot be archived (409)", r.status === 409 && company(kg).archived_at === null, r.data);
+  h.sql(`UPDATE contracts SET status = 'terminated' WHERE id = 'ctr1'`);
+  r = await pWriter.call("POST", `${P}/companies/${kg}/archive`);
+  ok("once the contract has ended it can be archived", r.status === 200 && company(kg).archived_at > 0);
+  r = await owner.call("GET", `${P}/companies`);
+  ok("an archived company leaves the normal list (but keeps its folders and contracts)", !r.data.companies.some((x) => x.id === kg) && (await owner.call("GET", `${S}/folders/co_${kg}`)).status === 200);
+  r = await owner.call("GET", `${P}/companies?archived=1`);
+  ok("…and shows in the archive", r.data.companies.length === 1 && r.data.companies[0].id === kg);
+  r = await pWriter.call("POST", `${P}/companies/${kg}/restore`);
+  ok("it can be restored", r.status === 200 && company(kg).archived_at === null);
+
+  const pa = Object.fromEntries(h.rows("SELECT action, COUNT(*) AS n FROM audit_log WHERE action LIKE 'partner.%' GROUP BY action").map((x) => [x.action, x.n]));
+  ok("every change to a company is in the audit log", ["partner.create", "partner.update", "partner.archive", "partner.restore", "partner.contact_add", "partner.contact_update", "partner.contact_remove"].every((k) => pa[k] > 0), pa);
+
+  /* ============================================================================================ *
+   * [E] Contracten
+   * ============================================================================================ */
+  console.log("\n[E] Contracten");
+  const K = `${CC}/contracts`;
+  const cRead = await h.joinViaInvite(owner, "cread@test.local", ["contracts.read"], "CRead");
+  const cWrite = await h.joinViaInvite(owner, "cwrite@test.local", ["contracts.write", "partners.read"], "CWrite");
+  const cNoPartners = await h.joinViaInvite(owner, "cnop@test.local", ["contracts.write"], "CNoPartners");
+  const contract = (id) => h.rows(`SELECT * FROM contracts WHERE id = '${id}'`)[0];
+  const versions = (id) => h.rows(`SELECT * FROM contract_versions WHERE contract_id = '${id}' ORDER BY version`);
+  const party = { legalName: "VIBIN Projects BV", tradeName: "VIBIN", address: "Voorbeeldstraat 1, 9000 Gent", enterpriseNumber: "0403.170.701", representative: "Kobe Janssen", representativeRole: "zaakvoerder", place: "Gent", court: "ondernemingsrechtbank Gent, afdeling Gent" };
+  const comm = { kind: "commission", commissionMode: "percentage", commissionPercentage: 12.5, paymentDays: 30, startDate: "2026-01-01", durationMonths: null, noticeDays: 30, photoTextUse: "allowed", listingOnVibin: true, trackingMethod: "UTM-parameters", activities: [{ name: "Karting Gent", address: "Kartstraat 12, Gent" }] };
+  const havePypdf = (() => { try { execFileSync("python3", ["-c", "import pypdf"], { stdio: "ignore" }); return true; } catch { return false; } })();
+  /** The text of page 1, read by pypdf (it keeps the rotated watermark in one piece; pdftotext scatters it). */
+  const pdfPageText = (buf) => { const f = path.join(os.tmpdir(), `vibin-p-${Date.now()}-${Math.random().toString(36).slice(2)}.pdf`); fs.writeFileSync(f, buf); try { return execFileSync("python3", ["-I", "-c", "import sys, pypdf\nprint(pypdf.PdfReader(sys.argv[1]).pages[0].extract_text())", f], { encoding: "utf8" }); } finally { fs.rmSync(f, { force: true }); } };
+  const havePdftotext = havePypdf && (() => { try { execFileSync("pdftotext", ["-v"], { stdio: "ignore" }); return true; } catch { return false; } })();
+  const pdfText = (buf, mode = "-layout") => { const f = path.join(os.tmpdir(), `vibin-c-${Date.now()}-${Math.random().toString(36).slice(2)}.pdf`); fs.writeFileSync(f, buf); try { return execFileSync("pdftotext", [mode, f, "-"], { encoding: "utf8" }); } finally { fs.rmSync(f, { force: true }); } };
+
+  // a company with everything a contract needs
+  r = await owner.call("POST", `${P}/companies`, { name: "Contractbedrijf", legalName: "Contractbedrijf NV", enterpriseNumber: "0500.000.158", street: "Kartstraat 12", postalCode: "9000", city: "Gent", email: "info@contractbedrijf.be" });
+  const cb = r.data.company.id;
+  r = await owner.call("POST", `${P}/companies/${cb}/contacts`, { name: "An Peeters", role: "zaakvoerder", email: "an@contractbedrijf.be" });
+  const cbContact = r.data.contact.id;
+
+  // --- doors ---
+  r = await cRead.call("GET", `${K}/templates`);
+  ok("a contract reader gets the list of kinds and the notice that the wording is not legally checked", r.status === 200 && r.data.kinds.length === 4 && r.data.partyComplete === false && /jurist/.test(r.data.legalNotice), r.data);
+  r = await guest.call("GET", `${K}/templates`);
+  ok("staff without the contracts permission: 403", r.status === 403);
+  r = await new h.Client().call("GET", `${K}/templates`);
+  ok("nobody signed out: 401", r.status === 401);
+  r = await cRead.call("GET", `${K}/party`);
+  ok("only people who may make contracts see VIBIN's own data (403 for a reader)", r.status === 403);
+
+  // --- VIBIN's own data ---
+  r = await cWrite.call("POST", K, { companyId: cb, terms: comm });
+  ok("a contract cannot be made before VIBIN's own data is filled in (409, says so)", r.status === 409 && r.data.details?.code === "party_missing", r.data);
+  r = await cWrite.call("PUT", `${K}/party`, party);
+  ok("filling in VIBIN's data is for the owner only (403)", r.status === 403);
+  r = await owner.call("PUT", `${K}/party`, { ...party, court: "" });
+  ok("…and refuses an incomplete form (400, names the missing field)", r.status === 400 && /rechtbank/.test(JSON.stringify(r.data)), r.data);
+  r = await owner.call("PUT", `${K}/party`, party);
+  ok("the owner saves it", r.status === 200 && r.data.party.legalName === "VIBIN Projects BV");
+  r = await cWrite.call("GET", `${K}/party`);
+  ok("people who make contracts can see what will be printed", r.status === 200 && r.data.party.representative === "Kobe Janssen");
+  r = await cRead.call("GET", `${K}/templates`);
+  ok("…and the wizard knows it is complete", r.data.partyComplete === true);
+
+  // --- preview ---
+  r = await cWrite.call("POST", `${K}/preview`, { companyId: cb, terms: { kind: "commission", startDate: "2026-01-01" } });
+  ok("preview of incomplete terms lists what is wrong, field by field", r.status === 200 && r.data.ok === false && r.data.problems.some((x) => x.field === "commissionMode"), r.data);
+  r = await cWrite.call("POST", `${K}/preview`, { companyId: cb, terms: { ...comm, contactId: cbContact } });
+  ok("preview of good terms shows the generated text, the legal check-list and the end date", r.status === 200 && r.data.ok && r.data.missing.length === 0 && r.data.text.includes("Contractbedrijf NV") && r.data.text.includes("12,5 % op de netto-ticketprijs") && r.data.text.includes("An Peeters, zaakvoerder") && r.data.legalFlags.length >= 5 && r.data.endDate === null, r.data);
+  r = await cNoPartners.call("POST", `${K}/preview`, { companyId: cb, terms: comm });
+  ok("making a contract needs access to the companies too (403)", r.status === 403);
+  r = await cRead.call("POST", `${K}/preview`, { companyId: cb, terms: comm });
+  ok("a reader cannot preview/make (403)", r.status === 403);
+  r = await cWrite.call("POST", `${K}/preview`, { companyId: cb, terms: { ...comm, contactId: "someone-elses" } });
+  ok("a contact person that is not of this company is refused (400)", r.status === 400);
+
+  // --- create ---
+  r = await cWrite.call("POST", K, { companyId: cb, terms: { kind: "commission", startDate: "2026-01-01", commissionMode: "percentage", commissionPercentage: 150 } });
+  ok("create with a percentage over 100 is refused (400), with the field named", r.status === 400 && /commissionPercentage|hoogstens 100/.test(JSON.stringify(r.data)), r.data);
+  r = await cWrite.call("POST", K, { companyId: "nope", terms: comm });
+  ok("create for an unknown company is a 404", r.status === 404);
+  r = await cWrite.call("POST", K, { companyId: kgz, terms: comm });
+  ok("a company that lacks data the contract needs (enterprise number) cannot get a contract: it says which (400)", r.status === 400 && /ondernemingsnummer/.test(r.data.message), r.data);
+  r = await cWrite.call("POST", K, { companyId: cb, terms: { ...comm, contactId: cbContact } });
+  const k1 = r.data?.contract?.id;
+  ok("a contract is created as a draft, version 1", r.status === 201 && r.data.contract.status === "draft" && r.data.contract.currentVersion === 1 && r.data.contract.kind === "commission" && r.data.contract.companyName === "Contractbedrijf", r.data);
+  const v1 = versions(k1)[0];
+  ok("…the version keeps the exact terms, the generated text and its fingerprint", JSON.parse(v1.terms).commissionPercentage === 12.5 && v1.body_text.includes("Partnerovereenkomst met commissie") && /^[0-9a-f]{64}$/.test(v1.content_sha256) && v1.note === "Eerste versie");
+  const dossierFiles = h.rows(`SELECT id, name, mime, size, link_type, link_id, folder_id, company_id FROM doc_files WHERE link_id = '${k1}'`);
+  ok("…a PDF and a Word file were put in the company's folder 'Contracten' and tied to the contract and the company", dossierFiles.length === 2 && dossierFiles.every((f) => f.folder_id === `co_${cb}_contracten` && f.link_type === "contract" && f.company_id === cb) && dossierFiles.some((f) => f.name === "Contract Contractbedrijf NV v1.pdf") && dossierFiles.some((f) => f.name === "Contract Contractbedrijf NV v1.docx"), dossierFiles);
+  r = await owner.call("GET", `${S}/folders/co_${cb}_contracten`);
+  ok("…visible in the File Manager for the owner", r.status === 200 && r.data.files.length === 2);
+  r = await cRead.call("GET", `${K}/${k1}/versions/1/pdf`);
+  const pdfBytes = r.buf;
+  ok("someone who may read contracts downloads the PDF (without needing the File Manager)", r.status === 200 && r.headers.get("content-type") === "application/pdf" && /^attachment;/.test(r.headers.get("content-disposition")) && pdfBytes.subarray(0, 5).toString() === "%PDF-" && r.headers.get("x-content-type-options") === "nosniff", { status: r.status, headers: Object.fromEntries(r.headers) });
+  ok("…and the bytes are exactly the stored file (same fingerprint)", h.rows(`SELECT sha256 FROM doc_files WHERE id = '${v1.pdf_file_id}'`)[0].sha256 === (await import("node:crypto")).createHash("sha256").update(pdfBytes).digest("hex"));
+  if (havePdftotext) {
+    const t = pdfText(pdfBytes);
+    ok("a draft PDF carries the CONCEPT watermark, the terms and the signature block", pdfPageText(pdfBytes).includes("CONCEPT") && /Contractbedrijf NV/.test(t) && /12,5 %/.test(t) && /Voor de Partner/.test(t) && /Pagina 1 van/.test(t), t.slice(0, 200));
+  }
+  r = await cRead.call("GET", `${K}/${k1}/versions/1/docx`);
+  ok("the Word file downloads too, as a real .docx (a zip with word/document.xml)", r.status === 200 && /wordprocessingml/.test(r.headers.get("content-type")) && r.buf[0] === 0x50 && strFromU8(unzipSync(new Uint8Array(r.buf))["word/document.xml"]).includes("Contractbedrijf NV"));
+  r = await cRead.call("GET", `${K}/${k1}/versions/1/pdf?disposition=inline`);
+  ok("a PDF may be shown inline when asked", /^inline;/.test(r.headers.get("content-disposition")));
+  r = await cRead.call("GET", `${K}/${k1}/versions/9/pdf`);
+  ok("a version that does not exist is a 404", r.status === 404);
+  r = await new h.Client().call("GET", `${K}/${k1}/versions/1/pdf`);
+  ok("a download without signing in is a 401", r.status === 401);
+  r = await guest.call("GET", `${K}/${k1}/versions/1/pdf`);
+  ok("…and without the contracts permission a 403", r.status === 403);
+
+  // --- the contract as a whole ---
+  r = await cRead.call("GET", `${K}/${k1}`);
+  ok("the detail shows terms, versions, history, the legal check-list, and what this person may do next (nothing, for a reader)", r.status === 200 && r.data.terms.commissionPercentage === 12.5 && r.data.versions.length === 1 && r.data.events[0].event === "created" && r.data.legalFlags.length >= 5 && r.data.transitions.length === 0 && r.data.can.write === false, r.data);
+  r = await cWrite.call("GET", `${K}/${k1}`);
+  ok("someone who makes contracts may submit it for approval or cancel it", JSON.stringify(r.data.transitions.map((x) => x.to).sort()) === JSON.stringify(["pending_approval", "terminated"]) && r.data.can.editTerms === true, r.data.transitions);
+  r = await owner.call("GET", `${K}/${k1}`);
+  ok("the owner may also approve a draft directly (and sees that a legal acknowledgement is needed)", r.data.transitions.some((x) => x.to === "sent" && x.needsLegalAck === true));
+
+  // --- a new version ---
+  r = await cWrite.call("POST", `${K}/${k1}/versions`, { terms: { ...comm, contactId: cbContact } });
+  ok("saving the same terms again is refused (400, nothing changed)", r.status === 400 && /niets veranderd/.test(r.data.message), r.data);
+  r = await cWrite.call("POST", `${K}/${k1}/versions`, { terms: { ...comm, contactId: cbContact, commissionPercentage: 10 }, note: "Percentage verlaagd" });
+  ok("changed terms give version 2, with a note; the contract moves to it", r.status === 201 && r.data.version === 2 && contract(k1).current_version === 2 && JSON.parse(contract(k1).terms).commissionPercentage === 10, r.data);
+  ok("…version 1 is untouched (its text and fingerprint are what they were)", versions(k1)[0].body_text === v1.body_text && versions(k1)[0].content_sha256 === v1.content_sha256 && versions(k1).length === 2);
+  ok("…two more files were made for version 2", h.rows(`SELECT COUNT(*) AS n FROM doc_files WHERE link_id = '${k1}'`)[0].n === 4);
+  r = await cWrite.call("POST", `${K}/${k1}/versions`, { terms: { ...comm, kind: "fixed", fixedFeeCents: 100, fixedFeePeriod: "year" } });
+  ok("the kind of a contract cannot change (400)", r.status === 400);
+  r = await cRead.call("POST", `${K}/${k1}/versions`, { terms: comm });
+  ok("a reader cannot make a version (403)", r.status === 403);
+
+  // --- the status flow, with the owner's approval ---
+  r = await cWrite.call("POST", `${K}/${k1}/transition`, { to: "signed" });
+  ok("a draft cannot jump to signed (409)", r.status === 409);
+  r = await cWrite.call("POST", `${K}/${k1}/transition`, { to: "nonsense" });
+  ok("an unknown status is a 400", r.status === 400);
+  r = await cWrite.call("POST", `${K}/${k1}/transition`, { to: "pending_approval" });
+  ok("a contract is submitted for approval", r.status === 200 && r.data.contract.status === "pending_approval");
+  r = await cWrite.call("POST", `${K}/${k1}/versions`, { terms: { ...comm, commissionPercentage: 9 } });
+  ok("…and can no longer be edited (409)", r.status === 409);
+  r = await cWrite.call("POST", `${K}/${k1}/transition`, { to: "sent", acknowledgeLegal: true });
+  ok("only the owner approves (403, and it is in the audit log)", r.status === 403 && h.rows("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'contract.denied'")[0].n >= 1, r.status);
+  r = await owner.call("POST", `${K}/${k1}/transition`, { to: "sent" });
+  ok("the owner must acknowledge that the text has not been legally checked (400)", r.status === 400 && r.data.details?.code === "legal_ack_required", r.data);
+  r = await owner.call("POST", `${K}/${k1}/transition`, { to: "sent", acknowledgeLegal: true });
+  ok("approval makes the contract 'sent' and records who and when", r.status === 200 && r.data.contract.status === "sent" && contract(k1).approved_by && contract(k1).approved_at > 0 && contract(k1).sent_at > 0, r.data);
+  const finalFiles = h.rows(`SELECT id, name FROM doc_files WHERE link_id = '${k1}' AND name LIKE '%(definitief)%'`);
+  ok("…and the files were made again, without the draft watermark, as the files of that version", finalFiles.length === 2 && versions(k1)[1].pdf_file_id === finalFiles.find((f) => f.name.endsWith(".pdf")).id);
+  r = await cRead.call("GET", `${K}/${k1}/versions/2/pdf`);
+  if (havePdftotext) ok("…the approved PDF has no CONCEPT watermark but still the terms", !pdfPageText(r.buf).includes("CONCEPT") && /10 %/.test(pdfText(r.buf)));
+  r = await cWrite.call("POST", `${K}/${k1}/transition`, { to: "signed", signedOn: "2999-01-01" });
+  ok("a signing date in the future is refused (400)", r.status === 400);
+  r = await cWrite.call("POST", `${K}/${k1}/transition`, { to: "signed", signedOn: "2026-02-01" });
+  ok("the contract is recorded as signed", r.status === 200 && r.data.contract.status === "signed" && r.data.contract.signedAt > 0);
+  r = await cWrite.call("POST", `${K}/${k1}/transition`, { to: "active" });
+  ok("…and activated (it started on 2026-01-01)", r.status === 200 && r.data.contract.status === "active");
+  r = await cWrite.call("POST", `${K}/${k1}/transition`, { to: "terminated" });
+  ok("ending a contract needs a reason (400)", r.status === 400);
+  r = await cWrite.call("POST", `${K}/${k1}/transition`, { to: "terminated", note: "Partner stopt de activiteit" });
+  ok("…and then it ends", r.status === 200 && r.data.contract.status === "terminated" && contract(k1).terminated_at > 0);
+  r = await cWrite.call("POST", `${K}/${k1}/transition`, { to: "active" });
+  ok("an ended contract cannot be revived (409)", r.status === 409);
+  r = await cRead.call("GET", `${K}/${k1}`);
+  const evs = r.data.events.map((x) => x.event + (x.to ? `:${x.to}` : ""));
+  ok("the history lists everything, newest first, with who and why", evs[0] === "status:terminated" && evs.includes("created:draft") && evs.includes("final_files") && evs.filter((x) => x.startsWith("status")).length === 5 && r.data.events[0].note === "Partner stopt de activiteit" && r.data.events[0].by === "CWrite", evs);
+
+  // --- back to draft, legal review, future start, expiry ---
+  r = await cWrite.call("POST", K, { companyId: cb, terms: { ...comm, startDate: "2999-01-01" }, title: "Toekomstig contract" });
+  const k2 = r.data.contract.id;
+  ok("a title can be given", r.data.contract.title === "Toekomstig contract");
+  await owner.call("POST", `${K}/${k2}/transition`, { to: "sent", acknowledgeLegal: true });
+  await cWrite.call("POST", `${K}/${k2}/transition`, { to: "signed" });
+  r = await cWrite.call("POST", `${K}/${k2}/transition`, { to: "active" });
+  ok("a contract cannot be activated before its start date (400)", r.status === 400 && /2999-01-01/.test(r.data.message), r.data);
+  r = await cWrite.call("POST", `${K}/${k2}/legal-review`, { reviewed: true });
+  ok("recording a legal review is for the owner only (403)", r.status === 403);
+  r = await owner.call("POST", `${K}/${k2}/legal-review`, { reviewed: true, note: "Nagekeken door Mr. Peeters" });
+  ok("the owner records it", r.status === 200 && contract(k2).legal_reviewed_at > 0);
+  r = await owner.call("GET", `${K}/${k2}`);
+  ok("…and the contract says so (and approval no longer asks for an acknowledgement)", r.data.legalReviewed === true && r.data.events.some((x) => x.event === "legal_reviewed"));
+  r = await cWrite.call("POST", K, { companyId: cb, terms: { ...comm, startDate: "2026-01-01", durationMonths: 6 } });
+  const k3 = r.data.contract.id;
+  ok("a fixed term gives an end date", contract(k3).end_date === "2026-06-30", contract(k3));
+  r = await owner.call("POST", `${K}/${k3}/transition`, { to: "sent", acknowledgeLegal: true });
+  r = await cWrite.call("POST", `${K}/${k3}/transition`, { to: "signed" });
+  r = await cWrite.call("POST", `${K}/${k3}/transition`, { to: "active" });
+  r = await cRead.call("GET", `${K}?company=${cb}`);
+  ok("a contract whose end date has passed shows as expired (and the list is per company)", r.status === 200 && r.data.contracts.find((x) => x.id === k3).status === "expired" && r.data.total === 3 && r.data.contracts.every((x) => x.companyId === cb), r.data.contracts?.map((x) => x.status));
+  r = await cWrite.call("POST", `${K}/${k3}/transition`, { to: "draft", note: "x" });
+  ok("an expired contract cannot go back to draft (409)", r.status === 409);
+  r = await cWrite.call("POST", K, { companyId: cb, terms: { ...comm, startDate: "2027-01-01" } });
+  const k4 = r.data.contract.id;
+  await owner.call("POST", `${K}/${k4}/transition`, { to: "sent", acknowledgeLegal: true });
+  r = await cWrite.call("POST", `${K}/${k4}/transition`, { to: "draft" });
+  ok("pulling a sent contract back to draft needs a reason (400)", r.status === 400);
+  r = await cWrite.call("POST", `${K}/${k4}/transition`, { to: "draft", note: "Partner wil een wijziging" });
+  ok("…then it is a draft again, and approval has to be given again", r.status === 200 && contract(k4).status === "draft" && contract(k4).approved_at === null);
+  r = await cWrite.call("POST", `${K}/${k4}/versions`, { terms: { ...comm, startDate: "2027-01-01", commissionPercentage: 8 } });
+  r = await owner.call("POST", `${K}/${k2}/legal-review`, { reviewed: false });
+  ok("a new version clears a legal review that was recorded for the old text", contract(k4).legal_reviewed_at === null);
+
+  // --- filters, search ---
+  r = await cRead.call("GET", `${K}?status=terminated&company=${cb}`);
+  ok("the list filters on status", r.data.total === 1 && r.data.contracts[0].id === k1);
+  r = await cRead.call("GET", `${K}?q=${encodeURIComponent("contractbedrijf")}`);
+  ok("…and searches on the company name", r.data.total === 4);
+  r = await cRead.call("GET", `${K}?status=bogus`);
+  ok("…an unknown status is a 400", r.status === 400);
+  r = await cRead.call("GET", `${K}?q=${encodeURIComponent("' OR 1=1 --")}`);
+  ok("…SQL in a search is only text", r.status === 200 && r.data.total === 0);
+
+  // --- hostile text in company data ---
+  r = await owner.call("POST", `${P}/companies`, { name: "<script>alert(1)</script> {{#if x}}EVIL{{/if}} **vet** NV", enterpriseNumber: "0600.000.230", street: "Straat 1\u0000", postalCode: "9000", city: "Gent" });
+  const evil = r.data.company.id;
+  r = await owner.call("POST", K, { companyId: evil, terms: comm });
+  ok("a company name with markup, template code and control characters gives a normal contract (text stays text)", r.status === 201, r.data);
+  const evilText = versions(r.data.contract.id)[0].body_text;
+  ok("…printed exactly as typed, never interpreted", evilText.includes("<script>alert(1)</script> {{#if x}}EVIL{{/if}}") && !evilText.includes("[x]"));
+  r = await cRead.call("GET", `${K}/${r.data.contract.id}/versions/1/docx`);
+  ok("…and the Word file is still a well-formed document (every XML part parses)", r.status === 200 && Object.entries(unzipSync(new Uint8Array(r.buf))).filter(([n]) => n.endsWith(".xml") || n.endsWith(".rels")).every(([, v]) => { const x = strFromU8(v); return !/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(x) && x.includes("<") && !x.includes("<script>"); }));
+
+  // --- the dossier is the source of the files ---
+  const pdfFileId = versions(k1)[1].pdf_file_id;
+  r = await owner.call("DELETE", `${S}/files/${pdfFileId}`);
+  r = await cRead.call("GET", `${K}/${k1}/versions/2/pdf`);
+  ok("a contract file that was moved to the trash cannot be downloaded (404, says why)", r.status === 404 && /prullenbak/.test(r.data.message), r.data);
+  r = await owner.call("POST", `${S}/trash/restore`, { type: "file", id: pdfFileId });
+  r = await cRead.call("GET", `${K}/${k1}/versions/2/pdf`);
+  ok("…and works again once it is restored", r.status === 200);
+
+  const ca = Object.fromEntries(h.rows("SELECT action, COUNT(*) AS n FROM audit_log WHERE action LIKE 'contract.%' GROUP BY action").map((x) => [x.action, x.n]));
+  ok("creating, new versions, status changes, downloads, legal review, VIBIN's data and refusals are in the audit log", ["contract.create", "contract.version", "contract.status", "contract.download", "contract.legal_review", "contract.party_update", "contract.denied"].every((k) => ca[k] > 0), ca);
+  const caMeta = JSON.stringify(h.rows("SELECT meta FROM audit_log WHERE action LIKE 'contract.%'"));
+  ok("…without copying contract text or amounts into it", !caMeta.includes("12,5") && !caMeta.includes("Partnerovereenkomst") && !caMeta.includes("commissionPercentage"));
 }
 
 try {

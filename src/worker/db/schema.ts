@@ -1867,6 +1867,203 @@ export const dbChanges = sqliteTable(
 );
 
 /* -------------------------------------------------------------------------- */
+/*  Bedrijven & Partners, contracten, financiële administratie               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A company VIBIN works (or wants to work) with. Not the same as `outreach_orgs` (one row per website found while
+ * looking for providers): a partner company is a real business relationship with a profile, contact persons, contracts and
+ * a document dossier. `outreachOrgId` optionally points back to the outreach record it was taken over from, so the
+ * existing company data is reused instead of typed again.
+ */
+export const partnerCompanies = sqliteTable(
+  "partner_companies",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    legalName: text("legal_name"),
+    enterpriseNumber: text("enterprise_number"),
+    vatNumber: text("vat_number"),
+    street: text("street"),
+    postalCode: text("postal_code"),
+    city: text("city"),
+    country: text("country").notNull().default("BE"),
+    website: text("website"),
+    email: text("email"),
+    phone: text("phone"),
+    locationCount: integer("location_count"),
+    status: text("status", { enum: ["prospect", "in_talks", "active", "paused", "ended"] })
+      .notNull()
+      .default("prospect"),
+    notes: text("notes").notNull().default(""),
+    outreachOrgId: text("outreach_org_id"),
+    createdBy: text("created_by"),
+    createdAt: integer("created_at").notNull().default(now),
+    updatedAt: integer("updated_at").notNull().default(now),
+    /** Archived companies are hidden from the lists but never deleted (their contracts and files must stay). */
+    archivedAt: integer("archived_at"),
+  },
+  (t) => ({
+    nameIdx: index("partner_companies_name_idx").on(t.name),
+    statusIdx: index("partner_companies_status_idx").on(t.status),
+    numberIdx: index("partner_companies_number_idx").on(t.enterpriseNumber),
+    orgIdx: index("partner_companies_org_idx").on(t.outreachOrgId),
+  }),
+);
+
+export const partnerContacts = sqliteTable(
+  "partner_contacts",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => partnerCompanies.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    role: text("role"),
+    email: text("email"),
+    phone: text("phone"),
+    isPrimary: integer("is_primary").notNull().default(0),
+    note: text("note"),
+    createdAt: integer("created_at").notNull().default(now),
+    updatedAt: integer("updated_at").notNull().default(now),
+  },
+  (t) => ({
+    companyIdx: index("partner_contacts_company_idx").on(t.companyId),
+  }),
+);
+
+/**
+ * A contract with one company. The agreed terms live in `terms` (JSON, validated on the server) and every saved state of
+ * them is kept as an immutable row in `contract_versions`; the generated PDF / Word files of each version are stored in the
+ * company's dossier (doc_files). Nothing here is legal advice: the wording comes from the owner's own templates and is marked
+ * "not legally checked" until the owner records a legal review.
+ */
+export const contracts = sqliteTable(
+  "contracts",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => partnerCompanies.id),
+    title: text("title").notNull(),
+    kind: text("kind", { enum: ["commission", "fixed", "affiliate", "other"] }).notNull(),
+    status: text("status", {
+      enum: ["draft", "pending_approval", "sent", "signed", "active", "expired", "terminated"],
+    })
+      .notNull()
+      .default("draft"),
+    /** The terms of the CURRENT version (a copy of contract_versions.terms of `currentVersion`). */
+    terms: text("terms").notNull().default("{}"),
+    templateVersion: text("template_version").notNull(),
+    currentVersion: integer("current_version").notNull().default(1),
+    /** YYYY-MM-DD */
+    startDate: text("start_date"),
+    endDate: text("end_date"),
+    legalReviewedAt: integer("legal_reviewed_at"),
+    legalReviewedBy: text("legal_reviewed_by"),
+    approvedAt: integer("approved_at"),
+    approvedBy: text("approved_by"),
+    sentAt: integer("sent_at"),
+    signedAt: integer("signed_at"),
+    terminatedAt: integer("terminated_at"),
+    createdBy: text("created_by"),
+    createdAt: integer("created_at").notNull().default(now),
+    updatedAt: integer("updated_at").notNull().default(now),
+  },
+  (t) => ({
+    companyIdx: index("contracts_company_idx").on(t.companyId),
+    statusIdx: index("contracts_status_idx").on(t.status),
+  }),
+);
+
+export const contractVersions = sqliteTable(
+  "contract_versions",
+  {
+    id: text("id").primaryKey(),
+    contractId: text("contract_id")
+      .notNull()
+      .references(() => contracts.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    terms: text("terms").notNull(),
+    /** The full contract text as generated (plain text), kept so a version can always be read as it was. */
+    bodyText: text("body_text").notNull(),
+    /** SHA-256 of bodyText: proves the text of a version was not altered afterwards. */
+    contentSha256: text("content_sha256").notNull(),
+    pdfFileId: text("pdf_file_id"),
+    docxFileId: text("docx_file_id"),
+    note: text("note"),
+    createdBy: text("created_by"),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({
+    versionUnq: uniqueIndex("contract_versions_unq").on(t.contractId, t.version),
+  }),
+);
+
+/** The history of a contract: created, new version, every status change, legal review. */
+export const contractEvents = sqliteTable(
+  "contract_events",
+  {
+    id: text("id").primaryKey(),
+    contractId: text("contract_id")
+      .notNull()
+      .references(() => contracts.id, { onDelete: "cascade" }),
+    event: text("event").notNull(),
+    fromStatus: text("from_status"),
+    toStatus: text("to_status"),
+    note: text("note"),
+    actorId: text("actor_id"),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({
+    contractIdx: index("contract_events_contract_idx").on(t.contractId, t.createdAt),
+  }),
+);
+
+/**
+ * Financial administration per company: invoices VIBIN issued (or will issue), payments received against them and credit
+ * notes. Administration ONLY: nothing here pays, sends or collects anything. What is still open on an invoice is computed
+ * from the payments linked to it, never typed in, so the numbers cannot drift apart.
+ */
+export const financeEntries = sqliteTable(
+  "finance_entries",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => partnerCompanies.id),
+    contractId: text("contract_id"),
+    kind: text("kind", { enum: ["invoice", "payment", "credit_note"] }).notNull(),
+    /** The invoice / credit note number as on the document (free text), or a payment reference. */
+    reference: text("reference"),
+    description: text("description").notNull().default(""),
+    /** Always positive; the kind says which way it counts. */
+    amountCents: integer("amount_cents").notNull(),
+    currency: text("currency").notNull().default("EUR"),
+    /** YYYY-MM-DD: invoice date / payment date */
+    entryDate: text("entry_date").notNull(),
+    dueDate: text("due_date"),
+    /** A payment points to the invoice it settles (optional: an unallocated payment is allowed). */
+    relatedEntryId: text("related_entry_id"),
+    method: text("method"),
+    /** The invoice document in the dossier, if one was added. */
+    fileId: text("file_id"),
+    cancelledAt: integer("cancelled_at"),
+    cancelledBy: text("cancelled_by"),
+    cancelReason: text("cancel_reason"),
+    note: text("note"),
+    createdBy: text("created_by"),
+    createdAt: integer("created_at").notNull().default(now),
+    updatedAt: integer("updated_at").notNull().default(now),
+  },
+  (t) => ({
+    companyIdx: index("finance_entries_company_idx").on(t.companyId, t.entryDate),
+    relatedIdx: index("finance_entries_related_idx").on(t.relatedEntryId),
+    contractIdx: index("finance_entries_contract_idx").on(t.contractId),
+  }),
+);
+
+/* -------------------------------------------------------------------------- */
 /*  Inferred types                                                           */
 /* -------------------------------------------------------------------------- */
 
@@ -1899,3 +2096,6 @@ export type SystemSetting = typeof systemSettings.$inferSelect;
 export type DocFolder = typeof docFolders.$inferSelect;
 export type DocFile = typeof docFiles.$inferSelect;
 export type DbChangeSet = typeof dbChangeSets.$inferSelect;
+export type PartnerCompany = typeof partnerCompanies.$inferSelect;
+export type Contract = typeof contracts.$inferSelect;
+export type FinanceEntry = typeof financeEntries.$inferSelect;
