@@ -48,6 +48,12 @@ const RULES: ReadonlyArray<readonly [RegExp, Need]> = [
   // Documents folder (documents.*). Reaching the API takes either; what a request may touch is checked per path
   // (and per role level, lib/file-access.ts) in routes/admin-files.ts.
   [/^\/files(\/|$)/, ["files.read", "documents.read"]],
+  // The new document / company / contract / finance areas. Reaching an API takes the area's view permission; what a request
+  // may touch inside it (write, or a contract / finance folder) is checked per request in the route.
+  [/^\/storage(\/|$)/, "storage.read"],
+  [/^\/partners(\/|$)/, "partners.read"],
+  [/^\/contracts(\/|$)/, "contracts.read"],
+  [/^\/finance(\/|$)/, "finance.read"],
   [/^\/team(\/|$)/, "team.manage"],
 ];
 

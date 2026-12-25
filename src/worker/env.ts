@@ -75,6 +75,11 @@ export interface Env {
   GITHUB_REPO?: string;
   GITHUB_BRANCH?: string;
   GITHUB_API_BASE?: string;
+  /**
+   * Document store (File Manager): ceiling for all stored documents together, in MB. Documents live in the same
+   * database as the app, so this keeps them from filling it. Optional — defaults to 300.
+   */
+  DOCS_MAX_TOTAL_MB?: string;
   /** Development / staging only: "fail" makes the outreach mock provider return an error
    *  (used by the integration tests). Ignored in production. */
   OUTREACH_MOCK_PROVIDER?: string;

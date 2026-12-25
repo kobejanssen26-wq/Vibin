@@ -16,7 +16,11 @@ call npm install
 if errorlevel 1 goto fout
 
 echo.
-echo === Stap 3 van 3: live zetten ===
+echo === Stap 3 van 3: database bijwerken en live zetten ===
+rem  Eerst de database-updates (alleen wat nog niet gedaan is), daarna pas de nieuwe versie. Mislukt de database-update, dan blijft vibin.be gewoon op de oude versie staan.
+set CI=true
+call npx wrangler d1 migrations apply vibin-db --remote
+if errorlevel 1 goto fout
 call npm run deploy
 if errorlevel 1 goto fout
 

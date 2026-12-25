@@ -1,3 +1,5 @@
+import { PERMISSION_AREAS } from "@shared/constants";
+
 export interface Perm {
   key: string;
   label: string;
@@ -5,8 +7,7 @@ export interface Perm {
 }
 
 /**
- * Checkbox grid for the admin permission keys. `files.write` implies `files.read`, `documents.write` implies
- * `documents.read`. UI only: the
+ * Checkbox grid for the admin permission keys. Every `<area>.write` implies `<area>.read`. UI only: the
  * server re-validates every permission list it receives.
  */
 export function PermPicker({
@@ -26,7 +27,7 @@ export function PermPicker({
     const on = value.includes(key);
     let next = on ? value.filter((k) => k !== key) : [...value, key];
     // "edit" needs "view": ticking edit ticks view; unticking view unticks edit (files and documents alike)
-    for (const area of ["files", "documents"]) {
+    for (const area of PERMISSION_AREAS) {
       if (!on && key === `${area}.write` && !next.includes(`${area}.read`)) next = [...next, `${area}.read`];
       if (on && key === `${area}.read`) next = next.filter((k) => k !== `${area}.write`);
     }

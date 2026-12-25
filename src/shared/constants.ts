@@ -221,6 +221,14 @@ export const ADMIN_PERMISSIONS = [
   { key: "files.write", label: "Files: edit", description: "Save changes to project files (to the review branch). Which files depends on their role (see File access)." },
   { key: "documents.read", label: "Documents: view", description: "Open the Documents folder: letters, contracts and policy texts. Separate from the project files; the role decides which documents." },
   { key: "documents.write", label: "Documents: edit", description: "Edit documents and add new ones in the Documents folder (as far as their role reaches)." },
+  { key: "storage.read", label: "Document storage: view", description: "Open the VIBIN File Manager (private documents: contracts, invoices, logos, Excel files). Contract and finance folders also need their own permission below." },
+  { key: "storage.write", label: "Document storage: edit", description: "Upload, rename, move and delete (to the trash) files and folders in the document storage." },
+  { key: "partners.read", label: "Companies: view", description: "See company profiles and their dossiers (Companies & Partners)." },
+  { key: "partners.write", label: "Companies: edit", description: "Add and change companies, contact persons and notes." },
+  { key: "contracts.read", label: "Contracts: view", description: "Open and download contracts and the contract folders." },
+  { key: "contracts.write", label: "Contracts: create & edit", description: "Create contracts with the Contract Creator, change drafts and move them through the statuses (the owner approves)." },
+  { key: "finance.read", label: "Finance: view", description: "See agreed commissions, amounts, invoices and payments, and the finance folders." },
+  { key: "finance.write", label: "Finance: edit", description: "Record invoices and payments (administration only: nothing is paid or sent from VIBIN)." },
   { key: "team.manage", label: "Manage developers", description: "Invite and remove other developers (never the owner)." },
 ] as const;
 
@@ -231,12 +239,14 @@ export const ALL_ADMIN_PERMISSIONS: AdminPermission[] = ADMIN_PERMISSIONS.map((p
 /** Pre-selected when inviting someone. File editing and team management are opt-in. */
 export const DEFAULT_DEVELOPER_PERMISSIONS: AdminPermission[] = ["catalogue", "support", "events", "files.read"];
 
-/** Keep only known permission keys; `files.write` implies `files.read`, `documents.write` implies `documents.read`. Order is stable. */
+/** Areas that have a view and an edit permission: editing always includes viewing. */
+export const PERMISSION_AREAS = ["files", "documents", "storage", "partners", "contracts", "finance"] as const;
+
+/** Keep only known permission keys; every `<area>.write` implies `<area>.read`. Order is stable. */
 export function normalizePermissions(input: unknown): AdminPermission[] {
   const raw = Array.isArray(input) ? input : [];
   const set = new Set<string>(raw.filter((x): x is string => typeof x === "string"));
-  if (set.has("files.write")) set.add("files.read");
-  if (set.has("documents.write")) set.add("documents.read");
+  for (const area of PERMISSION_AREAS) if (set.has(`${area}.write`)) set.add(`${area}.read`);
   return ALL_ADMIN_PERMISSIONS.filter((p) => set.has(p));
 }
 

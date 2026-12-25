@@ -65,7 +65,8 @@ export function createHarness({ port, extraVars = [] }) {
     async call(method, p, body, extra = {}, raw = false) {
       const headers = { connection: "close", ...(raw ? {} : { "content-type": "application/json" }), ...extra };
       if (this.jar.size) headers.cookie = [...this.jar].map(([k, v]) => `${k}=${v}`).join("; ");
-      if (method !== "GET" && this.jar.get("vibin_admin_csrf")) headers["x-vibin-admin-csrf"] = this.jar.get("vibin_admin_csrf");
+      // the right token is added for every write, unless the test deliberately sends its own (a wrong one, to prove it is refused)
+      if (method !== "GET" && this.jar.get("vibin_admin_csrf") && !("x-vibin-admin-csrf" in headers)) headers["x-vibin-admin-csrf"] = this.jar.get("vibin_admin_csrf");
       const res = await fetch(BASE + p, { method, headers, body: body === undefined ? undefined : raw ? body : JSON.stringify(body) });
       for (const line of res.headers.getSetCookie?.() ?? []) {
         const seg = line.split(";")[0];

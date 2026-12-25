@@ -84,6 +84,10 @@ export const TABLE_NOTES: Record<string, string> = {
   credentials: "De versleutelde kluis met gegevens van externe diensten",
   credential_access_log: "Wie wanneer iets uit de kluis heeft bekeken",
   d1_migrations: "Bijhouden welke database-updates al zijn uitgevoerd",
+  // documents (Admin -> Bestanden)
+  doc_folders: "De mappen van de bestandsbeheerder (Admin → Bestanden), met wie ze mag openen",
+  doc_files: "De bestanden in die mappen: naam, soort, grootte en vingerafdruk (de inhoud staat in doc_file_chunks)",
+  doc_file_chunks: "De inhoud van de bestanden, in stukjes van max. 900 KB",
 };
 
 app.get("/sysinfo", async (c) => {

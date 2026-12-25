@@ -11,6 +11,7 @@ import { allPermissions, loadPermissions, requiredFor, satisfies } from "../lib/
 import type { AdminPermission } from "@shared/constants";
 import { audit } from "../lib/audit";
 import { rateLimitLocal } from "../lib/ratelimit";
+import { STORAGE_UPLOAD_PATH } from "./web-hardening";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 
@@ -31,7 +32,10 @@ export const withAdminSession: MiddlewareHandler<Ctx> = async (c, next) => {
   const m = c.req.method.toUpperCase();
   if (m !== "GET" && m !== "HEAD" && m !== "OPTIONS") {
     const hasBody = (c.req.header("content-length") ?? "0") !== "0" || !!c.req.header("transfer-encoding");
-    if (hasBody && !/^application\/json\s*(;|$)/i.test(c.req.header("content-type") ?? "")) {
+    // The File Manager upload is the one admin write whose body is the file itself. A cross-site page still cannot send it:
+    // `application/octet-stream` plus the custom CSRF header both force a CORS pre-flight, which this server never allows.
+    const upload = m === "PUT" && new URL(c.req.url).pathname === STORAGE_UPLOAD_PATH && /^application\/octet-stream\s*(;|$)/i.test(c.req.header("content-type") ?? "");
+    if (hasBody && !upload && !/^application\/json\s*(;|$)/i.test(c.req.header("content-type") ?? "")) {
       throw new AppError(415, "unsupported_media_type", "Expected a JSON body (content-type: application/json).");
     }
   }

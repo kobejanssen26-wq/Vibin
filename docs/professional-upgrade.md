@@ -88,7 +88,7 @@ geen lege pagina's.
 | 1 | Website-audit, scrollproblemen, responsive | **klaar** (zie boven) |
 | 2 | Systeeminformatie | **klaar**: Admin → Systeeminformatie (6 tabbladen: overzicht, schema, techniek, database, integraties, veelgestelde vragen). Echte gegevens: versies uit `package.json`, tabellen/grootte/migraties/koppelingen live uit de omgeving, nooit een geheim. Eigenaar-only. Test: `tests/upgrade-ui.mjs` + `tests/upgrade-api.mjs`. |
 | 3 | Databasebeheer + Excel | gepland |
-| 4 | File Manager voor documenten | gepland |
+| 4 | File Manager voor documenten | **klaar (zie §5)**: Admin → Bestanden. Privé in D1 (stukjes ≤ 900 KB, max. 10 MB/bestand, totaalgrens instelbaar), mappen per toegangsgebied, prullenbak, zoeken/filteren/sorteren, lijst + tegels, uploaden met wachtrij + slepen, bedrijfsdossiers (server-kant klaar; de bedrijfsmodule uit fase 5 maakt ze aan). |
 | 5 | Bedrijven & Partners, contractgenerator | gepland |
 | 6 | Betalingen (administratief) | gepland |
 | 7 | Securityaudit | gepland |
@@ -107,3 +107,33 @@ geen lege pagina's.
   (betaald); `wrangler d1 time-travel info|restore`; het herstelcommando geeft het vorige herstelpunt terug zodat een herstel ongedaan gemaakt kan worden.
 * **D1-limieten die de ontwerpkeuzes bepalen** (zelfde bron): 2 MB per rij/blob, 100 KB per SQL-opdracht, max. 100 gebonden waarden per query, 50 bytes per `LIKE`-patroon
   (daarom zoeken we met `instr()`), 500 MB (gratis) / 10 GB (betaald) per database.
+
+## 5. Fase 4 — VIBIN File Manager (Admin → Bestanden)
+
+**Onderzoek en keuze.** Een "scherm in een scherm" (de oude File Manager is een code-editor op de GitHub-repo) is ongeschikt voor vertrouwelijke bedrijfsdocumenten:
+GitHub bewaart elke versie voor altijd en is breed leesbaar; Cloudflare R2 vraagt een extra account-stap en een bucket die al bestaat vóór `wrangler deploy` slaagt;
+Google Drive vraagt een eigen Google Cloud-project, OAuth-toestemming en een refresh-token dat na 7 dagen verloopt zolang de app in "testing" staat (zie het tabblad
+Integraties in Systeeminformatie). Gekozen: **de bestanden in de bestaande D1-database** (`doc_folders`, `doc_files`, `doc_file_chunks`, migratie 0018), achter dezelfde
+login en hetzelfde logboek als de rest, met dezelfde Time Travel-back-ups. Een `FileStore`-scheiding (alle opslag zit in `lib/doc-db.ts`) maakt R2 of Drive later mogelijk
+zonder de rest te herschrijven.
+
+**Beperkingen die daaruit volgen** (en die de gebruiker te zien krijgt): D1 mag 2 MB per rij → bestanden worden in stukjes van 900 KB bewaard; 10 MB per bestand;
+totaal standaard 300 MB (`DOCS_MAX_TOTAL_MB`), want dezelfde database bevat de hele app (gratis plan: 500 MB).
+
+**Rechten.** Vier toegangsgebieden per map — *algemeen*, *bedrijf*, *contracten*, *financieel* — plus *alleen eigenaar*. Een map is alleen zichtbaar als je (1) `storage.read` hebt,
+(2) de leesrechten van het gebied (`partners.read`, `contracts.read`, `finance.read`) hebt en (3) dat ook geldt voor elke map erboven. Wat je niet mag zien bestaat niet voor je (404, niet 403).
+Schrijven vraagt `storage.write` + het schrijfrecht van het gebied. Verplaatsen kan alleen binnen één gebied (anders zou een contract ineens voor iedereen zichtbaar zijn); alleen de eigenaar kan
+over gebieden heen verplaatsen. Definitief wissen en de prullenbak leegmaken: alleen de eigenaar.
+
+**Bedrijfsdossiers.** `Bedrijven/<naam>/{Contracten, Facturen, Betalingen, Contactgegevens, Afbeeldingen}`; elke map en elk bestand daarin draagt het `company_id`. Een bestand van bedrijf A kan nooit naar
+een map van bedrijf B of buiten het dossier worden verplaatst. De map `Bedrijven` zelf accepteert geen losse mappen of bestanden. De server-functie `ensureCompanyDossier()` maakt ze aan; de bedrijfsmodule (fase 5) roept die aan.
+
+**Uploads — wat er gecontroleerd wordt** (`lib/doc-store.ts`, 28 unit-tests): naam opschonen (pad-tekens, controle- en richtingstekens, Windows-gereserveerde namen, lengte); alleen een vaste lijst
+bestandstypen (geen programma's/scripts/webpagina's, ook niet achter een dubbele extensie); **inhoudscontrole** (magic bytes: een .exe met de naam .pdf wordt geweigerd; docx/xlsx moeten een echt Office-pakket zijn);
+niet leeg; ≤ 10 MB; totaalgrens; de bestandsnaam kan na upload niet van type veranderen. De upload is een ruwe `PUT` (geen base64, geen multipart) en blijft achter sessie + CSRF-header; het is de enige admin-write die geen JSON is.
+
+**Downloaden.** Altijd via een geautoriseerde, gelogde aanvraag (geen openbare URL), met het type uit onze eigen lijst (niet wat de uploader beweerde), `nosniff`, `CSP default-src 'none'`
+(+ `sandbox` behalve voor PDF), `Cross-Origin-Resource-Policy: same-origin`. Alleen PDF, afbeeldingen en platte tekst mogen in de browser getoond worden; al het andere is een download.
+Bij elke download wordt de SHA-256 opnieuw berekend: een beschadigd bestand wordt niet uitgeleverd (HTTP 500 `file_damaged`).
+
+**Getest** (alleen wat echt gedraaid is): `src/worker/lib/doc-store.test.ts` (unit), `tests/upgrade-api.mjs` sectie B (HTTP, throw-away D1), `tests/upgrade-ui.mjs` sectie 2 (Chromium, computer + telefoon + een gebruiker met minder rechten).

@@ -192,3 +192,17 @@ describe("noStoreByDefault", () => {
     expect((await a.request("https://vibin.be/geo", {}, env())).headers.get("cache-control")).toBe("public, max-age=86400");
   });
 });
+
+describe("the File Manager upload is the one admin write that is not JSON", () => {
+  it("takes a raw file body on exactly its own path, with its own size limit", async () => {
+    const { STORAGE_UPLOAD_PATH, allowedContentTypes, maxBodyBytes } = await import("./web-hardening");
+    expect(allowedContentTypes(STORAGE_UPLOAD_PATH).test("application/octet-stream")).toBe(true);
+    expect(allowedContentTypes(STORAGE_UPLOAD_PATH).test("application/json")).toBe(false);
+    expect(allowedContentTypes(STORAGE_UPLOAD_PATH).test("multipart/form-data; boundary=x")).toBe(false);
+    expect(maxBodyBytes(STORAGE_UPLOAD_PATH)).toBeGreaterThan(10 * 1024 * 1024);
+    // everything else under /api/admin stays JSON-only and small
+    expect(allowedContentTypes("/api/admin/cc/storage/folders").test("application/octet-stream")).toBe(false);
+    expect(allowedContentTypes("/api/admin/cc/files/save").test("application/octet-stream")).toBe(false);
+    expect(maxBodyBytes("/api/admin/cc/storage/folders")).toBe(2 * 1024 * 1024);
+  });
+});

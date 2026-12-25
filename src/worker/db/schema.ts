@@ -13,6 +13,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  blob,
   index,
   integer,
   primaryKey,
@@ -1719,6 +1720,100 @@ export const credentialAccessLog = sqliteTable(
 );
 
 /* -------------------------------------------------------------------------- */
+/*  VIBIN File Manager — private documents (contracts, invoices, logos, ...)  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A folder in the document store. `area` says who may open it (see lib/doc-store.ts: general / company / contracts /
+ * finance need the matching permission, owner is the owner's alone) and is inherited by every sub-folder.
+ * Folders the app keeps itself (the standard tree, a company's dossier) carry a `systemKey`: they cannot be
+ * renamed, moved or removed. Removal is a soft delete (`deletedAt`) so the trash can bring things back.
+ */
+export const docFolders = sqliteTable(
+  "doc_folders",
+  {
+    id: text("id").primaryKey(),
+    /** null = the top folder ("VIBIN"). No foreign key: the tree is kept consistent by the app, never cascaded away. */
+    parentId: text("parent_id"),
+    /** The parent's id, or "" for the top folder — lets (parent, name) be unique in one plain index. */
+    parentKey: text("parent_key").notNull().default(""),
+    name: text("name").notNull(),
+    /** Lower-cased name: two names that differ only by case are the same name. */
+    nameKey: text("name_key").notNull(),
+    area: text("area", { enum: ["general", "company", "contracts", "finance", "owner"] })
+      .notNull()
+      .default("general"),
+    /** Set on the folders of a company's dossier, so files can never end up in another company's folder. */
+    companyId: text("company_id"),
+    systemKey: text("system_key"),
+    createdBy: text("created_by"),
+    createdAt: integer("created_at").notNull().default(now),
+    deletedAt: integer("deleted_at"),
+    deletedBy: text("deleted_by"),
+  },
+  (t) => ({
+    nameUnq: uniqueIndex("doc_folders_name_unq")
+      .on(t.parentKey, t.nameKey)
+      .where(sql`${t.deletedAt} is null`),
+    parentIdx: index("doc_folders_parent_idx").on(t.parentId),
+    companyIdx: index("doc_folders_company_idx").on(t.companyId),
+  }),
+);
+
+/** One stored file. The bytes live in `doc_file_chunks`; a file only exists for readers once `complete` = 1. */
+export const docFiles = sqliteTable(
+  "doc_files",
+  {
+    id: text("id").primaryKey(),
+    folderId: text("folder_id")
+      .notNull()
+      .references(() => docFolders.id),
+    name: text("name").notNull(),
+    nameKey: text("name_key").notNull(),
+    ext: text("ext").notNull().default(""),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    /** SHA-256 of the whole file (hex), taken when it was uploaded: proof that a backup / download is intact. */
+    sha256: text("sha256").notNull(),
+    /** Copied from the folder at upload: ties the file to one company, whatever folder it is moved to later. */
+    companyId: text("company_id"),
+    /** Optional link to the thing the file belongs to (a contract, an invoice, a payment). */
+    linkType: text("link_type"),
+    linkId: text("link_id"),
+    note: text("note").notNull().default(""),
+    uploadedBy: text("uploaded_by"),
+    complete: integer("complete").notNull().default(0),
+    createdAt: integer("created_at").notNull().default(now),
+    updatedAt: integer("updated_at").notNull().default(now),
+    deletedAt: integer("deleted_at"),
+    deletedBy: text("deleted_by"),
+  },
+  (t) => ({
+    nameUnq: uniqueIndex("doc_files_name_unq")
+      .on(t.folderId, t.nameKey)
+      .where(sql`${t.deletedAt} is null`),
+    companyIdx: index("doc_files_company_idx").on(t.companyId),
+    linkIdx: index("doc_files_link_idx").on(t.linkType, t.linkId),
+    createdIdx: index("doc_files_created_idx").on(t.createdAt),
+  }),
+);
+
+/** The bytes of a file, in pieces below D1's 2 MB row limit. */
+export const docFileChunks = sqliteTable(
+  "doc_file_chunks",
+  {
+    fileId: text("file_id")
+      .notNull()
+      .references(() => docFiles.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    data: blob("data", { mode: "buffer" }).notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.fileId, t.seq] }),
+  }),
+);
+
+/* -------------------------------------------------------------------------- */
 /*  Inferred types                                                           */
 /* -------------------------------------------------------------------------- */
 
@@ -1748,3 +1843,5 @@ export type AuditLogRow = typeof auditLog.$inferSelect;
 export type AnalyticsEvent = typeof analyticsEvents.$inferSelect;
 export type FeatureFlag = typeof featureFlags.$inferSelect;
 export type SystemSetting = typeof systemSettings.$inferSelect;
+export type DocFolder = typeof docFolders.$inferSelect;
+export type DocFile = typeof docFiles.$inferSelect;

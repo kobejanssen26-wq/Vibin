@@ -258,7 +258,7 @@ function Schema({ info, loading }: { info: Info | null; loading: boolean }) {
         <Arrow label="alleen via de server" />
         <p className="mb-1 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-500">Opslag</p>
         <div className="flex flex-wrap gap-2">
-          <Node title="Database (D1)" sub="Alle gegevens: gebruikers, groepen, activiteiten, logboek" state={st("d1") ?? undefined} />
+          <Node title="Database (D1)" sub="Alle gegevens én de privédocumenten: gebruikers, groepen, activiteiten, contracten, logboek" state={st("d1") ?? undefined} />
           <Node title="KV-geheugen" sub="Sessies en tellers tegen misbruik" state={st("kv") ?? undefined} />
           <Node title="R2-bestandsopslag" sub="Profielfoto's (optioneel)" state={st("r2")} dashed />
         </div>
@@ -688,6 +688,21 @@ function Faq({ info }: { info: Info | null }) {
         <>
           Foto's van activiteiten staan op de websites van de aanbieders; VIBIN bewaart alleen de link (en toont een kleurvlak als de foto niet laadt). Logo's en iconen van VIBIN staan in de map <code>public</code> en{" "}
           <code>brand</code> in de code. Profielfoto's gaan naar R2 zodra dat is ingeschakeld (nu: {info?.services.find((s) => s.key === "r2")?.state === "connected" ? "ingeschakeld" : "niet ingeschakeld, dus initialen"}).
+        </>
+      ),
+    },
+    {
+      q: "Waar staan mijn documenten (contracten, facturen, logo's, Excel-bestanden)?",
+      a: (
+        <>
+          <p>
+            In <strong>Admin → Bestanden</strong>. Die documenten staan <strong>privé in de database</strong> (in stukjes, per bestand gecontroleerd met een vingerafdruk), niet op een website of in GitHub. Ze hebben dus nooit een openbaar adres: elk bestand wordt alleen aan
+            ingelogde mensen met de juiste rechten gegeven, en elke download komt in het logboek.
+          </p>
+          <p className="mt-1.5">
+            Grenzen: maximaal 10 MB per bestand en samen standaard 300 MB (de database van de hele app mag op het gratis plan 500 MB zijn). Wat je verwijdert gaat eerst naar de prullenbak; alleen de eigenaar kan het voorgoed wissen. Omdat ze in de database staan, zitten ze ook in elke
+            back-up van de database (zie hieronder).
+          </p>
         </>
       ),
     },

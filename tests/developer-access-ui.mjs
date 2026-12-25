@@ -168,7 +168,7 @@ async function main() {
   await dp.getByRole("heading", { name: /Welcome, Dev UI/ }).waitFor();
   ok("developer lands on their own dashboard", true);
   const nav = (await dp.locator("aside").innerText()).replace(/\s+/g, " ");
-  ok("sidebar shows only permitted areas", /File Manager/.test(nav) && /Activities/.test(nav) && !/Users/.test(nav) && !/Settings/.test(nav) && !/Credential vault/.test(nav) && !/Outreach/.test(nav) && !/Team \/ Developers/.test(nav) && !/Swipe/.test(nav) && !/File access/.test(nav), nav);
+  ok("sidebar shows only permitted areas", /Project files/.test(nav) && /Activities/.test(nav) && !/Users/.test(nav) && !/Settings/.test(nav) && !/Credential vault/.test(nav) && !/Outreach/.test(nav) && !/Team \/ Developers/.test(nav) && !/Swipe/.test(nav) && !/File access/.test(nav), nav);
   await dp.screenshot({ path: path.join(SHOTS, "dev-dashboard.png") });
   await dp.goto(`${BASE}/admin/users`);
   await dp.getByText("No access").waitFor();
@@ -273,7 +273,7 @@ async function main() {
   await op.getByRole("heading", { name: "Documents" }).waitFor();
   await op.getByRole("treeitem", { name: "contracts" }).waitFor();
   const sidebar = await op.locator("aside").first().innerText();
-  ok("the sidebar has a Documents entry next to File Manager", /Documents/.test(sidebar) && /File Manager/.test(sidebar), sidebar);
+  ok("the sidebar has a Documents entry next to the project files (the code File Manager)", /Documents/.test(sidebar) && /Project files/.test(sidebar), sidebar);
   ok("the tree starts at the Documents folder (not the whole project)", (await op.getByRole("treeitem", { name: "letters" }).count()) > 0 && (await op.getByRole("treeitem", { name: "src" }).count()) === 0);
   await op.getByRole("treeitem", { name: "contracts" }).click();
   await op.getByRole("treeitem", { name: "partner.md" }).click();
