@@ -52,9 +52,12 @@ export function createHarness({ port, extraVars = [] }) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const wrangler = (args) => execFileSync(IS_WIN ? "npx.cmd" : "npx", ["wrangler", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], shell: IS_WIN });
   const sql = (command) => wrangler(["d1", "execute", "vibin-db", "--local", "--persist-to", STATE, "--json", "--command", command]);
+  // `wrangler d1 execute --json` prints SQL NULL as the text "null" (a quirk of the tool); turn it back into a real null.
+  // (A genuine text value "null" would be turned into null as well — none of our test data has one.)
   const rows = (command) => {
     const out = sql(command);
-    return JSON.parse(out.slice(out.indexOf("[")))[0].results;
+    const results = JSON.parse(out.slice(out.indexOf("[")))[0].results;
+    return results.map((row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v === "null" ? null : v])));
   };
 
   class Client {

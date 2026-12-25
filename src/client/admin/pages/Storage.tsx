@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AdminApiError, cc } from "../api";
-import { useDebounced, useResource } from "../lib";
+import { useDebounced, useMedia, useResource } from "../lib";
 import { Badge, Btn, ErrorNote, Input, Loading, PageTitle, Panel, Select } from "../ui";
 import { ConfirmDialog, Dialog, MoveDialog, NameDialog, errText } from "../storage/dialogs";
 import { FolderTree } from "../storage/FolderTree";
@@ -63,18 +63,6 @@ function useElementWidth<T extends HTMLElement>() {
     return () => ro.disconnect();
   }, []);
   return [ref, width] as const;
-}
-
-function useMedia(query: string): boolean {
-  const [on, setOn] = useState(() => (typeof window !== "undefined" ? window.matchMedia(query).matches : false));
-  useEffect(() => {
-    const m = window.matchMedia(query);
-    const f = () => setOn(m.matches);
-    f();
-    m.addEventListener("change", f);
-    return () => m.removeEventListener("change", f);
-  }, [query]);
-  return on;
 }
 
 export function Storage() {

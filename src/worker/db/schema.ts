@@ -1814,6 +1814,59 @@ export const docFileChunks = sqliteTable(
 );
 
 /* -------------------------------------------------------------------------- */
+/*  Databasebeheer — what was changed in the data, and how to take it back    */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * One change to the data made from Databasebeheer: a single edit, or an Excel import. An import first exists as a
+ * "previewed" set (what WOULD change, nothing written yet); confirming applies it, and an applied set can be undone.
+ * The old and new values of every touched row are kept in `db_changes`, which is what makes "undo" possible.
+ */
+export const dbChangeSets = sqliteTable(
+  "db_change_sets",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind", { enum: ["edit", "import"] }).notNull(),
+    tableName: text("table_name").notNull(),
+    status: text("status", { enum: ["previewed", "applied", "undone", "discarded", "failed"] }).notNull(),
+    fileName: text("file_name"),
+    /** SHA-256 of the uploaded Excel file: the same file cannot be applied twice. */
+    fileSha256: text("file_sha256"),
+    /** JSON: counts, warnings and the first rows that were refused. */
+    summary: text("summary").notNull().default("{}"),
+    createdBy: text("created_by"),
+    createdAt: integer("created_at").notNull().default(now),
+    appliedAt: integer("applied_at"),
+    undoneAt: integer("undone_at"),
+    undoneBy: text("undone_by"),
+    error: text("error"),
+  },
+  (t) => ({
+    tableIdx: index("db_change_sets_table_idx").on(t.tableName, t.createdAt),
+    shaIdx: index("db_change_sets_sha_idx").on(t.tableName, t.fileSha256),
+  }),
+);
+
+export const dbChanges = sqliteTable(
+  "db_changes",
+  {
+    setId: text("set_id")
+      .notNull()
+      .references(() => dbChangeSets.id, { onDelete: "cascade" }),
+    rowId: text("row_id").notNull(),
+    /** JSON object: only the columns that change, with the value they have NOW. */
+    oldJson: text("old_json").notNull(),
+    /** JSON object: the same columns with the value they get. */
+    newJson: text("new_json").notNull(),
+    /** 1 = changed in VIBIN after the Excel file was made: listed, but never applied. */
+    conflict: integer("conflict").notNull().default(0),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.setId, t.rowId] }),
+  }),
+);
+
+/* -------------------------------------------------------------------------- */
 /*  Inferred types                                                           */
 /* -------------------------------------------------------------------------- */
 
@@ -1845,3 +1898,4 @@ export type FeatureFlag = typeof featureFlags.$inferSelect;
 export type SystemSetting = typeof systemSettings.$inferSelect;
 export type DocFolder = typeof docFolders.$inferSelect;
 export type DocFile = typeof docFiles.$inferSelect;
+export type DbChangeSet = typeof dbChangeSets.$inferSelect;

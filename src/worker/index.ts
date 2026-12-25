@@ -45,6 +45,7 @@ import adminSwipeRoutes from "./routes/admin-swipe";
 import adminTeamRoutes from "./routes/admin-team";
 import adminSysinfoRoutes from "./routes/admin-sysinfo";
 import adminStorageRoutes from "./routes/admin-storage";
+import adminDatabaseRoutes from "./routes/admin-database";
 import adminFilesRoutes from "./routes/admin-files";
 import adminOutreachRoutes from "./routes/admin-outreach";
 import adminOutreachMailRoutes from "./routes/admin-outreach-mail";
@@ -238,6 +239,7 @@ commandCenter.route("/", adminSwipeRoutes); // owner swipe manager: keep / delet
 commandCenter.route("/outreach", adminOutreachRoutes); // provider outreach: orgs, contacts, settings
 commandCenter.route("/outreach", adminOutreachMailRoutes); // drafts, approval, send, campaigns
 commandCenter.route("/", adminSysinfoRoutes); // Systeeminformatie: what is connected, database size/tables (owner only)
+commandCenter.route("/database", adminDatabaseRoutes); // Databasebeheer: browse, edit allowed columns, Excel export/import with undo (owner only: unlisted path)
 commandCenter.route("/storage", adminStorageRoutes); // VIBIN File Manager: private documents per area / company (storage.read)
 commandCenter.route("/team", adminTeamRoutes); // developers: invite, permissions, remove (team.manage)
 commandCenter.route("/files", adminFilesRoutes); // File Manager on the GitHub repository (files.read / files.write)

@@ -37,6 +37,7 @@ import { DevHome } from "./pages/DevHome";
 import { FileAccess } from "./pages/FileAccess";
 import { SystemInfo } from "./pages/SystemInfo";
 import { Storage } from "./pages/Storage";
+import { Database } from "./pages/Database";
 import { AcceptInvite } from "./pages/AcceptInvite";
 
 // The editor (CodeMirror) is a big chunk: only fetched when the File Manager is opened.
@@ -131,6 +132,7 @@ function AdminRoutes() {
             </Guard>
           }
         />
+        <Route path="/database" element={<Guard need="owner"><Database /></Guard>} />
         <Route path="/storage" element={<Guard need="storage.read"><Storage /></Guard>} />
         <Route path="/system-info" element={<Guard need="owner"><SystemInfo /></Guard>} />
         <Route path="/file-access" element={<Guard need="owner"><FileAccess /></Guard>} />

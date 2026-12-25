@@ -2,10 +2,17 @@
  * The professional-upgrade features, end to end through the real HTTP API on a throw-away local D1:
  *   [A] Systeeminformatie
  *   [B] VIBIN File Manager (private documents: folders, upload, download, trash, areas, company dossiers, limits)
+ *   [C] Databasebeheer (browse, search, edit allowed columns only, Excel export / import with preview, conflicts, undo)
  *
  *   node tests/upgrade-api.mjs
  */
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { createHarness, CC } from "./helpers/harness.mjs";
+import { editWorkbook, readSheet } from "./helpers/xlsx.mjs";
 
 const h = createHarness({ port: Number(process.env.PORT ?? 8830), extraVars: ["DOCS_MAX_TOTAL_MB:4"] });
 const { ok } = h;
@@ -359,6 +366,298 @@ async function main() {
   const reg = await plainUser.call("POST", "/api/auth/register", { email: "plain@test.local", password: "correct-horse-battery-1", displayName: "Plain" });
   r = await plainUser.call("GET", `${S}/files/${logoId}/content`);
   ok("a normal member of the app (even signed in) cannot reach the File Manager (401)", r.status === 401, { reg: reg.status, status: r.status });
+
+  /* ============================================================================================ *
+   * [C] Databasebeheer
+   * ============================================================================================ */
+  console.log("\n[C] Databasebeheer");
+  const D = `${CC}/database`;
+  h.sql(`INSERT INTO providers (id, name, kind, enabled, config, created_at) VALUES ('prov_t', 'Test', 'dataset', 1, '{}', unixepoch()); INSERT INTO activity_categories (id, label, icon, sort, active) VALUES ('sport', 'Sport', '🏅', 0, 1)`);
+  const act = (id, title, city, extra = "") =>
+    `INSERT INTO activities (id, provider_id, title, description, category_id, location_label, city, price_band, price_cents, status, active, source, tags, created_at, updated_at${extra ? ", " + extra.split("=")[0] : ""}) VALUES ('${id}', 'prov_t', '${title}', 'Een test', 'sport', '${city}', '${city}', '10_25', 1500, 'verified', 1, 'test', '[]', unixepoch(), unixepoch()${extra ? ", " + extra.split("=")[1] : ""});`;
+  h.sql(
+    [
+      act("act1", "Karting Gent", "Gent"),
+      act("act2", "Bowling Brugge", "Brugge"),
+      act("act3", "École de Karting", "Liège"),
+      act("act4", "Escape Room Antwerpen", "Antwerpen", "lat=51221100"),
+      act("act5", "Zwemmen Leuven", "Leuven"),
+    ].join(" "),
+  );
+  h.sql(`UPDATE activities SET status = 'needs_review' WHERE id IN ('act2', 'act5'); UPDATE activities SET lng = 4399700 WHERE id = 'act4'; UPDATE activities SET min_participants = 2, max_participants = 8 WHERE id = 'act1'`);
+  const everything = ["catalogue", "support", "events", "files.write", "documents.write", "storage.write", "partners.write", "contracts.write", "finance.write", "team.manage"];
+  const power = await h.joinViaInvite(owner, "power@test.local", everything, "Power");
+  const xlsxType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+  const exportOf = async (table, query = "") => owner.call("GET", `${D}/tables/${table}/export${query}`);
+  const importFile = (who, table, buf, name = "wijzigingen.xlsx") => who.call("PUT", `${D}/import?table=${table}&name=${encodeURIComponent(name)}`, buf, { "content-type": "application/octet-stream" }, true);
+  const rowOf = (id) => h.rows(`SELECT * FROM activities WHERE id = '${id}'`)[0];
+
+  // --- doors ---
+  r = await owner.call("GET", `${D}/tables`);
+  const tableNames = (r.data?.tables ?? []).map((x) => x.name);
+  ok("the owner sees the list of tables, with row counts", r.status === 200 && r.data.tables.find((x) => x.name === "activities")?.rows === 5, r.data);
+  ok("secret tables are not in the list (sessions, authenticator, recovery codes, vault, tokens, chat, file contents)", ["admin_sessions", "admin_totp", "admin_recovery_codes", "credentials", "email_tokens", "push_tokens", "messages", "doc_file_chunks", "db_changes"].every((x) => !tableNames.includes(x)), tableNames);
+  ok("tables with personal data say why they cannot be exported", r.data.tables.find((x) => x.name === "users").exportable === false && /privacy|persoonsgegevens/i.test(r.data.tables.find((x) => x.name === "users").exportProblem));
+  for (const [who, name] of [[staff, "staff"], [power, "a staff member with every permission but not the owner role"]]) {
+    r = await who.call("GET", `${D}/tables`);
+    ok(`${name}: no access to Databasebeheer (403)`, r.status === 403, r.status);
+  }
+  r = await new h.Client().call("GET", `${D}/tables`);
+  ok("nobody signed out can (401)", r.status === 401);
+  r = await owner.call("GET", `${D}/tables/admin_sessions`);
+  ok("a table that is not on the list does not exist for the panel (404)", r.status === 404);
+  r = await owner.call("GET", `${D}/tables/users;drop%20table%20users/rows`);
+  ok("odd table names are just 'not found'", r.status === 404);
+
+  // --- looking ---
+  r = await owner.call("GET", `${D}/tables/users/rows?limit=100`);
+  const hash = h.rows("SELECT password_hash FROM users LIMIT 1")[0].password_hash;
+  ok("users: the list never carries a password hash, nor the hidden columns", r.status === 200 && !r.text.includes(hash) && !r.text.includes("password_hash") && !r.text.includes("email_normalized"), r.data?.columns?.map((c) => c.key));
+  r = await owner.call("GET", `${D}/tables/users/rows/${h.rows("SELECT id FROM users LIMIT 1")[0].id}`);
+  ok("…nor the detail of a user", r.status === 200 && !r.text.includes(hash) && !r.text.includes("password_hash"));
+  r = await owner.call("GET", `${D}/tables/activities/rows?sort=title&dir=asc&limit=2&offset=1`);
+  ok("rows come paged and sorted, with the total", r.status === 200 && r.data.total === 5 && r.data.rows.length === 2 && r.data.rows[0].title === "Escape Room Antwerpen" && r.data.limit === 2 && r.data.offset === 1, r.data.rows?.map((x) => x.title));
+  r = await owner.call("GET", `${D}/tables/activities/rows?limit=100000`);
+  ok("the page size is capped", r.data.limit === 100);
+  r = await owner.call("GET", `${D}/tables/activities/rows?q=kart`);
+  ok("search finds words anywhere in the searched columns (case-insensitive)", r.data.total === 2 && r.data.rows.every((x) => /kart/i.test(x.title)), r.data.rows?.map((x) => x.title));
+  r = await owner.call("GET", `${D}/tables/activities/rows?q=${encodeURIComponent("école")}`);
+  ok("…also with accents typed in lower case against a capital (école finds École)", r.data.total === 1 && r.data.rows[0].title === "École de Karting", r.data.rows?.map((x) => x.title));
+  r = await owner.call("GET", `${D}/tables/activities/rows?q=${encodeURIComponent("' OR 1=1 --")}`);
+  ok("a search with SQL in it is only text: nothing found, nothing broken", r.status === 200 && r.data.total === 0);
+  r = await owner.call("GET", `${D}/tables/activities/rows?q=%25`);
+  ok("% and _ are not wildcards", r.status === 200 && r.data.total === 0);
+  r = await owner.call("GET", `${D}/tables/activities/rows?sort=${encodeURIComponent("title; DROP TABLE users")}`);
+  ok("a sort column that is not a column falls back to the default (and nothing is executed)", r.status === 200 && h.rows("SELECT COUNT(*) AS n FROM users")[0].n >= 2, r.status);
+  r = await owner.call("GET", `${D}/tables/activities/rows?f_status=needs_review`);
+  ok("filtering on status works", r.data.total === 2 && r.data.rows.every((x) => x.status === "needs_review"));
+  r = await owner.call("GET", `${D}/tables/activities/rows?f_status=bogus`);
+  ok("a filter value that is not allowed is refused (400)", r.status === 400);
+  r = await owner.call("GET", `${D}/tables/activities/rows?f_title=x`);
+  ok("a column that is not a filter is refused (400)", r.status === 400);
+  r = await owner.call("GET", `${D}/tables/activities/rows/act4`);
+  ok("the detail shows every visible column, latitude and longitude in degrees, and a fingerprint", r.status === 200 && r.data.values.title === "Escape Room Antwerpen" && r.data.values.lat === 51.2211 && r.data.values.lng === 4.3997 && /^[0-9a-f]{12}$/.test(r.data.rev) && r.data.values.tags === undefined, r.data.values);
+  r = await owner.call("GET", `${D}/tables/activities/rows/nope`);
+  ok("an unknown row is a 404", r.status === 404);
+
+  // --- editing ---
+  const rev0 = (await owner.call("GET", `${D}/tables/activities/rows/act1`)).data.rev;
+  const upd0 = rowOf("act1").updated_at;
+  await h.sleep(1100);
+  r = await owner.call("PATCH", `${D}/tables/activities/rows/act1`, { changes: { title: "  Karting Gent Centrum ", price_cents: "1750", lat: "51,05" }, rev: rev0 });
+  const editSet = r.data?.changeSet;
+  ok("an allowed edit is applied (values trimmed, 'comma' decimals understood)", r.status === 200 && rowOf("act1").title === "Karting Gent Centrum" && rowOf("act1").price_cents === 1750 && rowOf("act1").lat === 51050000, { status: r.status, data: r.data });
+  ok("…the modified time moves on, and the fingerprint changes", rowOf("act1").updated_at > upd0 && r.data.rev !== rev0);
+  const ch = h.rows(`SELECT old_json, new_json FROM db_changes WHERE set_id = '${editSet}'`)[0];
+  ok("the old and the new value are kept (that is what undo uses)", JSON.parse(ch.old_json).title === "Karting Gent" && JSON.parse(ch.new_json).title === "Karting Gent Centrum" && JSON.parse(ch.old_json).price_cents === 1500);
+  r = await owner.call("PATCH", `${D}/tables/activities/rows/act1`, { changes: { title: "Nog anders" }, rev: rev0 });
+  ok("editing from an out-of-date screen is refused, not silently merged (409)", r.status === 409 && rowOf("act1").title === "Karting Gent Centrum", r.status);
+  const bad = async (changes, re, label) => {
+    const x = await owner.call("PATCH", `${D}/tables/activities/rows/act2`, { changes });
+    ok(`refused: ${label}`, x.status === 400 && re.test(x.data?.message ?? ""), { status: x.status, msg: x.data?.message });
+  };
+  await bad({ price_cents: "veel" }, /geen getal/, "text where a number belongs");
+  await bad({ price_cents: "-5" }, /minstens 0/, "a negative price");
+  await bad({ price_band: "gratis" }, /geen toegestane waarde/, "a value that is not in the list");
+  await bad({ website_url: "javascript:alert(1)" }, /webadres/, "a javascript: address");
+  await bad({ title: "x" }, /minstens 2/, "a title that is too short");
+  await bad({ title: "" }, /mag niet leeg/, "an empty title");
+  await bad({ title: "x".repeat(161) }, /maximaal 160/, "a title that is too long");
+  await bad({ lat: 120 }, /hoogstens 90/, "a latitude out of range");
+  await bad({ provider_id: "prov_x" }, /kan hier niet aangepast/, "a column that may not be changed (provider)");
+  await bad({ commission_rate: 50 }, /kan hier niet aangepast/, "the revenue terms (owner screen only)");
+  await bad({ id: "other" }, /kan hier niet aangepast/, "the id");
+  await bad({ updated_at: 1 }, /kan hier niet aangepast/, "a timestamp");
+  await bad({ nonsense: "x" }, /bestaat niet/, "a column that does not exist");
+  await bad({ "title\"; DROP TABLE users; --": "x" }, /bestaat niet/, "SQL in a column name");
+  r = await owner.call("PATCH", `${D}/tables/activities/rows/act2`, { changes: {} });
+  ok("refused: no change at all", r.status === 400);
+  r = await owner.call("PATCH", `${D}/tables/activities/rows/act2`, { changes: { title: "Bowling Brugge" } });
+  ok("refused: a value that is already there ('nothing changed')", r.status === 400 && /niets veranderd/.test(r.data.message));
+  r = await owner.call("PATCH", `${D}/tables/activities/rows/act1`, { changes: { min_participants: 20 } });
+  ok("refused: a rule over two columns (minimum bigger than maximum)", r.status === 400 && /minimum/.test(r.data.message), r.data);
+  ok("none of those refused edits changed anything", rowOf("act2").title === "Bowling Brugge" && rowOf("act2").price_cents === 1500 && h.rows("SELECT COUNT(*) AS n FROM users")[0].n >= 2);
+  r = await owner.call("PATCH", `${D}/tables/users/rows/${h.rows("SELECT id FROM users LIMIT 1")[0].id}`, { changes: { role: "owner" } });
+  ok("a read-only table cannot be edited at all, not even the role (400)", r.status === 400 && h.rows("SELECT COUNT(*) AS n FROM users WHERE role = 'owner'")[0].n === 1, r.data);
+  r = await owner.call("PATCH", `${D}/tables/users/rows/${h.rows("SELECT id FROM users LIMIT 1")[0].id}`, { changes: { password_hash: "x" } });
+  ok("…nor the password hash", r.status === 400);
+  r = await power.call("PATCH", `${D}/tables/activities/rows/act2`, { changes: { title: "Hack" } });
+  ok("a staff member cannot edit (403)", r.status === 403 && rowOf("act2").title === "Bowling Brugge");
+  r = await owner.call("PATCH", `${D}/tables/activities/rows/act2`, { changes: { title: "x" } }, { "x-vibin-admin-csrf": "wrong" });
+  ok("an edit without the right CSRF token is refused (403)", r.status === 403);
+
+  // --- undo of an edit ---
+  r = await owner.call("POST", `${D}/changes/${editSet}/undo`);
+  ok("undoing an edit puts the old values back", r.status === 200 && rowOf("act1").title === "Karting Gent" && rowOf("act1").price_cents === 1500 && rowOf("act1").lat === null, { status: r.status, data: r.data, row: { title: rowOf("act1").title, price: rowOf("act1").price_cents, lat: rowOf("act1").lat } });
+  r = await owner.call("POST", `${D}/changes/${editSet}/undo`);
+  ok("…and only once (409)", r.status === 409);
+  r = await owner.call("PATCH", `${D}/tables/activities/rows/act1`, { changes: { city: "Gent centrum" } });
+  const e2 = r.data.changeSet;
+  r = await owner.call("PATCH", `${D}/tables/activities/rows/act1`, { changes: { city: "Gent zuid" } });
+  r = await owner.call("POST", `${D}/changes/${e2}/undo`);
+  ok("an undo is refused when someone changed the row since (nothing is overwritten, 409)", r.status === 409 && rowOf("act1").city === "Gent zuid", r.data);
+
+  // --- export ---
+  r = await exportOf("activities");
+  const book = r.buf;
+  ok("export gives an Excel file, as a download, never cached", r.status === 200 && r.headers.get("content-type") === xlsxType && /^attachment; filename="vibin-activities-\d{4}-\d{2}-\d{2}\.xlsx"$/.test(r.headers.get("content-disposition")) && /no-store/.test(r.headers.get("cache-control")) && book[0] === 0x50 && book[1] === 0x4b);
+  const sheet = readSheet(book);
+  ok("the sheet has the id first, every editable column, some context columns and a fingerprint column", sheet[0][0] === "id" && sheet[0].includes("title") && sheet[0].includes("price_band") && sheet[0].includes("lat") && sheet[0].includes("updated_at") && sheet[0].at(-1) === "_rev" && !sheet[0].includes("password_hash") && !sheet[0].includes("provider_id") && !sheet[0].includes("tags"), sheet[0]);
+  ok("…one row per activity, with the values (latitude in degrees, yes/no for flags)", sheet.length === 6 && sheet.find((x) => x?.[0] === "act4")[sheet[0].indexOf("lat")] === "51.2211" && sheet.find((x) => x?.[0] === "act4")[sheet[0].indexOf("active")] === "ja", sheet.length);
+  const zip = unzipSync(new Uint8Array(book));
+  ok("…with an explanation sheet", strFromU8(zip["xl/workbook.xml"]).includes('name="Uitleg"') && strFromU8(zip["xl/worksheets/sheet2.xml"]).includes("Hoe werkt het?"));
+  ok("…drop-down lists for the columns with fixed choices", strFromU8(zip["xl/worksheets/sheet1.xml"]).includes("<dataValidation") && strFromU8(zip["xl/worksheets/sheet1.xml"]).includes("verified,needs_review,outdated,inactive"));
+  r = await exportOf("activities", "?f_status=needs_review");
+  ok("an export follows the filter of the screen", readSheet(r.buf).length === 3);
+  r = await exportOf("activities", "?q=kart");
+  ok("…and the search", readSheet(r.buf).length === 3);
+  r = await exportOf("users");
+  ok("a table with personal data cannot be exported (403, with the reason)", r.status === 403 && /privacy|persoonsgegevens/i.test(r.data?.message ?? ""), r.status);
+  r = await exportOf("system_settings");
+  ok("…nor the settings", r.status === 403);
+  r = await power.call("GET", `${D}/tables/activities/export`);
+  ok("a staff member cannot export (403)", r.status === 403);
+  r = await exportOf("activities", "?f_status=bogus");
+  ok("an export with a bad filter is a 400, not a broken file", r.status === 400);
+
+  // --- import: preview, then apply ---
+  const base = (await exportOf("activities")).buf;
+  const cell = (id, col) => readSheet(base).find((x) => x?.[0] === id)[readSheet(base)[0].indexOf(col)];
+  const changed = editWorkbook(base, [
+    { id: "act1", col: "title", value: "Karting Gent (nieuw)" },
+    { id: "act1", col: "price_cents", value: 2000 },
+    { id: "act2", col: "city", value: "Brugge centrum" },
+    { id: "act3", col: "city", value: null }, // blank a nullable cell
+    { id: "act4", col: "price_cents", value: "veel" }, // invalid
+    { id: "act5", col: "price_band", value: "gratis" }, // invalid
+    { id: "act5", col: "title", value: "Zwemmen Leuven (niet toegepast)" },
+    { id: "act1", col: "updated_at", value: "2000-01-01 00:00:00" }, // a read-only column (ignored)
+  ]);
+  r = await importFile(owner, "activities", changed);
+  const prev = r.data;
+  ok("import step 1: the file is read and a preview is made (201)", r.status === 201 && prev.id && prev.fileName === "wijzigingen.xlsx", r.data);
+  ok("…it says what would change: 2 rows updated, the invalid ones refused with the reason, the rest unchanged", prev.counts.updates === 3 && prev.counts.errors === 2 && prev.counts.unchanged === 0 + (5 - 3 - 2) && prev.counts.conflicts === 0, prev.counts);
+  ok("…each change shows old and new value next to the name of the row", prev.changes.find((x) => x.rowId === "act1")?.old.title === "Karting Gent" && prev.changes.find((x) => x.rowId === "act1")?.next.title === "Karting Gent (nieuw)" && prev.changes.find((x) => x.rowId === "act1")?.label === "Karting Gent", prev.changes);
+  ok("…clearing a cell is shown as a change to 'empty'", prev.changes.find((x) => x.rowId === "act3")?.next.city === null);
+  ok("…refused rows come with a plain-language reason", prev.problems.some((x) => x.id === "act4" && /geen getal/.test(x.message)) && prev.problems.some((x) => x.id === "act5" && /toegestane waarde/.test(x.message)), prev.problems);
+  ok("…a changed read-only column is warned about and ignored", prev.warnings.some((x) => /alleen-lezen/.test(x)) && !prev.changes.find((x) => x.rowId === "act1").next.updated_at);
+  ok("…and NOTHING has been written to the data yet", rowOf("act1").title === "Karting Gent" && rowOf("act2").city === "Brugge" && rowOf("act3").city === "Liège");
+  r = await owner.call("GET", `${D}/changes/${prev.id}`);
+  ok("the preview can be looked at again (status previewed, with its rows)", r.status === 200 && r.data.status === "previewed" && r.data.total === 3 && r.data.changes.length === 3);
+  r = await power.call("POST", `${D}/changes/${prev.id}/apply`);
+  ok("a staff member cannot apply it (403)", r.status === 403);
+  r = await owner.call("POST", `${D}/changes/${prev.id}/apply`);
+  ok("import step 2: confirming applies exactly the 3 good rows", r.status === 200 && r.data.applied === 3, r.data);
+  ok("…the data now has the new values", rowOf("act1").title === "Karting Gent (nieuw)" && rowOf("act1").price_cents === 2000 && rowOf("act2").city === "Brugge centrum" && rowOf("act3").city === null);
+  ok("…the refused rows did not change", rowOf("act4").price_cents === 1500 && rowOf("act5").price_band === "10_25" && rowOf("act5").title === "Zwemmen Leuven");
+  ok("…and the read-only column was not set from the file (the modified time is 'now', not the year 2000)", rowOf("act1").updated_at > 1_700_000_000);
+  r = await owner.call("POST", `${D}/changes/${prev.id}/apply`);
+  ok("applying twice is refused (409)", r.status === 409);
+  r = await importFile(owner, "activities", changed);
+  ok("the very same file cannot be imported again (409)", r.status === 409 && /al geïmporteerd/.test(r.data.message), r.data);
+  r = await owner.call("GET", `${D}/changes?table=activities`);
+  ok("the history lists the import with who did it and its state", r.status === 200 && r.data.sets.some((x) => x.id === prev.id && x.kind === "import" && x.status === "applied" && x.rows === 3 && x.by) && r.data.sets.some((x) => x.kind === "edit"), r.data.sets?.map((x) => `${x.kind}:${x.status}`));
+
+  // --- undo of the whole import, and when it is no longer possible ---
+  r = await owner.call("PATCH", `${D}/tables/activities/rows/act2`, { changes: { title: "Bowling Brugge (later aangepast)" } });
+  r = await owner.call("POST", `${D}/changes/${prev.id}/undo`);
+  ok("undo only looks at the columns the import changed: another column of the same row edited later does not block it", r.status === 200 && rowOf("act2").title === "Bowling Brugge (later aangepast)" && rowOf("act2").city === "Brugge", r.data);
+  // (that undid the import; apply it again from a new file so the next checks have something to undo)
+  const again = editWorkbook((await exportOf("activities")).buf, [{ id: "act1", col: "title", value: "Karting Gent (nieuw)" }, { id: "act2", col: "city", value: "Brugge centrum" }, { id: "act3", col: "city", value: null }]);
+  r = await importFile(owner, "activities", again, "opnieuw.xlsx");
+  const again1 = r.data;
+  r = await owner.call("POST", `${D}/changes/${again1.id}/apply`);
+  ok("(set-up) the import is applied again from a fresh file", r.status === 200 && r.data.applied === 3 && rowOf("act2").city === "Brugge centrum", r.data);
+  r = await owner.call("PATCH", `${D}/tables/activities/rows/act2`, { changes: { city: "Brugge — later aangepast" } });
+  r = await owner.call("POST", `${D}/changes/${again1.id}/undo`);
+  ok("undoing an import is refused when a value it set was changed afterwards, and then NOTHING is restored (409)", r.status === 409 && rowOf("act1").title === "Karting Gent (nieuw)" && rowOf("act3").city === null, { status: r.status, data: r.data });
+  r = await owner.call("PATCH", `${D}/tables/activities/rows/act2`, { changes: { city: "Brugge centrum", title: "Bowling Brugge" } });
+  r = await owner.call("POST", `${D}/changes/${again1.id}/undo`);
+  ok("undoing the whole import puts every row back", r.status === 200 && r.data.restored === 3 && rowOf("act1").title === "Karting Gent" && rowOf("act2").city === "Brugge" && rowOf("act3").city === "Liège", { status: r.status, data: r.data });
+  r = await owner.call("GET", `${D}/changes/${again1.id}`);
+  ok("…and the history says 'undone'", r.data.status === "undone" && r.data.undoneAt > 0);
+
+  // --- conflicts and stale previews ---
+  const fresh = (await exportOf("activities")).buf;
+  r = await owner.call("PATCH", `${D}/tables/activities/rows/act1`, { changes: { city: "Gent (door iemand anders)" } });
+  const fileEdits = editWorkbook(fresh, [{ id: "act1", col: "title", value: "Karting — Excel-versie" }, { id: "act2", col: "title", value: "Bowling — Excel-versie" }]);
+  r = await importFile(owner, "activities", fileEdits, "conflict.xlsx");
+  const pv2 = r.data;
+  ok("a row changed in VIBIN after the export is a conflict: listed, not applied; the other row is fine", r.status === 201 && pv2.counts.conflicts === 1 && pv2.counts.updates === 1 && pv2.changes.find((x) => x.rowId === "act1")?.conflict === true, pv2.counts);
+  r = await owner.call("POST", `${D}/changes/${pv2.id}/apply`);
+  ok("applying skips the conflict and applies the rest", r.status === 200 && r.data.applied === 1 && r.data.skipped === 1 && rowOf("act1").title === "Karting Gent" && rowOf("act2").title === "Bowling — Excel-versie", r.data);
+  r = await owner.call("POST", `${D}/changes/${pv2.id}/undo`);
+  const fresh2 = (await exportOf("activities")).buf;
+  r = await importFile(owner, "activities", editWorkbook(fresh2, [{ id: "act5", col: "title", value: "Zwemmen — Excel-versie" }]), "oud.xlsx");
+  const pv3 = r.data;
+  r = await owner.call("PATCH", `${D}/tables/activities/rows/act5`, { changes: { title: "Zwemmen — tussendoor aangepast" } });
+  r = await owner.call("POST", `${D}/changes/${pv3.id}/apply`);
+  ok("a preview that no longer matches the data (changed in between) is not applied at all (409)", r.status === 409 && rowOf("act5").title === "Zwemmen — tussendoor aangepast", r.data);
+  r = await owner.call("GET", `${D}/changes/${pv3.id}`);
+  ok("…and it is thrown away", r.data.status === "discarded");
+  r = await importFile(owner, "activities", editWorkbook((await exportOf("activities")).buf, [{ id: "act3", col: "title", value: "École — weggegooid" }]), "weg.xlsx");
+  const pv4 = r.data;
+  r = await owner.call("POST", `${D}/changes/${pv4.id}/discard`);
+  ok("a preview can be thrown away", r.status === 200 && (await owner.call("POST", `${D}/changes/${pv4.id}/apply`)).status === 409 && rowOf("act3").title === "École de Karting");
+
+  // --- files that are not what they should be ---
+  r = await importFile(owner, "activities", Buffer.from("id;title\nact1;nieuw\n"), "fout.xlsx");
+  ok("a csv text renamed to .xlsx is refused with a clear message (400)", r.status === 400 && /geen Excel-bestand/.test(r.data.message), r.data);
+  r = await importFile(owner, "activities", Buffer.from(zipSync({ "xl/worksheets/sheet1.xml": new Uint8Array(40 * 1024 * 1024) }, { level: 9 })), "bom.xlsx");
+  ok("a zip bomb (small file, enormous when unpacked) is stopped (400)", r.status === 400, { status: r.status, data: r.data });
+  const noId = (() => { const rows = readSheet(base); const files = unzipSync(new Uint8Array(base)); let xml = strFromU8(files["xl/worksheets/sheet1.xml"]); xml = xml.replace(/<c r="A1"[^>]*?>[\s\S]*?<\/c>/, '<c r="A1" t="inlineStr"><is><t>naam</t></is></c>'); files["xl/worksheets/sheet1.xml"] = strToU8(xml); return Buffer.from(zipSync(files)); })();
+  r = await importFile(owner, "activities", noId, "zonder-id.xlsx");
+  ok("a file without the id column is refused (400)", r.status === 400 && /"id" ontbreekt/.test(r.data.message), r.data);
+  r = await importFile(owner, "users", base, "verkeerde-tabel.xlsx");
+  ok("an import into a table that cannot be edited is refused (403)", r.status === 403, r.status);
+  r = await importFile(owner, "nonexistent", base);
+  ok("…and into a table that does not exist (404)", r.status === 404);
+  r = await importFile(owner, "activities", Buffer.alloc(0));
+  ok("an empty upload is a 400", r.status === 400);
+  r = await importFile(owner, "activities", Buffer.alloc(5 * 1024 * 1024 + 70 * 1024, 1));
+  ok("a file over 5 MB is refused (413)", r.status === 413, r.status);
+  r = await importFile(power, "activities", changed, "andere.xlsx");
+  ok("a staff member cannot import (403)", r.status === 403);
+  r = await owner.call("PUT", `${D}/import?table=activities&name=x.xlsx`, changed, { "content-type": "application/octet-stream", "x-vibin-admin-csrf": "wrong" }, true);
+  ok("an import without the right CSRF token is refused (403)", r.status === 403);
+  r = await owner.call("PUT", `${D}/import?table=activities&name=x.xlsx`, JSON.stringify({ a: 1 }), { "content-type": "application/json" }, true);
+  ok("the import takes the raw file only (415 for JSON)", r.status === 415);
+  r = await owner.call("PUT", `${D}/tables/activities/rows/act1`, changed, { "content-type": "application/octet-stream" }, true);
+  ok("no other admin address accepts a raw file (415)", r.status === 415);
+
+  // --- a file made by a real spreadsheet library (what Excel would save) ---
+  const havePy = (() => { try { execFileSync("python3", ["-c", "import openpyxl"], { stdio: "ignore" }); return true; } catch { return false; } })();
+  if (havePy) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vibin-xl-"));
+    try {
+      const src = (await exportOf("activities")).buf;
+      fs.writeFileSync(path.join(dir, "export.xlsx"), src);
+      execFileSync("python3", ["-I", "-c", `
+import sys, openpyxl
+wb = openpyxl.load_workbook(sys.argv[1])
+ws = wb["Data"]
+head = [c.value for c in ws[1]]
+for row in ws.iter_rows(min_row=2):
+    if row[0].value == "act5":
+        row[head.index("title")].value = "Zwemmen — opgeslagen door een echte Excel-bibliotheek"
+        row[head.index("min_age")].value = 12          # a real number cell
+        row[head.index("active")].value = "nee"
+wb.save(sys.argv[2])`, path.join(dir, "export.xlsx"), path.join(dir, "saved.xlsx")]);
+      r = await importFile(owner, "activities", fs.readFileSync(path.join(dir, "saved.xlsx")), "opgeslagen-in-excel.xlsx");
+      ok("a file re-saved by another spreadsheet program (shared strings, numeric cells) is understood", r.status === 201 && r.data.counts.updates === 1 && r.data.changes[0].next.min_age === 12 && r.data.changes[0].next.active === 0 && /echte Excel/.test(r.data.changes[0].next.title), r.data);
+      r = await owner.call("POST", `${D}/changes/${r.data.id}/apply`);
+      ok("…and applies", r.status === 200 && rowOf("act5").min_age === 12 && rowOf("act5").active === 0);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  } else console.log("  (skipped: python3 + openpyxl not available for the 'saved by a real spreadsheet library' check)");
+
+  // --- the audit trail ---
+  const dba = Object.fromEntries(h.rows("SELECT action, COUNT(*) AS n FROM audit_log WHERE action LIKE 'database.%' GROUP BY action").map((x) => [x.action, x.n]));
+  ok("edits, exports, previews, applies, discards and undos are all in the audit log", ["database.edit", "database.export", "database.import_preview", "database.import_apply", "database.import_discard", "database.undo"].every((k) => dba[k] > 0), dba);
+  const dbaMeta = JSON.stringify(h.rows("SELECT meta FROM audit_log WHERE action LIKE 'database.%'"));
+  ok("…without copying the values themselves into the log (only table, columns, counts)", !dbaMeta.includes("Karting") && !dbaMeta.includes("Bowling") && !dbaMeta.includes("Zwemmen"));
 }
 
 try {

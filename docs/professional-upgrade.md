@@ -87,7 +87,7 @@ geen lege pagina's.
 |---|---|---|
 | 1 | Website-audit, scrollproblemen, responsive | **klaar** (zie boven) |
 | 2 | Systeeminformatie | **klaar**: Admin → Systeeminformatie (6 tabbladen: overzicht, schema, techniek, database, integraties, veelgestelde vragen). Echte gegevens: versies uit `package.json`, tabellen/grootte/migraties/koppelingen live uit de omgeving, nooit een geheim. Eigenaar-only. Test: `tests/upgrade-ui.mjs` + `tests/upgrade-api.mjs`. |
-| 3 | Databasebeheer + Excel | gepland |
+| 3 | Databasebeheer + Excel | **klaar (zie §6)**: Admin → Databasebeheer (alleen eigenaar). 15 tabellen bladeren/zoeken/filteren/sorteren, veilig aanpassen (per kolom gecontroleerd), Excel-export, Excel-import met voorafgaande controle, conflictmelding, bevestiging en ongedaan maken, geschiedenis. Automatisch synchroniseren: onderzocht, niet gebouwd. |
 | 4 | File Manager voor documenten | **klaar (zie §5)**: Admin → Bestanden. Privé in D1 (stukjes ≤ 900 KB, max. 10 MB/bestand, totaalgrens instelbaar), mappen per toegangsgebied, prullenbak, zoeken/filteren/sorteren, lijst + tegels, uploaden met wachtrij + slepen, bedrijfsdossiers (server-kant klaar; de bedrijfsmodule uit fase 5 maakt ze aan). |
 | 5 | Bedrijven & Partners, contractgenerator | gepland |
 | 6 | Betalingen (administratief) | gepland |
@@ -137,3 +137,36 @@ niet leeg; ≤ 10 MB; totaalgrens; de bestandsnaam kan na upload niet van type v
 Bij elke download wordt de SHA-256 opnieuw berekend: een beschadigd bestand wordt niet uitgeleverd (HTTP 500 `file_damaged`).
 
 **Getest** (alleen wat echt gedraaid is): `src/worker/lib/doc-store.test.ts` (unit), `tests/upgrade-api.mjs` sectie B (HTTP, throw-away D1), `tests/upgrade-ui.mjs` sectie 2 (Chromium, computer + telefoon + een gebruiker met minder rechten).
+
+## 6. Fase 3 — Databasebeheer en Excel (Admin → Databasebeheer)
+
+**Wat het is — en niet is.** Geen "voer eender welke SQL uit": een lijst van 15 vaste tabellen (`lib/db-admin.ts`), waarvan alleen de kolommen die daar als *aanpasbaar* staan kunnen veranderen (activiteiten, categorieën,
+bedrijven-om-te-benaderen, notities bij contactadressen). Wachtwoorden/sessies/kluis/tokens/chat/bestandsinhoud staan niet in de lijst en zijn dus nergens te zien of te vragen (unit-test bewaakt dat). Er kan niets toegevoegd of
+verwijderd worden; een Excel-import werkt alleen bestaande rijen bij (gevonden via `id`). Alleen de eigenaar (de paden staan niet in de RBAC-tabel → standaard "alleen eigenaar").
+
+**Veiligheid van de waarden.** Elke waarde — uit het scherm of een Excel-cel — gaat door dezelfde `parseValue`: type, lengte, bereik, toegestane waarden (enum), alleen http(s)-webadressen, geen besturingstekens, ja/nee, decimale komma.
+Regels over meerdere kolommen (min ≤ max deelnemers) gelden op de rij zoals ze ná de wijziging zou zijn. Tabel- en kolomnamen in een query komen altijd uit de lijst (gecontroleerd tegen de echte tabelstructuur), nooit uit het verzoek;
+alle waarden zijn gebonden parameters. Zoeken gebruikt `instr()`, geen `LIKE` (dus `%` en `_` zijn geen jokertekens, en de 50-bytes-grens van D1 geldt niet).
+
+**Excel.** Eigen, kleine lezer/schrijver (`lib/xlsx.ts`) op `fflate`, in plaats van een grote spreadsheetbibliotheek: tekst wordt altijd als expliciete tekstcel geschreven (nooit een formule, dus `=1+1` blijft tekst); bij het lezen worden formules
+nooit uitgerekend, DOCTYPE/ENTITY-bestanden geweigerd, het uitpakken is begrensd tijdens het streamen (zip-bom met een leugenachtige grootte wordt toch gestopt), en er gelden grenzen voor rijen (10.000), kolommen (80) en celgrootte.
+Onafhankelijk gecontroleerd tegen `openpyxl`: wat wij schrijven leest openpyxl (kopregel, vorige/bevroren rij, filter, keuzelijsten), en wat openpyxl schrijft lezen wij (gedeelde tekst, getallen, booleans, lege cellen).
+
+**Import in twee stappen.** (1) `PUT /database/import`: lezen, vergelijken, een *controle* bewaren (status `previewed`, niets gewijzigd) en tonen: aantal aan te passen / ongewijzigd / conflict / niet bruikbaar, met per rij de reden in gewone taal,
+waarschuwingen (alleen-lezen kolom aangepast, onbekende kolommen, veel waarden leeggemaakt, ontbrekende `_rev`). (2) Bevestigen: eerst wordt gecontroleerd dat de gegevens sinds de controle niet veranderd zijn; alle rijen worden met een
+*guard* (`WHERE kolom IS oude_waarde`) bijgewerkt; weigert één rij, dan wordt alles teruggedraaid. Een rij met één ongeldige waarde wordt helemaal niet gebruikt. Hetzelfde bestand (SHA-256) kan niet twee keer toegepast worden.
+Een controle vervalt na 1 uur. **Conflicten**: elke geëxporteerde rij draagt een controlegetal (`_rev`, hash van de aanpasbare kolommen); is de rij in VIBIN veranderd sinds de export, dan wordt ze gemeld en nooit overschreven.
+
+**Ongedaan maken.** Elke aanpassing en import bewaart per rij de oude en nieuwe waarde (`db_changes`). Ongedaan maken zet de oude waarden terug, maar alleen als geen van die waarden sindsdien opnieuw is aangepast (kolomsgewijs); anders gebeurt er niets en komt er een melding.
+Het logboek (`audit_log`) krijgt alleen tabel, kolommen en aantallen — niet de waarden zelf.
+
+**Gemeten** (lokale `wrangler dev`, tabel van 6.100 activiteiten × 34 kolommen): export 0,6 s (677 KB), import-controle 0,9 s, toepassen van 300 rijen 0,09 s, ongedaan maken 0,08 s. Dat is *lokale* tijd; Cloudflare telt CPU-tijd per aanvraag.
+Op het gratis Workers-plan (10 ms CPU) zou dit niet lukken; op het betaalde plan (30 s) wel. Het inloggen met 600.000 PBKDF2-rondes vraagt dat plan eigenlijk al, dus we gaan ervan uit dat dat is wat jullie hebben — dit is **niet** gecontroleerd.
+
+**Automatisch synchroniseren (onderzocht, niet gebouwd).** Handmatig exporteren/importeren is de betrouwbare basis, omdat de eigenaar steeds eerst ziet wat er verandert. Een lokaal Excel-bestand kan een online server niet zelf volgen.
+Microsoft Graph (OneDrive/SharePoint-Excel, periodiek "veranderd?" vragen via de bestaande cron) en de Google Sheets-API (`modifiedTime`) kunnen later dezelfde controle-/conflict-/ongedaan-logica gebruiken. Vereist eigen accounts en toestemming
+(Entra-app-registratie resp. Google Cloud-project en OAuth) en is dus iets wat de eigenaar zelf moet aanmaken.
+
+**Getest** (alleen wat echt gedraaid is): `db-admin.test.ts` (28) + `xlsx.test.ts` (19, incl. openpyxl-kruiscontrole), `tests/upgrade-api.mjs` sectie C (HTTP, wegwerp-D1; o.a. SQL in zoekopdracht/sorteerkolom/kolomnaam, conflicten, verouderde controle,
+dezelfde import twee keer, zip-bom, bestand zonder id, CSRF, personeel zonder toegang, audit zonder waarden), `tests/upgrade-ui.mjs` sectie 3 (Chromium, computer + telefoon: zoeken/filteren/sorteren, aanpassen met foutmelding, ongedaan maken, export-download,
+import-wizard, geschiedenis, alleen-lezen tabel, personeel ziet niets).

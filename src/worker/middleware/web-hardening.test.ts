@@ -193,9 +193,14 @@ describe("noStoreByDefault", () => {
   });
 });
 
-describe("the File Manager upload is the one admin write that is not JSON", () => {
-  it("takes a raw file body on exactly its own path, with its own size limit", async () => {
-    const { STORAGE_UPLOAD_PATH, allowedContentTypes, maxBodyBytes } = await import("./web-hardening");
+describe("the File Manager upload and the Excel import are the only admin writes that are not JSON", () => {
+  it("take a raw file body on exactly their own path, each with its own size limit", async () => {
+    const { DATABASE_IMPORT_PATH, STORAGE_UPLOAD_PATH, allowedContentTypes, maxBodyBytes } = await import("./web-hardening");
+    expect(allowedContentTypes(DATABASE_IMPORT_PATH).test("application/octet-stream")).toBe(true);
+    expect(allowedContentTypes(DATABASE_IMPORT_PATH).test("application/json")).toBe(false);
+    expect(maxBodyBytes(DATABASE_IMPORT_PATH)).toBeGreaterThan(5 * 1024 * 1024);
+    expect(maxBodyBytes(DATABASE_IMPORT_PATH)).toBeLessThan(6 * 1024 * 1024);
+    expect(allowedContentTypes("/api/admin/cc/database/tables/activities/rows/x").test("application/octet-stream")).toBe(false);
     expect(allowedContentTypes(STORAGE_UPLOAD_PATH).test("application/octet-stream")).toBe(true);
     expect(allowedContentTypes(STORAGE_UPLOAD_PATH).test("application/json")).toBe(false);
     expect(allowedContentTypes(STORAGE_UPLOAD_PATH).test("multipart/form-data; boundary=x")).toBe(false);

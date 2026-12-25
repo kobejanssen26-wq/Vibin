@@ -411,7 +411,11 @@ function DatabaseTab({ info, loading }: { info: Info | null; loading: boolean })
             {[
               {
                 t: "Dit beheerpaneel",
-                d: <>Gegevens bekijken en veilig wijzigen met controles, logboek en ongedaan maken.</>,
+                d: (
+                  <>
+                    Gegevens bekijken en veilig wijzigen met controles, logboek en ongedaan maken: <strong>Admin → Databasebeheer</strong> (ook een Excel-export en -import met controle vooraf).
+                  </>
+                ),
                 r: <Badge tone="green">laag risico</Badge>,
               },
               {
@@ -703,6 +707,24 @@ function Faq({ info }: { info: Info | null }) {
             Grenzen: maximaal 10 MB per bestand en samen standaard 300 MB (de database van de hele app mag op het gratis plan 500 MB zijn). Wat je verwijdert gaat eerst naar de prullenbak; alleen de eigenaar kan het voorgoed wissen. Omdat ze in de database staan, zitten ze ook in elke
             back-up van de database (zie hieronder).
           </p>
+        </>
+      ),
+    },
+    {
+      q: "Hoe pas ik veel gegevens tegelijk aan (Excel)?",
+      a: (
+        <>
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>
+              Ga naar <strong>Admin → Databasebeheer</strong>, kies de tabel (bijv. Activiteiten), zoek of filter eventueel en klik op <strong>Exporteren naar Excel</strong>.
+            </li>
+            <li>Pas in Excel alleen cellen in de <strong>blauwe</strong> kolommen aan en laat <code>id</code> en <code>_rev</code> met rust. Sla op als .xlsx.</li>
+            <li>
+              Klik op <strong>Importeren uit Excel</strong>. Je ziet eerst precies wat er zou veranderen (en welke rijen niet bruikbaar zijn, met de reden). Pas na jouw bevestiging wordt het toegepast.
+            </li>
+            <li>Past het niet? Via de tab <strong>Geschiedenis</strong> maak je de hele import in één keer ongedaan.</li>
+          </ol>
+          <p className="mt-1.5">Er worden alleen bestaande rijen bijgewerkt; nieuwe rijen toevoegen of verwijderen gebeurt niet via Excel. Heeft iemand een rij in VIBIN aangepast nadat jij de Excel maakte, dan wordt die rij niet overschreven maar apart gemeld.</p>
         </>
       ),
     },

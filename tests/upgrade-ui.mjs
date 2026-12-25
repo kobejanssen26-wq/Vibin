@@ -7,12 +7,15 @@
  *   [1] Systeeminformatie
  *   [2] Bestanden (VIBIN File Manager): folders, upload (button, queue, drag and drop), preview, rename, move, trash, search,
  *       on a computer and a phone, and what a person with fewer rights sees
+ *   [3] Databasebeheer: browse, search, filter, sort, edit (with validation and undo), Excel export, import (preview, apply, undo), history,
+ *       read-only tables, on a computer and a phone, and no access for staff
  */
 import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
 import { createRequire } from "node:module";
 import { createHarness } from "./helpers/harness.mjs";
+import { editWorkbook, readSheet } from "./helpers/xlsx.mjs";
 
 const require = createRequire(path.join(process.cwd(), "package.json"));
 let chromium;
@@ -335,6 +338,137 @@ async function main() {
     await page.getByText("De prullenbak is leeg.").waitFor();
     ok("a reader cannot empty the trash or delete for good", (await page.getByRole("button", { name: "Prullenbak leegmaken" }).count()) === 0);
     ok("no script errors", errors.length === 0, errors.slice(0, 3));
+    await ctx.close();
+  }
+
+
+  /* ------------------------------- Databasebeheer ------------------------------- */
+  console.log("\n[3] Databasebeheer");
+  h.sql(`INSERT INTO providers (id, name, kind, enabled, config, created_at) VALUES ('prov_t', 'Test', 'dataset', 1, '{}', unixepoch()); INSERT INTO activity_categories (id, label, icon, sort, active) VALUES ('sport', 'Sport', '🏅', 0, 1)`);
+  const mkAct = (id, title, city, status = "verified") =>
+    `INSERT INTO activities (id, provider_id, title, description, category_id, location_label, city, price_band, price_cents, status, active, source, tags, created_at, updated_at) VALUES ('${id}', 'prov_t', '${title}', 'Een test', 'sport', '${city}', '${city}', '10_25', 1500, '${status}', 1, 'test', '[]', unixepoch(), unixepoch());`;
+  h.sql([mkAct("a1", "Karting Gent", "Gent"), mkAct("a2", "Bowling Brugge", "Brugge", "needs_review"), mkAct("a3", "Karting Leuven", "Leuven"), mkAct("a4", "Escape Room", "Antwerpen"), mkAct("a5", "Zwemmen", "Mechelen", "needs_review")].join(" "));
+  const power = await h.joinViaInvite(owner, "power@test.local", ["catalogue", "storage.write", "contracts.write", "finance.write", "team.manage"], "Power");
+  const dbRow = (id) => h.rows(`SELECT * FROM activities WHERE id = '${id}'`)[0];
+
+  for (const [label, w, hgt, touch] of [["computer", 1366, 900, false], ["phone", 390, 844, true]].filter(([l]) => !process.env.ONLY || process.env.ONLY === l)) {
+    const { ctx, page, errors } = await open(w, hgt, touch);
+    const phone = label === "phone";
+    await page.goto(`${h.BASE}/admin/database`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Databasebeheer" }).waitFor();
+    await page.getByText("Karting Gent").first().waitFor();
+    ok(`(${label}) the page shows the tables and the activities with their names`, (await page.locator("body").innerText()).includes("Bowling Brugge") && (await page.locator("body").innerText()).includes("Escape Room"));
+    if (!phone) ok(`(${label}) the table list shows row counts and which tables can be edited`, (await page.getByRole("navigation", { name: "Tabellen" }).innerText()).includes("Activiteiten") && /Gebruikers/.test(await page.getByRole("navigation", { name: "Tabellen" }).innerText()));
+    ok(`(${label}) no sideways scrollbar and nothing runs out of its panel`, (await sideways(page)) <= 1 && (await spill(page)).length === 0, { sideways: await sideways(page), spill: await spill(page) });
+
+    // search, filter, sort
+    await page.getByLabel("Zoeken in deze tabel").fill("kart");
+    await page.getByText("2 rows").waitFor({ timeout: 8000 }).catch(() => {});
+    await page.waitForFunction(() => document.body.innerText.includes("Karting Leuven") && !document.body.innerText.includes("Escape Room"), null, { timeout: 8000 });
+    ok(`(${label}) search narrows the list`, !(await page.locator("body").innerText()).includes("Bowling Brugge"));
+    await page.getByLabel("Zoeken in deze tabel").fill("");
+    await page.getByLabel("Filter op Status").selectOption("needs_review");
+    await page.waitForFunction(() => document.body.innerText.includes("Bowling Brugge") && !document.body.innerText.includes("Karting Gent"), null, { timeout: 8000 });
+    ok(`(${label}) a filter narrows the list`, (await page.locator("body").innerText()).includes("Zwemmen"));
+    await page.getByLabel("Filter op Status").selectOption("");
+    await page.getByText("Karting Gent").first().waitFor();
+    if (!phone) {
+      await page.getByRole("button", { name: "Sorteer op Titel" }).click();
+      await page.waitForFunction(() => document.querySelector("tbody tr td")?.textContent === "Bowling Brugge");
+      const titles = await page.locator("tbody tr td:first-child").allInnerTexts();
+      ok(`(${label}) clicking a column header sorts by it`, titles.length === 5 && titles[0] === "Bowling Brugge" && titles.at(-1) === "Zwemmen", titles);
+    }
+
+    // look at a row and edit it
+    await page.getByText("Escape Room").first().click();
+    const dlg = page.getByRole("dialog");
+    await dlg.getByText("Aanpasbaar", { exact: false }).first().waitFor();
+    ok(`(${label}) the row opens with every column, editable ones marked, and no secret columns`, (await dlg.innerText()).includes("Prijsklasse") && !(await dlg.innerText()).includes("password"));
+    await dlg.getByRole("button", { name: "Aanpassen" }).click();
+    await dlg.getByLabel("Titel").fill("Escape Room Deluxe");
+    await dlg.getByLabel("Prijs (in centen)").fill("abc");
+    await dlg.getByRole("button", { name: /Opslaan/ }).click();
+    await dlg.getByText(/geen getal/).waitFor();
+    ok(`(${label}) a wrong value is explained in plain words and nothing is saved`, dbRow("a4").title === "Escape Room");
+    await dlg.getByLabel("Prijs (in centen)").fill("1850");
+    await dlg.getByRole("button", { name: /Opslaan \(2 velden\)/ }).click();
+    await page.getByText("Opgeslagen.").waitFor();
+    ok(`(${label}) a good edit is saved and shown`, dbRow("a4").title === "Escape Room Deluxe" && dbRow("a4").price_cents === 1850);
+    await page.getByText("Escape Room Deluxe").first().waitFor();
+    await page.getByRole("button", { name: "Ongedaan maken" }).click();
+    await page.waitForFunction(() => !document.body.innerText.includes("Opgeslagen."));
+    ok(`(${label}) …and can be undone right away`, dbRow("a4").title === "Escape Room" && dbRow("a4").price_cents === 1500);
+
+    // export -> change in "Excel" -> import with preview -> apply -> undo
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Exporteren naar Excel" }).click()]);
+    const file = path.join(SHOTS, `export-${label}.xlsx`);
+    await download.saveAs(file);
+    const exported = fs.readFileSync(file);
+    ok(`(${label}) export downloads an .xlsx named after the table`, /^vibin-activities-\d{4}-\d{2}-\d{2}\.xlsx$/.test(download.suggestedFilename()) && readSheet(exported)[0][0] === "id" && readSheet(exported).length === 6, download.suggestedFilename());
+    const edited = editWorkbook(exported, [{ id: "a1", col: "title", value: `Karting Gent ${label}` }, { id: "a3", col: "price_cents", value: "veel" }, { id: "a5", col: "city", value: `Mechelen ${label}` }]);
+    fs.writeFileSync(path.join(SHOTS, `edited-${label}.xlsx`), edited);
+    await page.getByRole("button", { name: "Importeren uit Excel" }).click();
+    const imp = page.getByRole("dialog");
+    await imp.getByText("Excel-bestand kiezen…").waitFor();
+    await imp.locator('input[type="file"]').setInputFiles(path.join(SHOTS, `edited-${label}.xlsx`));
+    await imp.getByText("er is nog niets gewijzigd").waitFor({ timeout: 20000 });
+    const ptxt = await imp.innerText();
+    ok(`(${label}) the preview says what would change, what is refused and why — and that nothing is changed yet`, /2 aan te passen/.test(ptxt) && /1 met een probleem/.test(ptxt) && /geen getal/.test(ptxt) && /Karting Gent/.test(ptxt) && dbRow("a1").title === "Karting Gent", ptxt.slice(0, 400));
+    ok(`(${label}) the preview fits the screen`, (await sideways(page)) <= 1);
+    await page.screenshot({ path: path.join(SHOTS, `database-preview-${label}.png`) });
+    await imp.getByRole("button", { name: /Wijzigingen toepassen \(2 rijen\)/ }).click();
+    await imp.getByText(/2 rijen/).first().waitFor();
+    await imp.getByRole("button", { name: "Alles ongedaan maken" }).waitFor();
+    ok(`(${label}) confirming applies the good rows only`, dbRow("a1").title === `Karting Gent ${label}` && dbRow("a5").city === `Mechelen ${label}` && dbRow("a3").price_cents === 1500);
+    await imp.getByRole("button", { name: "Alles ongedaan maken" }).click();
+    await page.getByRole("button", { name: "Ja, zet alles terug" }).click();
+    await page.waitForFunction(() => document.querySelectorAll('[role="dialog"]').length === 0);
+    ok(`(${label}) the whole import can be undone from the dialog`, dbRow("a1").title === "Karting Gent" && dbRow("a5").city === "Mechelen");
+
+    // history
+    await page.getByRole("tab", { name: "Geschiedenis" }).click();
+    await page.getByText("Geschiedenis van wijzigingen").waitFor();
+    await page.getByText(new RegExp(`edited-${label}\\.xlsx`)).first().waitFor();
+    const htext = await page.locator("body").innerText();
+    ok(`(${label}) the history lists the edit and the import with their state`, /Excel-import/.test(htext) && /Aanpassing/.test(htext) && /Ongedaan gemaakt/.test(htext), htext.slice(htext.indexOf("Geschiedenis van wijzigingen"), htext.indexOf("Geschiedenis van wijzigingen") + 600));
+    await page.getByRole("button", { name: "Bekijken" }).first().click();
+    await page.getByRole("dialog").getByText(/→/).first().waitFor();
+    ok(`(${label}) a change can be inspected: old value → new value`, true);
+    await page.keyboard.press("Escape");
+    await page.getByRole("tab", { name: "Uitleg" }).click();
+    await page.getByText("Wat kun je hier?").waitFor();
+    ok(`(${label}) the Uitleg tab explains what it does and does not do`, /geen SSMS|Waarom geen SSMS/.test(await page.locator("body").innerText()));
+    await page.getByRole("tab", { name: "Gegevens" }).click();
+
+    // a read-only table
+    if (phone) await page.getByLabel("Tabel", { exact: true }).selectOption("users");
+    else await page.getByRole("navigation", { name: "Tabellen" }).getByRole("button", { name: /^Gebruikers/ }).click();
+    await (phone ? page.getByRole("button", { name: /power@test\.local/ }) : page.getByRole("cell", { name: "power@test.local" })).waitFor();
+    const utext = await page.locator("body").innerText();
+    ok(`(${label}) a read-only table shows its rows, says export is off and offers no import`, /power@test\.local/.test(utext) && /Exporteren naar Excel staat hier uit/.test(utext) && (await page.getByRole("button", { name: "Importeren uit Excel" }).count()) === 0 && (await page.getByRole("button", { name: "Exporteren naar Excel" }).isDisabled()));
+    await (phone ? page.getByRole("button", { name: /power@test\.local/ }) : page.getByRole("cell", { name: "power@test.local" })).click();
+    const udlg = page.getByRole("dialog");
+    await udlg.getByText("E-mailadres", { exact: false }).first().waitFor().catch(() => {});
+    const dtext = await udlg.innerText();
+    ok(`(${label}) a user's row shows no password data and cannot be edited`, !/password/i.test(dtext) && (await udlg.getByRole("button", { name: "Aanpassen" }).count()) === 0, dtext.slice(0, 200));
+    await page.keyboard.press("Escape");
+    await page.screenshot({ path: path.join(SHOTS, `database-${label}.png`), fullPage: true });
+    ok(`(${label}) still no sideways scrollbar / nothing running out of its panel`, (await sideways(page)) <= 1 && (await spill(page)).length === 0, { s: await sideways(page), spill: await spill(page) });
+    ok(`(${label}) no script errors`, errors.length === 0, errors.slice(0, 3));
+    await ctx.close();
+  }
+
+  // staff see nothing of it
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+    await ctx.addCookies(h.cookiesFor(power));
+    const page = await ctx.newPage();
+    await page.goto(`${h.BASE}/admin`, { waitUntil: "domcontentloaded" });
+    await page.locator("aside").first().waitFor();
+    ok("staff do not see Databasebeheer in the menu", !(await page.locator("aside").first().innerText()).includes("Databasebeheer"));
+    await page.goto(`${h.BASE}/admin/database`, { waitUntil: "domcontentloaded" });
+    await page.getByText("No access").waitFor();
+    ok("…and the page itself says 'No access' (the server refuses as well)", true);
     await ctx.close();
   }
 

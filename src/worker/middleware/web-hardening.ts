@@ -26,12 +26,20 @@ const MB = 1024 * KB;
 /** Largest request body accepted, in bytes. Public/user API calls are small by nature; the admin
  *  panel sends some bigger JSON (File Manager saves, owner decisions); catalogue / outreach CSV imports
  *  travel inside one JSON string. */
-/** The File Manager upload: the request body IS the file (see routes/admin-storage.ts). The one admin write that is not JSON. */
+/**
+ * The admin writes whose body IS a file instead of JSON: the File Manager upload and the Excel import of Databasebeheer. Each has its own
+ * size ceiling (the route enforces the exact limit; this is the hard stop for the platform). Nothing else under /api/admin takes a non-JSON body.
+ */
 export const STORAGE_UPLOAD_PATH = "/api/admin/cc/storage/upload";
-const STORAGE_UPLOAD_MAX = 10 * 1024 * 1024 + 64 * 1024; // the 10 MB file limit, plus a little slack (the route enforces the exact limit)
+export const DATABASE_IMPORT_PATH = "/api/admin/cc/database/import";
+const BINARY_UPLOADS: Record<string, number> = {
+  [STORAGE_UPLOAD_PATH]: 10 * MB + 64 * KB, // the 10 MB file limit, plus a little slack
+  [DATABASE_IMPORT_PATH]: 5 * MB + 64 * KB, // an Excel file may be 5 MB
+};
+export const isBinaryUpload = (path: string): boolean => Object.prototype.hasOwnProperty.call(BINARY_UPLOADS, path);
 
 export function maxBodyBytes(path: string): number {
-  if (path === STORAGE_UPLOAD_PATH) return STORAGE_UPLOAD_MAX;
+  if (isBinaryUpload(path)) return BINARY_UPLOADS[path]!;
   if (/^\/api\/admin\/cc\/(import\/|activities\/import)/.test(path)) return 40 * MB; // catalogue CSV (route itself caps at 30M chars)
   if (/^\/api\/admin\/cc\/outreach\/.*import/.test(path)) return 3 * MB;
   if (path === "/api/me/avatar") return 6 * MB; // multipart image, route caps the file at 5 MB
@@ -42,7 +50,7 @@ export function maxBodyBytes(path: string): number {
 /** Content types a state-changing request may use, by route. JSON everywhere; the two exceptions are the
  *  coming-soon page's plain form post and the avatar upload. */
 export function allowedContentTypes(path: string): RegExp {
-  if (path === STORAGE_UPLOAD_PATH) return /^application\/octet-stream\s*(;|$)/i;
+  if (isBinaryUpload(path)) return /^application\/octet-stream\s*(;|$)/i;
   if (path === "/api/access") return /^(application\/json|application\/x-www-form-urlencoded)\s*(;|$)/i;
   if (path === "/api/me/avatar") return /^multipart\/form-data\s*(;|$)/i;
   return /^application\/json\s*(;|$)/i;

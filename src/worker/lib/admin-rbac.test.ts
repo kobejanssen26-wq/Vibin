@@ -32,6 +32,8 @@ describe("requiredFor (path -> permission)", () => {
     expect(requiredFor("/contracts/abc/download")).toBe("contracts.read");
     expect(requiredFor("/finance/entries")).toBe("finance.read");
     expect(requiredFor("/storagex")).toBe("owner");
+    // Databasebeheer (look into and change the data, Excel import/export) is the owner's alone: it is deliberately not in the table
+    for (const p of ["/database/tables", "/database/tables/users/rows", "/database/import", "/database/changes/x/undo"]) expect(requiredFor(p), p).toBe("owner");
     expect(requiredFor("/team/developers/x")).toBe("team.manage");
   });
 
