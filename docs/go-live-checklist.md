@@ -117,11 +117,14 @@ beheren hun eigen sessies. Wat nog openstaat: opnieuw je wachtwoord invoeren bij
 vorige versie (dus niet door deze wijzigingen): drie over datumplanning op de openingsuren van "Bowling Leuven" (de
 testdatabase had geen uurroosters; die worden nu bij het opzetten ingevuld) en één over "Swipe opnieuw", die op een
 toevallig deck van 118 kaarten rekende (nu een klein, vast deck). Bij het uitzoeken daarvan kwam de swipe-fout uit punt 2
-
-**Bekend, los van de beveiliging:** de oude testsuite voor de Swipe Manager (`tests/swipe.mjs`, niet in de automatische controle) is
-af en toe rood, ook op de versie van vóór de beveiligingsrondes (bewezen met een herhaalde run op die versie). De app zelf werkt;
-het gaat om een onbetrouwbare test. Opruimen staat als losse taak genoteerd.
 aan het licht.
+
+**Opgelost, los van de beveiliging – de onbetrouwbare Swipe-testsuite:** `tests/swipe.mjs` (niet in de automatische controle) was af en toe
+rood, ook op de versie van vóór de beveiligingsrondes. De app zelf werkte; de fout zat in de test, van dezelfde soort als hierboven: het
+swipe-deck van een groep wordt bewust door elkaar geschud (`ORDER BY RANDOM()` + shuffle) en de test nam "de eerste kaart" als slachtoffer.
+Ongeveer één run op drie was dat s3, s4 of s8, activiteiten die verderop in dezelfde test nog onaangeroerd moesten zijn: dan faalden 6 tot 8
+controles of crashte de run. De test gebruikt nu vaste, nergens anders gebruikte activiteiten (s9, s10, s11) en meldt een geweigerde
+voorbereidingsstap meteen op die regel. Daarna 8 runs achter elkaar: telkens 146 van 146.
 
 ## 6. Tweede beveiligingsronde: de hele website
 
