@@ -33,6 +33,7 @@ import { groups, groupSettings } from "../db/schema";
 import { loadRankContext } from "../engine/rank-context";
 import { scoreActivity, WEIGHTS } from "../engine/rank";
 import { activeMemberIds } from "../lib/access";
+import { likeContains } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -74,9 +75,9 @@ app.get("/events", async (c) => {
     ...(q.kind ? [eq(events.kind, q.kind as never)] : []),
     ...(q.status ? [eq(events.status, q.status as never)] : []),
     ...(q.verification ? [eq(events.verificationStatus, q.verification as never)] : []),
-    ...(q.city ? [like(events.city, `%${q.city}%`)] : []),
+    ...(q.city ? [like(events.city, likeContains(q.city))] : []),
     ...(q.sourceId ? [eq(events.sourceId, q.sourceId)] : []),
-    ...(q.q ? [or(like(events.title, `%${q.q}%`), like(events.venueName, `%${q.q}%`))] : []),
+    ...(q.q ? [or(like(events.title, likeContains(q.q)), like(events.venueName, likeContains(q.q)))] : []),
     ...(q.from || q.to
       ? [between(events.startsAt, q.from ?? 0, q.to ?? 4102444800)]
       : []),

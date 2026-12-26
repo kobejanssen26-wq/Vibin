@@ -63,3 +63,23 @@ export async function audit(c: Ctx, entry: AuditEntry): Promise<void> {
     console.error("audit write failed:", entry.action, err);
   }
 }
+
+/** The same trail for something the system did on its own (the nightly back-up): there is no request, so no person and no address. */
+export async function auditSystem(env: Env, entry: Omit<AuditEntry, "actorType" | "actorId">): Promise<void> {
+  try {
+    await createDb(env).insert(auditLog).values({
+      id: newId(),
+      actorType: "system",
+      actorId: null,
+      action: entry.action,
+      targetType: entry.targetType ?? null,
+      targetId: entry.targetId ?? null,
+      meta: JSON.stringify(sanitizeMeta(entry.meta ?? {})),
+      ip: null,
+      userAgent: null,
+      createdAt: Math.floor(Date.now() / 1000),
+    });
+  } catch (err) {
+    console.error("system audit write failed:", entry.action, err);
+  }
+}

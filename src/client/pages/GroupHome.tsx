@@ -381,7 +381,7 @@ function MemberActions({
   return (
     <div className="flex shrink-0 gap-1">
       <button
-        className="btn-ghost px-2.5 py-1.5 text-xs"
+        className="btn-ghost min-h-[40px] px-2.5 py-1.5 text-xs"
         disabled={busy}
         onClick={() => set(status === "active" ? "inactive" : "active")}
         title={
@@ -393,7 +393,7 @@ function MemberActions({
         {status === "active" ? t("group.member.setInactive") : t("group.member.setActive")}
       </button>
       <button
-        className="btn-ghost px-2.5 py-1.5 text-xs text-danger-600"
+        className="btn-ghost min-h-[40px] px-2.5 py-1.5 text-xs text-danger-600"
         disabled={busy}
         onClick={async () => {
           const ok = await confirm({

@@ -1,5 +1,7 @@
 import { useEffect, useReducer } from "react";
 import { Confetti } from "./Confetti";
+import { Overlay } from "./Overlay";
+import { SafeImage } from "./SafeImage";
 import { AvatarStack, Button } from "./ui";
 import { formatWhen, localizePrice } from "../lib/format";
 import { useLang } from "../lib/i18n";
@@ -43,16 +45,19 @@ export function MatchCelebration({
   }, [reduce]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden p-5 transition-colors duration-500"
+    <Overlay
+      onClose={onContinue}
+      placement="full"
+      // A step in the flow, not a notice: only its own button moves on (Escape / a tap on the edge don't).
+      dismissOnBackdrop={false}
+      dismissOnEscape={false}
+      backdropClassName="transition-colors duration-500"
       style={{
         background: stage >= 1
           ? "linear-gradient(160deg, #101426 0%, #1c2a6b 55%, #3155ff 100%)"
           : "#101426",
       }}
-      role="dialog"
-      aria-modal="true"
-      aria-label={complete ? t("matchCelebration.planLabel") : t("matchCelebration.matchLabel")}
+      label={complete ? t("matchCelebration.planLabel") : t("matchCelebration.matchLabel")}
     >
       <Confetti fire={stage >= 3} />
 
@@ -61,7 +66,9 @@ export function MatchCelebration({
         <div className="pointer-events-none absolute inset-y-0 left-0 w-1/2 animate-lime-sweep bg-lime-400/40 blur-2xl" />
       )}
 
-      <div className="relative w-full max-w-sm text-center text-white">
+      {/* m-auto: centred when there is room, and scrollable from its top edge when the screen is shorter than the
+          content (landscape phone) — the "continue" button can never end up out of reach. */}
+      <div className="relative m-auto w-full max-w-sm p-5 text-center text-white">
         <p
           className={`text-sm font-extrabold uppercase tracking-[0.2em] text-lime-400 ${stage >= 3 ? "animate-float-up" : "opacity-0"}`}
         >
@@ -81,17 +88,16 @@ export function MatchCelebration({
         <div
           className={`mx-auto my-6 overflow-hidden rounded-3xl ring-1 ring-white/15 ${stage >= 2 ? "animate-pop-in" : "opacity-0 scale-90"}`}
         >
-          {match.activity.imageUrl ? (
-            <img
-              src={match.activity.imageUrl}
-              alt={match.activity.title}
-              className="h-40 w-full object-cover"
-            />
-          ) : (
-            <div className="grid h-40 w-full place-items-center bg-vibin-blue text-6xl">
-              {match.activity.categoryIcon}
-            </div>
-          )}
+          <SafeImage
+            src={match.activity.imageUrl}
+            alt={match.activity.title}
+            className="h-40 w-full object-cover"
+            fallback={
+              <div className="grid h-40 w-full place-items-center bg-vibin-blue text-6xl">
+                {match.activity.categoryIcon}
+              </div>
+            }
+          />
           <div className="bg-white/5 px-4 py-3 backdrop-blur">
             <p className="text-lg font-extrabold">{match.activity.title}</p>
             <p className="text-sm text-white/70">
@@ -141,7 +147,7 @@ export function MatchCelebration({
           </Button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 
@@ -160,11 +166,7 @@ function MemberBubble({ name, url }: { name: string; url: string | null }) {
         className="grid h-11 w-11 place-items-center rounded-full bg-brand-500 text-sm font-bold text-white ring-2 ring-white"
         aria-label={t("matchCelebration.memberInAria", { name })}
       >
-        {url ? (
-          <img src={url} alt={name} className="h-full w-full rounded-full object-cover" />
-        ) : (
-          ini
-        )}
+        <SafeImage src={url} alt={name} className="h-full w-full rounded-full object-cover" fallback={ini} />
       </span>
       <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-lime-400 text-[11px] font-black text-navy ring-2 ring-navy">
         ✓

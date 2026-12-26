@@ -54,6 +54,8 @@ import { makeDeveloper, removeDeveloper } from "../lib/developer-access";
 import { loadPermissions } from "../lib/admin-rbac";
 import { SETTINGS, getSetting, setSetting } from "../lib/system-settings";
 import { PREVIEW_CODE_MAX, PREVIEW_CODE_MIN, makeStoredCode } from "../lib/preview-access";
+import { pageParam } from "../lib/query";
+import { likeContains } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -67,7 +69,7 @@ const COUNT = { n: sql<number>`count(*)` };
 
 /** Shared list-query params: ?q=&page=&pageSize=&sort=&order= */
 function listParams(url: URL, sortable: string[], defSort: string) {
-  const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
+  const page = pageParam(url.searchParams.get("page"));
   const pageSize = Math.min(
     100,
     Math.max(5, Number(url.searchParams.get("pageSize")) || 25),
@@ -318,7 +320,7 @@ app.get("/overview", async (c) => {
 app.get("/search", async (c) => {
   const q = (new URL(c.req.url).searchParams.get("q") || "").trim().slice(0, 120);
   if (q.length < 2) return c.json({ users: [], groups: [], activities: [], reports: [], tickets: [] });
-  const like = `%${q}%`;
+  const like = likeContains(q);
 
   const [users_, groups_, activities_, reports_, tickets_] = await Promise.all([
     c.env.DB.prepare(
@@ -386,7 +388,7 @@ app.get("/users", async (c) => {
   const args: unknown[] = [];
   if (q) {
     where.push("(u.email_normalized LIKE ?1 OR u.id = ?2 OR p.display_name LIKE ?1)");
-    args.push(`%${q.toLowerCase()}%`, q);
+    args.push(likeContains(q.toLowerCase()), q);
   }
   if (validStatus) {
     where.push(`u.status = ?${args.length + 1}`);
@@ -781,7 +783,7 @@ app.get("/groups", async (c) => {
   const args: unknown[] = [];
   if (q) {
     where.push("(g.name LIKE ?1 OR g.id = ?2)");
-    args.push(`%${q}%`, q);
+    args.push(likeContains(q), q);
   }
   if (validStatus) {
     where.push(`g.status = ?${args.length + 1}`);
@@ -1271,7 +1273,7 @@ app.get("/activities", async (c) => {
   const where: string[] = [];
   const args: unknown[] = [];
   if (q) {
-    args.push(`%${q}%`, q);
+    args.push(likeContains(q), q);
     where.push(`(a.title LIKE ?${args.length - 1} OR a.id = ?${args.length})`);
   }
   if (
@@ -1300,7 +1302,7 @@ app.get("/activities", async (c) => {
     dead_link: `a.web_status IN ('dead', 'parked')`,
   };
   const gap = url.searchParams.get("gap");
-  if (gap && GAPS[gap]) {
+  if (gap && Object.hasOwn(GAPS, gap)) {
     where.push(`a.active = 1 AND a.status NOT IN ('outdated', 'inactive') AND ${GAPS[gap]}`);
   }
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
@@ -1734,7 +1736,7 @@ app.get("/images/quality", async (c) => {
   const args: unknown[] = [];
   if (q) {
     where.push("title LIKE ?" + (args.length + 1));
-    args.push(`%${q}%`);
+    args.push(likeContains(q));
   }
   if (filter === "generic") where.push("image_is_generic = 1");
   else if (filter === "missing") where.push("image_url IS NULL");
@@ -2600,7 +2602,7 @@ app.get("/audit", async (c) => {
     where.push(`l.action = ?${args.length}`);
   }
   if (actor) {
-    args.push(`%${actor.toLowerCase()}%`, actor);
+    args.push(likeContains(actor.toLowerCase()), actor);
     where.push(
       `(l.actor_id = ?${args.length} OR lower(u.email_normalized) LIKE ?${args.length - 1})`,
     );

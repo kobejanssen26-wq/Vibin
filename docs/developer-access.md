@@ -220,10 +220,13 @@ Rules, enforced on the server (`routes/admin-files.ts`, `lib/repo-files.ts`):
 
 ### In the editor
 
-Folder tree, tabs, CodeMirror 6 with syntax highlighting (TypeScript/JavaScript/JSX, HTML, CSS, JSON, Markdown, SQL;
-other text as plain), status bar, **Ctrl/Cmd+S**, and unsaved-changes protection (browser unload, in-app navigation,
-switching files). A badge shows the review branch; after a save the editor says plainly that the change is **not live
-yet**. On a phone the tree opens as a drawer.
+**Project files** and **Documents** use the same layout as **Bestanden**: a folder tree on the left (folders only), the open
+folder in the middle (breadcrumbs, a filter box, a list with type, size and who may change each file) and the details of the
+selected file on the right (a sheet on a phone). **Openen** (or a double click) shows the file in the editor in place of the
+list; **Terug naar de map** goes back. The editor is CodeMirror 6 with syntax highlighting (TypeScript/JavaScript/JSX, HTML, CSS,
+JSON, Markdown, SQL; other text as plain), a status bar, **Ctrl/Cmd+S**, and unsaved-changes protection (browser unload, in-app
+navigation, changing folder or file). A badge shows the review branch; after a save the editor says plainly that the change is
+**not live yet**. On a phone the tree opens from the **Mappen** button.
 
 ## Tests
 

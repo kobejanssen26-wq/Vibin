@@ -5,6 +5,7 @@ import { AvatarStack, Button, ErrorState, LoadingScreen } from "../components/ui
 import { Confetti } from "../components/Confetti";
 import { PageHeader } from "../components/PageHeader";
 import { ActivityExpanded } from "../components/ActivityExpanded";
+import { SafeImage } from "../components/SafeImage";
 import { IconCheck, IconPlus } from "../components/icons";
 import { formatDay, formatTime } from "../lib/format";
 import { AvailabilityNote } from "../components/AvailabilityNote";
@@ -125,17 +126,16 @@ export function DateMatch() {
         onClick={() => setShowDetails(true)}
         className="flex w-full items-center gap-3 rounded-2xl border border-paper-line bg-paper-card p-3 text-left transition-colors hover:bg-paper-soft"
       >
-        {state.activity.imageUrl ? (
-          <img
-            src={state.activity.imageUrl}
-            alt={state.activity.title}
-            className="h-14 w-14 shrink-0 rounded-xl object-cover"
-          />
-        ) : (
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-vibin-blue text-2xl">
-            {state.activity.categoryIcon}
-          </span>
-        )}
+        <SafeImage
+          src={state.activity.imageUrl}
+          alt={state.activity.title}
+          className="h-14 w-14 shrink-0 rounded-xl object-cover"
+          fallback={
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-vibin-blue text-2xl">
+              {state.activity.categoryIcon}
+            </span>
+          }
+        />
         <div className="min-w-0 flex-1">
           <p className="truncate font-extrabold tracking-[-0.01em]">
             {state.activity.title}

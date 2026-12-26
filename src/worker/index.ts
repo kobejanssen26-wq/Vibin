@@ -10,7 +10,7 @@ import { PREVIEW_COOKIE, PREVIEW_PASS_DAYS, signPass, verifyCode, verifyPass } f
 import { clientIp, rateLimit } from "./lib/ratelimit";
 import { withSession, requireAuth } from "./middleware/auth";
 import { withAdminSession, requireStaff, ccPermissionGate } from "./middleware/admin";
-import { canonicalOrigin, noStoreByDefault, requestLimits, securityHeaders } from "./middleware/web-hardening";
+import { canonicalOrigin, noStoreByDefault, requestLimits, sameOriginWrites, securityHeaders } from "./middleware/web-hardening";
 import { resolveAdminSession } from "./lib/admin-session";
 import { ADMIN_SESSION_COOKIE, isStaffRole } from "@shared/constants";
 import { eq } from "drizzle-orm";
@@ -43,6 +43,14 @@ import adminVaultRoutes from "./routes/admin-vault";
 import adminQualityRoutes from "./routes/admin-quality";
 import adminSwipeRoutes from "./routes/admin-swipe";
 import adminTeamRoutes from "./routes/admin-team";
+import adminSysinfoRoutes from "./routes/admin-sysinfo";
+import adminStorageRoutes from "./routes/admin-storage";
+import adminDatabaseRoutes from "./routes/admin-database";
+import adminPartnersRoutes from "./routes/admin-partners";
+import adminContractsRoutes from "./routes/admin-contracts";
+import adminFinanceRoutes from "./routes/admin-finance";
+import adminBackupsRoutes from "./routes/admin-backups";
+import { runBackupTick } from "./lib/backup";
 import adminFilesRoutes from "./routes/admin-files";
 import adminOutreachRoutes from "./routes/admin-outreach";
 import adminOutreachMailRoutes from "./routes/admin-outreach-mail";
@@ -79,7 +87,8 @@ api.use("*", async (c, next) => {
   })(c, next);
 });
 
-// Body size + content-type rules for every /api call (see middleware/web-hardening.ts).
+// A write that another website caused is refused; then body size + content-type rules for every /api call (see middleware/web-hardening.ts).
+api.use("*", sameOriginWrites);
 api.use("*", requestLimits);
 api.use("*", noStoreByDefault);
 api.use("*", withSession);
@@ -235,6 +244,13 @@ commandCenter.route("/", adminQualityRoutes); // catalogue quality audit
 commandCenter.route("/", adminSwipeRoutes); // owner swipe manager: keep / delete / later
 commandCenter.route("/outreach", adminOutreachRoutes); // provider outreach: orgs, contacts, settings
 commandCenter.route("/outreach", adminOutreachMailRoutes); // drafts, approval, send, campaigns
+commandCenter.route("/", adminSysinfoRoutes); // Systeeminformatie: what is connected, database size/tables (owner only)
+commandCenter.route("/backups", adminBackupsRoutes); // back-ups: make, check, download, import, restore (owner only: not in the permission table)
+commandCenter.route("/finance", adminFinanceRoutes); // financial administration per company: invoices, payments, credit notes (finance.read / finance.write)
+commandCenter.route("/contracts", adminContractsRoutes); // contract creator: versions, PDF/Word, status flow (contracts.read / contracts.write, owner approves)
+commandCenter.route("/partners", adminPartnersRoutes); // companies & contact persons (partners.read / partners.write)
+commandCenter.route("/database", adminDatabaseRoutes); // Databasebeheer: browse, edit allowed columns, Excel export/import with undo (owner only: unlisted path)
+commandCenter.route("/storage", adminStorageRoutes); // VIBIN File Manager: private documents per area / company (storage.read)
 commandCenter.route("/team", adminTeamRoutes); // developers: invite, permissions, remove (team.manage)
 commandCenter.route("/files", adminFilesRoutes); // File Manager on the GitHub repository (files.read / files.write)
 api.route("/admin/cc", commandCenter);
@@ -393,6 +409,14 @@ app.all("*", async (c) => {
       });
     }
   }
+  // The "startbestanden" live in the build only so the owner's import can read them through the asset binding: they are never served to the web.
+  let decoded = url.pathname;
+  try {
+    decoded = decodeURIComponent(url.pathname);
+  } catch {
+    /* an undecodable path is not a path to a starter file either */
+  }
+  if (/(^|[/\\])starter-files([/\\]|$)/i.test(decoded) || /starter-files/i.test(url.pathname)) return c.json({ error: "not_found", message: "Not found." }, 404);
   // A copy, because a response coming back from another fetch has immutable headers.
   const asset = await c.env.ASSETS.fetch(c.req.raw);
   return new Response(asset.body, asset);
@@ -413,6 +437,12 @@ export default {
     ctx.waitUntil(
       runOutreachTick(env).catch((e) => {
         console.error("outreach tick failed", e);
+      }),
+    );
+    // one automatic back-up a day (the 30-minute cron only checks whether one is due)
+    ctx.waitUntil(
+      runBackupTick(env).catch((e) => {
+        console.error("backup tick failed", e);
       }),
     );
     ctx.waitUntil(

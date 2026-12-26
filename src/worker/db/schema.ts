@@ -13,6 +13,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  blob,
   index,
   integer,
   primaryKey,
@@ -1719,6 +1720,350 @@ export const credentialAccessLog = sqliteTable(
 );
 
 /* -------------------------------------------------------------------------- */
+/*  VIBIN File Manager — private documents (contracts, invoices, logos, ...)  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A folder in the document store. `area` says who may open it (see lib/doc-store.ts: general / company / contracts /
+ * finance need the matching permission, owner is the owner's alone) and is inherited by every sub-folder.
+ * Folders the app keeps itself (the standard tree, a company's dossier) carry a `systemKey`: they cannot be
+ * renamed, moved or removed. Removal is a soft delete (`deletedAt`) so the trash can bring things back.
+ */
+export const docFolders = sqliteTable(
+  "doc_folders",
+  {
+    id: text("id").primaryKey(),
+    /** null = the top folder ("VIBIN"). No foreign key: the tree is kept consistent by the app, never cascaded away. */
+    parentId: text("parent_id"),
+    /** The parent's id, or "" for the top folder — lets (parent, name) be unique in one plain index. */
+    parentKey: text("parent_key").notNull().default(""),
+    name: text("name").notNull(),
+    /** Lower-cased name: two names that differ only by case are the same name. */
+    nameKey: text("name_key").notNull(),
+    area: text("area", { enum: ["general", "company", "contracts", "finance", "owner"] })
+      .notNull()
+      .default("general"),
+    /** Set on the folders of a company's dossier, so files can never end up in another company's folder. */
+    companyId: text("company_id"),
+    systemKey: text("system_key"),
+    createdBy: text("created_by"),
+    createdAt: integer("created_at").notNull().default(now),
+    deletedAt: integer("deleted_at"),
+    deletedBy: text("deleted_by"),
+  },
+  (t) => ({
+    nameUnq: uniqueIndex("doc_folders_name_unq")
+      .on(t.parentKey, t.nameKey)
+      .where(sql`${t.deletedAt} is null`),
+    parentIdx: index("doc_folders_parent_idx").on(t.parentId),
+    companyIdx: index("doc_folders_company_idx").on(t.companyId),
+  }),
+);
+
+/** One stored file. The bytes live in `doc_file_chunks`; a file only exists for readers once `complete` = 1. */
+export const docFiles = sqliteTable(
+  "doc_files",
+  {
+    id: text("id").primaryKey(),
+    folderId: text("folder_id")
+      .notNull()
+      .references(() => docFolders.id),
+    name: text("name").notNull(),
+    nameKey: text("name_key").notNull(),
+    ext: text("ext").notNull().default(""),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    /** SHA-256 of the whole file (hex), taken when it was uploaded: proof that a backup / download is intact. */
+    sha256: text("sha256").notNull(),
+    /** Copied from the folder at upload: ties the file to one company, whatever folder it is moved to later. */
+    companyId: text("company_id"),
+    /** Optional link to the thing the file belongs to (a contract, an invoice, a payment). */
+    linkType: text("link_type"),
+    linkId: text("link_id"),
+    note: text("note").notNull().default(""),
+    uploadedBy: text("uploaded_by"),
+    complete: integer("complete").notNull().default(0),
+    createdAt: integer("created_at").notNull().default(now),
+    updatedAt: integer("updated_at").notNull().default(now),
+    deletedAt: integer("deleted_at"),
+    deletedBy: text("deleted_by"),
+  },
+  (t) => ({
+    nameUnq: uniqueIndex("doc_files_name_unq")
+      .on(t.folderId, t.nameKey)
+      .where(sql`${t.deletedAt} is null`),
+    companyIdx: index("doc_files_company_idx").on(t.companyId),
+    linkIdx: index("doc_files_link_idx").on(t.linkType, t.linkId),
+    createdIdx: index("doc_files_created_idx").on(t.createdAt),
+  }),
+);
+
+/** The bytes of a file, in pieces below D1's 2 MB row limit. */
+export const docFileChunks = sqliteTable(
+  "doc_file_chunks",
+  {
+    fileId: text("file_id")
+      .notNull()
+      .references(() => docFiles.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    data: blob("data", { mode: "buffer" }).notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.fileId, t.seq] }),
+  }),
+);
+
+/* -------------------------------------------------------------------------- */
+/*  Databasebeheer — what was changed in the data, and how to take it back    */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * One change to the data made from Databasebeheer: a single edit, or an Excel import. An import first exists as a
+ * "previewed" set (what WOULD change, nothing written yet); confirming applies it, and an applied set can be undone.
+ * The old and new values of every touched row are kept in `db_changes`, which is what makes "undo" possible.
+ */
+export const dbChangeSets = sqliteTable(
+  "db_change_sets",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind", { enum: ["edit", "import"] }).notNull(),
+    tableName: text("table_name").notNull(),
+    status: text("status", { enum: ["previewed", "applied", "undone", "discarded", "failed"] }).notNull(),
+    fileName: text("file_name"),
+    /** SHA-256 of the uploaded Excel file: the same file cannot be applied twice. */
+    fileSha256: text("file_sha256"),
+    /** JSON: counts, warnings and the first rows that were refused. */
+    summary: text("summary").notNull().default("{}"),
+    createdBy: text("created_by"),
+    createdAt: integer("created_at").notNull().default(now),
+    appliedAt: integer("applied_at"),
+    undoneAt: integer("undone_at"),
+    undoneBy: text("undone_by"),
+    error: text("error"),
+  },
+  (t) => ({
+    tableIdx: index("db_change_sets_table_idx").on(t.tableName, t.createdAt),
+    shaIdx: index("db_change_sets_sha_idx").on(t.tableName, t.fileSha256),
+  }),
+);
+
+export const dbChanges = sqliteTable(
+  "db_changes",
+  {
+    setId: text("set_id")
+      .notNull()
+      .references(() => dbChangeSets.id, { onDelete: "cascade" }),
+    rowId: text("row_id").notNull(),
+    /** JSON object: only the columns that change, with the value they have NOW. */
+    oldJson: text("old_json").notNull(),
+    /** JSON object: the same columns with the value they get. */
+    newJson: text("new_json").notNull(),
+    /** 1 = changed in VIBIN after the Excel file was made: listed, but never applied. */
+    conflict: integer("conflict").notNull().default(0),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.setId, t.rowId] }),
+  }),
+);
+
+/* -------------------------------------------------------------------------- */
+/*  Bedrijven & Partners, contracten, financiële administratie               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A company VIBIN works (or wants to work) with. Not the same as `outreach_orgs` (one row per website found while
+ * looking for providers): a partner company is a real business relationship with a profile, contact persons, contracts and
+ * a document dossier. `outreachOrgId` optionally points back to the outreach record it was taken over from, so the
+ * existing company data is reused instead of typed again.
+ */
+export const partnerCompanies = sqliteTable(
+  "partner_companies",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    legalName: text("legal_name"),
+    enterpriseNumber: text("enterprise_number"),
+    vatNumber: text("vat_number"),
+    street: text("street"),
+    postalCode: text("postal_code"),
+    city: text("city"),
+    country: text("country").notNull().default("BE"),
+    website: text("website"),
+    email: text("email"),
+    phone: text("phone"),
+    locationCount: integer("location_count"),
+    status: text("status", { enum: ["prospect", "in_talks", "active", "paused", "ended"] })
+      .notNull()
+      .default("prospect"),
+    notes: text("notes").notNull().default(""),
+    outreachOrgId: text("outreach_org_id"),
+    createdBy: text("created_by"),
+    createdAt: integer("created_at").notNull().default(now),
+    updatedAt: integer("updated_at").notNull().default(now),
+    /** Archived companies are hidden from the lists but never deleted (their contracts and files must stay). */
+    archivedAt: integer("archived_at"),
+  },
+  (t) => ({
+    nameIdx: index("partner_companies_name_idx").on(t.name),
+    statusIdx: index("partner_companies_status_idx").on(t.status),
+    numberIdx: index("partner_companies_number_idx").on(t.enterpriseNumber),
+    orgIdx: index("partner_companies_org_idx").on(t.outreachOrgId),
+  }),
+);
+
+export const partnerContacts = sqliteTable(
+  "partner_contacts",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => partnerCompanies.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    role: text("role"),
+    email: text("email"),
+    phone: text("phone"),
+    isPrimary: integer("is_primary").notNull().default(0),
+    note: text("note"),
+    createdAt: integer("created_at").notNull().default(now),
+    updatedAt: integer("updated_at").notNull().default(now),
+  },
+  (t) => ({
+    companyIdx: index("partner_contacts_company_idx").on(t.companyId),
+  }),
+);
+
+/**
+ * A contract with one company. The agreed terms live in `terms` (JSON, validated on the server) and every saved state of
+ * them is kept as an immutable row in `contract_versions`; the generated PDF / Word files of each version are stored in the
+ * company's dossier (doc_files). Nothing here is legal advice: the wording comes from the owner's own templates and is marked
+ * "not legally checked" until the owner records a legal review.
+ */
+export const contracts = sqliteTable(
+  "contracts",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => partnerCompanies.id),
+    title: text("title").notNull(),
+    kind: text("kind", { enum: ["commission", "fixed", "affiliate", "other"] }).notNull(),
+    status: text("status", {
+      enum: ["draft", "pending_approval", "sent", "signed", "active", "expired", "terminated"],
+    })
+      .notNull()
+      .default("draft"),
+    /** The terms of the CURRENT version (a copy of contract_versions.terms of `currentVersion`). */
+    terms: text("terms").notNull().default("{}"),
+    templateVersion: text("template_version").notNull(),
+    currentVersion: integer("current_version").notNull().default(1),
+    /** YYYY-MM-DD */
+    startDate: text("start_date"),
+    endDate: text("end_date"),
+    legalReviewedAt: integer("legal_reviewed_at"),
+    legalReviewedBy: text("legal_reviewed_by"),
+    approvedAt: integer("approved_at"),
+    approvedBy: text("approved_by"),
+    sentAt: integer("sent_at"),
+    signedAt: integer("signed_at"),
+    terminatedAt: integer("terminated_at"),
+    createdBy: text("created_by"),
+    createdAt: integer("created_at").notNull().default(now),
+    updatedAt: integer("updated_at").notNull().default(now),
+  },
+  (t) => ({
+    companyIdx: index("contracts_company_idx").on(t.companyId),
+    statusIdx: index("contracts_status_idx").on(t.status),
+  }),
+);
+
+export const contractVersions = sqliteTable(
+  "contract_versions",
+  {
+    id: text("id").primaryKey(),
+    contractId: text("contract_id")
+      .notNull()
+      .references(() => contracts.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    terms: text("terms").notNull(),
+    /** The full contract text as generated (plain text), kept so a version can always be read as it was. */
+    bodyText: text("body_text").notNull(),
+    /** SHA-256 of bodyText: proves the text of a version was not altered afterwards. */
+    contentSha256: text("content_sha256").notNull(),
+    pdfFileId: text("pdf_file_id"),
+    docxFileId: text("docx_file_id"),
+    note: text("note"),
+    createdBy: text("created_by"),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({
+    versionUnq: uniqueIndex("contract_versions_unq").on(t.contractId, t.version),
+  }),
+);
+
+/** The history of a contract: created, new version, every status change, legal review. */
+export const contractEvents = sqliteTable(
+  "contract_events",
+  {
+    id: text("id").primaryKey(),
+    contractId: text("contract_id")
+      .notNull()
+      .references(() => contracts.id, { onDelete: "cascade" }),
+    event: text("event").notNull(),
+    fromStatus: text("from_status"),
+    toStatus: text("to_status"),
+    note: text("note"),
+    actorId: text("actor_id"),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({
+    contractIdx: index("contract_events_contract_idx").on(t.contractId, t.createdAt),
+  }),
+);
+
+/**
+ * Financial administration per company: invoices VIBIN issued (or will issue), payments received against them and credit
+ * notes. Administration ONLY: nothing here pays, sends or collects anything. What is still open on an invoice is computed
+ * from the payments linked to it, never typed in, so the numbers cannot drift apart.
+ */
+export const financeEntries = sqliteTable(
+  "finance_entries",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => partnerCompanies.id),
+    contractId: text("contract_id"),
+    kind: text("kind", { enum: ["invoice", "payment", "credit_note"] }).notNull(),
+    /** The invoice / credit note number as on the document (free text), or a payment reference. */
+    reference: text("reference"),
+    description: text("description").notNull().default(""),
+    /** Always positive; the kind says which way it counts. */
+    amountCents: integer("amount_cents").notNull(),
+    currency: text("currency").notNull().default("EUR"),
+    /** YYYY-MM-DD: invoice date / payment date */
+    entryDate: text("entry_date").notNull(),
+    dueDate: text("due_date"),
+    /** A payment points to the invoice it settles (optional: an unallocated payment is allowed). */
+    relatedEntryId: text("related_entry_id"),
+    method: text("method"),
+    /** The invoice document in the dossier, if one was added. */
+    fileId: text("file_id"),
+    cancelledAt: integer("cancelled_at"),
+    cancelledBy: text("cancelled_by"),
+    cancelReason: text("cancel_reason"),
+    note: text("note"),
+    createdBy: text("created_by"),
+    createdAt: integer("created_at").notNull().default(now),
+    updatedAt: integer("updated_at").notNull().default(now),
+  },
+  (t) => ({
+    companyIdx: index("finance_entries_company_idx").on(t.companyId, t.entryDate),
+    relatedIdx: index("finance_entries_related_idx").on(t.relatedEntryId),
+    contractIdx: index("finance_entries_contract_idx").on(t.contractId),
+  }),
+);
+
+/* -------------------------------------------------------------------------- */
 /*  Inferred types                                                           */
 /* -------------------------------------------------------------------------- */
 
@@ -1748,3 +2093,58 @@ export type AuditLogRow = typeof auditLog.$inferSelect;
 export type AnalyticsEvent = typeof analyticsEvents.$inferSelect;
 export type FeatureFlag = typeof featureFlags.$inferSelect;
 export type SystemSetting = typeof systemSettings.$inferSelect;
+export type DocFolder = typeof docFolders.$inferSelect;
+export type DocFile = typeof docFiles.$inferSelect;
+export type DbChangeSet = typeof dbChangeSets.$inferSelect;
+export type PartnerCompany = typeof partnerCompanies.$inferSelect;
+export type Contract = typeof contracts.$inferSelect;
+export type FinanceEntry = typeof financeEntries.$inferSelect;
+
+/* -------------------------------------------------------------------------- */
+/* Back-ups (Fase 9): snapshots of the tables, sealed under ENCRYPTION_KEY.    */
+/* -------------------------------------------------------------------------- */
+
+/** One back-up: when, what kind, whether it worked and what is in it (the manifest has no data and no secrets). */
+export const backupSnapshots = sqliteTable(
+  "backup_snapshots",
+  {
+    id: text("id").primaryKey(),
+    /** Where the back-up was first made (stays the same when it is imported on another copy of the site). */
+    uid: text("uid").notNull(),
+    /** daily (automatic) | manual | pre_restore | imported */
+    kind: text("kind").notNull(),
+    /** running | ok | failed */
+    status: text("status").notNull(),
+    createdAt: integer("created_at").notNull(),
+    finishedAt: integer("finished_at"),
+    createdBy: text("created_by"),
+    manifest: text("manifest"),
+    sizeBytes: integer("size_bytes").notNull().default(0),
+    error: text("error"),
+    verifiedAt: integer("verified_at"),
+    verifyOk: integer("verify_ok"),
+    note: text("note"),
+  },
+  (t) => ({
+    createdIdx: index("backup_snapshots_created_idx").on(t.createdAt),
+    uidIdx: index("backup_snapshots_uid_idx").on(t.uid),
+  }),
+);
+
+/** The rows of one table in one back-up, in sealed blocks below D1's 2 MB row limit. */
+export const backupParts = sqliteTable(
+  "backup_parts",
+  {
+    snapshotId: text("snapshot_id")
+      .notNull()
+      .references(() => backupSnapshots.id, { onDelete: "cascade" }),
+    tableName: text("table_name").notNull(),
+    part: integer("part").notNull(),
+    rows: integer("rows").notNull(),
+    sha256: text("sha256").notNull(),
+    data: blob("data", { mode: "buffer" }).notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.snapshotId, t.tableName, t.part] }),
+  }),
+);

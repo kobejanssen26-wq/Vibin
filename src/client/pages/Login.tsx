@@ -69,7 +69,7 @@ export function Login() {
         </Button>
         <Link
           to="/forgot-password"
-          className="block text-center text-sm text-navy-400"
+          className="block py-3 text-center text-sm text-navy-400"
         >
           {t("auth.login.forgot")}
         </Link>

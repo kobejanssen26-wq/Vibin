@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { SafeImage } from "../components/SafeImage";
 import { Wordmark } from "../components/Logo";
 import { SiteFooter } from "../components/SiteFooter";
 import { LinkButton } from "../components/ui";
@@ -138,11 +139,12 @@ export function Landing() {
           <Reveal delay={100}>
             <div className="overflow-hidden rounded-3xl border border-paper-line bg-paper-card shadow-sm">
               <div className="relative h-40 w-full sm:h-48">
-                <img
+                <SafeImage
                   src="https://museumofillusions.be/wp-content/uploads/2024/08/moi-home-carousel5-Brussels-Belgium-1200x900-1.png"
                   alt="Museum of Illusions, Brussels"
                   className="h-full w-full object-cover"
                   loading="lazy"
+                  fallback={<div className="h-full w-full bg-vibin-blue" aria-hidden="true" />}
                 />
                 <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-xl bg-lime-400 px-2.5 py-1 text-xs font-extrabold text-navy shadow-lime">
                   <IconCheck size={13} /> {t("landing.hero.card.match")}

@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { Button } from "./ui";
+import { Overlay } from "./Overlay";
 import { useLang } from "../lib/i18n";
 
 /**
@@ -49,28 +50,17 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     setState(null);
   }, []);
 
+  // The popup itself (focus trap, Escape, tap outside, page lock) is <Overlay>; here we only put focus on the answer.
   useEffect(() => {
-    if (!state) return;
-    confirmBtn.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [state, close]);
+    if (state) confirmBtn.current?.focus();
+  }, [state]);
 
   return (
     <Ctx.Provider value={confirm}>
       {children}
       {state && (
-        <div
-          className="fixed inset-0 z-[60] flex items-end justify-center bg-navy/50 p-4 backdrop-blur-sm sm:items-center"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirm-title"
-          onMouseDown={(e) => e.target === e.currentTarget && close(false)}
-        >
-          <div className="card-raised w-full max-w-sm animate-slide-up p-5">
+        <Overlay onClose={() => close(false)} labelledBy="confirm-title" placement="sheet" backdropClassName="bg-navy/50 p-4 backdrop-blur-sm">
+          <div className="card-raised max-h-[calc(100vh-2rem)] w-full max-w-sm animate-slide-up overflow-y-auto p-5 [max-height:calc(100dvh-2rem)]">
             <h2 id="confirm-title" className="text-lg font-bold">
               {state.title}
             </h2>
@@ -97,7 +87,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               </Button>
             </div>
           </div>
-        </div>
+        </Overlay>
       )}
     </Ctx.Provider>
   );

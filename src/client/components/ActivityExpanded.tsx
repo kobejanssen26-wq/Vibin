@@ -1,5 +1,6 @@
 import { DescriptionCredit } from "./DescriptionCredit";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Overlay } from "./Overlay";
 import type { ActivityDTO } from "@shared/types";
 import { CATEGORY_ICON } from "@shared/constants";
 import { track } from "../lib/track";
@@ -35,6 +36,9 @@ export function ActivityExpanded({
   onClose: () => void;
 }) {
   const { t } = useLang();
+  // A photo that fails to load must not leave a broken-image icon and alt text in the sheet: fall back to the
+  // category tile, like the swipe card does.
+  const [imgOk, setImgOk] = useState(true);
   useEffect(() => {
     track({
       name: "activity_expanded",
@@ -42,16 +46,6 @@ export function ActivityExpanded({
       activityId: a.id,
       dedupeKey: `${groupId ?? "solo"}:${a.id}:expand`,
     });
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [a.id]);
 
@@ -96,49 +90,44 @@ export function ActivityExpanded({
   const openingDays = Object.entries(a.openingHours).filter(([, v]) => v);
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-navy/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="activity-expanded-title"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div className="card-raised flex max-h-[92vh] w-full max-w-md animate-slide-up flex-col overflow-hidden rounded-b-none sm:rounded-b-3xl">
-        <div className="relative h-56 shrink-0 w-full overflow-hidden">
-          {a.imageUrl ? (
-            <img
-              src={a.imageUrl}
-              alt={a.title}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div className="grid h-full w-full place-items-center bg-vibin-blue">
-              <span className="text-5xl">{CATEGORY_ICON[a.category] ?? "✨"}</span>
-            </div>
-          )}
-          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-navy/70 to-transparent" />
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("activityExpanded.close")}
-            className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-navy/55 text-white backdrop-blur-sm"
-          >
-            <IconClose size={18} />
-          </button>
-          <span className="chip absolute left-3 top-3 border-white/20 bg-white/90 backdrop-blur">
-            {a.categoryIcon} {a.categoryLabel}
-          </span>
-          {a.imageAttribution && (
-            <span
-              className="absolute bottom-2 right-3 max-w-[70%] truncate rounded bg-navy/45 px-1.5 py-0.5 text-[10px] font-medium text-white/80"
-              title={a.imageAttribution}
-            >
-              {a.imageAttribution}
-            </span>
-          )}
-        </div>
+    <Overlay onClose={onClose} labelledBy="activity-expanded-title" placement="sheet">
+      <div className="sheet-card card-raised relative flex w-full max-w-md animate-slide-up flex-col overflow-hidden rounded-b-none sm:rounded-b-3xl">
+        {/* The close button is NOT part of the scrolling content: it stays in the corner whatever has been scrolled. */}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t("activityExpanded.close")}
+          className="absolute right-3 top-3 z-20 grid h-11 w-11 place-items-center rounded-full bg-navy/65 text-white shadow-md backdrop-blur-sm transition-colors hover:bg-navy/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+        >
+          <IconClose size={20} />
+        </button>
 
-        <div className="flex-1 overflow-y-auto p-4">
+        {/* One scroll area for photo + text, so on a short screen (landscape phone) the photo scrolls away and the
+            text gets the room. */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="relative h-52 w-full shrink-0 overflow-hidden [@media(max-height:520px)]:h-32">
+            {a.imageUrl && imgOk ? (
+              <img src={a.imageUrl} alt={a.title} className="h-full w-full object-cover" onError={() => setImgOk(false)} />
+            ) : (
+              <div className="grid h-full w-full place-items-center bg-vibin-blue">
+                <span className="text-5xl">{CATEGORY_ICON[a.category] ?? "✨"}</span>
+              </div>
+            )}
+            <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-navy/70 to-transparent" />
+            <span className="chip absolute left-3 top-3 border-white/20 bg-white/90 backdrop-blur">
+              {a.categoryIcon} {a.categoryLabel}
+            </span>
+            {a.imageAttribution && (
+              <span
+                className="absolute bottom-2 right-3 max-w-[70%] truncate rounded bg-navy/45 px-1.5 py-0.5 text-[10px] font-medium text-white/80"
+                title={a.imageAttribution}
+              >
+                {a.imageAttribution}
+              </span>
+            )}
+          </div>
+
+          <div className="p-4">
           <h2 id="activity-expanded-title" className="text-xl font-extrabold leading-tight text-navy">
             {a.title}
           </h2>
@@ -210,10 +199,11 @@ export function ActivityExpanded({
             )}
           </div>
 
-          <p className="mt-4 text-xs text-navy-400">{localizeNote(a.availabilityNote)}</p>
+            <p className="mt-4 text-xs text-navy-400">{localizeNote(a.availabilityNote)}</p>
+          </div>
         </div>
 
-        <div className="flex shrink-0 gap-2 border-t border-paper-line p-3">
+        <div className="flex shrink-0 gap-2 border-t border-paper-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {primary ? (
             <a
               href={goHref(primary.kind)}
@@ -263,7 +253,7 @@ export function ActivityExpanded({
           </button>
         </div>
       </div>
-    </div>
+    </Overlay>
   );
 }
 

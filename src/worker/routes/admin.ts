@@ -18,6 +18,7 @@ import { activityInput, scaleLatLng, withoutOwnerOnlyFields } from "../lib/activ
 import { allowedStatus, essentialFieldsChanged, QUALITY_RULE } from "../lib/activity-quality";
 import { assessInput, findLookalikes, insertAdminActivity } from "../lib/activity-create";
 import { audit } from "../lib/audit";
+import { pageParam } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -253,7 +254,7 @@ app.delete("/activities/:id", async (c) => {
 /* ------------------------------ reports ---------------------------- */
 app.get("/reports", async (c) => {
   const url = new URL(c.req.url);
-  const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
+  const page = pageParam(url.searchParams.get("page"));
   const pageSize = Math.min(100, Math.max(5, Number(url.searchParams.get("pageSize")) || 25));
   const status = url.searchParams.get("status");
   const targetType = url.searchParams.get("targetType");

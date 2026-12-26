@@ -71,7 +71,7 @@ export function ReportButton({
   return (
     <>
       <button
-        className="text-center text-xs font-medium text-navy-400 underline underline-offset-2 transition-colors hover:text-navy"
+        className="inline-flex min-h-[44px] items-center justify-center px-3 text-center text-xs font-medium text-navy-400 underline underline-offset-2 transition-colors hover:text-navy"
         onClick={() => setOpen(true)}
       >
         {label}

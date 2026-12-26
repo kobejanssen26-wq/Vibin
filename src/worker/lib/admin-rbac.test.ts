@@ -24,6 +24,16 @@ describe("requiredFor (path -> permission)", () => {
     expect(requiredFor("/files/access")).toBe("owner");
     expect(requiredFor("/files/access/")).toBe("owner");
     expect(requiredFor("/files/access/check")).toBe("owner");
+    // the system facts (database size, tables, what is connected) are the owner's
+    expect(requiredFor("/sysinfo")).toBe("owner");
+    // the document store, companies, contracts and finance each have their own view permission
+    expect(requiredFor("/storage/folders/x/contents")).toBe("storage.read");
+    expect(requiredFor("/partners/companies")).toBe("partners.read");
+    expect(requiredFor("/contracts/abc/download")).toBe("contracts.read");
+    expect(requiredFor("/finance/entries")).toBe("finance.read");
+    expect(requiredFor("/storagex")).toBe("owner");
+    // Databasebeheer (look into and change the data, Excel import/export) is the owner's alone: it is deliberately not in the table
+    for (const p of ["/database/tables", "/database/tables/users/rows", "/database/import", "/database/changes/x/undo"]) expect(requiredFor(p), p).toBe("owner");
     expect(requiredFor("/team/developers/x")).toBe("team.manage");
   });
 
@@ -175,5 +185,22 @@ describe("document permissions", () => {
   it("a manager can hand them out only if they hold them", () => {
     expect(canGrant("developer", ["team.manage", "documents.read"], ["documents.read"])).toBe(true);
     expect(canGrant("developer", ["team.manage"], ["documents.read"])).toBe(false);
+  });
+});
+
+describe("storage, company, contract and finance permissions", () => {
+  it("each area has a view and an edit permission, and editing includes viewing", () => {
+    for (const area of ["storage", "partners", "contracts", "finance"]) {
+      expect(normalizePermissions([`${area}.write`])).toEqual([`${area}.read`, `${area}.write`]);
+      expect(normalizePermissions([`${area}.read`])).toEqual([`${area}.read`]);
+    }
+  });
+  it("never lets one area stand in for another", () => {
+    expect(normalizePermissions(["storage.write"])).not.toContain("contracts.read");
+    expect(normalizePermissions(["contracts.write"])).not.toContain("storage.read");
+    expect(normalizePermissions(["partners.write", "finance.read"])).toEqual(["partners.read", "partners.write", "finance.read"]);
+  });
+  it("drops unknown keys", () => {
+    expect(normalizePermissions(["storage.admin", "contracts.delete", "finance.read"])).toEqual(["finance.read"]);
   });
 });

@@ -5,7 +5,7 @@
  * came from; nothing is guessed, composed from a name, or taken from a third
  * party.
  */
-import { isPublicHttpUrl } from "./url-safety";
+import { fetchPublicHttp, isPublicHttpUrl } from "./url-safety";
 import type { Env } from "../env";
 import { newId } from "./id";
 import {
@@ -70,9 +70,8 @@ async function get(
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
-    const res = await fetchImpl(url, {
+    const res = await fetchPublicHttp(fetchImpl, url, {
       signal: ctl.signal,
-      redirect: "follow",
       headers: {
         "user-agent": ua,
         accept: "text/html,text/plain;q=0.8",

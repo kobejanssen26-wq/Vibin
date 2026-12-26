@@ -6,6 +6,7 @@
  * route (`routes/admin-swipe.ts`) applies it atomically with an optimistic version check.
  */
 import { AppError } from "./errors";
+import { likeContains } from "./query";
 
 export type Decision = "keep" | "delete" | "later" | "none";
 export const DECISIONS: readonly Decision[] = ["keep", "delete", "later", "none"];
@@ -214,11 +215,11 @@ export function buildQueueWhere(f: QueueFilters): { sql: string; binds: unknown[
       `EXISTS (SELECT 1 FROM activity_contact_links l JOIN outreach_contacts c ON c.id = l.contact_id
                 WHERE l.activity_id = a.id AND c.email LIKE ? ESCAPE '\\')`,
     );
-    binds.push(`%${likeEscape(f.email.toLowerCase())}%`);
+    binds.push(likeContains(f.email.toLowerCase(), true));
   }
   if (f.q) {
     w.push("(a.title LIKE ? ESCAPE '\\' OR a.provider LIKE ? ESCAPE '\\' OR a.id = ?)");
-    const pat = `%${likeEscape(f.q)}%`;
+    const pat = likeContains(f.q, true);
     binds.push(pat, pat, f.q);
   }
   return { sql: w.length ? `WHERE ${w.join(" AND ")}` : "", binds };

@@ -1,17 +1,22 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FILE_LEVELS, type FileLevel } from "@shared/constants";
-import { cc } from "../api";
-import { AdminApiError } from "../api";
-import { Badge, Btn, ErrorNote, Loading, PageTitle, Panel } from "../ui";
+import { AdminApiError, cc } from "../api";
+import { useMedia } from "../lib";
+import { Dialog } from "../storage/dialogs";
+import { FolderBadge, Icon, TypeBadge } from "../storage/icons";
+import { formatBytes, type TypeGroup } from "../storage/types";
+import { Badge, Btn, ErrorNote, Input, Loading, PageTitle, Panel } from "../ui";
 import { kindFor } from "./language";
 
 /**
- * File Manager: browse the project (the GitHub repository), open a file, edit it in a CodeMirror
- * editor and save it as a commit. Everything that matters is enforced on the server (permissions,
- * path validation, protected files); this page only presents it.
+ * Project files and Documents — the files that live in the GitHub repository (the website's own code, and the Documents folder with
+ * letters, contracts and policy texts), in the same layout as "Bestanden": a folder tree on the left, the open folder in the middle
+ * (breadcrumbs, filter, list), the details of the selected file on the right (a sheet on a phone). "Openen" shows the file in the
+ * editor in place of the list; saving makes a commit on the review branch. Everything that matters is enforced on the server
+ * (permissions, path validation, protected files); this page only presents it.
  *
- * `mode="documents"` is the same screen limited to the Documents folder (letters, contracts, policy texts):
- * it needs `documents.read` instead of `files.read`, and offers "New document".
+ * `mode="documents"` is the same screen limited to the Documents folder: it needs `documents.read` instead of `files.read`,
+ * and offers "Nieuw document".
  */
 const CodeEditor = lazy(() => import("./CodeEditor"));
 
@@ -64,20 +69,52 @@ interface DirState {
   error?: string;
 }
 
-const errText = (e: unknown) =>
-  e instanceof AdminApiError || e instanceof Error ? e.message : "Something went wrong.";
+const errText = (e: unknown) => (e instanceof AdminApiError || e instanceof Error ? e.message : "Er ging iets mis.");
 
-const DISCARD = "You have unsaved changes in this file. Discard them?";
+const DISCARD = "Je hebt wijzigingen in dit bestand die nog niet zijn opgeslagen. Weggooien?";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500";
+
+const TEXT_EXT = new Set(["md", "txt", "json", "jsonc", "ts", "tsx", "js", "jsx", "mjs", "cjs", "css", "html", "htm", "sql", "yml", "yaml", "toml", "sh", "bat", "ps1", "xml", "csv", "example", "lock", "map"]);
+const IMAGE_EXT = new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "ico", "avif"]);
+const extOf = (name: string): string => {
+  const dot = name.lastIndexOf(".");
+  return (dot > 0 ? name.slice(dot + 1) : dot === 0 ? name.slice(1) : "").toLowerCase();
+};
+const groupOf = (name: string): TypeGroup | "other" => {
+  const ext = extOf(name);
+  return ext === "pdf" ? "pdf" : IMAGE_EXT.has(ext) ? "image" : TEXT_EXT.has(ext) ? "text" : "other";
+};
+const parentOf = (path: string) => path.split("/").slice(0, -1).join("/");
+const chainOf = (path: string): string[] => path.split("/").filter(Boolean).reduce<string[]>((acc, seg) => [...acc, acc.length ? `${acc[acc.length - 1]}/${seg}` : seg], []);
+
+function useElementWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setWidth(Math.round(el.getBoundingClientRect().width));
+    const ro = new ResizeObserver(([e]) => e && setWidth(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
 
 export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }) {
   const docs = mode === "documents";
   const rootPath = docs ? "documents" : "";
-  const title = docs ? "Documents" : "File Manager";
+  const title = docs ? "Documents" : "Project files";
+  const rootLabel = docs ? "Documents" : "VIBIN (code)";
   const [config, setConfig] = useState<Config | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
   const [tree, setTree] = useState<Record<string, DirState>>({});
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set([rootPath]));
+  const [current, setCurrent] = useState(rootPath);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [filter, setFilter] = useState("");
   const [creating, setCreating] = useState(false);
+  const [view, setView] = useState<"folder" | "editor">("folder");
   const [file, setFile] = useState<OpenFile | null>(null);
   const [text, setText] = useState("");
   const [saved, setSaved] = useState("");
@@ -86,13 +123,14 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string; reload?: boolean } | null>(null);
   const [cursor, setCursor] = useState({ line: 1, col: 1 });
-  const [explorerOpen, setExplorerOpen] = useState(false);
+  const [treeOpen, setTreeOpen] = useState(false);
+  const docked = useMedia("(min-width: 1280px)");
 
   const dirty = file?.kind === "text" && text !== saved;
   const dirtyRef = useRef(false);
   dirtyRef.current = !!dirty;
 
-  /* ------------------------------ tree loading ----------------------------- */
+  /* ------------------------------ folders ----------------------------- */
   const loadDir = useCallback(async (path: string) => {
     setTree((t) => ({ ...t, [path]: { ...t[path], loading: true, error: undefined } }));
     try {
@@ -112,22 +150,53 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
       .catch((e) => setConfigError(errText(e)));
   }, [loadDir, rootPath]);
 
+  const treeRef = useRef(tree);
+  treeRef.current = tree;
+  /** Unfold a folder and every folder above it (loading what has not been loaded yet). */
+  const reveal = useCallback(
+    (path: string) => {
+      const chain = [rootPath, ...chainOf(path)].filter((v, i, a) => a.indexOf(v) === i);
+      setExpanded((prev) => new Set([...prev, ...chain]));
+      for (const dir of chain) if (!treeRef.current[dir]?.entries && !treeRef.current[dir]?.loading) void loadDir(dir);
+    },
+    [loadDir, rootPath],
+  );
+
   const toggleDir = (path: string) => {
     setExpanded((prev) => {
       const next = new Set(prev);
       if (next.has(path)) next.delete(path);
       else {
         next.add(path);
-        if (!tree[path]?.entries) void loadDir(path);
+        if (!treeRef.current[path]?.entries) void loadDir(path);
       }
       return next;
     });
   };
 
+  /** Go to a folder. Leaving an open file with unsaved changes asks first. */
+  const go = useCallback(
+    (path: string) => {
+      if (dirtyRef.current && !window.confirm(DISCARD)) return false;
+      dirtyRef.current = false;
+      setView("folder");
+      setFile(null);
+      setNotice(null);
+      setCurrent(path);
+      setSelected(null);
+      setFilter("");
+      setTreeOpen(false);
+      reveal(path);
+      return true;
+    },
+    [reveal],
+  );
+
   /* ------------------------------ open / save ------------------------------ */
   const openFile = useCallback(
     async (path: string) => {
       if (dirtyRef.current && !window.confirm(DISCARD)) return;
+      dirtyRef.current = false;
       setOpening(path);
       setNotice(null);
       try {
@@ -137,15 +206,26 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
         setSaved(f.content ?? "");
         setCursor({ line: 1, col: 1 });
         setEditorKey((k) => k + 1);
-        setExplorerOpen(false);
+        setSelected(path);
+        setCurrent(parentOf(path) || rootPath);
+        reveal(parentOf(path) || rootPath);
+        setView("editor");
       } catch (e) {
         setNotice({ tone: "error", text: errText(e) });
       } finally {
         setOpening(null);
       }
     },
-    [],
+    [reveal, rootPath],
   );
+
+  const closeEditor = () => {
+    if (dirtyRef.current && !window.confirm(DISCARD)) return;
+    dirtyRef.current = false;
+    setView("folder");
+    setFile(null);
+    setNotice(null);
+  };
 
   const save = useCallback(async () => {
     if (!file || !file.canEdit || file.kind !== "text" || saving || text === saved) return;
@@ -160,7 +240,7 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
       setSaved(text);
       setNotice({
         tone: "ok",
-        text: `Saved to the review branch ${file.branch} (commit ${r.commit.sha.slice(0, 7)}). It is NOT live: the owner reviews and merges it on GitHub first.`,
+        text: `Opgeslagen op de reviewtak ${file.branch} (commit ${r.commit.sha.slice(0, 7)}). Het staat NIET live: de eigenaar bekijkt en voegt het eerst samen op GitHub.`,
       });
       setFile((f) => (f ? { ...f, branchExists: true, viewing: f.branch } : f));
     } catch (e) {
@@ -215,11 +295,25 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
   const saveRef = useRef(save);
   saveRef.current = save;
 
+  useEffect(() => {
+    if (notice?.tone !== "ok") return;
+    const t = setTimeout(() => setNotice(null), 9000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
   const lang = useMemo(() => (file ? kindFor(file.name).label : ""), [file]);
+  const listing = tree[current];
+  const entries = useMemo(() => {
+    const all = listing?.entries ?? [];
+    const q = filter.trim().toLowerCase();
+    const list = q ? all.filter((e) => e.name.toLowerCase().includes(q)) : all;
+    return [...list].sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name, "nl", { numeric: true }) : a.type === "dir" ? -1 : 1));
+  }, [listing, filter]);
+  const selectedEntry = useMemo(() => (selected ? (tree[parentOf(selected) || rootPath]?.entries ?? []).find((e) => e.path === selected) ?? null : null), [selected, tree, rootPath]);
 
   /* --------------------------------- render -------------------------------- */
   if (configError) return <ErrorNote message={configError} />;
-  if (!config) return <Loading label={docs ? "Loading documents…" : "Loading File Manager…"} />;
+  if (!config) return <Loading label={docs ? "Documenten laden…" : "Projectbestanden laden…"} />;
 
   if (!config.configured) {
     return (
@@ -305,69 +399,94 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
     );
   }
 
-  const root = tree[rootPath];
 
-  const explorer = (
-    <div className="flex h-full min-h-0 flex-col bg-[#252526] text-[13px] text-slate-300">
-      <div className="flex items-center justify-between border-b border-white/10 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-        <span className="truncate">{docs ? "documents/" : config.repo}</span>
-        <button
-          className="rounded px-1.5 py-0.5 text-slate-400 hover:bg-white/10 hover:text-white"
-          onClick={() => void loadDir(rootPath)}
-          title="Refresh"
-          aria-label="Refresh file list"
-        >
-          ↻
-        </button>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto py-1" role="tree" aria-label={docs ? "Documents" : "Project files"}>
-        {root?.loading && !root.entries && <p className="px-3 py-2 text-slate-500">Loading…</p>}
-        {root?.error && <p className="px-3 py-2 text-rose-300">{root.error}</p>}
-        {root?.entries?.map((e) => (
-          <TreeNode
-            key={e.path}
-            entry={e}
-            depth={0}
-            tree={tree}
-            expanded={expanded}
-            activePath={file?.path ?? null}
-            opening={opening}
-            onToggle={toggleDir}
-            onOpen={openFile}
-          />
-        ))}
-      </div>
-    </div>
+  const crumbs = [{ path: rootPath, name: rootLabel }, ...chainOf(current).filter((p) => p !== rootPath && (!docs || p !== "documents")).map((p) => ({ path: p, name: p.split("/").pop() ?? p }))];
+  const readOnly = docs ? !config.canCreateDocuments : !config.canWrite;
+
+  const intro = docs
+    ? "De documenten van VIBIN (brieven, contracten en beleidstekst) staan in GitHub, in de map documents. Je opent ze hier en kunt ze aanpassen; een wijziging komt op een aparte reviewtak en gaat nooit rechtstreeks live. Zet nooit wachtwoorden, sleutels of persoonsgegevens in een document."
+    : "De bestanden van het VIBIN-project zelf (de code) staan in GitHub. Je opent ze hier en kunt ze aanpassen als je daar het recht voor hebt; een wijziging komt op een aparte reviewtak en gaat pas live als de eigenaar die samenvoegt en online zet. Sleutels en geheime bestanden worden nooit getoond.";
+
+  const treeRow = (path: string, name: string, depth: number): React.ReactNode => {
+    const open = expanded.has(path);
+    const state = tree[path];
+    const folders = (state?.entries ?? []).filter((e) => e.type === "dir");
+    const loaded = !!state?.entries;
+    const hasKids = !loaded || folders.length > 0;
+    const here = current === path && view === "folder";
+    return (
+      <li key={path || "root"}>
+        <div className={`group flex items-center rounded-md ${current === path ? "bg-brand-50 text-brand-700" : "text-slate-700 hover:bg-slate-100"}`} style={{ paddingLeft: depth * 12 }}>
+          {hasKids ? (
+            <button
+              type="button"
+              onClick={() => toggleDir(path)}
+              aria-label={open ? `Klap ${name} dicht` : `Klap ${name} open`}
+              aria-expanded={open}
+              className="grid h-8 w-7 shrink-0 place-items-center rounded-md text-slate-400 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
+            >
+              <Icon name="chevron" className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-90" : ""}`} />
+            </button>
+          ) : (
+            <span className="w-7 shrink-0" />
+          )}
+          <button
+            type="button"
+            onClick={() => void go(path)}
+            aria-current={here ? "true" : undefined}
+            title={path || rootLabel}
+            className="flex min-h-8 min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 pr-2 text-left text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
+          >
+            <Icon name="folder" className={`h-4 w-4 shrink-0 ${current === path ? "text-brand-600" : "text-amber-500"}`} />
+            <span className="truncate">{name}</span>
+          </button>
+        </div>
+        {open && state?.loading && !state.entries && <p style={{ paddingLeft: (depth + 1) * 12 + 28 }} className="py-1 text-xs text-slate-500">Laden…</p>}
+        {open && state?.error && <p style={{ paddingLeft: (depth + 1) * 12 + 28 }} className="py-1 text-xs text-rose-600">{state.error}</p>}
+        {open && folders.length > 0 && <ul>{folders.map((f) => treeRow(f.path, f.name, depth + 1))}</ul>}
+      </li>
+    );
+  };
+  const folderTree = (
+    <nav aria-label="Mappen">
+      <ul>{treeRow(rootPath, rootLabel, 0)}</ul>
+    </nav>
   );
 
   return (
-    <>
+    <div>
       <PageTitle
         title={title}
         right={
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="slate">Review branch: {config.branch}</Badge>
-            {docs
-              ? !config.canCreateDocuments && <Badge tone="amber">View only</Badge>
-              : !config.canWrite && <Badge tone="amber">View only</Badge>}
-            {docs && config.canCreateDocuments && (
-              <Btn variant="primary" className="!py-1 !text-xs" onClick={() => setCreating((v) => !v)}>
-                {creating ? "Cancel" : "New document"}
-              </Btn>
-            )}
+            <Badge tone="slate">Reviewtak: {config.branch}</Badge>
+            {readOnly && <Badge tone="amber">Alleen lezen</Badge>}
             {config.reviewUrl && (
-              <a
-                href={config.reviewUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-medium text-brand-600 underline underline-offset-2 hover:text-brand-700"
-              >
-                Review &amp; merge on GitHub
+              <a href={config.reviewUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-brand-600 underline underline-offset-2 hover:text-brand-700">
+                Bekijken en samenvoegen op GitHub
               </a>
             )}
           </div>
         }
       />
+      <p className="-mt-2 mb-3 max-w-3xl text-xs text-slate-500">{intro}</p>
+
+      {notice && (
+        <div role={notice.tone === "error" ? "alert" : "status"} className={`mb-3 flex items-start justify-between gap-3 rounded-md border px-3 py-2 text-[13px] ${notice.tone === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}>
+          <span>{notice.text}</span>
+          <span className="flex shrink-0 items-center gap-2">
+            {notice.reload && (
+              <button type="button" className="font-semibold underline" onClick={() => void reload()}>
+                Bestand opnieuw laden
+              </button>
+            )}
+            <button type="button" onClick={() => setNotice(null)} aria-label="Melding sluiten" className="grid h-6 w-6 shrink-0 place-items-center rounded hover:bg-black/5">
+              <Icon name="close" className="h-4 w-4" />
+            </button>
+          </span>
+        </div>
+      )}
+
       {docs && creating && (
         <NewDocument
           open={file}
@@ -375,166 +494,315 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
           onCancel={() => setCreating(false)}
           onCreated={async (path) => {
             setCreating(false);
-            const parent = path.split("/").slice(0, -1).join("/");
+            const parent = parentOf(path);
             // refresh the folder the new file landed in (and the ones above it, in case a folder was created)
-            const chain = parent.split("/").reduce<string[]>((acc, seg) => [...acc, acc.length ? `${acc[acc.length - 1]}/${seg}` : seg], []);
-            for (const dir of chain) await loadDir(dir);
-            setExpanded((prev) => new Set([...prev, ...chain]));
+            for (const dir of chainOf(parent)) await loadDir(dir);
+            reveal(parent);
             await openFile(path);
           }}
         />
       )}
-      <div className="flex h-[calc(100vh-10rem)] min-h-[440px] overflow-hidden rounded-lg border border-slate-700 bg-[#1e1e1e] shadow-sm">
-        {/* explorer: always visible on large screens, a drawer on small ones */}
-        <aside className="hidden w-64 shrink-0 border-r border-black/40 lg:block">{explorer}</aside>
-        {explorerOpen && (
-          <div className="fixed inset-0 z-40 lg:hidden">
-            <button className="absolute inset-0 bg-black/50" aria-label="Close file list" onClick={() => setExplorerOpen(false)} />
-            <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] shadow-xl">{explorer}</div>
-          </div>
-        )}
 
-        <section className="flex min-w-0 flex-1 flex-col">
-          {/* tab / toolbar */}
-          <div className="flex items-center gap-2 border-b border-black/40 bg-[#2d2d2d] px-2 py-1.5 text-[13px] text-slate-200">
-            <button
-              className="rounded px-2 py-1 text-slate-300 hover:bg-white/10 lg:hidden"
-              onClick={() => setExplorerOpen(true)}
-              aria-label="Open file list"
-            >
-              ☰ Files
-            </button>
-            {file ? (
-              <>
-                <span className="flex min-w-0 items-center gap-1.5 rounded-t bg-[#1e1e1e] px-3 py-1" title={file.path}>
-                  <span className="truncate font-medium">{file.name}</span>
-                  {dirty && (
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" title="Unsaved changes" aria-label="Unsaved changes" />
+      <div className={`grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] ${view === "folder" ? "xl:grid-cols-[15rem_minmax(0,1fr)_20rem]" : ""}`}>
+        <aside className="hidden lg:block">
+          <Panel title="Mappen" bodyClassName="p-1.5" right={<button type="button" onClick={() => void loadDir(current)} title="Lijst vernieuwen" aria-label="Lijst vernieuwen" className="rounded px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900">↻</button>}>
+            {folderTree}
+          </Panel>
+        </aside>
+
+        <div className="min-w-0 space-y-3">
+          <Panel bodyClassName="p-0">
+            <div className="flex items-center gap-1 border-b border-slate-200 px-2 py-1.5">
+              <button type="button" onClick={() => setTreeOpen(true)} className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md px-2 text-[13px] font-semibold text-slate-700 hover:bg-slate-100 lg:hidden">
+                <Icon name="folders" className="h-4 w-4" /> Mappen
+              </button>
+              <nav aria-label="Waar je bent" className="min-w-0 flex-1 overflow-x-auto">
+                <ol className="flex min-h-[44px] items-center gap-0.5 whitespace-nowrap text-[13px]">
+                  {crumbs.map((c, i) => {
+                    const last = i === crumbs.length - 1 && view === "folder";
+                    return (
+                      <li key={c.path || "root"} className="flex items-center gap-0.5">
+                        {i > 0 && <Icon name="chevron" className="h-3.5 w-3.5 text-slate-300" />}
+                        {last ? (
+                          <span aria-current="page" className="rounded px-1.5 py-1 font-semibold text-slate-900">
+                            {c.name}
+                          </span>
+                        ) : (
+                          <button type="button" onClick={() => void go(c.path)} className="rounded px-1.5 py-1 text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                            {c.name}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                  {view === "editor" && file && (
+                    <li className="flex items-center gap-0.5">
+                      <Icon name="chevron" className="h-3.5 w-3.5 text-slate-300" />
+                      <span aria-current="page" className="rounded px-1.5 py-1 font-semibold text-slate-900">
+                        {file.name}
+                      </span>
+                      {dirty && <span className="ml-1 h-2 w-2 shrink-0 rounded-full bg-amber-500" title="Niet opgeslagen wijzigingen" aria-label="Niet opgeslagen wijzigingen" />}
+                    </li>
                   )}
+                </ol>
+              </nav>
+            </div>
+
+            {view === "folder" ? (
+              <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
+                {docs && config.canCreateDocuments && (
+                  <Btn variant="primary" onClick={() => setCreating((v) => !v)}>
+                    <Icon name="newfolder" /> {creating ? "Annuleren" : "Nieuw document"}
+                  </Btn>
+                )}
+                <div className="relative min-w-[10rem] flex-1 sm:max-w-xs">
+                  <Icon name="search" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Zoek in deze map…" aria-label="Zoek in deze map" className="w-full pl-8" />
+                </div>
+                <span className="ml-auto text-xs text-slate-500">
+                  {listing?.entries ? `${listing.entries.filter((e) => e.type === "dir").length} mappen · ${listing.entries.filter((e) => e.type === "file").length} bestanden` : ""}
                 </span>
-                <span className="hidden min-w-0 truncate text-xs text-slate-400 md:inline">{file.path}</span>
-                <span className="ml-auto flex shrink-0 items-center gap-1.5">
-                  <span
-                    className="hidden rounded bg-white/10 px-1.5 py-0.5 text-[11px] text-slate-300 sm:inline"
-                    title="Who may change this file. The owner sets this under File access."
-                  >
+              </div>
+            ) : (
+              file && (
+                <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
+                  <Btn onClick={closeEditor}>
+                    <Icon name="back" /> Terug naar de map
+                  </Btn>
+                  <span className="hidden rounded bg-slate-100 px-2 py-1 text-[11px] text-slate-600 sm:inline" title="Wie dit bestand mag aanpassen. De eigenaar stelt dat in bij File access.">
                     Editable by: {whoMayChange(file.writeLevel)}
                   </span>
-                  {file.kind === "text" && file.canEdit ? (
-                    <Btn variant="primary" className="!py-1 !text-xs" disabled={!dirty} loading={saving} onClick={() => void save()}>
-                      Save
+                  <span className="ml-auto flex items-center gap-2">
+                    {file.kind === "text" && file.canEdit ? (
+                      <Btn variant="primary" disabled={!dirty} loading={saving} onClick={() => void save()}>
+                        Opslaan
+                      </Btn>
+                    ) : (
+                      <Badge tone="amber">Alleen lezen</Badge>
+                    )}
+                    <Btn variant="ghost" onClick={() => void reload()}>
+                      Opnieuw laden
                     </Btn>
-                  ) : (
-                    <Badge tone="amber">Read-only</Badge>
+                  </span>
+                </div>
+              )
+            )}
+          </Panel>
+
+          {view === "folder" ? (
+            <Panel bodyClassName="p-0">
+              {listing?.loading && !listing.entries ? (
+                <div className="p-6">
+                  <Loading label="Map laden…" />
+                </div>
+              ) : listing?.error ? (
+                <div className="space-y-3 p-6">
+                  <ErrorNote message={listing.error} />
+                  <Btn onClick={() => void loadDir(current)}>Opnieuw proberen</Btn>
+                </div>
+              ) : (
+                <FolderList entries={entries} empty={!!filter} selected={selected} opening={opening} onFolder={(p) => void go(p)} onSelect={(e) => setSelected(e.path)} onOpen={(e) => void openFile(e.path)} />
+              )}
+            </Panel>
+          ) : (
+            file && (
+              <Panel bodyClassName="p-0">
+                <div className="relative h-[calc(100dvh-20rem)] min-h-[380px] overflow-hidden rounded-b-lg bg-[#282c34]">
+                  {opening && <div className="absolute inset-0 z-10 grid place-items-center bg-[#282c34]/70 text-sm text-slate-200">Openen…</div>}
+                  {file.kind !== "text" && (
+                    <div className="grid h-full place-items-center p-6 text-center text-sm text-slate-400">
+                      <div>
+                        <p className="text-base font-semibold text-slate-200">{file.kind === "binary" ? "Geen tekstbestand" : "Te groot voor de editor"}</p>
+                        <p className="mt-1">{file.kind === "binary" ? "Dit bestand is geen tekst, dus het kan hier niet getoond of aangepast worden." : `Bestanden boven ${Math.round(config.maxEditBytes / 1000)} KB kunnen niet in het beheerpaneel aangepast worden.`}</p>
+                      </div>
+                    </div>
                   )}
-                  <Btn variant="ghost" className="!py-1 !text-xs !text-slate-300 hover:!bg-white/10" onClick={() => void reload()}>
-                    Reload
-                  </Btn>
-                </span>
-              </>
-            ) : (
-              <span className="px-2 text-xs text-slate-400">No file open</span>
-            )}
-          </div>
-
-          {notice && (
-            <div
-              role={notice.tone === "error" ? "alert" : "status"}
-              className={`flex items-center justify-between gap-3 px-3 py-1.5 text-xs ${
-                notice.tone === "ok" ? "bg-emerald-900/60 text-emerald-100" : "bg-rose-900/70 text-rose-100"
-              }`}
-            >
-              <span>{notice.text}</span>
-              <span className="flex shrink-0 gap-2">
-                {notice.reload && (
-                  <button className="font-semibold underline" onClick={() => void reload()}>
-                    Reload file
-                  </button>
-                )}
-                <button aria-label="Dismiss" className="opacity-70 hover:opacity-100" onClick={() => setNotice(null)}>
-                  ✕
-                </button>
-              </span>
-            </div>
+                  {file.kind === "text" && (
+                    <Suspense fallback={<div className="grid h-full place-items-center text-sm text-slate-400">Editor laden…</div>}>
+                      <CodeEditor key={editorKey} value={file.content ?? ""} filename={file.name} readOnly={!file.canEdit} onChange={setText} onSave={() => void saveRef.current()} onCursor={(line, col) => setCursor({ line, col })} />
+                    </Suspense>
+                  )}
+                </div>
+                <div className="flex items-center gap-3 border-t border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-600">
+                  <span className="truncate">{file.path}</span>
+                  {file.kind === "text" && (
+                    <>
+                      <span className="ml-auto hidden sm:inline">
+                        Ln {cursor.line}, Col {cursor.col}
+                      </span>
+                      <span>{lang}</span>
+                      <span className={dirty ? "font-semibold text-amber-700" : ""}>{dirty ? "● Niet opgeslagen" : saving ? "Opslaan…" : "Opgeslagen"}</span>
+                    </>
+                  )}
+                </div>
+              </Panel>
+            )
           )}
+        </div>
 
-          {/* editor area */}
-          <div className="relative min-h-0 flex-1">
-            {opening && (
-              <div className="absolute inset-0 z-10 grid place-items-center bg-[#1e1e1e]/70 text-sm text-slate-300">Opening…</div>
-            )}
-            {!file && (
-              <div className="grid h-full place-items-center p-6 text-center text-sm text-slate-400">
-                <div>
-                  <p className="text-base font-semibold text-slate-200">{docs ? "Choose a document" : "Choose a file"}</p>
-                  <p className="mt-1">
-                    {docs
-                      ? `Pick a document in the list to read or edit it. Changes are saved on the review branch ${config.branch}; documents are not part of the website.`
-                      : `Pick a file in the list to view or edit it. Saving creates a commit on the review branch ${config.branch}, not on the live site.`}
-                  </p>
-                </div>
-              </div>
-            )}
-            {file && file.kind !== "text" && (
-              <div className="grid h-full place-items-center p-6 text-center text-sm text-slate-400">
-                <div>
-                  <p className="text-base font-semibold text-slate-200">
-                    {file.kind === "binary" ? "Binary file" : "File too large for the editor"}
-                  </p>
-                  <p className="mt-1">
-                    {file.kind === "binary"
-                      ? "This file isn't text, so it can't be shown or edited here."
-                      : `Files over ${Math.round(config.maxEditBytes / 1000)} KB can't be edited in the admin panel.`}
-                  </p>
-                </div>
-              </div>
-            )}
-            {file && file.kind === "text" && (
-              <Suspense fallback={<div className="grid h-full place-items-center text-sm text-slate-400">Loading editor…</div>}>
-                <CodeEditor
-                  key={editorKey}
-                  value={file.content ?? ""}
-                  filename={file.name}
-                  readOnly={!file.canEdit}
-                  onChange={setText}
-                  onSave={() => void saveRef.current()}
-                  onCursor={(line, col) => setCursor({ line, col })}
-                />
-              </Suspense>
-            )}
-          </div>
-
-          {/* status bar */}
-          <div className="flex items-center gap-3 border-t border-black/40 bg-[#0e639c] px-3 py-1 text-[11px] text-white">
-            <span className="truncate">{file ? file.path : config.repo}</span>
-            {file?.kind === "text" && (
-              <>
-                <span className="ml-auto hidden sm:inline">
-                  Ln {cursor.line}, Col {cursor.col}
-                </span>
-                <span>{lang}</span>
-                <span>{dirty ? "● Unsaved" : saving ? "Saving…" : "Saved"}</span>
-              </>
-            )}
-          </div>
-        </section>
+        {view === "folder" && docked && selectedEntry && selectedEntry.type === "file" && (
+          <aside className="min-w-0">
+            <Panel title="Details" right={<button type="button" onClick={() => setSelected(null)} aria-label="Details sluiten" className="grid h-7 w-7 place-items-center rounded hover:bg-slate-100"><Icon name="close" className="h-4 w-4" /></button>}>
+              <Details entry={selectedEntry} root={rootPath} rootLabel={rootLabel} opening={opening === selectedEntry.path} onOpen={() => void openFile(selectedEntry.path)} onFolder={(p) => void go(p)} />
+            </Panel>
+          </aside>
+        )}
       </div>
-      <p className="mt-2 text-xs text-slate-500">
+
+      {view === "folder" && !docked && selectedEntry && selectedEntry.type === "file" && (
+        <Dialog title={selectedEntry.name} onClose={() => setSelected(null)}>
+          <Details entry={selectedEntry} root={rootPath} rootLabel={rootLabel} opening={opening === selectedEntry.path} onOpen={() => void openFile(selectedEntry.path)} onFolder={(p) => { setSelected(null); void go(p); }} />
+        </Dialog>
+      )}
+      {treeOpen && (
+        <Dialog title="Mappen" onClose={() => setTreeOpen(false)}>
+          {folderTree}
+        </Dialog>
+      )}
+
+      <p className="mt-3 text-xs text-slate-500">
         {docs ? (
           <>
-            Documents are saved on the review branch <b>{config.branch}</b> in {config.repo}. They are not part of the website, so nothing on
-            the live site changes; the owner can merge the branch on GitHub to keep the main copy up to date. Never put passwords, keys or
-            users' personal data in a document.
+            Wijzigingen worden opgeslagen op de reviewtak <b>{config.branch}</b> in {config.repo}. Documenten maken geen deel uit van de website, dus er verandert niets op de live site; de eigenaar kan de tak op GitHub samenvoegen om de hoofdkopie bij te werken.
           </>
         ) : (
           <>
-            Edits are committed to the review branch <b>{config.branch}</b> in {config.repo} (created from the live branch on the first
-            save). Nothing reaches the live site until the owner merges that branch on GitHub and deploys. Server code and deployment
-            files can only be changed by the owner. Environment files, keys and credentials are never shown.
+            Wijzigingen gaan als commit naar de reviewtak <b>{config.branch}</b> in {config.repo} (die bij de eerste keer opslaan wordt aangemaakt vanaf de live tak). Er komt niets op de live site totdat de eigenaar die tak op GitHub samenvoegt en online zet. Servercode en bestanden voor het online zetten kan alleen de eigenaar aanpassen.
           </>
         )}
       </p>
-    </>
+    </div>
+  );
+}
+
+/* -------------------------------- the list -------------------------------- */
+
+function FolderList({ entries, empty, selected, opening, onFolder, onSelect, onOpen }: { entries: Entry[]; empty: boolean; selected: string | null; opening: string | null; onFolder: (path: string) => void; onSelect: (e: Entry) => void; onOpen: (e: Entry) => void }) {
+  const [ref, width] = useElementWidth<HTMLDivElement>();
+  const full = width >= 720; // room for the extra columns (type, size, who may change)
+  const cols = full ? "grid-cols-[2.5rem_minmax(0,1fr)_9rem_5rem_14rem]" : "grid-cols-[2.5rem_minmax(0,1fr)]";
+  if (entries.length === 0) {
+    return (
+      <div ref={ref} className="grid place-items-center gap-1 p-10 text-center">
+        <FolderBadge size="lg" />
+        <p className="mt-2 text-sm font-semibold text-slate-700">{empty ? "Niets gevonden in deze map" : "Deze map is leeg (of je mag er niets zien)"}</p>
+        <p className="max-w-sm text-xs text-slate-500">{empty ? "Wis het zoekveld om weer alles te zien." : "Wat je niet mag openen, wordt niet getoond."}</p>
+      </div>
+    );
+  }
+  return (
+    <div ref={ref}>
+      {full && (
+        <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_9rem_5rem_14rem_2.75rem] gap-3 border-b border-slate-200 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <span />
+          <span>Naam</span>
+          <span>Soort</span>
+          <span className="text-right">Grootte</span>
+          <span>Wie mag dit aanpassen</span>
+          <span />
+        </div>
+      )}
+      <ul aria-label="Inhoud van de map" className="divide-y divide-slate-100">
+        {entries.map((e) =>
+          e.type === "dir" ? (
+            <li key={e.path} data-name={e.name} className="flex items-center">
+              <button type="button" onClick={() => onFolder(e.path)} className={`grid min-h-[56px] min-w-0 flex-1 items-center gap-3 px-4 py-2 text-left hover:bg-slate-50 ${FOCUS} ${cols}`}>
+                <FolderBadge />
+                <span className="min-w-0">
+                  <span className="block truncate text-[13px] font-semibold text-slate-900">{e.name}</span>
+                  {!full && <span className="block truncate text-xs text-slate-500">Map</span>}
+                </span>
+                {full && (
+                  <>
+                    <span className="text-xs text-slate-500">Map</span>
+                    <span />
+                    <span />
+                  </>
+                )}
+              </button>
+              <span className="mr-2 w-11 shrink-0" />
+            </li>
+          ) : (
+            <li key={e.path} data-name={e.name} className={`flex items-center ${selected === e.path ? "bg-brand-50" : ""} ${opening === e.path ? "opacity-60" : ""}`}>
+              <button type="button" onClick={() => onSelect(e)} onDoubleClick={() => onOpen(e)} aria-pressed={selected === e.path} className={`grid min-h-[56px] min-w-0 flex-1 items-center gap-3 px-4 py-2 text-left hover:bg-slate-50 ${FOCUS} ${cols}`}>
+                <TypeBadge ext={extOf(e.name)} group={groupOf(e.name)} />
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1.5 truncate text-[13px] font-semibold text-slate-900">
+                    <span className="truncate">{e.name}</span>
+                    {e.canChange === false && <Icon name="lock" className="h-3 w-3 shrink-0 text-slate-400" />}
+                  </span>
+                  {!full && (
+                    <span className="block truncate text-xs text-slate-500">
+                      {kindFor(e.name).label} · {formatBytes(e.size)}
+                    </span>
+                  )}
+                </span>
+                {full && (
+                  <>
+                    <span className="truncate text-xs text-slate-500">{kindFor(e.name).label}</span>
+                    <span className="text-right text-xs tabular-nums text-slate-500">{formatBytes(e.size)}</span>
+                    <span className="truncate text-xs text-slate-500">{whoMayChange(e.writeLevel)}</span>
+                  </>
+                )}
+              </button>
+              <button type="button" onClick={() => onSelect(e)} aria-label={`Details van ${e.name}`} title={`Details van ${e.name}`} className={`mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 ${FOCUS}`}>
+                <Icon name="more" className="h-5 w-5" />
+              </button>
+            </li>
+          ),
+        )}
+      </ul>
+    </div>
+  );
+}
+
+function Details({ entry, root, rootLabel, opening, onOpen, onFolder }: { entry: Entry; root: string; rootLabel: string; opening: boolean; onOpen: () => void; onFolder: (path: string) => void }) {
+  const parents = [{ path: root, name: rootLabel }, ...chainOf(parentOf(entry.path)).filter((p) => p !== root).map((p) => ({ path: p, name: p.split("/").pop() ?? p }))];
+  return (
+    <div className="space-y-4">
+      <div className="flex items-start gap-3">
+        <TypeBadge ext={extOf(entry.name)} group={groupOf(entry.name)} size="lg" />
+        <div className="min-w-0">
+          <p className="break-words text-sm font-semibold text-slate-900">{entry.name}</p>
+          <p className="text-xs text-slate-500">
+            {kindFor(entry.name).label} · {formatBytes(entry.size)}
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Btn variant="primary" loading={opening} onClick={onOpen}>
+          <Icon name="eye" /> Openen
+        </Btn>
+      </div>
+      <dl className="space-y-2 text-[13px]">
+        <DetailRow label="Staat in">
+          <span className="flex flex-wrap items-center gap-x-1">
+            {parents.map((c, i) => (
+              <span key={c.path || "root"} className="inline-flex items-center gap-1">
+                {i > 0 && <span className="text-slate-300">/</span>}
+                <button type="button" onClick={() => onFolder(c.path)} className="rounded text-brand-700 hover:underline">
+                  {c.name}
+                </button>
+              </span>
+            ))}
+          </span>
+        </DetailRow>
+        <DetailRow label="Pad in de repository">
+          <code className="break-all text-[11px] text-slate-600">{entry.path}</code>
+        </DetailRow>
+        <DetailRow label="Wie mag dit aanpassen?">{whoMayChange(entry.writeLevel) || "—"}</DetailRow>
+        <DetailRow label="Mag jij dit aanpassen?">{entry.canChange === false ? "Nee, alleen bekijken" : "Ja"}</DetailRow>
+      </dl>
+    </div>
+  );
+}
+
+function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs font-semibold text-slate-500">{label}</dt>
+      <dd className="break-words text-slate-800">{children}</dd>
+    </div>
   );
 }
 
@@ -578,30 +846,30 @@ function NewDocument({
   };
 
   return (
-    <form onSubmit={submit} className="mb-3 rounded-lg border border-slate-300 bg-white p-4 text-[13px] shadow-sm" aria-label="New document">
-      <p className="font-semibold text-slate-900">New document</p>
+    <form onSubmit={submit} className="mb-3 rounded-lg border border-slate-300 bg-white p-4 text-[13px] shadow-sm" aria-label="Nieuw document">
+      <p className="font-semibold text-slate-900">Nieuw document</p>
       <p className="mt-0.5 text-xs text-slate-500">
-        It is added on the review branch, next to the other documents. Use a simple name (letters, digits, - _ .) that ends in .md, .txt or .html.
+        Het komt op de reviewtak, naast de andere documenten. Gebruik een eenvoudige naam (letters, cijfers, - _ .) die eindigt op .md, .txt of .html.
       </p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="text-xs font-medium text-slate-600">Folder</span>
+          <span className="text-xs font-medium text-slate-600">Map</span>
           <input
             value={folder}
             onChange={(e) => setFolder(e.target.value)}
             className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
             placeholder="documents/letters"
-            aria-label="Folder"
+            aria-label="Map"
           />
         </label>
         <label className="block">
-          <span className="text-xs font-medium text-slate-600">Name</span>
+          <span className="text-xs font-medium text-slate-600">Naam</span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
             placeholder="brief-aan-de-gemeente.md"
-            aria-label="Document name"
+            aria-label="Naam van het document"
             autoFocus
           />
         </label>
@@ -609,11 +877,11 @@ function NewDocument({
       {open?.kind === "text" && (
         <label className="mt-3 flex items-center gap-2 text-xs text-slate-700">
           <input type="checkbox" checked={fromOpen} onChange={(e) => setFromOpen(e.target.checked)} />
-          Start from a copy of the open document <span className="font-mono text-slate-500">({open.name})</span>
+          Begin met een kopie van het geopende document <span className="font-mono text-slate-500">({open.name})</span>
         </label>
       )}
       <p className="mt-2 text-xs text-slate-500">
-        Will be created as <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">{name.trim() ? path : `${clean(folder)}/…`}</code>
+        Wordt aangemaakt als <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">{name.trim() ? path : `${clean(folder)}/…`}</code>
       </p>
       {err && (
         <p role="alert" className="mt-2 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs text-rose-800">
@@ -622,97 +890,13 @@ function NewDocument({
       )}
       <div className="mt-3 flex gap-2">
         <Btn type="submit" variant="primary" className="!py-1 !text-xs" loading={busy} disabled={!name.trim()}>
-          Create
+          Maken
         </Btn>
         <Btn type="button" variant="ghost" className="!py-1 !text-xs" onClick={onCancel}>
-          Cancel
+          Annuleren
         </Btn>
       </div>
     </form>
   );
 }
 
-function TreeNode({
-  entry,
-  depth,
-  tree,
-  expanded,
-  activePath,
-  opening,
-  onToggle,
-  onOpen,
-}: {
-  entry: Entry;
-  depth: number;
-  tree: Record<string, DirState>;
-  expanded: Set<string>;
-  activePath: string | null;
-  opening: string | null;
-  onToggle: (path: string) => void;
-  onOpen: (path: string) => void;
-}) {
-  const pad = { paddingLeft: `${8 + depth * 14}px` };
-  if (entry.type === "file") {
-    const active = activePath === entry.path;
-    const locked = entry.canChange === false; // you may open it, but not change it
-    return (
-      <button
-        role="treeitem"
-        aria-selected={active}
-        onClick={() => onOpen(entry.path)}
-        style={pad}
-        className={`flex w-full items-center gap-1.5 py-[3px] pr-2 text-left hover:bg-white/10 ${
-          active ? "bg-[#37373d] text-white" : ""
-        } ${opening === entry.path ? "opacity-60" : ""}`}
-        title={locked ? `${entry.path} (read-only for you; editable by: ${whoMayChange(entry.writeLevel).toLowerCase()})` : entry.path}
-      >
-        <span className="w-3 shrink-0 text-center text-[10px] text-slate-500">•</span>
-        <span className="truncate">{entry.name}</span>
-        {locked && <span className="ml-auto text-[10px] text-amber-300/80" aria-label="Read-only for you">🔒</span>}
-      </button>
-    );
-  }
-  const isOpen = expanded.has(entry.path);
-  const state = tree[entry.path];
-  return (
-    <div role="group">
-      <button
-        role="treeitem"
-        aria-expanded={isOpen}
-        onClick={() => onToggle(entry.path)}
-        style={pad}
-        className="flex w-full items-center gap-1.5 py-[3px] pr-2 text-left font-medium text-slate-200 hover:bg-white/10"
-      >
-        <span className="w-3 shrink-0 text-center text-[10px] text-slate-400">{isOpen ? "▾" : "▸"}</span>
-        <span className="truncate">{entry.name}</span>
-      </button>
-      {isOpen && (
-        <>
-          {state?.loading && !state.entries && (
-            <p style={{ paddingLeft: `${8 + (depth + 1) * 14}px` }} className="py-1 text-xs text-slate-500">
-              Loading…
-            </p>
-          )}
-          {state?.error && (
-            <p style={{ paddingLeft: `${8 + (depth + 1) * 14}px` }} className="py-1 text-xs text-rose-300">
-              {state.error}
-            </p>
-          )}
-          {state?.entries?.map((e) => (
-            <TreeNode
-              key={e.path}
-              entry={e}
-              depth={depth + 1}
-              tree={tree}
-              expanded={expanded}
-              activePath={activePath}
-              opening={opening}
-              onToggle={onToggle}
-              onOpen={onOpen}
-            />
-          ))}
-        </>
-      )}
-    </div>
-  );
-}

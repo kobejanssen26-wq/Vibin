@@ -68,10 +68,10 @@ export function Funnel() {
                 const pct = s.conversion ?? 0;
                 return (
                   <div key={s.key} className="flex items-center gap-3">
-                    <div className="w-36 shrink-0 text-[13px] text-slate-600">
+                    <div className="w-24 shrink-0 text-[13px] text-slate-600 sm:w-36">
                       {s.label}
                     </div>
-                    <div className="relative h-7 flex-1 overflow-hidden rounded bg-slate-100">
+                    <div className="relative h-7 min-w-0 flex-1 overflow-hidden rounded bg-slate-100">
                       <div
                         className="h-full rounded bg-brand-500/85"
                         style={{ width: `${Math.max(1, pct * 100)}%` }}
@@ -80,10 +80,10 @@ export function Funnel() {
                         {fmtNum(s.count)}
                       </span>
                     </div>
-                    <div className="w-16 shrink-0 text-right text-[12px] tabular-nums text-slate-500">
+                    <div className="w-12 shrink-0 text-right text-[12px] tabular-nums text-slate-500 sm:w-16">
                       {fmtPct(s.conversion)}
                     </div>
-                    <div className="w-20 shrink-0 text-right text-[12px] tabular-nums">
+                    <div className="w-14 shrink-0 text-right text-[12px] tabular-nums sm:w-20">
                       {s.dropoff == null ? (
                         <span className="text-slate-300">—</span>
                       ) : (
@@ -95,11 +95,11 @@ export function Funnel() {
                   </div>
                 );
               })}
-              <div className="flex items-center gap-3 pt-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                <div className="w-36 shrink-0">Step</div>
+              <div className="flex items-center gap-3 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                <div className="w-24 shrink-0 sm:w-36">Step</div>
                 <div className="flex-1">Reached</div>
-                <div className="w-16 shrink-0 text-right">of signups</div>
-                <div className="w-20 shrink-0 text-right">drop-off</div>
+                <div className="w-12 shrink-0 text-right sm:w-16">of signups</div>
+                <div className="w-14 shrink-0 text-right sm:w-20">drop-off</div>
               </div>
             </div>
           )}

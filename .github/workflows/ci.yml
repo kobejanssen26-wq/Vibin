@@ -105,6 +105,17 @@ jobs:
       - run: npm run build
         if: env.HAS_CLOUDFLARE_SECRETS == 'true'
 
+      # The way back if a migration turns out to be a mistake: this prints the database's restore point (Time Travel bookmark) in the log
+      # *before* anything is changed. `wrangler d1 time-travel restore vibin-db --bookmark=...` puts the database back to exactly this moment.
+      - name: Note the database restore point (Time Travel)
+        if: env.HAS_CLOUDFLARE_SECRETS == 'true'
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: d1 time-travel info vibin-db
+
       - name: Apply D1 migrations
         if: env.HAS_CLOUDFLARE_SECRETS == 'true'
         uses: cloudflare/wrangler-action@v3
@@ -120,3 +131,13 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
+
+      - name: Check that the live site answers
+        if: env.HAS_CLOUDFLARE_SECRETS == 'true'
+        run: |
+          for i in 1 2 3 4 5 6; do
+            curl -sf https://vibin.be/api/health && exit 0
+            sleep 10
+          done
+          echo "::error title=The live site does not answer::https://vibin.be/api/health failed after the deploy"
+          exit 1

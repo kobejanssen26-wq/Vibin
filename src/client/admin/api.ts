@@ -82,3 +82,42 @@ export async function adminApi<T>(path: string, opts: Options = {}): Promise<T> 
 /** Shorthand for the command-center data API (`/api/admin/cc/*`). */
 export const cc = <T>(path: string, opts?: Options) =>
   adminApi<T>(`/cc${path}`, opts);
+
+/**
+ * Upload one file to the File Manager. The request body IS the file (no base64, no multipart), the name and folder travel in
+ * the address, and progress is reported while it is sent (fetch cannot do that). Errors come back as AdminApiError with the
+ * server's own plain-language message, exactly like every other admin call.
+ */
+export function adminUpload(
+  path: string,
+  file: Blob,
+  onProgress?: (fraction: number) => void,
+): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", `/api/admin${path}`);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("content-type", "application/octet-stream");
+    xhr.setRequestHeader(ADMIN_CSRF_HEADER, adminCsrf());
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress?.(e.loaded / e.total);
+    };
+    xhr.onerror = () =>
+      reject(new AdminApiError(0, "network", "Geen verbinding met de server. Controleer je internet en probeer het opnieuw."));
+    xhr.onabort = () => reject(new AdminApiError(0, "aborted", "Het uploaden is afgebroken."));
+    xhr.onload = () => {
+      let payload: unknown = null;
+      try {
+        payload = JSON.parse(xhr.responseText);
+      } catch {
+        /* not JSON */
+      }
+      if (xhr.status >= 200 && xhr.status < 300) return resolve(payload);
+      if (xhr.status === 401) onAdminUnauthorized?.();
+      const err = (payload ?? {}) as ApiError;
+      reject(new AdminApiError(xhr.status, err.error ?? "error", err.message ?? "Het uploaden is mislukt.", err.details));
+    };
+    xhr.send(file);
+  });
+}
+

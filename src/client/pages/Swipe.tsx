@@ -246,8 +246,8 @@ export function Swipe() {
   const trulyDone = queue.length === 0 && !meta.hasMore;
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-8rem)] w-full max-w-xl flex-col">
-      <div className="mb-3 flex items-center justify-between gap-2">
+    <div className="swipe-page mx-auto flex w-full max-w-xl flex-col">
+      <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
         <Link
           to={`/groups/${id}`}
           className="-ml-2 inline-flex h-10 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-navy-500 hover:bg-navy/5"
@@ -361,28 +361,30 @@ export function Swipe() {
         </div>
       ) : (
         <>
-          <div className="swipe-stack relative mx-auto aspect-[3/4.1] w-full max-w-sm flex-1">
-            {next && (
-              <SwipeCard
-                key={next.activity.id}
-                activity={next.activity}
-                interactive={false}
-                z={1}
-                offset={16}
-              />
-            )}
-            {top && (
-              <SwipeCard
-                key={top.activity.id}
-                activity={top.activity}
-                onSwipe={vote}
-                onExpand={() => setExpanded(top)}
-                z={2}
-              />
-            )}
+          <div className="swipe-stage min-h-0 flex-1">
+            <div className="swipe-stack relative mx-auto aspect-[3/4.1] w-full max-w-sm flex-1">
+              {next && (
+                <SwipeCard
+                  key={next.activity.id}
+                  activity={next.activity}
+                  interactive={false}
+                  z={1}
+                  offset={16}
+                />
+              )}
+              {top && (
+                <SwipeCard
+                  key={top.activity.id}
+                  activity={top.activity}
+                  onSwipe={vote}
+                  onExpand={() => setExpanded(top)}
+                  z={2}
+                />
+              )}
+            </div>
           </div>
 
-          <div className="mt-5 flex items-center justify-center gap-4">
+          <div className="swipe-buttons mt-4 flex shrink-0 items-center justify-center gap-4">
             <CircleBtn label={t("swipe.pass")} tone="pass" onClick={() => vote("nope")} disabled={busy}>
               <IconClose size={26} />
             </CircleBtn>
@@ -408,7 +410,7 @@ export function Swipe() {
               <IconHeart size={24} />
             </CircleBtn>
           </div>
-          <p className="mt-3 text-center text-xs text-navy-400">
+          <p className="swipe-count mt-2 shrink-0 text-center text-xs text-navy-400">
             {meta.swipedByYou > 0 && t("swipe.swipedCount", { n: meta.swipedByYou })}
             {t("swipe.toGo", { n: `${queue.length}${meta.hasMore ? "+" : ""}` })}
           </p>
@@ -485,7 +487,7 @@ function FilterBar({
   );
 
   return (
-    <div className="mb-3">
+    <div className="swipe-filters mb-3 shrink-0">
       {canChange ? (
         <Link to={`/groups/${groupId}/configure`} aria-label={t("swipe.filterChangeAria")}>
           {inner}
@@ -517,7 +519,8 @@ function CircleBtn({
   tone?: Tone;
   small?: boolean;
 }) {
-  const size = small ? "h-12 w-12" : "h-16 w-16";
+  // a little smaller on short screens so card + buttons still fit without scrolling
+  const size = small ? "h-12 w-12" : "h-16 w-16 [@media(max-height:660px)]:h-14 [@media(max-height:660px)]:w-14";
   const toneCls: Record<Tone, string> = {
     pass: "bg-white text-navy hover:text-danger-500",
     like: "bg-brand-500 text-white shadow-pop hover:bg-brand-600",

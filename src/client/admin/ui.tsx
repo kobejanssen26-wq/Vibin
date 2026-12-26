@@ -28,7 +28,7 @@ export function Panel({
       className={`rounded-lg border border-slate-200 bg-white ${className}`}
     >
       {(title || right) && (
-        <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-2.5">
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-200 px-4 py-2.5">
           <div className="min-w-0">
             {title && (
               <h2 className="text-[13px] font-semibold text-slate-900">
@@ -39,7 +39,7 @@ export function Panel({
               <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
             )}
           </div>
-          {right && <div className="shrink-0">{right}</div>}
+          {right && <div className="min-w-0 max-w-full">{right}</div>}
         </header>
       )}
       <div className={bodyClassName}>{children}</div>
@@ -64,7 +64,9 @@ export function PageTitle({
           {title}
         </h1>
       </div>
-      {right && <div className="shrink-0">{right}</div>}
+      {/* min-w-0 + max-w-full (NOT shrink-0): a toolbar of filters must be allowed to wrap onto the next line on a
+          phone, otherwise it keeps its full width and drags the whole page into a sideways scroll. */}
+      {right && <div className="min-w-0 max-w-full">{right}</div>}
     </div>
   );
 }

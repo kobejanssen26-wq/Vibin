@@ -37,3 +37,21 @@ export function isPublicHttpUrl(raw: unknown): boolean {
 export function assertPublicHttpUrl(raw: unknown, what = "URL"): asserts raw is string {
   if (!isPublicHttpUrl(raw)) throw new Error(`${what} must be a public http(s) web address.`);
 }
+
+/**
+ * fetch() for an address we did not choose ourselves. A plain fetch() follows a redirect to ANY address, so a public page could send us on to an
+ * internal one; here the redirects are followed by hand (at most `maxRedirects`) and every hop has to be a public web address again.
+ */
+export async function fetchPublicHttp(fetchImpl: typeof fetch, url: string, init: RequestInit = {}, maxRedirects = 4): Promise<Response> {
+  let current = url;
+  for (let hop = 0; ; hop++) {
+    assertPublicHttpUrl(current, "URL");
+    const res = await fetchImpl(current, { ...init, redirect: "manual" });
+    if (res.status < 300 || res.status >= 400 || res.status === 304) return res;
+    const location = res.headers.get("location");
+    await res.body?.cancel();
+    if (!location) return res;
+    if (hop >= maxRedirects) throw new Error("Too many redirects.");
+    current = new URL(location, current).toString();
+  }
+}
