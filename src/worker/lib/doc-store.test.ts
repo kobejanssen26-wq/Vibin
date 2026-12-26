@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALLOWED_TYPES, AREAS, COMPANY_SUBFOLDERS, MAX_NAME_LENGTH, STANDARD_TREE, canUseArea, classify, cleanName, contentDisposition, contentMatches, extensionOf, extensionsOfGroup, mayCrossAreas, nameKey, numberedName, sysFolderId, svgActiveContent } from "./doc-store";
+import { ALLOWED_TYPES, AREAS, COMPANY_SUBFOLDERS, MAX_NAME_LENGTH, STANDARD_TREE, canUseArea, classify, cleanName, contentDisposition, contentMatches, extensionOf, extensionsOfGroup, mayCrossAreas, nameKey, numberedName, sysFolderId, svgActiveContent, typeGroupOf } from "./doc-store";
 
 const bytes = (...n: number[]) => new Uint8Array(n);
 const text = (s: string) => new TextEncoder().encode(s);
@@ -76,7 +76,7 @@ describe("classify (which files are allowed at all)", () => {
   });
   it("every type has a group, and the groups cover each type", () => {
     const all = new Set(Object.keys(ALLOWED_TYPES));
-    const covered = new Set(["pdf", "image", "document", "sheet", "presentation", "text", "archive"].flatMap(extensionsOfGroup));
+    const covered = new Set(["pdf", "image", "video", "document", "sheet", "presentation", "text", "archive"].flatMap(extensionsOfGroup));
     expect(covered).toEqual(all);
   });
 });
@@ -228,5 +228,31 @@ describe("svgActiveContent", () => {
   it("says what it found, in words a person understands", () => {
     expect(svgActiveContent(enc(wrap("<script>1</script>")))).toBe("een script");
     expect(svgActiveContent(enc('<svg onload="x()"/>'))).toMatch(/gebeurtenis-handler/);
+  });
+});
+
+
+describe("video files (for the social-media clips)", () => {
+  const box = (type: string, extra = 8) => new Uint8Array([0, 0, 0, 0x18, ...new TextEncoder().encode(type), ...new Array(extra).fill(0)]);
+  it("mp4, mov and webm are allowed, as downloads only, in their own group", () => {
+    for (const [name, mime] of [["clip.mp4", "video/mp4"], ["clip.MOV", "video/quicktime"], ["clip.webm", "video/webm"]] as const) {
+      const v = classify(name);
+      expect(v.ok, name).toBe(true);
+      if (v.ok) {
+        expect(v.kind.mime).toBe(mime);
+        expect(v.kind.inline).toBe(false);
+        expect(v.kind.group).toBe("video");
+      }
+    }
+    expect(typeGroupOf("mp4")).toBe("video");
+  });
+  it("the first bytes must really be a video of that kind", () => {
+    expect(contentMatches("mp4", box("ftypisom"))).toBe(true);
+    expect(contentMatches("mp4", box("ftypqt  "))).toBe(true);
+    expect(contentMatches("mp4", new TextEncoder().encode("<html><script>alert(1)</script></html>"))).toBe(false);
+    expect(contentMatches("mp4", box("moovxxxx"))).toBe(false);
+    expect(contentMatches("mp4", new Uint8Array(5))).toBe(false);
+    expect(contentMatches("webm", new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x01, 0x00]))).toBe(true);
+    expect(contentMatches("webm", box("ftypisom"))).toBe(false);
   });
 });

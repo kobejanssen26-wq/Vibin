@@ -29,6 +29,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   "storage.file_note": "Notitie bij een bestand aangepast",
   "storage.file_trash": "Bestand naar de prullenbak",
   "storage.empty_trash": "Prullenbak geleegd",
+  "storage.starter_files": "Startbestanden (logo's, sjablonen, beleid, brieven, handleidingen) in de mappen gezet",
   "storage.purge": "Bestand of map voorgoed gewist",
   "storage.denied": "Toegang tot een map of bestand geweigerd",
   "database.edit": "Waarde in Databasebeheer aangepast",

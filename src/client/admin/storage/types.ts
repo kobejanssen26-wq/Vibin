@@ -1,7 +1,7 @@
 /** Types and small helpers shared by the File Manager (Bestanden) screens. They mirror what routes/admin-storage.ts answers. */
 
 export type Area = "general" | "company" | "contracts" | "finance" | "owner";
-export type TypeGroup = "pdf" | "image" | "document" | "sheet" | "presentation" | "text" | "archive";
+export type TypeGroup = "pdf" | "image" | "video" | "document" | "sheet" | "presentation" | "text" | "archive";
 
 export interface FolderDto {
   id: string;
@@ -123,6 +123,7 @@ export function formatBytes(n: number | null | undefined): string {
 export const GROUP_STYLE: Record<TypeGroup | "other", { label: string; box: string }> = {
   pdf: { label: "PDF", box: "bg-rose-100 text-rose-700" },
   image: { label: "Afbeelding", box: "bg-violet-100 text-violet-700" },
+  video: { label: "Video", box: "bg-fuchsia-100 text-fuchsia-700" },
   document: { label: "Word / tekst", box: "bg-sky-100 text-sky-700" },
   sheet: { label: "Excel / csv", box: "bg-emerald-100 text-emerald-700" },
   presentation: { label: "Presentatie", box: "bg-amber-100 text-amber-800" },

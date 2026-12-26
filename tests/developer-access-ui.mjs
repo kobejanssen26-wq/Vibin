@@ -43,6 +43,21 @@ const ok = (name, cond, extra) => {
   }
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** the folder tree on the left (folders only) */
+const folderTree = (page) => page.getByRole("navigation", { name: "Mappen" });
+/** go to a folder through the tree, one step at a time */
+const goFolder = async (page, ...names) => {
+  for (const name of names) await folderTree(page).getByRole("button", { name, exact: true }).first().click();
+};
+/** the names listed in the middle (folders and files of the open folder) */
+const namesInList = async (page) => page.getByRole("list", { name: "Inhoud van de map" }).getByRole("listitem").evaluateAll((els) => els.map((e) => e.getAttribute("data-name")));
+const fileRow = (page, name) => page.getByRole("list", { name: "Inhoud van de map" }).getByRole("button", { name: new RegExp(`^${esc(name)}`) }).first();
+/** open a file from the list (double click = the quick way; the details panel has an "Openen" button too) */
+const openFromList = async (page, name) => {
+  await fileRow(page, name).waitFor();
+  await fileRow(page, name).dblclick();
+};
 const w = (a) => execFileSync(IS_WIN ? "npx.cmd" : "npx", ["wrangler", ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], shell: IS_WIN });
 
 const { mock, repo, branches, commits } = createMockGitHub();
@@ -179,20 +194,34 @@ async function main() {
   /* -------------------- developer: read-only File Manager ------------------- */
   console.log("\n[3] developer (view only) in the File Manager");
   await dp.goto(`${BASE}/admin/files`);
-  await dp.getByRole("heading", { name: "File Manager" }).waitFor();
-  await dp.getByText("View only").waitFor();
-  const rootItems = (await dp.getByRole("treeitem").allInnerTexts()).map((t) => t.replace(/[▸▾•🔒]/g, "").trim());
-  ok("the developer's tree starts with only src and tests — not README, docs, public or the config files", rootItems.includes("src") && rootItems.includes("tests") && !rootItems.some((t) => /README|docs|public|deploy|package|wrangler|vite/.test(t)), rootItems);
-  await dp.getByRole("treeitem", { name: "src" }).click();
-  await dp.getByRole("treeitem", { name: "client" }).click();
-  ok("inside src the server code and the shared rules aren't even listed", (await dp.getByRole("treeitem", { name: "worker" }).count()) === 0 && (await dp.getByRole("treeitem", { name: "shared" }).count()) === 0 && (await dp.getByRole("treeitem", { name: "admin" }).count()) === 0);
-  await dp.getByRole("treeitem", { name: "pages" }).click();
-  await dp.getByRole("treeitem", { name: "Home.tsx" }).click();
+  await dp.getByRole("heading", { name: "Project files", exact: true }).waitFor();
+  await dp.getByText("Alleen lezen", { exact: true }).first().waitFor();
+  await dp.getByRole("list", { name: "Inhoud van de map" }).getByRole("listitem").first().waitFor();
+  const rootItems = await namesInList(dp);
+  ok("the developer's root folder lists only src and tests — not README, docs, public or the config files", rootItems.includes("src") && rootItems.includes("tests") && !rootItems.some((t) => /README|docs|public|deploy|package|wrangler|vite/.test(t)), rootItems);
+  ok("the folder tree on the left shows the same folders (src, tests)", (await folderTree(dp).getByRole("button", { name: "src", exact: true }).count()) === 1 && (await folderTree(dp).getByRole("button", { name: "docs", exact: true }).count()) === 0);
+  ok("environment files are not listed", !rootItems.some((t) => /^\.env/.test(t)), rootItems);
+  await goFolder(dp, "src");
+  await dp.getByRole("button", { name: /^client/ }).first().waitFor();
+  const inSrc = await namesInList(dp);
+  await goFolder(dp, "client");
+  await dp.getByRole("button", { name: /^pages/ }).first().waitFor();
+  const inClient = await namesInList(dp);
+  ok("inside src the server code and the shared rules aren't even listed", !inSrc.includes("worker") && !inSrc.includes("shared") && !inClient.includes("admin") && (await folderTree(dp).getByRole("button", { name: "worker", exact: true }).count()) === 0, { inSrc, inClient });
+  await goFolder(dp, "pages");
+  await openFromList(dp, "Home.tsx");
   await dp.locator(".cm-content").waitFor();
-  ok("a file opens in the editor", (await dp.locator(".cm-content").innerText()).includes("Home"));
-  ok("read-only: no Save button, 'Read-only' badge", (await dp.getByRole("button", { name: "Save", exact: true }).count()) === 0 && (await dp.getByText("Read-only").count()) > 0);
+  ok("a file opens in the editor, in the same page (the list is replaced, the folder tree stays)", (await dp.locator(".cm-content").innerText()).includes("Home") && (await folderTree(dp).count()) === 1);
+  ok("the path above the editor shows where the file is", (await dp.getByRole("navigation", { name: "Waar je bent" }).innerText()).replace(/\s+/g, " ").includes("src client pages Home.tsx"));
+  ok("read-only: no Opslaan button, an 'Alleen lezen' badge", (await dp.getByRole("button", { name: "Opslaan", exact: true }).count()) === 0 && (await dp.getByText("Alleen lezen", { exact: true }).count()) > 0);
   ok("the toolbar says who may change the file", (await dp.getByText("Editable by: Owner + administrators + developers").count()) > 0);
-  ok("environment files are not in the tree", (await dp.getByRole("treeitem", { name: ".env" }).count()) === 0);
+  await dp.getByRole("button", { name: "Terug naar de map" }).click();
+  await fileRow(dp, "Home.tsx").waitFor();
+  ok("'Terug naar de map' brings back the list, with the file still selected", (await fileRow(dp, "Home.tsx").getAttribute("aria-pressed")) === "true");
+  await fileRow(dp, "Home.tsx").click();
+  await dp.getByRole("button", { name: "Openen", exact: true }).waitFor();
+  ok("selecting a file shows its details on the right (kind, size, who may change it, can I change it)", (await dp.getByText("Mag jij dit aanpassen?").count()) === 1 && (await dp.getByText("Nee, alleen bekijken").count()) === 1 && (await dp.getByText("src/client/pages/Home.tsx").count()) >= 1);
+  await dp.screenshot({ path: path.join(SHOTS, "files-folder-desktop.png") });
   await dp.goto(`${BASE}/admin/file-access`);
   await dp.getByText("No access").waitFor();
   ok("the File access page is closed to a developer ('No access')", true);
@@ -203,8 +232,8 @@ async function main() {
   /* ------------------------- owner: edit + save + warning ------------------- */
   console.log("\n[4] owner edits and saves");
   await op.goto(`${BASE}/admin/files`);
-  await op.getByRole("heading", { name: "File Manager" }).waitFor();
-  await op.getByRole("treeitem", { name: "README.md" }).click();
+  await op.getByRole("heading", { name: "Project files", exact: true }).waitFor();
+  await openFromList(op, "README.md");
   await op.locator(".cm-content").waitFor();
   const dialogs = [];
   op.on("dialog", async (d) => {
@@ -214,33 +243,34 @@ async function main() {
   await op.locator(".cm-content").click();
   await op.keyboard.press("Control+End");
   await op.keyboard.type("EDITED-BY-TEST");
-  await op.getByText("● Unsaved").waitFor();
-  ok("typing marks the file as unsaved (dot + status)", (await op.getByLabel("Unsaved changes").count()) > 0);
-  await op.getByRole("treeitem", { name: "docs" }).click();
-  await op.getByRole("treeitem", { name: "guide.md" }).click();
+  await op.getByText("● Niet opgeslagen").waitFor();
+  ok("typing marks the file as unsaved (dot + status)", (await op.getByLabel("Niet opgeslagen wijzigingen").count()) > 0);
+  await goFolder(op, "docs");
   await sleep(300);
-  ok("opening another file asks before discarding", dialogs.some((d) => /unsaved/i.test(d)), dialogs);
+  ok("going to another folder asks before discarding", dialogs.some((d) => /niet zijn opgeslagen/i.test(d)), dialogs);
   ok("…and stays on README.md when you say no", (await op.locator(".cm-content").innerText()).includes("EDITED-BY-TEST"));
   await op.getByRole("link", { name: "Dashboard" }).click();
   await sleep(300);
-  ok("leaving the page asks too (in-app navigation)", dialogs.filter((d) => /unsaved/i.test(d)).length >= 2 && op.url().endsWith("/admin/files"), { n: dialogs.length, url: op.url() });
+  ok("leaving the page asks too (in-app navigation)", dialogs.filter((d) => /niet zijn opgeslagen/i.test(d)).length >= 2 && op.url().endsWith("/admin/files"), { n: dialogs.length, url: op.url() });
   await op.locator(".cm-content").click();
   await op.keyboard.press("Control+s");
-  await op.getByText(/Saved to the review branch admin-edits/).waitFor();
-  ok("Ctrl+S saves and says which branch/commit (and that it is not live yet)", (await op.getByText(/NOT live/).count()) > 0);
+  await op.getByText(/Opgeslagen op de reviewtak admin-edits/).waitFor();
+  ok("Ctrl+S saves and says which branch/commit (and that it is not live yet)", (await op.getByText(/NIET live/).count()) > 0);
   ok("a commit with the new content reached the review branch", commits.at(-1)?.path === "README.md" && commits.at(-1)?.branch === "admin-edits" && branches.get("admin-edits").get("README.md").content.toString().includes("EDITED-BY-TEST"), commits.at(-1));
   ok("…and main (the live branch) was not touched", !repo.get("README.md").content.toString().includes("EDITED-BY-TEST") && commits.every((c) => c.branch === "admin-edits"));
-  ok("status bar is back to Saved", (await op.getByText("Saved", { exact: true }).count()) > 0);
-  await op.getByRole("treeitem", { name: "guide.md" }).click();
+  ok("status bar is back to Opgeslagen", (await op.getByText("Opgeslagen", { exact: true }).count()) > 0);
+  await goFolder(op, "docs");
+  await openFromList(op, "guide.md");
+  await op.locator(".cm-content", { hasText: "guide" }).waitFor().catch(() => undefined);
   await sleep(400);
-  ok("after saving, switching files doesn't warn again", dialogs.length === 2, dialogs);
+  ok("after saving, switching folders and files doesn't warn again", dialogs.length === 2, dialogs);
 
   console.log("\n[5] syntax highlighting");
-  await op.getByRole("treeitem", { name: "src" }).click();
-  await op.getByRole("treeitem", { name: "client" }).click();
-  await op.getByRole("treeitem", { name: "pages" }).click();
-  await op.getByRole("treeitem", { name: "Home.tsx" }).click();
-  await op.getByText("TypeScript JSX").waitFor();
+  await goFolder(op, "src");
+  await goFolder(op, "client");
+  await goFolder(op, "pages");
+  await openFromList(op, "Home.tsx");
+  await op.getByText("TypeScript JSX", { exact: true }).waitFor();
   const coloured = await op.evaluate(() => {
     const spans = [...document.querySelectorAll(".cm-content .cm-line span")];
     return new Set(spans.map((s) => getComputedStyle(s).color)).size;
@@ -254,13 +284,20 @@ async function main() {
   await mctx.addCookies(cookiesFor(ownerJar));
   const mp = await mctx.newPage();
   await mp.goto(`${BASE}/admin/files`);
-  await mp.getByRole("heading", { name: "File Manager" }).waitFor();
+  await mp.getByRole("heading", { name: "Project files", exact: true }).waitFor();
+  await fileRow(mp, "README.md").waitFor();
   const fits = await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
   ok("no horizontal page scroll on a phone", fits);
-  await mp.getByRole("button", { name: "Open file list" }).click();
-  await mp.getByRole("treeitem", { name: "README.md" }).click();
+  await mp.getByRole("button", { name: "Mappen", exact: true }).click();
+  await mp.getByRole("dialog").getByRole("button", { name: "docs", exact: true }).first().click();
+  await fileRow(mp, "guide.md").waitFor();
+  await mp.getByRole("dialog").waitFor({ state: "hidden", timeout: 5000 }).catch(() => undefined);
+  ok("on a phone the folder tree opens from the 'Mappen' button and closes after choosing a folder", (await mp.getByRole("dialog").count()) === 0 && (await namesInList(mp)).includes("guide.md"), { dialogs: await mp.getByRole("dialog").count(), names: await namesInList(mp) });
+  await mp.getByRole("navigation", { name: "Waar je bent" }).getByRole("button", { name: "VIBIN (code)" }).click();
+  await fileRow(mp, "README.md").click();
+  await mp.getByRole("dialog").getByRole("button", { name: "Openen", exact: true }).click();
   await mp.locator(".cm-content").waitFor();
-  ok("the file list is a drawer that closes after choosing a file", (await mp.getByRole("button", { name: "Close file list" }).count()) === 0);
+  ok("a file is opened from its details sheet, which closes", (await mp.getByRole("dialog").count()) === 0);
   await mp.screenshot({ path: path.join(SHOTS, "files-phone.png") });
   await mp.goto(`${BASE}/admin/team`);
   await mp.getByRole("heading", { name: "Team / Developers" }).waitFor();
@@ -270,21 +307,22 @@ async function main() {
   /* ------------------------------ documents page ---------------------------- */
   console.log("\n[6b] Documents (letters, contracts, policies)");
   await op.goto(`${BASE}/admin/documents`);
-  await op.getByRole("heading", { name: "Documents" }).waitFor();
-  await op.getByRole("treeitem", { name: "contracts" }).waitFor();
+  await op.getByRole("heading", { name: "Documents", exact: true }).waitFor();
+  await folderTree(op).getByRole("button", { name: "contracts", exact: true }).waitFor();
   const sidebar = await op.locator("aside").first().innerText();
   ok("the sidebar has a Documents entry next to the project files (the code File Manager)", /Documents/.test(sidebar) && /Project files/.test(sidebar), sidebar);
-  ok("the tree starts at the Documents folder (not the whole project)", (await op.getByRole("treeitem", { name: "letters" }).count()) > 0 && (await op.getByRole("treeitem", { name: "src" }).count()) === 0);
-  await op.getByRole("treeitem", { name: "contracts" }).click();
-  await op.getByRole("treeitem", { name: "partner.md" }).click();
+  ok("the tree starts at the Documents folder (not the whole project)", (await folderTree(op).getByRole("button", { name: "letters", exact: true }).count()) > 0 && (await folderTree(op).getByRole("button", { name: "src", exact: true }).count()) === 0 && (await folderTree(op).getByRole("button", { name: "Documents", exact: true }).count()) === 1);
+  await goFolder(op, "contracts");
+  await openFromList(op, "partner.md");
   await op.locator(".cm-content").waitFor();
   ok("a contract opens in the editor", (await op.locator(".cm-content").innerText()).includes("Partner agreement"));
-  await op.getByRole("button", { name: "New document" }).click();
-  await op.getByRole("form", { name: "New document" }).waitFor();
-  await op.getByLabel("Folder").fill("documents/letters");
-  await op.getByLabel("Document name").fill("ui-note");
+  await op.getByRole("button", { name: "Terug naar de map" }).click();
+  await op.getByRole("button", { name: "Nieuw document" }).click();
+  await op.getByRole("form", { name: "Nieuw document" }).waitFor();
+  await op.getByLabel("Map", { exact: true }).fill("documents/letters");
+  await op.getByLabel("Naam van het document").fill("ui-note");
   ok("the form shows exactly where the document will be created", (await op.getByText("documents/letters/ui-note.md").count()) > 0);
-  await op.getByRole("button", { name: "Create", exact: true }).click();
+  await op.getByRole("button", { name: "Maken", exact: true }).click();
   // wait until the NEW document itself is open in the editor (it loads after the form closes)
   await op.locator(".cm-content", { hasText: "Ui note" }).waitFor();
   ok("the new document exists on the review branch only", branches.get("admin-edits").has("documents/letters/ui-note.md") && !repo.has("documents/letters/ui-note.md"));
@@ -293,11 +331,14 @@ async function main() {
   await op.keyboard.press("Control+End");
   await op.keyboard.type("Hello from the UI test");
   await op.keyboard.press("Control+s");
-  await op.getByText(/Saved to the review branch admin-edits/).waitFor();
+  await op.getByText(/Opgeslagen op de reviewtak admin-edits/).waitFor();
   ok("editing and saving it works", branches.get("admin-edits").get("documents/letters/ui-note.md").content.toString().includes("Hello from the UI test") && commits.every((c) => c.branch === "admin-edits"));
   await op.screenshot({ path: path.join(SHOTS, "documents-desktop.png") });
+  await op.getByRole("button", { name: "Terug naar de map" }).click();
+  await op.getByRole("list", { name: "Inhoud van de map" }).getByRole("listitem").first().waitFor();
+  await op.screenshot({ path: path.join(SHOTS, "documents-folder-desktop.png") });
   await mp.goto(`${BASE}/admin/documents`);
-  await mp.getByRole("heading", { name: "Documents" }).waitFor();
+  await mp.getByRole("heading", { name: "Documents", exact: true }).waitFor();
   ok("the Documents page fits a phone", await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await mp.screenshot({ path: path.join(SHOTS, "documents-phone.png") });
 

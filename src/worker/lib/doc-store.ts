@@ -96,7 +96,7 @@ export function numberedName(name: string, n: number): string {
  * File types
  * ------------------------------------------------------------------------------------------ */
 
-type Sniff = "pdf" | "png" | "jpg" | "gif" | "webp" | "ooxml" | "odf" | "zip" | "ole" | "rtf" | "text" | "svg";
+type Sniff = "pdf" | "png" | "jpg" | "gif" | "webp" | "mp4" | "webm" | "ooxml" | "odf" | "zip" | "ole" | "rtf" | "text" | "svg";
 
 export interface FileKind {
   mime: string;
@@ -104,7 +104,7 @@ export interface FileKind {
   inline: boolean;
   sniff: Sniff;
   /** Group for the type filter. */
-  group: "pdf" | "image" | "document" | "sheet" | "presentation" | "text" | "archive";
+  group: "pdf" | "image" | "video" | "document" | "sheet" | "presentation" | "text" | "archive";
 }
 
 const OOXML = (m: string): string => `application/vnd.openxmlformats-officedocument.${m}`;
@@ -118,6 +118,10 @@ export const ALLOWED_TYPES: Record<string, FileKind> = {
   gif: { mime: "image/gif", inline: true, sniff: "gif", group: "image" },
   webp: { mime: "image/webp", inline: true, sniff: "webp", group: "image" },
   svg: { mime: "image/svg+xml", inline: false, sniff: "svg", group: "image" },
+  // video (e.g. the social-media clips in Marketing): download only — never played or shown inside the admin page
+  mp4: { mime: "video/mp4", inline: false, sniff: "mp4", group: "video" },
+  mov: { mime: "video/quicktime", inline: false, sniff: "mp4", group: "video" },
+  webm: { mime: "video/webm", inline: false, sniff: "webm", group: "video" },
   doc: { mime: "application/msword", inline: false, sniff: "ole", group: "document" },
   docx: { mime: OOXML("wordprocessingml.document"), inline: false, sniff: "ooxml", group: "document" },
   odt: { mime: ODF("text"), inline: false, sniff: "odf", group: "document" },
@@ -171,6 +175,10 @@ export function contentMatches(sniff: Sniff, bytes: Uint8Array): boolean {
       return ascii(bytes, 0, 4) === "GIF8";
     case "webp":
       return ascii(bytes, 0, 4) === "RIFF" && ascii(bytes, 8, 12) === "WEBP";
+    case "mp4": // every MP4 / MOV (ISO base media) file starts with a box whose type, at byte 4, is "ftyp"
+      return bytes.length >= 12 && ascii(bytes, 4, 8) === "ftyp";
+    case "webm": // Matroska / WebM: the EBML header
+      return startsWith(bytes, [0x1a, 0x45, 0xdf, 0xa3]);
     case "zip":
     case "odf":
       return startsWith(bytes, [0x50, 0x4b, 0x03, 0x04]) || startsWith(bytes, [0x50, 0x4b, 0x05, 0x06]);
@@ -271,6 +279,8 @@ export const STANDARD_TREE: readonly TreeSpec[] = [
   { key: "documentatie", name: "Documentatie", parent: "root", area: "general" },
   { key: "documentatie_technisch", name: "Technisch", parent: "documentatie", area: "general" },
   { key: "documentatie_handleidingen", name: "Handleidingen", parent: "documentatie", area: "general" },
+  { key: "documentatie_beleid", name: "Beleid", parent: "documentatie", area: "general" },
+  { key: "documentatie_brieven", name: "Brieven", parent: "documentatie", area: "general" },
   { key: "database", name: "Database", parent: "root", area: "owner" },
   { key: "database_exports", name: "Exports", parent: "database", area: "owner" },
   { key: "database_backups", name: "Backups", parent: "database", area: "owner" },
@@ -362,6 +372,7 @@ export const TYPE_GROUPS: readonly { id: FileKind["group"]; label: string }[] = 
   { id: "sheet", label: "Excel / csv" },
   { id: "presentation", label: "Presentaties" },
   { id: "image", label: "Afbeeldingen" },
+  { id: "video", label: "Video's" },
   { id: "text", label: "Tekstbestanden" },
   { id: "archive", label: "Zip" },
 ];

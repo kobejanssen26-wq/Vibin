@@ -14,6 +14,7 @@ import { AppError, badRequest, forbidden } from "../lib/errors";
 import { rateLimitLocal } from "../lib/ratelimit";
 import { audit } from "../lib/audit";
 import * as store from "../lib/doc-db";
+import { importStarterFiles, starterStatus } from "../lib/starter-import";
 import { ALLOWED_EXTENSIONS_TEXT, ALLOWED_TYPES, AREAS, MAX_FILE_BYTES, ROOT_FOLDER_ID, TYPE_GROUPS, canUseArea, contentDisposition, type Who } from "../lib/doc-store";
 
 type Ctx = { Bindings: Env; Variables: Vars };
@@ -56,6 +57,21 @@ app.get("/config", async (c) => {
     typeGroups: TYPE_GROUPS,
     usage: await store.usage(c.env),
   });
+});
+
+/* ------------------------------ starter files ------------------------------ */
+// The files VIBIN already has (logos, partner overview, templates, policies, letters, guides) in the right folders. Owner only:
+// some of those folders (contracts) are not for everybody. One button in the screen; small batches.
+app.get("/starter-files", async (c) => {
+  if (!isOwner(c)) throw forbidden("Alleen de eigenaar kan de startbestanden toevoegen.");
+  return c.json(await starterStatus(c.env));
+});
+app.post("/starter-files", async (c) => {
+  if (!isOwner(c)) throw forbidden("Alleen de eigenaar kan de startbestanden toevoegen.");
+  rateLimitLocal("storage-starter", actor(c) || "anon", 60, 10 * 60, c.env);
+  const r = await importStarterFiles(c.env, whoOf(c), actor(c) || null, 10);
+  await audit(c, { action: "storage.starter_files", targetType: "storage", meta: { added: r.added.length, failed: r.failed.length, remaining: r.remaining } });
+  return c.json(r);
 });
 
 /* ------------------------------ tree / listing ------------------------------ */

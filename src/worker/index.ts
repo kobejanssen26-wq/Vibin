@@ -409,6 +409,14 @@ app.all("*", async (c) => {
       });
     }
   }
+  // The "startbestanden" live in the build only so the owner's import can read them through the asset binding: they are never served to the web.
+  let decoded = url.pathname;
+  try {
+    decoded = decodeURIComponent(url.pathname);
+  } catch {
+    /* an undecodable path is not a path to a starter file either */
+  }
+  if (/(^|[/\\])starter-files([/\\]|$)/i.test(decoded) || /starter-files/i.test(url.pathname)) return c.json({ error: "not_found", message: "Not found." }, 404);
   // A copy, because a response coming back from another fetch has immutable headers.
   const asset = await c.env.ASSETS.fetch(c.req.raw);
   return new Response(asset.body, asset);

@@ -9,6 +9,7 @@
  *       on a computer and a phone, and what a person with fewer rights sees
  *   [3] Databasebeheer: browse, search, filter, sort, edit (with validation and undo), Excel export, import (preview, apply, undo), history,
  *       read-only tables, on a computer and a phone, and no access for staff
+ *   [6] Startbestanden: the owner's one-click banner in Bestanden puts logos, templates, policies and guides in their folders
  *   [5] Back-ups (make, check, download, preview + restore with the typed word), the six-part menu, the warning banner, and no access for staff
  *   [4] Bedrijven & Partners, Contract Creator (wizard, VIBIN's own data, PDF/Word download, approval flow, new version) and Financiën
  *       (invoice, part payment, cancel, overview), on a computer and a phone, and what people with fewer rights see
@@ -803,6 +804,34 @@ async function main() {
     await page.getByText("No access").waitFor();
     ok("…and the page itself says no access", true);
     await ctx.close();
+  }
+
+  /* ------------------------------------ Startbestanden ------------------------------------ */
+  console.log("\n[6] Startbestanden");
+  {
+    const { ctx, page, errors } = await open(1366, 900, false);
+    await page.goto(`${h.BASE}/admin/storage`, { waitUntil: "domcontentloaded" });
+    const banner = page.getByRole("region", { name: "Startbestanden" });
+    await banner.waitFor();
+    ok("the owner sees that the starter files are waiting", /Startbestanden: \d+ bestanden staan klaar/.test(await banner.innerText()), await banner.innerText());
+    await page.screenshot({ path: path.join(SHOTS, "starter-banner-computer.png") });
+    await banner.getByRole("button", { name: "Startbestanden toevoegen" }).click();
+    await page.getByRole("status").filter({ hasText: /bestanden toegevoegd aan de mappen/ }).waitFor({ timeout: 90000 });
+    ok("one click adds them all, and the banner is gone", (await page.getByRole("region", { name: "Startbestanden" }).count()) === 0);
+    await page.getByRole("navigation", { name: "Mappen" }).getByRole("button", { name: "Marketing", exact: true }).click();
+    await page.getByRole("button", { name: /^Logo's/ }).first().click();
+    await page.getByText("VIBIN woordmerk.svg").first().waitFor();
+    ok("Marketing → Logo's now holds the logos", (await page.getByText("VIBIN merkteken op donker 1024.png").count()) > 0);
+    await page.screenshot({ path: path.join(SHOTS, "starter-logos-computer.png") });
+    ok("the page fits the screen", (await sideways(page)) <= 1 && (await spill(page)).length === 0, { s: await sideways(page), spill: await spill(page) });
+    ok("no script errors", errors.length === 0, errors.slice(0, 3));
+    await ctx.close();
+    const phoneCtx = await open(390, 844, true);
+    await phoneCtx.page.goto(`${h.BASE}/admin/storage`, { waitUntil: "domcontentloaded" });
+    await phoneCtx.page.getByRole("heading", { name: "Bestanden", exact: true }).waitFor();
+    await phoneCtx.page.waitForTimeout(600);
+    ok("afterwards the banner stays away (also on a phone)", (await phoneCtx.page.getByRole("region", { name: "Startbestanden" }).count()) === 0 && (await sideways(phoneCtx.page)) <= 1);
+    await phoneCtx.ctx.close();
   }
 
   await browser.close();

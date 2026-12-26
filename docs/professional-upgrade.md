@@ -264,3 +264,18 @@ De bouwstraat (`.github/workflows/ci.yml`) zet de site zelf online zodra de test
 3. Klaar. De eerstvolgende wijziging op `main` wordt vanzelf online gezet. Een mislukte test of migratie zet niets online.
 
 Plak het token alleen daar, nooit in een chat. Het `GITHUB_TOKEN` voor het bestandsbeheer is iets anders en blijft een geheim in Cloudflare.
+
+## 15. Project files en Documents in de indeling van Bestanden, en de startbestanden
+
+**Zelfde indeling.** *Project files (code)* en *Documents* (de bestanden uit GitHub) hebben nu dezelfde indeling als *Bestanden*: links de mappenboom (alleen mappen), in het midden de open map met broodkruimels, zoekveld en lijst (soort, grootte, wie mag het aanpassen), rechts de details van het gekozen bestand (op een telefoon een venster). *Openen* (of dubbelklikken) toont het bestand in de editor op dezelfde plek; *Terug naar de map* komt terug. Rechten, beveiliging en het opslaan op de reviewtak zijn ongewijzigd. *File access* is bewust niet aangepast.
+
+**Startbestanden.** In *Bestanden* ziet alleen de eigenaar bovenaan een kader "Startbestanden: N bestanden staan klaar" met één knop. Die zet ~60 bestanden die VIBIN al had in de juiste map:
+- **Marketing → Logo's**: alle logo's (merkteken, woordmerk, app-icoon; licht en donker; SVG en PNG in meerdere formaten), de favicon en de app-iconen, en de merkgids met de kleuren.
+- **Marketing → Social media**: de afbeelding die verschijnt als vibin.be wordt gedeeld (Open Graph).
+- **Marketing → Campagnes**: het partneroverzicht als PDF (3 pagina's, gemaakt van `brand/vibin-partner-overview.html`).
+- **Contracten → Templates**: de zes contractsjablonen (alleen zichtbaar voor wie contracten mag zien; nog niet door een jurist nagekeken).
+- **Documentatie → Beleid** (nieuw): privacyverklaring, cookiebeleid, procedures, bewaartermijnen, interne beveiligingsregels. **Documentatie → Brieven** (nieuw): de twaalf briefsjablonen. **Handleidingen** en **Technisch**: de handleidingen en rapporten uit `docs/`. **Intern → Projectdocumenten**: de bedrijfsgegevens.
+
+Hoe het werkt: de bestanden reizen mee in de build (`dist/starter-files/`, een map die de Worker nooit aan het publiek geeft — getest in alle schrijfwijzen), en gaan bij de klik door dezelfde controles als een gewone upload (type, inhoud, SVG zonder scripts, grootte, ruimte, vingerafdruk), in groepjes van 10. Wat er al staat wordt nooit overschreven; opnieuw klikken voegt niets dubbel toe. De lijst staat in `src/worker/lib/starter-files.ts`. Test: `tests/starter-files-api.mjs`.
+
+**De social-media-video.** Er is in dit project, in de git-geschiedenis en op de machine waar ik werk **geen video** gevonden (geen mp4, mov, webm of gif), dus die kon ik niet toevoegen. Het bestandsbeheer neemt nu wel video's aan (**mp4, mov en webm**, als download, nooit afgespeeld in de pagina; de inhoud wordt gecontroleerd op de eerste bytes) zodat je de video zelf kunt uploaden bij *Marketing → Social media*. Let op: de grens is **10 MB per bestand**; een korte clip van 15–20 seconden in 720p past meestal. Is de video groter, dan kan die grens verhoogd worden.

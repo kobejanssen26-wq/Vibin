@@ -147,6 +147,34 @@ export function Storage() {
   const ok = (text: string) => setNotice({ tone: "ok", text });
   const fail = (e: unknown) => setNotice({ tone: "err", text: errText(e) });
 
+  // The files VIBIN already has (logos, partner overview, templates, policies, letters, guides): the owner puts them in their folders with one click.
+  const ownerNow = !!config.data?.isOwner;
+  const starter = useResource<{ total: number; present: number; pending: number; available: boolean } | null>(() => (ownerNow ? cc("/storage/starter-files") : Promise.resolve(null)), `starter:${ownerNow}`);
+  const [starting, setStarting] = useState<number | null>(null);
+  const addStarter = async () => {
+    setStarting(0);
+    let added = 0;
+    const failed: string[] = [];
+    try {
+      for (let round = 0; round < 40; round++) {
+        const r = await cc<{ added: unknown[]; failed: { name: string; problem: string }[]; remaining: number }>("/storage/starter-files", { method: "POST", body: {} });
+        added += r.added.length;
+        failed.push(...r.failed.map((f) => `${f.name}: ${f.problem}`));
+        setStarting(added);
+        if (r.remaining === 0 || r.added.length === 0) break;
+      }
+      const text = `${added} ${added === 1 ? "bestand" : "bestanden"} toegevoegd aan de mappen.`;
+      if (failed.length) setNotice({ tone: "err", text: `${text} ${failed.length} lukte niet: ${failed.slice(0, 2).join("; ")}` });
+      else ok(text);
+    } catch (e) {
+      fail(e);
+    } finally {
+      setStarting(null);
+      refresh();
+      starter.reload();
+    }
+  };
+
   const setView = (m: "list" | "grid") => {
     setMode(m);
     try {
@@ -197,6 +225,23 @@ export function Storage() {
         Je ziet alleen de mappen waar je toegang toe hebt.
       </p>
       {config.error && <ErrorNote message={config.error} />}
+      {starter.data && starter.data.pending > 0 && (
+        <section aria-label="Startbestanden" className="mb-3 rounded-lg border border-brand-200 bg-brand-50 p-3 text-[13px] text-slate-800">
+          <p className="font-semibold text-slate-900">
+            Startbestanden: {starter.data.pending} {starter.data.pending === 1 ? "bestand staat" : "bestanden staan"} klaar
+          </p>
+          <p className="mt-0.5 max-w-3xl text-xs text-slate-600">
+            Alle logo&apos;s en app-iconen, de afbeelding voor het delen op sociale media, het partneroverzicht (PDF), de contractsjablonen, het beleid, de brieven en de handleidingen. Eén klik zet alles in de juiste map. Wat er al staat blijft ongemoeid; er wordt niets overschreven.
+          </p>
+          {starter.data.available ? (
+            <Btn variant="primary" className="mt-2" loading={starting !== null} onClick={() => void addStarter()}>
+              {starting !== null ? `Bezig… ${starting} toegevoegd` : "Startbestanden toevoegen"}
+            </Btn>
+          ) : (
+            <p className="mt-2 text-xs text-amber-800">Deze versie van de site bevat de startbestanden nog niet. Ze komen mee met de volgende keer online zetten (deploy).</p>
+          )}
+        </section>
+      )}
       {notice && (
         <div role={notice.tone === "err" ? "alert" : "status"} className={`mb-3 flex items-start justify-between gap-3 rounded-md border px-3 py-2 text-[13px] ${notice.tone === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}>
           <span>{notice.text}</span>
