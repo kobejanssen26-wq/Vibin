@@ -6,12 +6,13 @@
  * pool in the same order, so undo is stable and a match still means "everyone
  * liked the same card".
  */
-import { and, eq, gte, inArray, lte, ne, notInArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import type { DB } from "../db/client";
 import { activities, activityVotes, groupActivityPool } from "../db/schema";
 import { LIMITS } from "@shared/constants";
 import type { Activity, GroupSettings } from "../db/schema";
 import { rankActivities, type RankContext } from "./rank";
+import { userVisible } from "../lib/visibility";
 
 /**
  * Personalization is a suggestion, not a decision: only this many leading
@@ -79,7 +80,10 @@ function baseWhere(settings: GroupSettings) {
     ? []
     : (JSON.parse(settings.categories) as string[]);
   return [
-    eq(activities.active, 1),
+    // active, and with a photo of the venue itself (lib/visibility.ts)
+    userVisible()!,
+    // "Who's coming?": nothing the youngest person may not do (an activity without a minimum age is for everybody)
+    ...(settings.youngestAge != null ? [or(isNull(activities.minAge), lte(activities.minAge, settings.youngestAge))!] : []),
     ne(activities.status, "outdated"),
     ne(activities.status, "inactive"),
     inArray(activities.priceBand, bands as Activity["priceBand"][]),

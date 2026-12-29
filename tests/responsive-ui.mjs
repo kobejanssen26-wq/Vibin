@@ -135,12 +135,12 @@ async function main() {
   wr(["d1", "migrations", "apply", "vibin-db", "--local", "--persist-to", STATE]);
   const rows = Array.from({ length: 12 }, (_, i) => {
     const long = i % 3 === 0 ? " — a rather long name that needs more than one line on a small card" : "";
-    return `('act_resp_${i}','prov_web','Test activity ${i}${long}','entertainment','Antwerpen',${51221100 + i * 900},${4399700 + i * 700},'free','A reasonably long description of test activity ${i}. '||'It repeats so that the detail sheet has enough text to scroll on a small screen. '||'It repeats so that the detail sheet has enough text to scroll on a small screen. '||'It repeats so that the detail sheet has enough text to scroll on a small screen.','active',1)`;
+    return `('act_resp_${i}','prov_web','Test activity ${i}${long}','entertainment','Antwerpen',${51221100 + i * 900},${4399700 + i * 700},'free','A reasonably long description of test activity ${i}. '||'It repeats so that the detail sheet has enough text to scroll on a small screen. '||'It repeats so that the detail sheet has enough text to scroll on a small screen. '||'It repeats so that the detail sheet has enough text to scroll on a small screen.','active',1,'https://img.test/resp_${i}.jpg',0)`;
   }).join(",");
   sql(
     "INSERT OR IGNORE INTO providers (id, name, kind) VALUES ('prov_web','Web','seed');" +
       "INSERT OR IGNORE INTO activity_categories (id, label, icon, sort, active) VALUES ('entertainment','Entertainment','🎬',1,1);" +
-      `INSERT OR IGNORE INTO activities (id, provider_id, title, category_id, location_label, lat, lng, price_band, description, status, active) VALUES ${rows};` +
+      `INSERT OR IGNORE INTO activities (id, provider_id, title, category_id, location_label, lat, lng, price_band, description, status, active, image_url, image_is_generic) VALUES ${rows};` +
       "INSERT INTO system_settings (key, value) VALUES ('maintenance_mode','0') ON CONFLICT(key) DO UPDATE SET value = excluded.value;",
   );
 

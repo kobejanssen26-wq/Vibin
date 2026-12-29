@@ -466,6 +466,7 @@ function FilterBar({
     chips.push(
       labelFor(t, "budget", filters.budgetBand, BUDGET_BANDS.find((b) => b.id === filters.budgetBand)?.label ?? ""),
     );
+  if (filters.youngestAge != null) chips.push(t(`config.age.${filters.youngestAge}` as never));
   if (filters.dateKnown) chips.push(t("swipe.filterDateSet"));
 
   const inner = (

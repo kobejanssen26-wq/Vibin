@@ -34,6 +34,7 @@ import {
   TIME_BANDS,
   ACTIVITY_CATEGORIES,
   LIMITS,
+  YOUNGEST_AGE_OPTIONS,
 } from "@shared/constants";
 import { resolvePlace } from "../lib/be-places";
 import type { GroupSummaryDTO } from "@shared/types";
@@ -191,6 +192,13 @@ const settingsSchema = z.object({
   lng: z.number().min(-180).max(180).nullable(),
   radiusKm: z.number().refine((n) => RADIUS_OPTIONS_KM.includes(n as never)),
   budgetBand: z.enum(BUDGET_BANDS.map((b) => b.id) as [string, ...string[]]),
+  // optional so an app that was opened before this existed keeps working (it leaves the setting as it is)
+  youngestAge: z
+    .number()
+    .int()
+    .refine((n) => (YOUNGEST_AGE_OPTIONS as readonly number[]).includes(n), "Pick one of the ages offered.")
+    .nullable()
+    .optional(),
   dateMode: z.enum(DATE_MODES.map((d) => d.id) as [string, ...string[]]),
   dateSpecific: z.number().int().positive().nullable(),
   timeBand: z.enum(TIME_BANDS.map((t) => t.id) as [string, ...string[]]),
@@ -237,6 +245,7 @@ app.put("/:id/settings", async (c) => {
       lng: lng != null ? Math.round(lng * 1e6) : null,
       radiusKm: body.radiusKm,
       budgetBand: body.budgetBand as never,
+      youngestAge: body.youngestAge,
       dateMode: body.dateMode as never,
       dateSpecific: body.dateSpecific,
       timeBand: body.timeBand as never,

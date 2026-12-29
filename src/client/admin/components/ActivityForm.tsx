@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Btn, Field, Input, Panel, Select } from "../ui";
-import { ACTIVITY_CATEGORIES } from "@shared/constants";
+import { ACTIVITY_CATEGORIES, RETIRED_CATEGORY_IDS, SUBCATEGORIES } from "@shared/constants";
 
 const DAYS: [string, string][] = [
   ["mon", "Mon"],
@@ -226,15 +226,23 @@ export function ActivityForm({
           </div>
           <Field label="Category *">
             <Select value={value.categoryId} onChange={(e) => set("categoryId", e.target.value)}>
-              {ACTIVITY_CATEGORIES.map((c) => (
+              {ACTIVITY_CATEGORIES.filter((c) => !RETIRED_CATEGORY_IDS.includes(c.id) || c.id === value.categoryId).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
+                  {RETIRED_CATEGORY_IDS.includes(c.id) ? " (no longer offered)" : ""}
                 </option>
               ))}
             </Select>
           </Field>
-          <Field label="Subcategory" hint="optional, free text">
-            <Input value={value.subcategory} onChange={(e) => set("subcategory", e.target.value)} />
+          <Field label="Subcategory" hint="what kind of place it is">
+            <Select value={value.subcategory} onChange={(e) => set("subcategory", e.target.value)}>
+              <option value="">—</option>
+              {[...(SUBCATEGORIES[value.categoryId] ?? []), ...(value.subcategory && !(SUBCATEGORIES[value.categoryId] ?? []).includes(value.subcategory) ? [value.subcategory] : [])].map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </Select>
           </Field>
           <Field label="Provider / venue name">
             <Input value={value.provider} onChange={(e) => set("provider", e.target.value)} />

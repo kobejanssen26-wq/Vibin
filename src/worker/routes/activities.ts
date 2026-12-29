@@ -7,6 +7,7 @@ import { activities, activityImages } from "../db/schema";
 import { parseQuery } from "../lib/validate";
 import { notFound } from "../lib/errors";
 import { toActivityDTO } from "../lib/dto";
+import { userVisible } from "../lib/visibility";
 import { ACTIVITY_CATEGORIES } from "@shared/constants";
 import { rateLimitLocal } from "../lib/ratelimit";
 
@@ -30,7 +31,7 @@ app.get("/", async (c) => {
       limit: z.coerce.number().int().min(1).max(100).default(50),
     }),
   );
-  const where = [eq(activities.active, 1)];
+  const where = [userVisible()!];
   if (q.category) where.push(eq(activities.categoryId, q.category));
   const rows = await db
     .select()

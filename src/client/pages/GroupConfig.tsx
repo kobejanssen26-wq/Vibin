@@ -11,6 +11,7 @@ import {
   DATE_MODES,
   RADIUS_OPTIONS_KM,
   TIME_BANDS,
+  YOUNGEST_AGE_OPTIONS,
 } from "@shared/constants";
 import { labelFor, useLang } from "../lib/i18n";
 
@@ -24,6 +25,7 @@ const DEFAULT_DRAFT: Draft = {
   lng: null,
   radiusKm: 25,
   budgetBand: "any",
+  youngestAge: null,
   dateMode: "unknown",
   dateSpecific: null,
   timeBand: "unknown",
@@ -76,6 +78,7 @@ export function GroupConfig() {
           lng: draft.lng,
           radiusKm: draft.radiusKm,
           budgetBand: draft.budgetBand,
+          youngestAge: draft.youngestAge,
           dateMode: draft.dateMode,
           dateSpecific: draft.dateSpecific,
           timeBand: draft.timeBand,
@@ -252,6 +255,25 @@ export function GroupConfig() {
               onClick={() => setDraft((d) => ({ ...d, budgetBand: b.id }))}
             >
               {labelFor(t, "budget", b.id, b.label)}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* who is coming: the youngest person decides which activities fit */}
+      <section data-age-section>
+        <h2 className="mb-1 font-bold">{t("config.ageTitle")}</h2>
+        <p className="mb-2 text-sm text-navy-400">{t("config.ageHint")}</p>
+        <div className="flex flex-wrap gap-2">
+          {[null, ...YOUNGEST_AGE_OPTIONS].map((a) => (
+            <button
+              key={a ?? "any"}
+              type="button"
+              aria-pressed={draft.youngestAge === a}
+              className={draft.youngestAge === a ? "chip-on" : "chip"}
+              onClick={() => setDraft((d) => ({ ...d, youngestAge: a }))}
+            >
+              {t(`config.age.${a ?? "any"}` as never)}
             </button>
           ))}
         </div>

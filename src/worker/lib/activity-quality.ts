@@ -302,7 +302,7 @@ export function assessActivity(a: AuditInput, ev: AuditEvidence = {}): Assessmen
   }
 
   /* 5. brewery: a visit, or just a producer? --------------------------- */
-  if (sub === "brewery" && ev.text && !VISIT_SIGNALS.test(siteText) && !/\b(taverne|tavern|brewpub|taproom|bezoek|visite|rondleiding)\b/.test(desc)) {
+  if ((sub === "brewery" || sub === "brewery tours & beer") && ev.text && !VISIT_SIGNALS.test(siteText) && !/\b(taverne|tavern|brewpub|taproom|bezoek|visite|rondleiding)\b/.test(desc)) {
     return build("manual", "brewery_no_visit", "Brouwerij zonder zichtbaar bezoek- of proefaanbod: controleren.", "low", issues);
   }
 

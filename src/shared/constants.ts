@@ -3,7 +3,7 @@
 export const ACTIVITY_CATEGORIES = [
   { id: "sport", label: "Sport", icon: "🏅" },
   { id: "adventure", label: "Adventure", icon: "🧗" },
-  { id: "food_drinks", label: "Food & Drinks", icon: "🍽️" },
+  { id: "food_drinks", label: "Food & drink experiences", icon: "🍽️" },
   { id: "nightlife", label: "Nightlife", icon: "🌃" },
   { id: "creative", label: "Creative", icon: "🎨" },
   { id: "relaxation", label: "Relaxation", icon: "🧖" },
@@ -16,6 +16,12 @@ export const ACTIVITY_CATEGORIES = [
 ] as const;
 
 export type CategoryId = (typeof ACTIVITY_CATEGORIES)[number]["id"];
+
+/**
+ * Categories that are no longer offered: bars and clubs are not activities, and nothing is left under "Learning" or "Other". They stay valid
+ * (old votes, saved filters and old admin edits keep working) but are not offered when picking a category for an activity or a group.
+ */
+export const RETIRED_CATEGORY_IDS: readonly string[] = ["nightlife", "learning", "other"];
 
 export const CATEGORY_LABEL: Record<string, string> = Object.fromEntries(
   ACTIVITY_CATEGORIES.map((c) => [c.id, c.label]),
@@ -80,6 +86,68 @@ export const SUBCATEGORY_ICON: Record<string, string> = {
   "Chocolate shop": "🍫",
   "Shopping centre": "🛍️",
   Market: "🛍️",
+  // the clean subcategories of the catalogue (scripts/catalogue/taxonomy.py is the source; keep both in step)
+  "Climbing & bouldering": "🧗",
+  "Padel & racket sports": "🎾",
+  "Trampoline & indoor sports": "🤸",
+  "Swimming & water parks": "🏊",
+  "Golf & footgolf": "⛳",
+  "Football & team sports": "⚽",
+  "Horse riding": "🐎",
+  "Skiing & snow": "⛷️",
+  "Adventure parks & high ropes": "🌳",
+  "Paintball, airsoft & laser game": "🎯",
+  "Axe throwing": "🪓",
+  "Kayak, canoe & SUP": "🛶",
+  "Cable parks & water sports": "🏄",
+  "E-scooter & bike tours": "🛴",
+  "Outdoor team activities": "🏕️",
+  "Diving": "🤿",
+  "Skydiving & flying": "🪂",
+  "Escape rooms": "🔐",
+  "VR & arcade": "🕹️",
+  "Theatre & comedy": "🎭",
+  "Theme parks": "🎢",
+  "Indoor playgrounds": "🧸",
+  "Family attractions": "🎡",
+  "Pottery & ceramics": "🏺",
+  "Art & craft workshops": "🎨",
+  "Perfume & beauty workshops": "🌸",
+  "Flower & plant workshops": "💐",
+  "Brewery tours & beer": "🍺",
+  "Wine tours & tastings": "🍷",
+  "Distillery & spirits": "🥃",
+  "Tastings & food tours": "🧀",
+  "Cooking & baking workshops": "🧑‍🍳",
+  "Dining experiences": "🍽️",
+  "Private wellness": "🛁",
+  "Museums": "🏛️",
+  "Castles & abbeys": "🏰",
+  "Historic sites & heritage": "🕰️",
+  "Science & planetariums": "🔭",
+  "Art galleries": "🖼️",
+  "Tours & cruises": "🚤",
+  "Zoos & animal parks": "🦁",
+  "Animal experiences": "🦙",
+  "Caves": "🦇",
+  "Gardens & arboretums": "🌿",
+  "Nature centres": "🌲",
+};
+
+/**
+ * The clean subcategories of each category: a short, logical list instead of free text (source: scripts/catalogue/taxonomy.py, keep both in step).
+ * The admin form offers exactly these; an old value that is not on the list is kept when somebody edits that activity.
+ */
+export const SUBCATEGORIES: Record<string, readonly string[]> = {
+  sport: ["Climbing & bouldering", "Padel & racket sports", "Trampoline & indoor sports", "Karting", "Ice skating", "Swimming & water parks", "Golf & footgolf", "Football & team sports", "Horse riding", "Skiing & snow"],
+  adventure: ["Adventure parks & high ropes", "Paintball, airsoft & laser game", "Axe throwing", "Kayak, canoe & SUP", "Cable parks & water sports", "E-scooter & bike tours", "Outdoor team activities", "Diving", "Skydiving & flying"],
+  gaming: ["Escape rooms", "Board games", "VR & arcade"],
+  entertainment: ["Cinema", "Theatre & comedy", "Theme parks", "Indoor playgrounds", "Bowling", "Mini-golf", "Karaoke", "Family attractions"],
+  creative: ["Pottery & ceramics", "Art & craft workshops", "Perfume & beauty workshops", "Flower & plant workshops"],
+  food_drinks: ["Brewery tours & beer", "Wine tours & tastings", "Distillery & spirits", "Tastings & food tours", "Cooking & baking workshops", "Dining experiences"],
+  relaxation: ["Spa & sauna", "Private wellness"],
+  culture: ["Museums", "Castles & abbeys", "Historic sites & heritage", "Science & planetariums", "Art galleries", "Tours & cruises"],
+  nature: ["Zoos & animal parks", "Animal experiences", "Caves", "Gardens & arboretums", "Nature centres"],
 };
 
 export const BUDGET_BANDS = [
@@ -98,6 +166,12 @@ export type BudgetBand = (typeof BUDGET_BANDS)[number]["id"];
 export type PriceBand = Exclude<BudgetBand, "any">;
 
 export const RADIUS_OPTIONS_KM = [1, 2, 5, 10, 15, 25, 50, 100] as const;
+
+/**
+ * "Who's coming?": the age of the youngest person in a group. Only activities that person may take part in are shown (an activity with no
+ * minimum age is for everybody). 3 means "under 6". Not choosing = no filter.
+ */
+export const YOUNGEST_AGE_OPTIONS = [3, 6, 12, 16, 18] as const;
 
 /* ------------------------------- live events ------------------------------ */
 

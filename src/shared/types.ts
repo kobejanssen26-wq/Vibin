@@ -44,6 +44,8 @@ export interface GroupSettingsDTO {
   lng: number | null;
   radiusKm: number;
   budgetBand: BudgetBand;
+  /** The youngest person in the group (see YOUNGEST_AGE_OPTIONS); null = no age filter. */
+  youngestAge: number | null;
   dateMode: DateMode;
   dateSpecific: number | null;
   timeBand: TimeBand;

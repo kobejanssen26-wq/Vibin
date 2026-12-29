@@ -24,6 +24,7 @@ export function settingsToDTO(
     lng: s.lng != null ? s.lng / 1e6 : null,
     radiusKm: s.radiusKm,
     budgetBand: s.budgetBand,
+    youngestAge: s.youngestAge ?? null,
     dateMode: s.dateMode,
     dateSpecific: s.dateSpecific,
     timeBand: s.timeBand,

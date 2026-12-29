@@ -182,6 +182,8 @@ export const groupSettings = sqliteTable("group_settings", {
   lat: integer("lat"), // stored * 1e6 to keep integer precision
   lng: integer("lng"),
   radiusKm: integer("radius_km").notNull().default(25),
+  /** The youngest person in the group (see YOUNGEST_AGE_OPTIONS in shared/constants.ts); null = no age filter. */
+  youngestAge: integer("youngest_age"),
   budgetBand: text("budget_band", {
     enum: ["any", "free", "0_10", "10_25", "25_50", "50_100", "100_plus"],
   })
@@ -2262,3 +2264,23 @@ export const auditUndo = sqliteTable("audit_undo", {
   undoneBy: text("undone_by").references(() => users.id, { onDelete: "set null" }),
   undoneAt: integer("undone_at").notNull().default(now),
 });
+
+/**
+ * A copy of every activity row that a catalogue clean-up changed (hidden, re-categorised, new photo), taken in SQL right before the change, with its audit
+ * row: the way back (scripts/catalogue/revert.sql). One row per activity and batch. See docs/catalogue.md.
+ */
+export const catalogueCleanupBackup = sqliteTable(
+  "catalogue_cleanup_backup",
+  {
+    activityId: text("activity_id").notNull(),
+    batch: text("batch").notNull(),
+    /** JSON of the columns that were changed, as they were. */
+    beforeJson: text("before_json").notNull(),
+    /** JSON of the activity's audit row as it was (null when it had none). */
+    auditJson: text("audit_json"),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.activityId, t.batch] }),
+  }),
+);
