@@ -449,12 +449,17 @@ async function run() {
   const sg = (await sw("POST", "/groups", { name: `Infinite ${uniq()}` })).json.group;
   const soon3 = Math.floor(Date.now() / 1000) + 6 * 86400;
   await sw("PUT", `/groups/${sg.id}/settings`, {
-    // "relaxation" is deliberately a small, bounded category (spa & sauna)
-    // so this pool spans a handful of batches and is guaranteed to exhaust
-    // no matter how large the wider catalogue grows — the "multiple batches"
-    // and "ends only when truly done" assertions below need a finite,
-    // multi-batch pool, not "whole catalogue", which now runs to thousands.
-    categories: ["relaxation"],
+    // "food_drinks" is a mid-sized category (dozens nationwide, not thousands) so this pool spans
+    // a handful of batches and is guaranteed to exhaust — the "multiple batches" and "ends only
+    // when truly done" assertions below need a finite, multi-batch pool, not "whole catalogue",
+    // which now runs to thousands. (Was "relaxation" — the catalogue's own photo-quality rule,
+    // "no real photo of the place, no card" (lib/visibility.ts), now leaves only a handful of spa
+    // & sauna listings with a qualifying photo nationwide, so that category can no longer carry
+    // this test. If this category ever shrinks the same way, pick another one with `npx wrangler
+    // d1 execute vibin-db --local --command "SELECT category_id, COUNT(*) FROM activities WHERE
+    // active=1 AND status NOT IN ('outdated','inactive') AND image_url<>'' AND
+    // image_is_generic=0 GROUP BY category_id"` against a freshly seeded local DB.)
+    categories: ["food_drinks"],
     allActivities: false,
     locationLabel: null,
     lat: null,
@@ -504,7 +509,8 @@ async function run() {
   await signup(ed, "EndOfDeck");
   const edGroup = (await ed("POST", "/groups", { name: `End ${uniq()}` })).json.group;
   await ed("PUT", `/groups/${edGroup.id}/settings`, {
-    categories: ["relaxation"],
+    // See the comment on the "Swiper" group above re: why this is "food_drinks" and not "relaxation".
+    categories: ["food_drinks"],
     allActivities: false,
     locationLabel: "Hoogstraten",
     lat: null,
@@ -565,9 +571,10 @@ async function run() {
   await signup(rag, "Restarter");
   const ragGroup = (await rag("POST", "/groups", { name: `Restart ${uniq()}` })).json.group;
   await rag("PUT", `/groups/${ragGroup.id}/settings`, {
-    // A small deck (a few spas near Hoogstraten) that fits in ONE batch: without a ranking context a
-    // batch is a random sample, so in a big pool "the same card comes back" would be a coin toss.
-    categories: ["relaxation"],
+    // A small deck (a handful of food & drink spots near Hoogstraten) that fits in ONE batch: without a
+    // ranking context a batch is a random sample, so in a big pool "the same card comes back" would be a
+    // coin toss. See the comment on the "Swiper" group above re: why not "relaxation" any more.
+    categories: ["food_drinks"],
     allActivities: false,
     locationLabel: "Hoogstraten",
     lat: null,
