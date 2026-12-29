@@ -141,7 +141,7 @@ app.post("/:code/join", async (c) => {
     where: (p, { eq: e }) => e(p.userId, userId),
     columns: { displayName: true },
   });
-  await systemMessage(db, group.id, `${profile?.displayName ?? "Someone"} joined the group. 👋`);
+  await systemMessage(db, group.id, `${profile?.displayName ?? "Someone"} joined the group.`);
   await notifyGroup(db, group.id, userId, {
     kind: "member_joined",
     title: `${profile?.displayName ?? "Someone"} joined ${group.name}`,

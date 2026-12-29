@@ -63,7 +63,7 @@ export async function planRowToDTO(
   const icsUrl = `${appUrl}/api/plans/${plan.id}/calendar.ics`;
   const googleUrl = plan.startsAt
     ? googleCalendarUrl({
-        title: `${activityDTO.title} — with ${group?.name ?? "the group"}`,
+        title: `${activityDTO.title} with ${group?.name ?? "the group"}`,
         details: `Planned with VIBIN. ${activityDTO.websiteUrl ?? ""}`.trim(),
         location: plan.locationLabel,
         startSec: plan.startsAt,
@@ -102,7 +102,7 @@ export async function planIcs(
   });
   return buildIcs({
     uid: plan.id,
-    title: `${activity?.title ?? "Activity"} — ${group?.name ?? "VIBIN"}`,
+    title: `${activity?.title ?? "Activity"} (${group?.name ?? "VIBIN"})`,
     description: `Planned with VIBIN.${activity?.websiteUrl ? " " + activity.websiteUrl : ""}`,
     location: plan.locationLabel,
     startSec: plan.startsAt,

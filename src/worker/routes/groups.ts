@@ -313,7 +313,7 @@ app.post("/:id/start", async (c) => {
   await systemMessage(
     db,
     groupId,
-    `Swiping has started — ${deck.length} activities in the deck. Everyone needs to like the same one for it to match. 🔥`,
+    `Swiping has started: ${deck.length} activities in the deck. Everyone needs to like the same one for it to match.`,
   );
   await notifyGroup(db, groupId, uid(c), {
     kind: "swiping_started",
@@ -376,7 +376,7 @@ app.post("/:id/leave", async (c) => {
   const { group, isCreator } = await requireGroupMember(db, groupId, uid(c));
   if (isCreator) {
     throw badRequest(
-      "Transfer the group or archive it before leaving — you're the creator.",
+      "Transfer the group or archive it before leaving, because you're the creator.",
     );
   }
   await db

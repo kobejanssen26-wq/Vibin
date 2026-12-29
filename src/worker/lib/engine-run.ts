@@ -110,7 +110,7 @@ export async function runActivityMatch(
   await systemMessage(
     db,
     groupId,
-    `🔥 Everyone matched on ${activity?.title ?? "an activity"}!`,
+    `Everyone matched on ${activity?.title ?? "an activity"}!`,
     { type: "activity_match", matchId: match.id, activityId },
   );
 
@@ -162,12 +162,12 @@ export async function runActivityMatch(
     await systemMessage(
       db,
       groupId,
-      `🎉 It's a plan! ${activity?.title ?? "Activity"} is locked in.`,
+      `It's a plan! ${activity?.title ?? "Activity"} is locked in.`,
       { type: "plan_confirmed", matchId: match.id },
     );
     await notifyGroup(db, groupId, actingUserId, {
       kind: "plan_confirmed",
-      title: `It's a plan — ${activity?.title ?? "your activity"}!`,
+      title: `It's a plan: ${activity?.title ?? "your activity"}!`,
       body: "Everyone's going. Open the plan for details.",
       data: { matchId: match.id },
     });
@@ -202,8 +202,8 @@ export async function runActivityMatch(
       db,
       groupId,
       knownStartClosed
-        ? `📅 ${activity?.title ?? "It"} is closed at your usual time — pick a real time below.`
-        : `📅 Now let's find a date for ${activity?.title ?? "it"} — vote on the options.`,
+        ? `${activity?.title ?? "It"} is closed at your usual time. Pick a real time below.`
+        : `Now let's find a date for ${activity?.title ?? "it"}. Vote on the options.`,
       { type: "date_voting_started", matchId: match.id },
     );
     await notifyGroup(db, groupId, actingUserId, {
@@ -307,7 +307,7 @@ export async function runDateMatch(
   await systemMessage(
     db,
     match.groupId,
-    `📅 Everyone agreed on ${chosen.label}! It's a plan. 🎉`,
+    `Everyone agreed on ${chosen.label}! It's a plan.`,
     { type: "plan_confirmed", matchId },
   );
   await notifyGroup(db, match.groupId, actingUserId, {

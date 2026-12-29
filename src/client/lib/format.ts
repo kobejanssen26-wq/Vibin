@@ -66,7 +66,7 @@ export function localizePrice(label: string): string {
 }
 
 const KNOWN_AVAILABILITY_NOTE =
-  "Activity information is provided for planning. Prices and availability can change — check with the provider before you book.";
+  "Activity information is provided for planning. Prices and availability can change, so check with the provider before you book.";
 
 /** The worker sends one fixed English disclaimer; translate it, leave any other note as-is. */
 export function localizeNote(note: string): string {

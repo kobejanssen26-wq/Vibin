@@ -142,7 +142,7 @@ app.post("/:id/date-match/options", async (c) => {
       const hoursThatDay = display[dayKey];
       throw badRequest(
         hoursThatDay
-          ? `${activity.title} is closed at that time — it's open ${dayKey} ${hoursThatDay}.`
+          ? `${activity.title} is closed at that time. It's open ${dayKey} ${hoursThatDay}.`
           : `${activity.title} is closed at that time.`,
       );
     }
@@ -152,7 +152,7 @@ app.post("/:id/date-match/options", async (c) => {
     .select()
     .from(dateOptions)
     .where(eq(dateOptions.matchId, matchId));
-  if (existing.length >= 8) throw badRequest("That's enough options — vote on these.");
+  if (existing.length >= 8) throw badRequest("That's enough options. Vote on these.");
   if (existing.some((o) => o.startsAt === body.startsAt)) {
     throw badRequest("That time is already an option.");
   }

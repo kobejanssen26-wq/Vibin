@@ -3,7 +3,7 @@ import { api } from "../lib/api";
 import { SectionHead } from "./ui";
 import { useLang } from "../lib/i18n";
 import { localizePrice } from "../lib/format";
-import { EVENT_KIND_ICON } from "@shared/constants";
+import { EventIcon } from "./CategoryIcon";
 import type { EventDTO, GroupSettingsDTO } from "@shared/types";
 import { safeHref } from "../lib/safe-url";
 
@@ -45,8 +45,8 @@ export function NearbyEvents({ settings }: { settings: GroupSettingsDTO | null }
         {events.slice(0, 8).map((e) => {
           const body = (
             <div className="flex items-center gap-3 p-3.5">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-500/10 text-lg">
-                {EVENT_KIND_ICON[e.kind] ?? "✨"}
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-500/10 text-brand-600">
+                <EventIcon kind={e.kind} />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{e.title}</p>

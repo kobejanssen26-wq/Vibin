@@ -76,7 +76,7 @@ export function renderWelcomeMail(o: { email: string; optoutUrl: string; siteUrl
 <tr><td style="padding:30px 28px 10px;font:16px/1.6 ${font};color:#2a3050">
 <h1 style="margin:0 0 14px;font:800 26px/1.2 ${font};color:#0b0e1c">${tx(m.title)}</h1>
 ${para(tx(m.thanks))}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px"><tr><td style="background:#f3fbd9;border-left:4px solid #b8f23d;border-radius:8px;padding:13px 16px;font:16px/1.5 ${font};color:#1c2410"><b>${tx(m.bonusLabel)}</b> ${tx(m.bonus)}</td></tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px"><tr><td style="background:#f3fbd9;border-radius:10px;padding:13px 16px;font:16px/1.5 ${font};color:#1c2410"><b>${tx(m.bonusLabel)}</b> ${tx(m.bonus)}</td></tr></table>
 ${o.shareUrl ? para(`${tx(m.shareLine)}<br>${link(o.shareUrl, m.shareLink)}`) : ""}
 ${o.answersUrl ? para(`${tx(m.askLine)}<br>${link(o.answersUrl, m.askLink)}`) : ""}
 ${para(tx(m.bye))}

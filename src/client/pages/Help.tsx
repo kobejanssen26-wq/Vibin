@@ -4,7 +4,7 @@ import { usePoll } from "../lib/usePoll";
 import { api, ApiRequestError } from "../lib/api";
 import { Button, EmptyState, ErrorState, Field, LoadingScreen } from "../components/ui";
 import { PageHeader } from "../components/PageHeader";
-import { IconChevronRight } from "../components/icons";
+import { IconChat, IconChevronRight } from "../components/icons";
 import { useLang, type Key } from "../lib/i18n";
 
 interface TicketRow {
@@ -67,7 +67,7 @@ export function Help() {
 
       {aiAnswer && (
         <div className="card border-lime-200 bg-lime-50 p-4">
-          <p className="text-xs font-bold uppercase tracking-wide text-lime-700">{t("help.assistant")}</p>
+          <p className="text-sm font-bold text-lime-700">{t("help.assistant")}</p>
           <p className="mt-1.5 text-sm text-navy">{aiAnswer}</p>
         </div>
       )}
@@ -154,7 +154,7 @@ export function Help() {
         ) : error ? (
           <ErrorState message={error.message} onRetry={refetch} />
         ) : !data?.tickets.length ? (
-          <EmptyState emoji="💬" title={t("help.nothingTitle")} message={t("help.nothingBody")} />
+          <EmptyState icon={<IconChat size={28} />} title={t("help.nothingTitle")} message={t("help.nothingBody")} />
         ) : (
           <ul className="card divide-y divide-paper-line">
             {data.tickets.map((tk) => {

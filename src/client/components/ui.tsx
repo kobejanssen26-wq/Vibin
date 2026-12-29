@@ -184,21 +184,20 @@ export function ErrorState({
 }
 
 export function EmptyState({
-  emoji = "✨",
+  icon,
   title,
   message,
   action,
 }: {
-  emoji?: string;
+  icon?: ReactNode;
   title: string;
   message?: string;
   action?: ReactNode;
 }) {
   return (
     <div className="mx-auto max-w-sm animate-float-up py-14 text-center">
-      <div className="relative mx-auto mb-4 grid h-16 w-16 place-items-center overflow-hidden rounded-3xl bg-brand-500 text-3xl text-white">
-        <span className="dot-grid absolute inset-0 opacity-[0.14]" />
-        <span className="relative">{emoji}</span>
+      <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-600">
+        {icon ?? <LogoMark className="h-8 w-8" />}
       </div>
       <h2 className="text-lg font-bold">{title}</h2>
       {message && (

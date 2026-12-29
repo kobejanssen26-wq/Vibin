@@ -4,7 +4,6 @@ import { useAuth } from "../lib/auth";
 import { api, ApiRequestError } from "../lib/api";
 import { Avatar, Button, Field, Modal, SectionHead } from "../components/ui";
 import { PageHeader } from "../components/PageHeader";
-import { Reveal } from "../components/Reveal";
 import { LANGUAGES, useLang, type Key } from "../lib/i18n";
 import type { Me } from "@shared/types";
 
@@ -115,7 +114,7 @@ export function Profile() {
         title={t("shell.profileSettings")}
       />
 
-      <Reveal className="card flex items-center gap-4 p-4">
+      <div className="card flex items-center gap-4 p-4">
         <Avatar name={user.displayName} url={user.avatarUrl} size={60} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-bold">{user.displayName}</p>
@@ -132,10 +131,10 @@ export function Profile() {
             }
           />
         </label>
-      </Reveal>
+      </div>
 
       {(user.role === "owner" || user.role === "admin" || user.role === "developer") && (
-        <Reveal className="card flex items-center gap-3 p-4">
+        <div className="card flex items-center gap-3 p-4">
           <div className="min-w-0 flex-1">
             <p className="font-bold">{t("profile.adminTitle")}</p>
             <p className="text-xs text-navy-400">{t("profile.adminText")}</p>
@@ -143,10 +142,10 @@ export function Profile() {
           <Link to="/admin" className="btn-outline shrink-0 text-sm">
             {t("profile.adminOpen")}
           </Link>
-        </Reveal>
+        </div>
       )}
 
-      <Reveal as="section" delay={60}>
+      <section>
         <SectionHead label={t("profile.yourProfile")} />
         <form onSubmit={save} className="card space-y-4 p-4">
           <Field
@@ -183,9 +182,9 @@ export function Profile() {
             {t("profile.saveChanges")}
           </Button>
         </form>
-      </Reveal>
+      </section>
 
-      <Reveal as="section" delay={120}>
+      <section>
         <SectionHead label={t("profile.notifications")} />
         <div className="card divide-y divide-paper-line">
           {(
@@ -207,9 +206,9 @@ export function Profile() {
             </label>
           ))}
         </div>
-      </Reveal>
+      </section>
 
-      <Reveal as="section" delay={150}>
+      <section>
         <SectionHead label={t("profile.language")} />
         <div className="card p-4">
           <div className="flex flex-wrap gap-2" role="group" aria-label={t("profile.language")}>
@@ -227,13 +226,13 @@ export function Profile() {
           </div>
           <p className="mt-2 text-xs text-navy-400">{t("profile.languageHint")}</p>
         </div>
-      </Reveal>
+      </section>
 
-      <Reveal delay={180}>
+      <div>
         <SecuritySection currentEmail={user.email} />
-      </Reveal>
+      </div>
 
-      <Reveal as="section" delay={240}>
+      <section>
         <SectionHead label={t("profile.help")} />
         <div className="card">
           <Link
@@ -244,9 +243,9 @@ export function Profile() {
             <span className="text-navy-300">›</span>
           </Link>
         </div>
-      </Reveal>
+      </section>
 
-      <Reveal as="section" delay={300}>
+      <section>
         <SectionHead label={t("profile.yourData")} />
         <div className="card divide-y divide-paper-line">
           <div className="flex items-center justify-between px-4 py-3.5">
@@ -282,7 +281,7 @@ export function Profile() {
             </button>
           </div>
         </div>
-      </Reveal>
+      </section>
 
       {delOpen && (
         <Modal title={t("profile.deleteTitle")} onClose={() => setDelOpen(false)}>

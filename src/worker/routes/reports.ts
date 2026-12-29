@@ -34,7 +34,7 @@ app.post("/", async (c) => {
     status: "open",
     createdAt: Math.floor(Date.now() / 1000),
   });
-  return c.json({ ok: true, message: "Thanks — our team will take a look." }, 201);
+  return c.json({ ok: true, message: "Thanks, our team will take a look." }, 201);
 });
 
 export default app;

@@ -1,11 +1,11 @@
 /**
- * The VIBIN icon set — one consistent stroke style (1.75, round caps/joins),
- * 24×24 grid, `currentColor`. Used for app chrome and controls. Category
- * identity intentionally stays emoji (see @shared/constants).
+ * The VIBIN icon set: one consistent stroke style (1.75, round caps/joins),
+ * 24×24 grid, `currentColor`. Used for app chrome and controls; the icons for
+ * activity categories and event kinds are in ./CategoryIcon.
  */
 type P = { className?: string; size?: number };
 
-function Svg({
+export function Svg({
   size = 22,
   className,
   children,

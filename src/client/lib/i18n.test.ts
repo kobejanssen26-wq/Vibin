@@ -36,17 +36,17 @@ describe("dictionaries", () => {
 // votes.ts, messages.ts, dates.ts, admin-support.ts.
 const SERVER_SAMPLES = [
   'Group "Team BBQ" created. Invite your crew!',
-  "Swiping has started — 40 activities in the deck. Everyone needs to like the same one for it to match. 🔥",
+  "Swiping has started: 40 activities in the deck. Everyone needs to like the same one for it to match.",
   "Someone left the group.",
-  "Sam joined the group. 👋",
-  "🔥 Everyone matched on Museum of Illusions!",
-  "🎉 It's a plan! Museum of Illusions is locked in.",
-  "📅 Museum of Illusions is closed at your usual time — pick a real time below.",
-  "📅 Now let's find a date for Museum of Illusions — vote on the options.",
-  "📅 Everyone agreed on Sat, 18 Oct 14:30! It's a plan. 🎉",
+  "Sam joined the group.",
+  "Everyone matched on Museum of Illusions!",
+  "It's a plan! Museum of Illusions is locked in.",
+  "Museum of Illusions is closed at your usual time. Pick a real time below.",
+  "Now let's find a date for Museum of Illusions. Vote on the options.",
+  "Everyone agreed on Sat, 18 Oct 14:30! It's a plan.",
   "A new date option was added: Sat, 18 Oct 14:30",
-  "The swipe session was restarted — everyone can vote again.",
-  "It's a plan — Museum of Illusions!",
+  "The swipe session was restarted. Everyone can vote again.",
+  "It's a plan: Museum of Illusions!",
   "Everyone's going. Open the plan for details.",
   "Date voting started for Museum of Illusions",
   "Say which times work for you.",
@@ -59,20 +59,46 @@ const SERVER_SAMPLES = [
   "Sam in the group chat",
 ];
 
+// Earlier wording that is still stored in the database, next to what it reads as now in English.
+const OLD_SERVER_SAMPLES: [string, string][] = [
+  [
+    "Swiping has started — 40 activities in the deck. Everyone needs to like the same one for it to match. 🔥",
+    "Swiping has started: 40 activities in the deck. Everyone needs to like the same one for it to match.",
+  ],
+  ["Sam joined the group. 👋", "Sam joined the group."],
+  ["🔥 Everyone matched on Museum of Illusions!", "Everyone matched on Museum of Illusions!"],
+  ["🎉 It's a plan! Museum of Illusions is locked in.", "It's a plan! Museum of Illusions is locked in."],
+  [
+    "📅 Museum of Illusions is closed at your usual time — pick a real time below.",
+    "Museum of Illusions is closed at your usual time. Pick a real time below.",
+  ],
+  [
+    "📅 Now let's find a date for Museum of Illusions — vote on the options.",
+    "Now let's find a date for Museum of Illusions. Vote on the options.",
+  ],
+  ["📅 Everyone agreed on Sat, 18 Oct 14:30! It's a plan. 🎉", "Everyone agreed on Sat, 18 Oct 14:30! It's a plan."],
+  ["The swipe session was restarted — everyone can vote again.", "The swipe session was restarted. Everyone can vote again."],
+  ["It's a plan — Museum of Illusions!", "It's a plan: Museum of Illusions!"],
+];
+
 describe("localizeServerText", () => {
   it("is the identity in English", () => {
     for (const s of SERVER_SAMPLES) expect(localizeServerText(s)).toBe(s);
   });
 
+  it("shows messages in the earlier wording the way they are written now", () => {
+    for (const [stored, now] of OLD_SERVER_SAMPLES) expect(localizeServerText(stored)).toBe(now);
+  });
+
   it("translates every known worker template in Dutch, keeping the dynamic parts", () => {
     setActiveLang("nl");
-    for (const s of SERVER_SAMPLES) {
+    for (const s of [...SERVER_SAMPLES, ...OLD_SERVER_SAMPLES.map(([stored]) => stored)]) {
       const out = localizeServerText(s);
       expect(out, s).not.toBe(s);
       expect(out, s).not.toMatch(/[{}]/);
     }
-    expect(localizeServerText("🔥 Everyone matched on Museum of Illusions!")).toContain("Museum of Illusions");
-    expect(localizeServerText("Swiping has started — 40 activities in the deck. Everyone needs to like the same one for it to match. 🔥")).toContain("40");
+    expect(localizeServerText("Everyone matched on Museum of Illusions!")).toContain("Museum of Illusions");
+    expect(localizeServerText("Swiping has started: 40 activities in the deck. Everyone needs to like the same one for it to match.")).toContain("40");
   });
 
   it("leaves unknown text untouched", () => {
@@ -99,7 +125,7 @@ describe("format helpers", () => {
 
   it("translates only the known availability disclaimer", () => {
     setActiveLang("nl");
-    expect(localizeNote("Activity information is provided for planning. Prices and availability can change — check with the provider before you book.")).toMatch(/plannen/);
+    expect(localizeNote("Activity information is provided for planning. Prices and availability can change, so check with the provider before you book.")).toMatch(/plannen/);
     expect(localizeNote("Some other note")).toBe("Some other note");
   });
 

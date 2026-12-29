@@ -1,5 +1,6 @@
 /** The frame of the small pages behind the links of the welcome mail (remove me, answer two questions): dark like the landing page, nothing else on it. */
 import type { Lang } from "../lib/landing-i18n";
+import { FONT_FACE } from "../lib/landing-page";
 
 export const shell = (lang: Lang, title: string, body: string): string => `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8">
@@ -7,7 +8,8 @@ export const shell = (lang: Lang, title: string, body: string): string => `<!doc
 <meta name="robots" content="noindex,nofollow">
 <title>${title.replace(/</g, "&lt;")}</title>
 <style>
-  body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#101426;color:#f7f8fc;display:grid;place-items:center;min-height:100vh;padding:24px}
+  ${FONT_FACE}
+  body{margin:0;font:16px/1.55 "Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#101426;color:#f7f8fc;display:grid;place-items:center;min-height:100vh;padding:24px}
   main{width:100%;max-width:480px;background:#171c33;border-radius:16px;padding:32px;border:1px solid #262d4d}
   h1{font-size:22px;margin:0 0 12px} p{margin:0 0 10px;color:#aab1d3} a{color:#b8f23d}
   button{font:inherit;font-weight:700;padding:11px 20px;border:0;border-radius:10px;background:#b8f23d;color:#101426;cursor:pointer;margin-top:12px}
