@@ -6,6 +6,15 @@
  *
  * `new URL()` already turns tricks like http://2130706433/ or http://0x7f.1/ into dotted-quad form, so the checks
  * below see the real address.
+ *
+ * Known, accepted gap: this checks the ADDRESS AS WRITTEN, not what it resolves to. A plain hostname (not an IP
+ * literal) that a visitor or an admin controls the DNS for — e.g. a wildcard-DNS rebinding service — can still
+ * resolve to a private or link-local address at the moment `fetch()` actually runs; nothing in JavaScript lets a
+ * Worker resolve a name and pin the connection to that address first (and even a resolve-then-check has a
+ * time-of-check/time-of-use race, so it would not fully close this anyway). This is accepted because a Cloudflare
+ * Worker's `fetch()` has no route to RFC1918 / link-local / loopback address space at all regardless of what DNS
+ * answers with — there is no VPC or service binding in wrangler.jsonc that would give it one — so the rebinding
+ * itself has nowhere to land. If a VPC, Tunnel or other private-network binding is ever added, re-examine this.
  */
 export function isPublicHttpUrl(raw: unknown): boolean {
   if (typeof raw !== "string" || raw.length > 2048) return false;
