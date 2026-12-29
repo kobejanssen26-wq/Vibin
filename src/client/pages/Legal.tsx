@@ -50,11 +50,6 @@ export function Legal({ tab }: { tab: "privacy" | "terms" }) {
       <article className="card p-6 sm:p-8">
         {tab === "privacy" ? <Privacy /> : <Terms />}
       </article>
-
-      <p className="mt-6 px-1 text-xs text-navy-400">
-        This is a template covering VIBIN's actual data practices for the MVP.
-        Have a lawyer review it before a public launch.
-      </p>
     </div>
   );
 }
@@ -108,7 +103,7 @@ function Privacy() {
       <H>How votes are used</H>
       <P>
         Your individual activity votes are used only to compute the group
-        result. VIBIN shows the collective outcome to the group — it does not
+        result. VIBIN shows the collective outcome to the group. It does not
         reveal who voted “no”.
       </P>
       <H>Legal basis (GDPR)</H>
@@ -176,7 +171,7 @@ function Terms() {
         be announced in the app.
       </P>
       <H>Contact</H>
-      <P>hello@vibin.be</P>
+      <P>contact@vibin.be</P>
     </article>
   );
 }

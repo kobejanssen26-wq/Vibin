@@ -29,7 +29,7 @@ export function demoActivity(): ActivityDTO {
     country: "BE",
     lat: 50.8459,
     lng: 4.3486,
-    distanceKm: 1.8,
+    distanceKm: null, // "1.8 km" from whom? The visitor is not in a group yet.
     priceCents: 1750,
     priceType: "per_person",
     priceBand: "10_25",
@@ -85,7 +85,7 @@ export function demoNextActivity(): ActivityDTO {
     city: "Antwerp",
     lat: 51.2178,
     lng: 4.3997,
-    distanceKm: 3.1,
+    distanceKm: null,
     priceCents: 1300,
     priceType: "per_person",
     priceBand: "0_10",

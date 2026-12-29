@@ -116,7 +116,7 @@ Zet je de binnenkort-modus uit (Admin → Settings), dan neemt de echte app het 
 
 ## Cloudflare-limieten (belangrijk bij veel advertenties)
 
-Het gratis Cloudflare-plan staat 100.000 verzoeken per dag toe. Eén bezoek aan de pagina kost ongeveer 3 verzoeken (pagina, script, pictogram), dus ruim **30.000 bezoekers per dag** passen erin.
+Het gratis Cloudflare-plan staat 100.000 verzoeken per dag toe. Eén eerste bezoek aan de pagina kost ongeveer 4 verzoeken (pagina, script, lettertype, pictogram), dus ongeveer **25.000 nieuwe bezoekers per dag** passen erin.
 Verwacht je meer, neem dan het betaalde plan (ongeveer 5 dollar per maand).
 
 ## Voor ontwikkelaars

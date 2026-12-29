@@ -17,10 +17,13 @@ import { useConfirm } from "../components/Confirm";
 import { labelFor, useLang } from "../lib/i18n";
 import {
   IconArrowLeft,
+  IconCalendar,
+  IconCheck,
   IconClose,
   IconHeart,
   IconRestart,
   IconStar,
+  IconTag,
   IconUndo,
 } from "../components/icons";
 import { BUDGET_BANDS } from "@shared/constants";
@@ -227,7 +230,7 @@ export function Swipe() {
   if (meta.status === "configuring") {
     return (
       <EmptyState
-        emoji="⚙️"
+        icon={<IconTag size={28} />}
         title={t("swipe.notSwipingTitle")}
         message={t("swipe.notSwipingMessage")}
         action={
@@ -306,12 +309,8 @@ export function Swipe() {
 
       {trulyDone ? (
         <EmptyState
-          emoji={
-            meta.status === "planned"
-              ? "🎉"
-              : meta.status === "date_matching"
-                ? "📅"
-                : "✓"
+          icon={
+            meta.status === "planned" || meta.status === "date_matching" ? <IconCalendar size={28} /> : <IconCheck size={28} />
           }
           title={
             meta.status === "planned"
@@ -368,6 +367,7 @@ export function Swipe() {
                   key={next.activity.id}
                   activity={next.activity}
                   interactive={false}
+                  behind
                   z={1}
                   offset={16}
                 />
@@ -525,7 +525,7 @@ function CircleBtn({
   const toneCls: Record<Tone, string> = {
     pass: "bg-white text-navy hover:text-danger-500",
     like: "bg-brand-500 text-white shadow-pop hover:bg-brand-600",
-    lime: "bg-lime-400 text-navy shadow-lime hover:bg-lime-300",
+    lime: "bg-lime-400 text-navy shadow-pop hover:bg-lime-300",
     plain: "bg-white text-navy-400 hover:text-navy",
   };
   return (

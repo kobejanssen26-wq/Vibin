@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Wordmark } from "../components/Logo";
+import { BrandBackdrop, Wordmark } from "../components/Logo";
 
 export function AuthLayout({
   title,
@@ -14,9 +14,8 @@ export function AuthLayout({
   footer?: ReactNode;
 }) {
   return (
-    <div className="relative min-h-full overflow-x-clip bg-paper">
-      <div className="pointer-events-none absolute inset-0 bg-vibin-hero" />
-      <div className="pointer-events-none absolute inset-0 dot-grid text-navy/[0.05]" />
+    <div className="relative min-h-full overflow-hidden bg-paper">
+      <BrandBackdrop className="-bottom-6 -right-24 h-[26rem] w-[26rem] md:-bottom-10 md:-right-12 md:h-[40rem] md:w-[40rem]" />
 
       <div className="safe-t safe-b relative mx-auto flex min-h-full max-w-md flex-col justify-center px-5 py-12">
         <Link

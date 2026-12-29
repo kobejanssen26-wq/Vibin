@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Button, ErrorState, LoadingScreen } from "../components/ui";
 import { api, ApiRequestError } from "../lib/api";
 import { useLang } from "../lib/i18n";
+import { LogoMark } from "../components/Logo";
 import type { GroupDTO } from "@shared/types";
 
 interface Preview {
@@ -62,7 +63,7 @@ export function JoinGroup() {
 
   return (
     <div className="mx-auto w-full max-w-sm py-8 text-center">
-      <div className="mb-3 text-4xl">🎟️</div>
+      <LogoMark className="mx-auto mb-4 h-12 w-12" />
       <h1 className="text-2xl font-extrabold">{t("joinGroup.invitedTo")}</h1>
       <p className="mt-1 text-lg font-bold text-brand-600">
         {preview.groupName}

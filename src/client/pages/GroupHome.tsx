@@ -12,11 +12,11 @@ import {
 import { InviteBox } from "../components/InviteBox";
 import { GroupChat } from "../components/GroupChat";
 import { ReportButton } from "../components/ReportButton";
-import { Reveal } from "../components/Reveal";
 import { NearbyEvents } from "../components/NearbyEvents";
 import { PageHeader } from "../components/PageHeader";
 import { useConfirm } from "../components/Confirm";
 import { IconChevronRight } from "../components/icons";
+import { CategoryIcon } from "../components/CategoryIcon";
 import { ActivityExpanded } from "../components/ActivityExpanded";
 import { formatWhen } from "../lib/format";
 import { useLang } from "../lib/i18n";
@@ -83,18 +83,17 @@ export function GroupHome() {
       ) : (
         <>
           {cta && (
-            <Reveal className="relative overflow-hidden rounded-3xl bg-vibin-match p-5 text-white">
-              <div className="dot-grid pointer-events-none absolute inset-0 text-white/60 opacity-[0.06]" />
-              <p className="relative eyebrow text-lime-400">{t("group.nextStep")}</p>
-              <p className="relative mt-1 text-lg font-extrabold">{cta.title}</p>
-              <p className="relative mt-0.5 text-sm text-white/80">{cta.sub}</p>
+            <div className="rounded-3xl bg-navy p-5 text-white">
+              <p className="text-sm font-bold text-lime-400">{t("group.nextStep")}</p>
+              <p className="mt-1 text-lg font-extrabold">{cta.title}</p>
+              <p className="mt-0.5 text-sm text-white/80">{cta.sub}</p>
               <button
-                className="btn-lime relative mt-4 w-full"
+                className="btn-lime mt-4 w-full"
                 onClick={() => nav(cta.to)}
               >
                 {cta.label}
               </button>
-            </Reveal>
+            </div>
           )}
 
           {group.isCreator && group.status === "configuring" && (
@@ -110,7 +109,7 @@ export function GroupHome() {
           <InviteBox code={group.inviteCode} url={group.inviteUrl} />
 
           {/* members */}
-          <Reveal as="section" delay={60}>
+          <section>
             <SectionHead
               label={t("group.crew")}
               count={`${group.members.length}`}
@@ -151,11 +150,11 @@ export function GroupHome() {
                 </div>
               ))}
             </div>
-          </Reveal>
+          </section>
 
           {/* upcoming plans */}
           {plans.data && plans.data.plans.length > 0 && (
-            <Reveal as="section" delay={120}>
+            <section>
               <SectionHead label={t("group.upcoming")} count={`${plans.data.plans.length}`} />
               <div className="hairline">
                 {plans.data.plans.map((p) => (
@@ -164,8 +163,8 @@ export function GroupHome() {
                     to={`/plans/${p.id}`}
                     className="flex items-center gap-3 p-3.5 transition-colors hover:bg-paper-soft"
                   >
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime-400/20 text-lg">
-                      {p.activity.categoryIcon}
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime-400/25 text-lime-800">
+                      <CategoryIcon category={p.activity.category} size={20} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">
@@ -179,11 +178,11 @@ export function GroupHome() {
                   </Link>
                 ))}
               </div>
-            </Reveal>
+            </section>
           )}
 
           {/* matches */}
-          <Reveal as="section" delay={180}>
+          <section>
             <SectionHead
               label={t("group.matches")}
               count={matches.data ? `${matches.data.matches.length}` : undefined}
@@ -197,8 +196,8 @@ export function GroupHome() {
                     className="flex w-full items-center gap-3 p-3.5 text-left transition-colors hover:bg-paper-soft"
                     onClick={() => setExpandedMatch(m)}
                   >
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-500/10 text-lg">
-                      {m.activity.categoryIcon}
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-500/10 text-brand-600">
+                      <CategoryIcon category={m.activity.category} size={20} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">
@@ -232,11 +231,11 @@ export function GroupHome() {
                 </p>
               </div>
             )}
-          </Reveal>
+          </section>
 
-          <Reveal delay={220}>
+          <div>
             <NearbyEvents settings={group.settings} />
-          </Reveal>
+          </div>
 
           {group.isCreator && group.status !== "archived" && (
             <button

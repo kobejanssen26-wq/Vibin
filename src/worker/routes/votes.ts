@@ -477,7 +477,7 @@ app.post("/:id/swipe/undo", async (c) => {
       eq(matches.activityId, last[0]!.activityId),
     ),
   });
-  if (matched) throw conflict("That card already matched — it can't be undone.");
+  if (matched) throw conflict("That card already matched, so it can't be undone.");
 
   await db.delete(activityVotes).where(eq(activityVotes.id, last[0]!.id));
 
@@ -529,7 +529,7 @@ app.post("/:id/swipe/reset", async (c) => {
     throw conflict("Set up the group before swiping.");
   }
   if (group.status === "planned" || group.status === "archived") {
-    throw conflict("This group already has a plan — restarting would lose it.");
+    throw conflict("This group already has a plan. Restarting would lose it.");
   }
 
   const now = Math.floor(Date.now() / 1000);
@@ -544,7 +544,7 @@ app.post("/:id/swipe/reset", async (c) => {
     .where(eq(groupSettings.groupId, groupId));
   await db.update(groups).set({ status: "swiping", updatedAt: now }).where(eq(groups.id, groupId));
 
-  await systemMessage(db, groupId, "The swipe session was restarted — everyone can vote again.", { kind: "swipe_reset" });
+  await systemMessage(db, groupId, "The swipe session was restarted. Everyone can vote again.", { kind: "swipe_reset" });
   track(c, "swipe_session_reset", { userId: uid(c), groupId });
 
   return c.json(await buildSwipeState(db, { ...group, status: "swiping", updatedAt: now }, uid(c)));
