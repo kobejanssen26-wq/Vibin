@@ -1,5 +1,11 @@
 # VIBIN — working agreement
 
+## How to talk to the owner
+
+No jargon, no long explanations. Short, plain, simple answers — the owner is not technical.
+Only go into detail (technical terms, long breakdowns) when he explicitly asks for it. This
+applies in every chat about this project.
+
 ## Standing deploy policy
 
 The user wants every finished, verified change shipped automatically — do not ask for
