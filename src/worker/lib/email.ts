@@ -77,3 +77,73 @@ export function passwordChangedBody(): OutboundEmail["text"] {
 export function emailChangedNoticeBody(newEmail: string): OutboundEmail["text"] {
   return `The email address on your VIBIN account was just changed to ${newEmail}.\n\nIf that was you, there's nothing to do. If it wasn't, contact us at hello@vibin.be straight away so we can secure your account.`;
 }
+
+/* ------------------------------------------------------------------------------------------ *
+ * Delivery with a result (used by the outreach mails and the sign-up welcome mail)
+ * ------------------------------------------------------------------------------------------ */
+
+export type ProviderResult =
+  | { ok: true; id: string }
+  | { ok: false; error: string; retryable: boolean };
+
+export interface DeliverMail {
+  from: string;
+  to: string;
+  /** The real intended recipient (differs from `to` in test mode). */
+  originalTo: string;
+  replyTo: string;
+  subject: string;
+  text: string;
+  html?: string;
+  headers: Record<string, string>;
+  idempotencyKey: string;
+}
+
+export async function deliverEmail(env: Env, mail: DeliverMail): Promise<ProviderResult> {
+  // Outside production NO external system is ever contacted.
+  if (env.APP_ENV !== "production") {
+    // Test hook, non-production only: an address whose local part is "providerfail" simulates a provider error.
+    if (env.OUTREACH_MOCK_PROVIDER === "fail" || mail.originalTo.startsWith("providerfail@")) {
+      return { ok: false, error: "mock provider: simulated failure", retryable: true };
+    }
+    return { ok: true, id: `mock-${mail.idempotencyKey}` };
+  }
+  if (!env.EMAIL_API_KEY) return { ok: false, error: "geen e-mailprovider-sleutel", retryable: false };
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.EMAIL_API_KEY}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": mail.idempotencyKey,
+      },
+      body: JSON.stringify({
+        from: mail.from,
+        to: [mail.to],
+        reply_to: mail.replyTo,
+        subject: mail.subject,
+        text: mail.text,
+        ...(mail.html ? { html: mail.html } : {}),
+        headers: mail.headers,
+      }),
+    });
+    const body = await res.text();
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: `provider ${res.status}: ${body.slice(0, 200)}`,
+        retryable: res.status >= 500 || res.status === 429,
+      };
+    }
+    let id = "unknown";
+    try {
+      id = (JSON.parse(body) as { id?: string }).id ?? id;
+    } catch {
+      /* keep "unknown" */
+    }
+    return { ok: true, id };
+  } catch (e) {
+    // The request may or may not have been processed; the idempotency key makes a retry safe.
+    return { ok: false, error: `netwerkfout: ${e instanceof Error ? e.message.slice(0, 120) : "onbekend"}`, retryable: true };
+  }
+}

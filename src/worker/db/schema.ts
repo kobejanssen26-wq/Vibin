@@ -2180,6 +2180,15 @@ export const signups = sqliteTable(
     /** Companies only: `new` until the owner marks the request as dealt with. */
     status: text("status", { enum: ["new", "handled"] }).notNull().default("new"),
     handledAt: integer("handled_at"),
+    /** People only: when the welcome mail was accepted by the mail provider. Null = not sent yet (also for everyone who signed up before the mail existed). */
+    welcomeSentAt: integer("welcome_sent_at"),
+    /** Set while a send is under way, so two runs (the sign-up itself and the 30-minute cron) never mail the same person twice. */
+    welcomeClaimedAt: integer("welcome_claimed_at"),
+    /** How many times a send was started for this person (1 = sent at the first try). */
+    welcomeAttempts: integer("welcome_attempts").notNull().default(0),
+    welcomeError: text("welcome_error"),
+    /** The person removed themselves with the link in the mail. The row stays as a "do not mail" note; it is not counted as on the list. */
+    unsubscribedAt: integer("unsubscribed_at"),
     createdAt: integer("created_at").notNull().default(now),
   },
   (t) => ({

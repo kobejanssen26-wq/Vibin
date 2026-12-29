@@ -13,7 +13,10 @@ import { audit } from "../lib/audit";
 import { badRequest, notFound } from "../lib/errors";
 import { intParam } from "../lib/query";
 import { parseBody } from "../lib/validate";
-import { exportSignupsCsv, isSignupId, listSignups, signupStats, type SignupKind } from "../lib/signups";
+import { exportSignupsCsv, isSignupId, listSignups, signupStats, type ListQuery, type SignupKind } from "../lib/signups";
+import { renderWelcomeMail, sendPendingWelcomes, sendWelcomeTest, welcomeStatus, WELCOME_BATCH } from "../lib/signup-mail";
+import { setSetting, SETTINGS } from "../lib/system-settings";
+import { rateLimitLocal } from "../lib/ratelimit";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -34,9 +37,43 @@ app.get("/", async (c) => {
     kind,
     q: c.req.query("q") ?? "",
     status: status === "new" || status === "handled" ? status : undefined,
+    mail: (["sent", "waiting", "failed", "unsubscribed"] as const).find((m) => m === c.req.query("mail")) as ListQuery["mail"],
     limit: intParam(c.req.query("limit"), 1, 100, 25),
     offset: intParam(c.req.query("offset"), 0, 1_000_000, 0),
   });
+  return c.json(out);
+});
+
+const actor = (c: import("hono").Context<Ctx>) => c.get("adminUserId") ?? "";
+
+/* The welcome mail every new person gets (see lib/signup-mail.ts): state, the text, on/off, a test copy for the owner, and "send the waiting ones now". */
+app.get("/mail", async (c) => {
+  const site = (c.env.APP_URL || "https://vibin.be").replace(/\/+$/, "");
+  const sample = renderWelcomeMail({ email: "name@example.com", optoutUrl: `${site}/optout/s/…`, siteUrl: site });
+  return c.json({ ...(await welcomeStatus(c.env)), preview: { subject: sample.subject, text: sample.text } });
+});
+
+app.put("/mail", async (c) => {
+  const body = await parseBody(c, z.object({ enabled: z.boolean() }));
+  await setSetting(c.env, SETTINGS.signupWelcomeMail, body.enabled ? "1" : "0", actor(c) || null);
+  await audit(c, { action: "signups.welcome_toggle", targetType: "signups", meta: { enabled: body.enabled } });
+  return c.json(await welcomeStatus(c.env));
+});
+
+app.post("/mail/send-pending", async (c) => {
+  rateLimitLocal("welcome-send", actor(c) || "anon", 30, 60 * 60, c.env);
+  const run = await sendPendingWelcomes(c.env, { limit: WELCOME_BATCH, retryFailed: true });
+  await audit(c, { action: "signups.welcome_send", targetType: "signups", meta: { sent: run.sent, failed: run.failed, skipped: run.skipped, left: run.left, blocked: run.blocked } });
+  return c.json({ ...run, status: await welcomeStatus(c.env) });
+});
+
+/** A copy to the owner's own address only (never a typed-in one: this button must not be a way to send mail to anybody). */
+app.post("/mail/test", async (c) => {
+  rateLimitLocal("welcome-test", actor(c) || "anon", 10, 60 * 60, c.env);
+  const me = await c.env.DB.prepare("SELECT email FROM users WHERE id = ?1").bind(actor(c)).first<{ email: string }>();
+  if (!me?.email) throw badRequest("Je account heeft geen e-mailadres.");
+  const out = await sendWelcomeTest(c.env, me.email);
+  await audit(c, { action: "signups.welcome_test", targetType: "signups", meta: { ok: out.ok } });
   return c.json(out);
 });
 

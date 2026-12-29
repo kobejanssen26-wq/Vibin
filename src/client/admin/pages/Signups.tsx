@@ -20,8 +20,24 @@ interface Row {
   referrer: string | null;
   status: "new" | "handled";
   handledAt: number | null;
+  welcomeSentAt: number | null;
+  welcomeAttempts: number;
+  welcomeError: string | null;
+  unsubscribedAt: number | null;
   createdAt: number;
 }
+interface MailInfo {
+  enabled: boolean;
+  blocker: "off" | "no_provider" | "not_configured" | null;
+  sent: number;
+  waiting: number;
+  failed: number;
+  skipped: number;
+  unsubscribed: number;
+  batch: number;
+  preview: { subject: string; text: string };
+}
+type MailFilter = "" | "sent" | "waiting" | "failed" | "unsubscribed";
 interface Stats {
   users: { total: number; today: number; week: number };
   businesses: { total: number; open: number; week: number };
@@ -37,6 +53,108 @@ const via = (r: Row): string => [r.source, r.campaign].filter(Boolean).join(" ·
 /** A share, but only when it can be one: more sign-ups than visits means the visits were not counted (yet), and then "—" is the honest answer. */
 const pct = (n: number, of: number): string => (of > 0 && n <= of ? `${((n / of) * 100).toFixed(1).replace(".", ",")}%` : "—");
 const nlDate = (sec: number): string => new Date(sec * 1000).toLocaleString("nl-BE", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+/** What happened with the welcome mail of one person, as a small label. */
+function MailState({ r }: { r: Row }) {
+  if (r.unsubscribedAt) return <Badge tone="slate">Afgemeld</Badge>;
+  if (r.welcomeSentAt) return <span title={`Verstuurd op ${nlDate(r.welcomeSentAt)}`}><Badge tone="green">Verstuurd</Badge></span>;
+  if (r.welcomeAttempts >= 5) return <span title={r.welcomeError ?? "Mislukt"}><Badge tone="red">{r.welcomeError?.startsWith("Skipped") ? "Overgeslagen" : "Mislukt"}</Badge></span>;
+  return <span title={r.welcomeError ?? "Gaat vanzelf de deur uit"}><Badge tone="amber">Wacht</Badge></span>;
+}
+
+/**
+ * The welcome mail: how many were sent, who is still waiting, a test copy for the owner, and "send the waiting ones now".
+ * New people get the mail right away; everyone who signed up earlier gets it from the 30-minute cron, or from this button.
+ */
+function MailPanel({ info, onChange, onNotice }: { info: MailInfo | null; onChange: () => void; onNotice: (n: { tone: "ok" | "err"; text: string }) => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  if (!info) return null;
+  const run = async (what: string, job: () => Promise<void>) => {
+    setBusy(what);
+    try {
+      await job();
+    } catch (e) {
+      onNotice({ tone: "err", text: errText(e) });
+    } finally {
+      setBusy(null);
+      onChange();
+    }
+  };
+  const waiting = info.waiting + info.failed;
+  const why =
+    info.blocker === "no_provider"
+      ? "E-mail versturen is nog niet ingesteld (de sleutel EMAIL_API_KEY ontbreekt op de site). Zodra dat gedaan is, gaan alle wachtende mails vanzelf de deur uit."
+      : info.blocker === "not_configured"
+        ? "De site mist een instelling (ENCRYPTION_KEY of APP_URL), daarom kan er geen mail met afmeldlink verstuurd worden."
+        : info.blocker === "off"
+          ? "De welkomstmail staat uit: er wordt niets verstuurd, ook niet naar wie wacht."
+          : null;
+  return (
+    <Panel
+      title="Welkomstmail"
+      subtitle="Wie zich aanmeldt krijgt meteen een bedankmail met een afmeldlink. Wie zich al eerder aanmeldde krijgt hem ook, zodra e-mail versturen is ingesteld."
+      className="mb-3"
+      right={
+        <Btn
+          variant="ghost"
+          disabled={busy !== null}
+          onClick={() =>
+            run("toggle", async () => {
+              await cc("/signups/mail", { method: "PUT", body: { enabled: !info.enabled } });
+              onNotice({ tone: "ok", text: info.enabled ? "De welkomstmail staat nu uit." : "De welkomstmail staat nu aan." });
+            })
+          }
+        >
+          {info.enabled ? "Zet uit" : "Zet aan"}
+        </Btn>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2 text-[13px]" data-mail-counts>
+        <Badge tone="green">{fmtNum(info.sent)} verstuurd</Badge>
+        <Badge tone="amber">{fmtNum(info.waiting)} wachten</Badge>
+        <Badge tone={info.failed > 0 ? "red" : "slate"}>{fmtNum(info.failed)} mislukt</Badge>
+        {info.skipped > 0 && <Badge tone="slate">{fmtNum(info.skipped)} overgeslagen (nepadres)</Badge>}
+        <Badge tone="slate">{fmtNum(info.unsubscribed)} afgemeld</Badge>
+        <span className="text-slate-500">{info.enabled ? "De mail staat aan." : "De mail staat uit."}</span>
+      </div>
+      {why && (
+        <p role="status" className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
+          {why}
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Btn
+          disabled={busy !== null}
+          onClick={() =>
+            run("test", async () => {
+              const out = await cc<{ ok: boolean; error?: string; mock?: boolean }>("/signups/mail/test", { method: "POST", body: {} });
+              onNotice(out.ok ? { tone: "ok", text: out.mock ? "Testmail klaar (op deze testversie wordt er niets echt verstuurd)." : "Testmail verstuurd naar je eigen e-mailadres. Kijk in je inbox (en bij ongewenste mail)." } : { tone: "err", text: out.error ?? "Versturen mislukt." });
+            })
+          }
+        >
+          Stuur een testmail naar mezelf
+        </Btn>
+        <Btn
+          variant="primary"
+          disabled={busy !== null || waiting === 0 || !!info.blocker}
+          onClick={() =>
+            run("send", async () => {
+              const out = await cc<{ sent: number; failed: number; skipped: number; left: number }>("/signups/mail/send-pending", { method: "POST", body: {} });
+              onNotice({ tone: out.failed > 0 ? "err" : "ok", text: `${out.sent} verstuurd${out.failed ? `, ${out.failed} mislukt` : ""}${out.skipped ? `, ${out.skipped} overgeslagen` : ""}. ${out.left > 0 ? `Nog ${out.left} te gaan: klik nog eens, of wacht: ze gaan ook vanzelf.` : "Iedereen is bediend."}` });
+            })
+          }
+        >
+          Verstuur wachtende mails nu ({fmtNum(waiting)})
+        </Btn>
+      </div>
+      <details className="mt-3 text-[13px]">
+        <summary className="cursor-pointer font-semibold text-slate-700">Bekijk de tekst van de mail</summary>
+        <p className="mt-2 text-xs text-slate-500">Onderwerp: {info.preview.subject}</p>
+        <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-xs text-slate-700">{info.preview.text}</pre>
+      </details>
+    </Panel>
+  );
+}
 
 /** The last 30 days, one number per day (a day without sign-ups counts as 0, so the chart shows the real timeline). */
 function lastThirtyDays(perDay: { day: string; users: number }[]): { day: string; users: number }[] {
@@ -64,13 +182,16 @@ export function Signups() {
   const [purging, setPurging] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const [mailFilter, setMailFilter] = useState<MailFilter>("");
   const stats = useResource<Stats>(() => cc<Stats>("/signups/stats"), "signups-stats");
+  const mail = useResource<MailInfo>(() => cc<MailInfo>("/signups/mail"), "signups-mail");
   const list = useResource<{ rows: Row[]; total: number }>(() => {
     const p = new URLSearchParams({ kind: tab, limit: String(PAGE), offset: String((page - 1) * PAGE) });
     if (q) p.set("q", q);
     if (tab === "business" && status) p.set("status", status);
+    if (tab === "user" && mailFilter) p.set("mail", mailFilter);
     return cc<{ rows: Row[]; total: number }>(`/signups?${p.toString()}`);
-  }, `signups:${tab}:${q}:${status}:${page}`);
+  }, `signups:${tab}:${q}:${status}:${page}:${mailFilter}`);
 
   const s = stats.data;
   const rows = list.data?.rows ?? [];
@@ -80,12 +201,14 @@ export function Signups() {
   const refresh = () => {
     stats.reload();
     list.reload();
+    mail.reload();
   };
   const choose = (t: Tab) => {
     setTab(t);
     setPage(1);
     setText("");
     setStatus("");
+    setMailFilter("");
   };
 
   const mark = async (r: Row, next: "new" | "handled") => {
@@ -160,6 +283,8 @@ export function Signups() {
         <StatTile label="Bezoeken beginpagina" value={fmtNum(s?.views.total)} hint={s ? `${fmtNum(s.views.week)} in de laatste 7 dagen` : "laatste 30 dagen"} />
         <StatTile label="Aanmeldingen per bezoek" value={s ? pct(users30, s.views.total) : "—"} hint="wachtlijst, laatste 30 dagen" />
       </div>
+
+      <MailPanel info={mail.data ?? null} onChange={refresh} onNotice={setNotice} />
 
       <div className="mb-3 grid gap-3 lg:grid-cols-[1fr_1.2fr]">
         <Panel title="Laatste 30 dagen" subtitle="Nieuwe mensen op de wachtlijst per dag">
@@ -251,6 +376,32 @@ export function Signups() {
         <Btn variant="ghost" className="ml-auto" disabled={total === 0} onClick={() => setPurging(true)}>
           Alles wissen…
         </Btn>
+        {tab === "user" && (
+          <div className="flex gap-1.5" role="group" aria-label="Filter op welkomstmail">
+            {(
+              [
+                ["", "Alle"],
+                ["sent", "Verstuurd"],
+                ["waiting", "Wacht"],
+                ["failed", "Mislukt"],
+                ["unsubscribed", "Afgemeld"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id || "all"}
+                type="button"
+                aria-pressed={mailFilter === id}
+                onClick={() => {
+                  setMailFilter(id);
+                  setPage(1);
+                }}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${mailFilter === id ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-slate-600 ring-slate-300 hover:bg-slate-50"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         {tab === "business" && (
           <div className="flex gap-1.5" role="group" aria-label="Filter op status">
             {(
@@ -291,6 +442,7 @@ export function Signups() {
               <tr>
                 <Th>E-mailadres</Th>
                 <Th>Aangemeld</Th>
+                <Th>Welkomstmail</Th>
                 <Th>Via</Th>
                 <Th />
               </tr>
@@ -300,6 +452,9 @@ export function Signups() {
                 <Tr key={r.id}>
                   <Td className="break-all">{r.email}</Td>
                   <Td className="whitespace-nowrap text-slate-500">{nlDate(r.createdAt)}</Td>
+                  <Td>
+                    <MailState r={r} />
+                  </Td>
                   <Td className="text-slate-500">{via(r)}</Td>
                   <Td className="text-right">
                     <Btn variant="ghost" aria-label={`Verwijder ${r.email} van de lijst`} onClick={() => setRemoving(r)}>

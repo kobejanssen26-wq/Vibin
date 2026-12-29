@@ -55,6 +55,8 @@ import adminFilesRoutes from "./routes/admin-files";
 import adminOutreachRoutes from "./routes/admin-outreach";
 import adminOutreachMailRoutes from "./routes/admin-outreach-mail";
 import outreachPublicRoutes from "./routes/outreach-public";
+import signupOptoutRoutes from "./routes/signup-optout";
+import { runWelcomeTick } from "./lib/signup-mail";
 import { runOutreachTick } from "./lib/outreach-send";
 import mediaRoutes from "./routes/media";
 import goRoutes from "./routes/go";
@@ -316,6 +318,7 @@ app.use("*", canonicalOrigin);
 app.use("*", securityHeaders);
 app.route("/api", api);
 // Public opt-out page for outreach mail (HMAC-signed link, no session).
+app.route("/optout/s", signupOptoutRoutes); // "remove me" link of the sign-up welcome mail (a two-segment path, so it never meets /optout/:token below)
 app.route("/optout", outreachPublicRoutes);
 
 /* ---- Deep-link association files for the iOS / Android apps ----------
@@ -457,6 +460,12 @@ export default {
     ctx.waitUntil(
       runBackupTick(env).catch((e) => {
         console.error("backup tick failed", e);
+      }),
+    );
+    // the welcome mail for everyone who has not had it yet (people who signed up before it existed, a provider that was down)
+    ctx.waitUntil(
+      runWelcomeTick(env).catch((e) => {
+        console.error("welcome mail tick failed", e);
       }),
     );
     ctx.waitUntil(

@@ -11,6 +11,7 @@ import { Hono } from "hono";
 import type { Env, Vars } from "../env";
 import { checkSignup, FIELD_MESSAGES, notifyOwnerOfBusiness, storeSignup, tooManyRecently, type SignupField } from "../lib/signups";
 import { clientIp, rateLimit } from "../lib/ratelimit";
+import { sendWelcomeToEmail } from "../lib/signup-mail";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -74,6 +75,16 @@ app.post("/", async (c) => {
         c.executionCtx.waitUntil(job);
       } catch {
         void job; // no execution context (a test): let it run on its own
+      }
+    }
+    if (checked.value.kind === "user") {
+      // The welcome mail goes out right away, after the answer. A repeat sign-up finds nothing left to send, and one that fails here is
+      // picked up by the 30-minute cron, so the visitor never waits for it and never sees whether it worked.
+      const mail = sendWelcomeToEmail(c.env, checked.value.email);
+      try {
+        c.executionCtx.waitUntil(mail);
+      } catch {
+        void mail;
       }
     }
     void added; // a repeat sign-up looks exactly like a first one: nobody can use this to find out who is on the list

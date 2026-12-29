@@ -11,6 +11,8 @@ export const SETTINGS = {
   previewAccessCode: "preview_access_code",
   /** The owner's own file-access rules, as JSON (see lib/file-access.ts). Absent = the strict defaults only. */
   fileAccessRules: "file_access_rules",
+  /** "0" switches the sign-up welcome mail off (anything else, or absent = on). See lib/signup-mail.ts. */
+  signupWelcomeMail: "signup_welcome_mail",
 } as const;
 
 export async function getSetting(

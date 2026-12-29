@@ -78,6 +78,20 @@ Alleen de **eigenaar** ziet deze pagina.
 De lijst mail je zelf (bv. bij de lancering) met een mailprogramma met uitschrijflink, bv. Mailchimp of Brevo. VIBIN stuurt zelf geen mails naar de lijst.
 Bewaar de lijst niet langer dan nodig: na de lancering en je bericht wis je hem met **Alles wissen…**.
 
+## De welkomstmail
+
+Iedereen die zich op de wachtlijst zet, krijgt meteen een mail ("You're on the list!", onderwerp **You're on the VIBIN list**): een bedankje, de zin dat de aanmelder **een week eerder binnen mag dan de rest** (de "early bird"), en onderaan een link om het adres weer te laten verwijderen.
+De tekst staat in `src/worker/lib/signup-mail.ts` (de zin over de week eerder is één regel bovenaan: `EARLY_ACCESS_LINE`). In Admin → Aanmeldingen zie je de tekst ook onder "Bekijk de tekst van de mail".
+
+- **Eén mail per persoon, nooit twee.** Aanmelden op hetzelfde adres nog eens doet niets. Bedrijven krijgen geen welkomstmail.
+- **Ook wie al op de lijst stond**, krijgt hem: de cron (elke 30 minuten) mailt iedereen die hem nog niet had, 12 per keer, oudste eerst. Of klik op **Verstuur wachtende mails nu**. Mislukt het versturen, dan probeert de cron het tot vijf keer; daarna houdt hij op, en jij kunt het met dezelfde knop nog eens laten proberen.
+- **Aan en uit:** de knop "Zet uit" bij Welkomstmail stopt alles (ook wat wacht). Met **Stuur een testmail naar mezelf** zie je precies wat mensen krijgen: dat gaat alleen naar het adres van je eigen account, nooit naar een ingetypt adres.
+- **Afmelden:** de link in de mail (`/optout/s/…`) vraagt eerst een klik (mailprogramma's openen links om ze te controleren) en haalt het adres dan van de lijst. De regel blijft staan als "niet mailen": opnieuw aanmelden brengt niemand terug (zo kan niemand een ander weer toevoegen). Wil iemand er echt weer bij: verwijder de regel bij Aanmeldingen, dan kan hij zich opnieuw aanmelden. Afgemelden staan niet in de CSV en tellen niet mee voor "N mensen staan op de lijst".
+- **Nepadressen** (`@example.com`, `.test`, …) worden overgeslagen, zodat je afzender niet wordt afgestraft voor mails die toch niet aankomen.
+- **Nodig op de site:** `EMAIL_API_KEY` (staat er), `ENCRYPTION_KEY` (ondertekent de afmeldlink) en `APP_URL`. Ontbreekt de sleutel, dan staat er bij Aanmeldingen waarom niets verstuurd wordt, en gaat alles vanzelf de deur uit zodra hij er is. Op een testversie gaat er nooit echt iets de deur uit.
+- Database: migratie `0023_signup_welcome.sql` (alleen kolommen erbij; `deploy.bat` voert hem uit).
+- Tests: `tests/welcome-mail.mjs` (47 controles) en `src/worker/lib/signup-mail.test.ts`.
+
 ## Advertenties: wat wel en niet gemeten wordt
 
 - Gemeten wordt met **tellers op de server**: per dag en per advertentie hoeveel mensen de pagina openden. Geen cookies, geen persoon. Robots, linkvoorbeelden (WhatsApp, Facebook) en controleprogramma's tellen niet mee.

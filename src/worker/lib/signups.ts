@@ -233,7 +233,7 @@ let countCache: { at: number; n: number } | null = null;
 export async function userSignupCount(env: Env): Promise<number | null> {
   if (countCache && Date.now() - countCache.at < 60_000) return countCache.n;
   try {
-    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM signups WHERE kind = 'user'").first<{ n: number }>();
+    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM signups WHERE kind = 'user' AND unsubscribed_at IS NULL").first<{ n: number }>();
     countCache = { at: Date.now(), n: row?.n ?? 0 };
     return countCache.n;
   } catch {
@@ -307,6 +307,11 @@ export interface SignupDto {
   referrer: string | null;
   status: "new" | "handled";
   handledAt: number | null;
+  /** People only: when the welcome mail went out (null = not yet), how often a send was started, the last error, and when they removed themselves. */
+  welcomeSentAt: number | null;
+  welcomeAttempts: number;
+  welcomeError: string | null;
+  unsubscribedAt: number | null;
   createdAt: number;
 }
 
@@ -327,6 +332,10 @@ const dto = (r: Row): SignupDto => ({
   referrer: r.referrer,
   status: r.status,
   handledAt: r.handledAt,
+  welcomeSentAt: r.welcomeSentAt,
+  welcomeAttempts: r.welcomeAttempts,
+  welcomeError: r.welcomeError,
+  unsubscribedAt: r.unsubscribedAt,
   createdAt: r.createdAt,
 });
 
@@ -334,6 +343,8 @@ export interface ListQuery {
   kind: SignupKind;
   q?: string;
   status?: "new" | "handled";
+  /** People only: who has had the welcome mail, who is still waiting, who ran out of tries, who removed themselves. */
+  mail?: "sent" | "waiting" | "failed" | "unsubscribed";
   limit: number;
   offset: number;
 }
@@ -341,6 +352,10 @@ export interface ListQuery {
 function whereFor(q: ListQuery) {
   const parts = [eq(signups.kind, q.kind)];
   if (q.status) parts.push(eq(signups.status, q.status));
+  if (q.mail === "sent") parts.push(sql`${signups.welcomeSentAt} IS NOT NULL`);
+  if (q.mail === "waiting") parts.push(sql`${signups.welcomeSentAt} IS NULL AND ${signups.unsubscribedAt} IS NULL AND ${signups.welcomeAttempts} < 5`);
+  if (q.mail === "failed") parts.push(sql`${signups.welcomeSentAt} IS NULL AND ${signups.unsubscribedAt} IS NULL AND ${signups.welcomeAttempts} >= 5 AND coalesce(${signups.welcomeError}, '') NOT LIKE 'Skipped%'`);
+  if (q.mail === "unsubscribed") parts.push(sql`${signups.unsubscribedAt} IS NOT NULL`);
   const text = oneLine(q.q, 80).toLowerCase();
   if (text) {
     const pat = likeContains(text, true); // D1 refuses a pattern longer than 50 bytes: this one is cut to fit
@@ -370,18 +385,23 @@ export async function listSignups(env: Env, q: ListQuery): Promise<{ rows: Signu
 /** Everything of one kind as a spreadsheet-safe CSV (formula characters are neutralised by the shared cell escaper). */
 export async function exportSignupsCsv(env: Env, kind: SignupKind): Promise<string> {
   const db = createDb(env);
-  const rows = await db.select().from(signups).where(eq(signups.kind, kind)).orderBy(desc(signups.createdAt));
+  // Whoever removed themselves is left out: this file is what a mailing is made from, and they must not be mailed.
+  const rows = await db
+    .select()
+    .from(signups)
+    .where(kind === "user" ? and(eq(signups.kind, kind), sql`${signups.unsubscribedAt} IS NULL`) : eq(signups.kind, kind))
+    .orderBy(desc(signups.createdAt));
   const iso = (s: number | null) => (s ? new Date(s * 1000).toISOString() : "");
   const head =
     kind === "user"
-      ? ["E-mailadres", "Aangemeld op", "Bron", "Medium", "Campagne", "Advertentie", "Via site", "Versie melding"]
+      ? ["E-mailadres", "Aangemeld op", "Welkomstmail verstuurd", "Bron", "Medium", "Campagne", "Advertentie", "Via site", "Versie melding"]
       : ["Bedrijf", "Contactpersoon", "E-mailadres", "Website", "Bericht", "Aangemeld op", "Status", "Bron", "Campagne", "Via site"];
   const lines = [toCsvLine(head)];
   for (const r of rows) {
     lines.push(
       toCsvLine(
         kind === "user"
-          ? [r.email, iso(r.createdAt), r.utmSource, r.utmMedium, r.utmCampaign, r.utmContent, r.referrer, r.consentVersion]
+          ? [r.email, iso(r.createdAt), iso(r.welcomeSentAt), r.utmSource, r.utmMedium, r.utmCampaign, r.utmContent, r.referrer, r.consentVersion]
           : [r.company, r.name, r.email, r.website, r.message, iso(r.createdAt), r.status === "handled" ? "afgehandeld" : "nieuw", r.utmSource, r.utmCampaign, r.referrer],
       ),
     );
