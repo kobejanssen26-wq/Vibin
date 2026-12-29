@@ -21,6 +21,7 @@ import { SwipeManager } from "./pages/SwipeManager";
 import { ProviderDetail } from "./pages/ProviderDetail";
 import { Analytics } from "./pages/Analytics";
 import { Funnel } from "./pages/Funnel";
+import { Signups } from "./pages/Signups";
 import { Errors } from "./pages/Errors";
 import { System } from "./pages/System";
 import { AuditLog } from "./pages/AuditLog";
@@ -105,6 +106,7 @@ function AdminRoutes() {
         <Route path="/providers/:id" element={<Guard need="owner"><ProviderDetail /></Guard>} />
         <Route path="/analytics" element={<Guard need="owner"><Analytics /></Guard>} />
         <Route path="/funnel" element={<Guard need="owner"><Funnel /></Guard>} />
+        <Route path="/signups" element={<Guard need="owner"><Signups /></Guard>} />
         <Route path="/errors" element={<Guard need="owner"><Errors /></Guard>} />
         <Route path="/system" element={<Guard need="owner"><System /></Guard>} />
         <Route path="/flags" element={<Guard need="owner"><Flags /></Guard>} />

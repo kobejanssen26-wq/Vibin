@@ -2148,3 +2148,58 @@ export const backupParts = sqliteTable(
     pk: primaryKey({ columns: [t.snapshotId, t.tableName, t.part] }),
   }),
 );
+
+/* -------------------------------------------------------------------------- */
+/*  Public landing page ("binnenkort" screen): sign-ups and visit counts      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Someone who signed up on the public landing page: a person who wants to hear when VIBIN opens (`user`), or a company that wants to be
+ * contacted (`business`). Kept apart from `users` on purpose: these people have no account. One row per (kind, e-mail address): signing
+ * up twice changes nothing. The utm_* columns say which advertisement or link brought the person; `consent_version` says which notice
+ * was shown next to the form. Only the owner sees this table (Admin → Aanmeldingen).
+ */
+export const signups = sqliteTable(
+  "signups",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind", { enum: ["user", "business"] }).notNull(),
+    /** Lower-cased and trimmed. */
+    email: text("email").notNull(),
+    name: text("name"),
+    company: text("company"),
+    website: text("website"),
+    message: text("message"),
+    utmSource: text("utm_source"),
+    utmMedium: text("utm_medium"),
+    utmCampaign: text("utm_campaign"),
+    utmContent: text("utm_content"),
+    /** Host name of the site the visitor came from (e.g. l.instagram.com), never a full address. */
+    referrer: text("referrer"),
+    consentVersion: text("consent_version").notNull(),
+    /** Companies only: `new` until the owner marks the request as dealt with. */
+    status: text("status", { enum: ["new", "handled"] }).notNull().default("new"),
+    handledAt: integer("handled_at"),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({
+    kindEmailUq: uniqueIndex("signups_kind_email_uq").on(t.kind, t.email),
+    createdIdx: index("signups_created_idx").on(t.createdAt),
+    kindCreatedIdx: index("signups_kind_created_idx").on(t.kind, t.createdAt),
+  }),
+);
+
+/** Visits to the landing page per day and per advertisement (utm source + campaign): counts only, no person, no cookie, no address. */
+export const landingDaily = sqliteTable(
+  "landing_daily",
+  {
+    /** UTC day, YYYY-MM-DD. */
+    day: text("day").notNull(),
+    source: text("source").notNull().default(""),
+    campaign: text("campaign").notNull().default(""),
+    views: integer("views").notNull().default(0),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.day, t.source, t.campaign] }),
+  }),
+);

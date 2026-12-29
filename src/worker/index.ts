@@ -59,6 +59,10 @@ import { runOutreachTick } from "./lib/outreach-send";
 import mediaRoutes from "./routes/media";
 import goRoutes from "./routes/go";
 import contactRoutes from "./routes/contact";
+import waitlistRoutes from "./routes/waitlist";
+import adminSignupsRoutes from "./routes/admin-signups";
+import { DEFAULT_NOTICE, LANDING_JS, LANDING_JS_PATH, parseFlash, renderLanding } from "./lib/landing-page";
+import { attributionFrom, isProbablyBot, recordLandingView, refHost, userSignupCount } from "./lib/signups";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 
@@ -192,6 +196,7 @@ api.use("*", async (c, next) => {
     path === "/api/health" ||
     path === "/api/status" ||
     path === "/api/access" ||
+    path === "/api/waitlist" ||
     path.startsWith("/api/admin/")
   ) {
     return next();
@@ -213,6 +218,8 @@ api.route("/media", mediaRoutes);
 api.route("/go", goRoutes);
 // Public contact form — reachable without an account.
 api.route("/contact", contactRoutes);
+// Sign-ups from the public landing page (the "binnenkort" screen): open to everyone, also while the site is switched off.
+api.route("/waitlist", waitlistRoutes);
 
 /* -------------------------- Owner Command Center ------------------------- *
  * Registered BEFORE the app's `requireAuth` catch-all so `/api/admin/auth/*`
@@ -249,6 +256,7 @@ commandCenter.route("/backups", adminBackupsRoutes); // back-ups: make, check, d
 commandCenter.route("/finance", adminFinanceRoutes); // financial administration per company: invoices, payments, credit notes (finance.read / finance.write)
 commandCenter.route("/contracts", adminContractsRoutes); // contract creator: versions, PDF/Word, status flow (contracts.read / contracts.write, owner approves)
 commandCenter.route("/partners", adminPartnersRoutes); // companies & contact persons (partners.read / partners.write)
+commandCenter.route("/signups", adminSignupsRoutes); // sign-ups from the landing page: people on the list + companies that wrote in (owner only)
 commandCenter.route("/database", adminDatabaseRoutes); // Databasebeheer: browse, edit allowed columns, Excel export/import with undo (owner only: unlisted path)
 commandCenter.route("/storage", adminStorageRoutes); // VIBIN File Manager: private documents per area / company (storage.read)
 commandCenter.route("/team", adminTeamRoutes); // developers: invite, permissions, remove (team.manage)
@@ -344,70 +352,76 @@ app.get("/.well-known/assetlinks.json", (c) => {
 // Static SPA — assets binding handles hashing, caching and the SPA fallback
 // (not_found_handling: single-page-application in wrangler.jsonc).
 /* ---- "Binnenkort" gate -------------------------------------------------
- * While maintenance mode is ON (Command Center → Settings) every page
- * navigation shows this coming-soon page instead of the app. Only the admin
- * area, its static assets, the opt-out links and the .well-known files stay
- * reachable, so the owner can still sign in and turn it off. The API is
- * already answering 503 to everyone but admins (see the maintenance middleware). */
-const COMING_SOON_ALLOW = /^\/(admin(\/|$)|assets\/|\.well-known\/|optout\/|icons?\/|favicon|manifest|robots\.txt|apple-touch)/;
-const esc = (t: string) =>
-  t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const GATE_NOTE: Record<string, string> = {
-  fout: "Die code klopt niet.",
-  wacht: "Te veel pogingen. Probeer het over een paar minuten opnieuw.",
-};
-const comingSoonHtml = (msg: string, gate?: string | null) => `<!doctype html>
-<html lang="nl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>VIBIN — binnenkort</title>
-<style>
-  :root{color-scheme:dark}
-  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;
-    font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#f7f8fc;
-    background:radial-gradient(1200px 600px at 50% -10%,#1b2a6b 0%,#0b0e1c 60%)}
-  main{max-width:520px}
-  h1{font-size:44px;letter-spacing:-.02em;margin:18px 0 8px}
-  h1 b{color:#b6f23a}
-  p{color:#b9bfdc;margin:0 0 10px}
-  .pill{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:999px;background:#ffffff14;color:#dfe3f7;font-size:14px}
-  a{color:#7d96ff;font-size:13px;text-decoration:none}
-  details{margin-top:26px}
-  summary{cursor:pointer;color:#8f97bd;font-size:13px;list-style:none}
-  summary::-webkit-details-marker{display:none}
-  form{display:flex;gap:8px;justify-content:center;margin-top:12px}
-  input{width:190px;padding:10px 14px;border-radius:10px;border:1px solid #ffffff2e;background:#ffffff10;color:#fff;font:inherit;text-align:center;letter-spacing:.08em}
-  input:focus{outline:2px solid #7d96ff;outline-offset:1px}
-  button{padding:10px 18px;border-radius:10px;border:0;background:#b6f23a;color:#0b0e1c;font:inherit;font-weight:700;cursor:pointer}
-  .err{color:#ff9aa8;font-size:13px;margin-top:10px}
-</style></head><body><main>
-<svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><path d="M14 10 L36 52" stroke="#3155ff" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M58 10 L36 52" stroke="#b6f23a" stroke-width="12" stroke-linecap="round" fill="none"/><circle cx="36" cy="54" r="7" fill="#fff"/></svg>
-<h1>VI<b>BIN</b></h1>
-<p>${esc(msg)}</p>
-<span class="pill">Binnenkort beschikbaar</span>
-<details${gate ? " open" : ""}><summary>Heb je een toegangscode?</summary>
-<form method="post" action="/api/access" autocomplete="off">
-<input name="code" type="password" placeholder="Toegangscode" aria-label="Toegangscode" autocomplete="off" autocapitalize="off" required maxlength="128"${gate ? " autofocus" : ""}>
-<button type="submit">Open</button>
-</form>${gate && GATE_NOTE[gate] ? `<p class="err" role="alert">${GATE_NOTE[gate]}</p>` : ""}</details>
-<p style="margin-top:22px"><a href="/admin">Beheer</a></p>
-</main></body></html>`;
+ * While maintenance mode is ON (Command Center → Settings) every page navigation shows the public landing page
+ * (src/worker/lib/landing-page.ts) instead of the app: at "/" with status 200, so an advertisement or a shared link lands on a working
+ * page; at any other address with status 503 (and "noindex"), because there is nothing else to see there yet. Only the admin area, its
+ * static assets, the opt-out links, the .well-known files and the two legal pages stay reachable (the sign-up form points to the privacy
+ * statement, so it has to open). The API is already answering 503 to everyone but admins (see the maintenance middleware). */
+const COMING_SOON_ALLOW = /^\/(admin(\/|$)|assets\/|\.well-known\/|optout\/|icons?\/|favicon|manifest|robots\.txt|apple-touch|(privacy|terms)\/?$)/;
+
+/** Today's landing page, as a response. Counts the visit for its advertisement (visits of robots and link previews excluded). */
+async function landingResponse(c: Context<Ctx>, status: 200 | 503): Promise<Response> {
+  const url = new URL(c.req.url);
+  const m = await maintenanceState(c.env);
+  let origin = url.origin;
+  let ownHost = url.hostname;
+  try {
+    const app = new URL(c.env.APP_URL);
+    origin = app.origin;
+    ownHost = app.hostname;
+  } catch {
+    /* a missing APP_URL: fall back to the address of this request */
+  }
+  const q = url.searchParams;
+  const attribution = attributionFrom((k) => q.get(k));
+  const referrer = refHost(c.req.header("referer"), ownHost);
+  const home = status === 200;
+  const html = renderLanding({
+    origin,
+    notice: m.msg && m.msg.trim() !== DEFAULT_NOTICE ? m.msg : "",
+    gate: q.get("toegang"),
+    flash: parseFlash((k) => q.get(k)),
+    attribution,
+    referrer,
+    count: home ? await userSignupCount(c.env) : null,
+    indexable: home,
+    year: new Date().getUTCFullYear(),
+    jsPath: LANDING_JS_PATH,
+  });
+  if (home && c.req.method === "GET" && !isProbablyBot(c.req.header("user-agent"))) {
+    const job = recordLandingView(c.env, attribution.source || referrer, attribution.campaign);
+    try {
+      c.executionCtx.waitUntil(job);
+    } catch {
+      void job;
+    }
+  }
+  return c.html(html, status, {
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    ...(status === 503 ? { "retry-after": "3600" } : {}),
+  });
+}
 
 app.all("*", async (c) => {
   const url = new URL(c.req.url);
+  // The landing page's small script (a file of its own because the page policy allows no inline script). Any older fingerprint gets today's script.
+  if (/^\/landing-[0-9a-f]{8}\.js$/.test(url.pathname) && (c.req.method === "GET" || c.req.method === "HEAD")) {
+    return new Response(LANDING_JS, {
+      headers: {
+        "content-type": "text/javascript; charset=utf-8",
+        "cache-control": url.pathname === LANDING_JS_PATH ? "public, max-age=31536000, immutable" : "no-cache",
+        "x-content-type-options": "nosniff",
+      },
+    });
+  }
   const isPageNav =
     (c.req.method === "GET" || c.req.method === "HEAD") &&
     !COMING_SOON_ALLOW.test(url.pathname) &&
     !/\.[a-z0-9]{2,5}$/i.test(url.pathname);
   if (isPageNav) {
     const m = await maintenanceState(c.env);
-    if (m.on && !(await hasPreviewPass(c, m))) {
-      return c.html(comingSoonHtml(m.msg || "We werken aan iets moois. Tot snel!", url.searchParams.get("toegang")), 503, {
-        "cache-control": "no-store",
-        "retry-after": "3600",
-        "x-content-type-options": "nosniff",
-      });
-    }
+    if (m.on && !(await hasPreviewPass(c, m))) return landingResponse(c, url.pathname === "/" ? 200 : 503);
   }
   // The "startbestanden" live in the build only so the owner's import can read them through the asset binding: they are never served to the web.
   let decoded = url.pathname;

@@ -50,10 +50,10 @@ export function maxBodyBytes(path: string): number {
 }
 
 /** Content types a state-changing request may use, by route. JSON everywhere; the two exceptions are the
- *  coming-soon page's plain form post and the avatar upload. */
+ *  coming-soon page's plain form posts (access code, sign-up) and the avatar upload. */
 export function allowedContentTypes(path: string): RegExp {
   if (isBinaryUpload(path)) return /^application\/octet-stream\s*(;|$)/i;
-  if (path === "/api/access") return /^(application\/json|application\/x-www-form-urlencoded)\s*(;|$)/i;
+  if (path === "/api/access" || path === "/api/waitlist") return /^(application\/json|application\/x-www-form-urlencoded)\s*(;|$)/i;
   if (path === "/api/me/avatar") return /^multipart\/form-data\s*(;|$)/i;
   return /^application\/json\s*(;|$)/i;
 }

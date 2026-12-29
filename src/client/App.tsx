@@ -69,6 +69,9 @@ function MaintenanceScreen({ message }: { message: string }) {
   );
 }
 
+/** What stays open while the site is switched off ("binnenkort" mode): the owner's area, and the two legal pages (the landing page's sign-up form links to the privacy statement). */
+const OPEN_IN_MAINTENANCE = /^\/(admin|privacy\/?$|terms\/?$)/;
+
 /** One title per screen (WCAG 2.4.2); anything not listed keeps the default site title. */
 const TITLE_RULES: [RegExp, Key][] = [
   [/^\/login$/, "title.login"],
@@ -124,8 +127,24 @@ export function App({ onReady }: { onReady?: () => void }) {
     };
   }, [loc.pathname]);
 
-  if (maint?.on && !loc.pathname.startsWith("/admin")) {
-    return <MaintenanceScreen message={maint.message} />;
+  const blocked = !!maint?.on && !OPEN_IN_MAINTENANCE.test(loc.pathname);
+  useEffect(() => {
+    if (!blocked) return;
+    // The server shows the real landing page at this address. A visit that stayed inside the app (the "back" link of a legal page) gets it with one full
+    // load, at most once every 15 seconds, so a stale answer can never make a loop. If the load is skipped, the plain notice below is shown.
+    try {
+      const last = Number(sessionStorage.getItem("vibin-maint-reload") ?? "0");
+      if (Date.now() - last > 15_000) {
+        sessionStorage.setItem("vibin-maint-reload", String(Date.now()));
+        window.location.reload();
+      }
+    } catch {
+      /* storage unavailable: show the notice */
+    }
+  }, [blocked]);
+
+  if (blocked) {
+    return <MaintenanceScreen message={maint?.message ?? ""} />;
   }
 
   return (

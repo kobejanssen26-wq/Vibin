@@ -13,6 +13,7 @@ const NAV: { to: string; label: string; group: string; need: string }[] = [
   { to: "/admin", label: "Dashboard", group: "Dashboard", need: "any" },
   { to: "/admin/reports", label: "Reports", group: "Dashboard", need: "support" },
   { to: "/admin/support", label: "Support", group: "Dashboard", need: "support" },
+  { to: "/admin/signups", label: "Aanmeldingen", group: "Dashboard", need: "owner" },
   { to: "/admin/analytics", label: "Analytics", group: "Dashboard", need: "owner" },
   { to: "/admin/funnel", label: "Funnel & retention", group: "Dashboard", need: "owner" },
   { to: "/admin/activities", label: "Activities", group: "Activiteiten", need: "catalogue" },

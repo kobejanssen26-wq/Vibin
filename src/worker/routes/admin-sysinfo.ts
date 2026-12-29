@@ -94,6 +94,9 @@ export const TABLE_NOTES: Record<string, string> = {
   contract_versions: "Elke versie van een contract, onveranderlijk, met de volledige tekst en een vingerafdruk",
   contract_events: "De geschiedenis van een contract (gemaakt, nieuwe versie, elke statuswijziging, wie en waarom)",
   finance_entries: "Facturen, betalingen en creditnota's per bedrijf (alleen administratie: er wordt niets betaald of verstuurd)",
+  // De publieke beginpagina
+  signups: "Aanmeldingen vanaf de beginpagina: mensen die willen weten wanneer VIBIN live gaat en bedrijven die contact zochten (Admin → Aanmeldingen). Zonder account; alleen de eigenaar ziet dit",
+  landing_daily: "Hoe vaak de beginpagina bezocht is, per dag en per advertentie. Alleen tellers: geen persoon, geen cookie",
   // Databasebeheer (Admin -> Databasebeheer)
   db_change_sets: "Elke aanpassing en Excel-import vanuit Databasebeheer (wie, wanneer, welk bestand, toegepast of ongedaan gemaakt)",
   db_changes: "Per rij de oude en nieuwe waarden van die wijzigingen, waarmee ongedaan maken kan",

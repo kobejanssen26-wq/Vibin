@@ -4,6 +4,8 @@ import { useLang } from "../lib/i18n";
 
 /** Date these documents were last revised. Bump when the text below changes. */
 const LAST_UPDATED = "2026-09-09";
+/** The privacy statement changed on its own (the waiting list and business enquiries were added). */
+const PRIVACY_UPDATED = "2026-12-29";
 
 export function Legal({ tab }: { tab: "privacy" | "terms" }) {
   const { t, lang } = useLang();
@@ -68,7 +70,7 @@ function Privacy() {
   return (
     <article>
       <h1 className="text-2xl font-extrabold">Privacy Policy</h1>
-      <P>Last updated: {LAST_UPDATED}</P>
+      <P>Last updated: {PRIVACY_UPDATED}</P>
       <H>What we collect</H>
       <P>
         Account data: your email address and a hashed password. Profile data you
@@ -81,6 +83,23 @@ function Privacy() {
         We do not track your precise location continuously. Location is only a
         text label or coordinates you enter for a group. We do not sell personal
         data and we do not use third-party advertising trackers.
+      </P>
+      <H>Waiting list and business enquiries</H>
+      <P>
+        If you put your email address on the waiting list on our home page, we
+        store it with the time, the advertisement or link that brought you (its
+        campaign tags and the name of the website you came from) and the
+        version of the notice you saw. We use it only to tell you when VIBIN
+        opens, on the basis of your consent (Art. 6(1)(a)). We set no cookies
+        for this and we do not store your IP address. You can withdraw at any
+        time: email privacy@vibin.be and we delete your address.
+      </P>
+      <P>
+        If a company contacts us through the form for businesses, we store what
+        it filled in (company, contact person, email, website and message) to
+        answer it and follow it up (steps before a contract and our legitimate
+        interest, Art. 6(1)(b) and (f)). Only the owner of VIBIN can see these
+        details.
       </P>
       <H>How votes are used</H>
       <P>
@@ -105,6 +124,8 @@ function Privacy() {
         Data is kept while your account is active. When you delete your account,
         personal data is removed immediately; group content you created may be
         retained in anonymised form so other members’ plans stay intact.
+        Waiting-list addresses are kept until we have told you that VIBIN is
+        open, or until you ask us to delete them.
       </P>
       <H>Contact</H>
       <P>privacy@vibin.be</P>

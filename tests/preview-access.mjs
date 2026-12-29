@@ -101,6 +101,8 @@ async function adminCall(method, p, body) {
   return { status: res.status, data, text };
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** The public landing page ("binnenkort"): the home address answers 200 with it, so an advertisement or a shared link lands on a working page. */
+const isLanding = (r) => r.status === 200 && r.text.includes("Binnenkort beschikbaar") && r.text.includes('action="/api/waitlist"');
 const CACHE_WAIT = 16_000; // the worker caches maintenance settings for 15 s
 
 let server;
@@ -135,7 +137,7 @@ async function main() {
 
   console.log("\n[A] maintenance ON, no access code configured");
   let r = await req("GET", "/");
-  ok("page is the coming-soon page (503)", r.status === 503 && r.text.includes("Binnenkort beschikbaar"), r.status);
+  ok("page is the landing page (200, with the sign-up form)", isLanding(r), r.status);
   ok("page offers the access-code form", r.text.includes('action="/api/access"') && r.text.includes('name="code"'));
   ok("maintenance message is HTML-escaped", r.text.includes("&lt;b&gt;aan&lt;/b&gt; iets &amp; meer") && !r.text.includes("<b>aan</b>"));
   r = await req("GET", "/api/status");
@@ -156,7 +158,7 @@ async function main() {
   r = await req("POST", "/api/access", { form: { code: "WRONG-CODE-1" } });
   ok("wrong code via form → 303 back with ?toegang=fout, no cookie", r.status === 303 && r.location === "/?toegang=fout" && !r.setCookie, { s: r.status, l: r.location });
   r = await req("GET", "/?toegang=fout");
-  ok("page shows 'Die code klopt niet.' with the form open", r.text.includes("Die code klopt niet.") && r.text.includes("<details open"));
+  ok("page shows 'Die code klopt niet.' with the form open", r.text.includes("Die code klopt niet.") && /<details[^>]*\sopen[\s>]/.test(r.text));
   r = await req("POST", "/api/access", { json: { code: "WRONG-CODE-1" } });
   ok("wrong code via JSON → 401, no cookie", r.status === 401 && !r.setCookie && r.data?.error === "invalid_code", r.status);
   r = await req("POST", "/api/access", { json: { code: 12345 } });
@@ -184,13 +186,13 @@ async function main() {
 
   console.log("\n[D] without / with a forged pass");
   r = await req("GET", "/");
-  ok("no cookie → still the coming-soon page", r.status === 503);
+  ok("no cookie → still the landing page", isLanding(r), r.status);
   const [name, val] = pass1.split("=");
   const [exp, sig] = val.split(".");
   r = await req("GET", "/", { cookie: `${name}=${Number(exp) + 100000}.${sig}` });
-  ok("tampered expiry → coming-soon", r.status === 503);
+  ok("tampered expiry → landing page", isLanding(r), r.status);
   r = await req("GET", "/", { cookie: `${name}=${exp}.${"0".repeat(64)}` });
-  ok("forged signature → coming-soon", r.status === 503);
+  ok("forged signature → landing page", isLanding(r), r.status);
   r = await req("GET", "/api/categories", { cookie: `${name}=garbage` });
   ok("garbage cookie → API 503", r.status === 503);
   r = await req("GET", "/admin");
@@ -202,7 +204,7 @@ async function main() {
   setSetting("preview_access_code", storedFor("NEW-CODE-7777"));
   await sleep(CACHE_WAIT);
   r = await req("GET", "/", { cookie: pass1 });
-  ok("old pass no longer works", r.status === 503, r.status);
+  ok("old pass no longer works", isLanding(r), r.status);
   r = await req("POST", "/api/access", { json: { code: CODE } });
   ok("old code rejected", r.status === 401);
   r = await req("POST", "/api/access", { json: { code: "new-code-7777" } });
@@ -213,7 +215,7 @@ async function main() {
   setSetting("preview_access_code", "");
   await sleep(CACHE_WAIT);
   r = await req("GET", "/", { cookie: pass2 });
-  ok("pass stops working once the code is cleared", r.status === 503, r.status);
+  ok("pass stops working once the code is cleared", isLanding(r), r.status);
   r = await req("POST", "/api/access", { json: { code: "new-code-7777" } });
   ok("cleared code cannot be used", r.status === 401);
 
@@ -246,7 +248,7 @@ async function main() {
   ok("settings say no code is set", r.data?.previewAccessSet === false, r.data);
   await sleep(CACHE_WAIT);
   r = await req("GET", "/", { cookie: pass3 });
-  ok("the old pass stops working after clearing", r.status === 503, r.status);
+  ok("the old pass stops working after clearing", isLanding(r), r.status);
 }
 
 try {

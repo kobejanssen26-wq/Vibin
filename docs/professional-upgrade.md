@@ -279,3 +279,11 @@ Plak het token alleen daar, nooit in een chat. Het `GITHUB_TOKEN` voor het besta
 Hoe het werkt: de bestanden reizen mee in de build (`dist/starter-files/`, een map die de Worker nooit aan het publiek geeft — getest in alle schrijfwijzen), en gaan bij de klik door dezelfde controles als een gewone upload (type, inhoud, SVG zonder scripts, grootte, ruimte, vingerafdruk), in groepjes van 10. Wat er al staat wordt nooit overschreven; opnieuw klikken voegt niets dubbel toe. De lijst staat in `src/worker/lib/starter-files.ts`. Test: `tests/starter-files-api.mjs`.
 
 **De social-media-video.** Er is in dit project, in de git-geschiedenis en op de machine waar ik werk **geen video** gevonden (geen mp4, mov, webm of gif), dus die kon ik niet toevoegen. Het bestandsbeheer neemt nu wel video's aan (**mp4, mov en webm**, als download, nooit afgespeeld in de pagina; de inhoud wordt gecontroleerd op de eerste bytes) zodat je de video zelf kunt uploaden bij *Marketing → Social media*. Let op: de grens is **10 MB per bestand**; een korte clip van 15–20 seconden in 720p past meestal. Is de video groter, dan kan die grens verhoogd worden.
+
+## 16. De beginpagina voor advertenties (binnenkort-scherm)
+
+Het scherm dat bezoekers zien zolang de site in binnenkort-modus staat, is vervangen door een echte beginpagina: een belofte met meteen een **e-mailveld voor de wachtlijst**, uitleg in drie stappen, de sterke punten van VIBIN,
+een **formulier voor bedrijven** en veelgestelde vragen. Het adres `/` geeft nu status 200 (advertentieplatforms keuren dat goed en een gedeelde link krijgt een voorbeeldafbeelding); andere adressen blijven 503.
+Privacyverklaring en voorwaarden blijven leesbaar. De aanmeldingen staan in **Admin → Aanmeldingen** (alleen de eigenaar): cijfers, per advertentie het aantal bezoeken en aanmeldingen, een **linkmaker** voor je advertenties,
+CSV-download, en bij een bedrijf de knop "Zet in Bedrijven & Partners". Er worden geen cookies gezet en geen IP-adressen bewaard. Alles staat uitgelegd in `docs/landing-page.md`.
+Nieuwe tabellen: `signups` en `landing_daily` (migratie `0022_signups.sql`, alleen toevoegingen; `deploy.bat` voert die zelf uit). Tests: `tests/landing-api.mjs` en `tests/landing-ui.mjs`.
