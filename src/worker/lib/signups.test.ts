@@ -106,8 +106,8 @@ describe("the count on the page and visit counting", () => {
     expect(socialProofText(null)).toBeNull();
     expect(socialProofText(0)).toBeNull();
     expect(socialProofText(SOCIAL_PROOF_MIN - 1)).toBeNull();
-    expect(socialProofText(SOCIAL_PROOF_MIN)).toBe(`Al ${SOCIAL_PROOF_MIN} mensen staan op de lijst`);
-    expect(socialProofText(1234)).toMatch(/^Al 1[.\s\u00a0]?234 mensen staan op de lijst$/);
+    expect(socialProofText(SOCIAL_PROOF_MIN)).toBe(`${SOCIAL_PROOF_MIN} people are already on the list`);
+    expect(socialProofText(1234)).toMatch(/^1[,.\s\u00a0]?234 people are already on the list$/);
   });
   it("does not count robots, link previews and scripts as a visit", () => {
     for (const ua of ["Googlebot/2.1", "facebookexternalhit/1.1", "WhatsApp/2.23", "Mozilla/5.0 (compatible; bingbot/2.0)", "curl/8.4.0", "python-requests/2.31", "Mozilla/5.0 HeadlessChrome/120", "Slackbot-LinkExpanding 1.0", "", undefined, null]) {

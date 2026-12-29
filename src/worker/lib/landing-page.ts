@@ -1,25 +1,25 @@
 /**
  * The public landing page: what a visitor sees at https://vibin.be while the site is in "binnenkort" mode (Admin → Settings).
  *
- * A "blijf op de hoogte" page, in the style of the pre-launch pages of other sites: one screen, one message, one action (an e-mail field),
- * in the dark VIBIN colours with a bit of life: the logo moves, a small progress line says where things stand, there is confetti after signing up.
- * Deliberately short. VIBIN is in an early phase and may change direction, so the page says where things stand and nothing more about the
- * product: no explanation of what VIBIN is, no feature sections, no promises. The form for companies is folded away under one line.
+ * A "stay updated" page, in the style of the pre-launch pages of other sites: one screen, one message, one action (an e-mail field), in English,
+ * in the dark VIBIN colours with a bit of life: the logo draws itself once and its dot drops into the V, two big faint V's drift in the corners, and
+ * there is confetti after signing up. Deliberately short. VIBIN is in an early phase and may change direction, so the page says where things stand and
+ * nothing more about the product: no explanation of what VIBIN is, no feature sections, no promises. The form for companies is folded away under one line.
  *
  * It is one self-contained HTML page made here, not part of the React app, so it loads fast, works without JavaScript (the forms are plain
  * forms; the small script only makes them smoother) and keeps working while the app itself is switched off. The page policy
  * (middleware/web-hardening.ts) allows no inline script, so the script is a separate file served by the Worker at LANDING_JS_PATH.
  *
  * What it avoids on purpose (see docs/landing-page.md): sections that explain a product, rows of three cards with icons, a made-up product picture,
- * gradients and glow, stock phrases and buzzwords. landing-page.test.ts keeps it that way.
+ * gradients and glow, endless bobbing, stock phrases and buzzwords. landing-page.test.ts keeps it that way.
  *
  * Everything a visitor can influence (the owner's notice, the flash message, the advertisement tags, the referrer) passes through `esc()`
  * or a whitelist before it reaches the HTML.
  */
 import { CONTACT_EMAIL, socialProofText, type Attribution } from "./signups";
 
-export const LANDING_TITLE = "VIBIN | Blijf op de hoogte";
-export const LANDING_DESCRIPTION = "VIBIN is nog in de maak. Laat je e-mailadres achter en blijf op de hoogte.";
+export const LANDING_TITLE = "VIBIN | Stay updated";
+export const LANDING_DESCRIPTION = "VIBIN is still in the making. Leave your email address and we'll keep you posted.";
 /** The maintenance message the owner never changed: not worth a banner. */
 export const DEFAULT_NOTICE = "We werken aan iets moois. Tot snel!";
 export { CONTACT_EMAIL };
@@ -48,11 +48,11 @@ export function parseFlash(get: (k: string) => string | null | undefined): Flash
 }
 
 const FLASH_TEXT: Record<string, string> = {
-  email: "Dat e-mailadres lijkt niet te kloppen. Controleer het even.",
-  company: "Vul de naam van je bedrijf of organisatie in.",
-  website: "Dat webadres lijkt niet te kloppen. Laat het leeg of vul bv. www.jouwbedrijf.be in.",
-  wacht: "Even geduld: er zijn te veel pogingen vanaf dit toestel. Probeer het over een paar minuten opnieuw.",
-  storing: "Er ging iets mis aan onze kant. Probeer het over een paar minuten opnieuw, of mail ons.",
+  email: "That email address doesn't look right. Please check it.",
+  company: "Please enter the name of your company or organisation.",
+  website: "That web address doesn't look right. Leave it empty or use something like www.yourcompany.com.",
+  wacht: "Too many attempts from this device. Please try again in a few minutes.",
+  storing: "Something went wrong on our side. Please try again in a few minutes, or email us.",
 };
 const flashText = (f: Flash | null, kind: FlashKind): string => {
   if (!f || f.kind !== kind || f.type === "ok") return "";
@@ -63,11 +63,14 @@ const flashText = (f: Flash | null, kind: FlashKind): string => {
  * Small pieces
  * ------------------------------------------------------------------------------------------ */
 
-/** The logo's V with its dot: the strokes and the dot move a little (see the style). */
-const LOGO = `<svg class="mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><line class="s1" x1="10" y1="8" x2="24" y2="40" stroke="#3155ff" stroke-width="9" stroke-linecap="round"/><line class="s2" x1="38" y1="8" x2="24" y2="40" stroke="#b8f23d" stroke-width="9" stroke-linecap="round"/><circle class="dot" cx="24" cy="40" r="4.2" fill="#f7f8fc"/></svg>`;
-/** The same V, huge and faint, in two corners of the page. */
+/**
+ * The logo, exactly as in the brand files (brand/vibin-mark-on-dark.svg): two strokes meeting at the bottom and the light dot at that meeting point.
+ * On load the strokes draw themselves and the dot drops into the V; then it stays as it is. (The strokes are paths of length 35 for the drawing effect.)
+ */
+const LOGO = `<svg class="mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path class="s1" d="M10 8L24 40" fill="none" stroke="#3155ff" stroke-width="9" stroke-linecap="round"/><path class="s2" d="M38 8L24 40" fill="none" stroke="#b8f23d" stroke-width="9" stroke-linecap="round"/><circle class="dot" cx="24" cy="40" r="4.2" fill="#f7f8fc"/></svg>`;
+/** The same logo, huge and faint, in two corners of the page: also with its dot at the bottom of the V. */
 const BIG_V = (cls: string) =>
-  `<svg class="bgv ${cls}" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><line x1="10" y1="8" x2="24" y2="40" stroke="#3155ff" stroke-width="9" stroke-linecap="round"/><line x1="38" y1="8" x2="24" y2="40" stroke="#b8f23d" stroke-width="9" stroke-linecap="round"/></svg>`;
+  `<svg class="bgv ${cls}" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><line x1="10" y1="8" x2="24" y2="40" stroke="#3155ff" stroke-width="9" stroke-linecap="round"/><line x1="38" y1="8" x2="24" y2="40" stroke="#b8f23d" stroke-width="9" stroke-linecap="round"/><circle cx="24" cy="40" r="4.2" fill="#f7f8fc"/></svg>`;
 
 /** The hidden fields that carry the advertisement and the referrer along with a sign-up (so it also works without JavaScript). */
 const hidden = (kind: "user" | "business", a: Attribution, ref: string): string =>
@@ -77,13 +80,13 @@ const hidden = (kind: "user" | "business", a: Attribution, ref: string): string 
   (a.campaign ? `<input type="hidden" name="utm_campaign" value="${esc(a.campaign)}">` : "") +
   (a.content ? `<input type="hidden" name="utm_content" value="${esc(a.content)}">` : "") +
   (ref ? `<input type="hidden" name="ref" value="${esc(ref)}">` : "") +
-  `<div class="hp" aria-hidden="true"><label>Laat dit veld leeg <input type="text" name="nickname" tabindex="-1" autocomplete="off"></label></div>`;
+  `<div class="hp" aria-hidden="true"><label>Leave this field empty <input type="text" name="nickname" tabindex="-1" autocomplete="off"></label></div>`;
 
 /** What replaces a form once it worked (also the content of the <template> the script copies). */
 const successUser = (): string =>
-  `<div class="ok" role="status" tabindex="-1"><p class="ok-title">Top, bedankt!</p><p>We laten je weten wanneer er iets te zien is.</p></div>`;
+  `<div class="ok" role="status" tabindex="-1"><p class="ok-title">You're on the list!</p><p>We'll let you know when there's something to see.</p></div>`;
 const successBusiness = (): string =>
-  `<div class="ok" role="status" tabindex="-1"><p class="ok-title">Bedankt.</p><p>We hebben je bericht ontvangen en nemen contact met je op.</p></div>`;
+  `<div class="ok" role="status" tabindex="-1"><p class="ok-title">Thanks.</p><p>We've received your message and will get back to you.</p></div>`;
 
 /** The e-mail form. */
 function userBox(o: LandingOptions): string {
@@ -93,19 +96,12 @@ function userBox(o: LandingOptions): string {
   return `<div class="box" id="aanmelden" data-signup-box>
 <form method="post" action="/api/waitlist" data-signup="user" novalidate>
 ${hidden("user", o.attribution, o.referrer)}
-<label class="sr" for="email">Je e-mailadres</label>
-<div class="row"><input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="jouw@e-mailadres.be" required maxlength="254" aria-describedby="email-msg"><button class="btn" type="submit">Blijf op de hoogte</button></div>
+<label class="sr" for="email">Your email address</label>
+<div class="row"><input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com" required maxlength="254" aria-describedby="email-msg"><button class="btn" type="submit">Keep me posted</button></div>
 <p class="msg${err ? " err" : ""}" id="email-msg" ${err ? 'role="alert"' : 'aria-live="polite"'}>${esc(err)}</p>
-<p class="fine">We gebruiken je e-mailadres alleen om je op de hoogte te houden van VIBIN. Lees de <a href="/privacy">privacyverklaring</a>.</p>${proof ? `\n<p class="fine">${esc(proof)}.</p>` : ""}
+<p class="fine">We only use your email address to keep you posted about VIBIN. Read our <a href="/privacy">privacy statement</a>.</p>${proof ? `\n<p class="fine">${esc(proof)}.</p>` : ""}
 </form></div>`;
 }
-
-/** Where things stand: the three stages, with a marker on the current one. */
-const PROGRESS = `<ol class="steps" aria-label="Hoe ver we zijn">
-<li class="done"><span class="pip"></span>Idee</li>
-<li class="now" aria-current="step"><span class="pip"></span>Concept<small>we zitten hier</small></li>
-<li><span class="pip"></span>Eerste versie</li>
-</ol>`;
 
 /** The small form for companies. */
 function businessBox(o: LandingOptions): string {
@@ -115,15 +111,15 @@ function businessBox(o: LandingOptions): string {
 <form method="post" action="/api/waitlist" data-signup="business" novalidate>
 ${hidden("business", o.attribution, o.referrer)}
 <div class="grid2">
-<div><label class="l" for="biz-company">Bedrijf of organisatie</label><input id="biz-company" name="company" type="text" autocomplete="organization" required maxlength="160"></div>
-<div><label class="l" for="biz-website">Website <small>(optioneel)</small></label><input id="biz-website" name="website" type="text" inputmode="url" autocomplete="url" autocapitalize="off" maxlength="200"></div>
-<div><label class="l" for="biz-name">Jouw naam <small>(optioneel)</small></label><input id="biz-name" name="name" type="text" autocomplete="name" maxlength="120"></div>
-<div><label class="l" for="biz-email">E-mailadres</label><input id="biz-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required maxlength="254"></div>
+<div><label class="l" for="biz-company">Company or organisation</label><input id="biz-company" name="company" type="text" autocomplete="organization" required maxlength="160"></div>
+<div><label class="l" for="biz-website">Website <small>(optional)</small></label><input id="biz-website" name="website" type="text" inputmode="url" autocomplete="url" autocapitalize="off" maxlength="200"></div>
+<div><label class="l" for="biz-name">Your name <small>(optional)</small></label><input id="biz-name" name="name" type="text" autocomplete="name" maxlength="120"></div>
+<div><label class="l" for="biz-email">Email address</label><input id="biz-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required maxlength="254"></div>
 </div>
-<label class="l" for="biz-message">Bericht <small>(optioneel)</small></label><textarea id="biz-message" name="message" maxlength="2000" rows="3"></textarea>
+<label class="l" for="biz-message">Message <small>(optional)</small></label><textarea id="biz-message" name="message" maxlength="2000" rows="3"></textarea>
 <p class="msg${err ? " err" : ""}" id="biz-msg" ${err ? 'role="alert"' : 'aria-live="polite"'}>${esc(err)}</p>
-<button class="btn" type="submit">Neem contact met me op</button>
-<p class="fine">We gebruiken je gegevens alleen om contact met je op te nemen. Lees de <a href="/privacy">privacyverklaring</a>.</p>
+<button class="btn" type="submit">Get in touch</button>
+<p class="fine">We only use your details to get in touch with you. Read our <a href="/privacy">privacy statement</a>.</p>
 </form></div>`;
 }
 
@@ -150,8 +146,8 @@ export interface LandingOptions {
 }
 
 const GATE_NOTE: Record<string, string> = {
-  fout: "Die code klopt niet.",
-  wacht: "Te veel pogingen. Probeer het over een paar minuten opnieuw.",
+  fout: "That code isn't right.",
+  wacht: "Too many attempts. Try again in a few minutes.",
 };
 
 export function renderLanding(o: LandingOptions): string {
@@ -160,9 +156,9 @@ export function renderLanding(o: LandingOptions): string {
   const url = `${o.origin}/`;
   const ogImage = `${o.origin}/og.png`;
   const bizOpen = o.flash && o.flash.kind === "bedrijf" ? " open" : "";
-  const mail = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Vraag van een bedrijf")}`;
+  const mail = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Question from a business")}`;
   return `<!doctype html>
-<html lang="nl"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#101426">
@@ -173,45 +169,44 @@ export function renderLanding(o: LandingOptions): string {
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta property="og:type" content="website"><meta property="og:site_name" content="VIBIN"><meta property="og:locale" content="nl_BE">
+<meta property="og:type" content="website"><meta property="og:site_name" content="VIBIN"><meta property="og:locale" content="en_GB">
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:title" content="VIBIN">
-<meta property="og:description" content="VIBIN is nog in de maak. Blijf op de hoogte.">
+<meta property="og:description" content="VIBIN is still in the making. Stay updated.">
 <meta property="og:image" content="${esc(ogImage)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="VIBIN">
-<meta name="twitter:description" content="VIBIN is nog in de maak. Blijf op de hoogte.">
+<meta name="twitter:description" content="VIBIN is still in the making. Stay updated.">
 <meta name="twitter:image" content="${esc(ogImage)}">
 <style>${LANDING_CSS}</style></head>
 <body data-page="landing">
-<a class="skip" href="#main">Naar de inhoud</a>
+<a class="skip" href="#main">Skip to content</a>
 <div class="bg" aria-hidden="true">${BIG_V("v1")}${BIG_V("v2")}</div>
 <div class="page">
 <main id="main">
 ${o.notice ? `<p class="notice" role="note">${esc(o.notice)}</p>` : ""}
 <section class="hero" aria-labelledby="titel">
 ${LOGO}
-<h1 id="titel">VIBIN is nog in de maak.</h1>
-<p class="lede">We zijn bezig om van een idee een concept te maken. Laat je e-mailadres achter, dan laten we je weten wanneer er iets te zien is.</p>
+<h1 id="titel">VIBIN is still in the making.</h1>
+<p class="lede">We're turning an idea into a concept. Leave your email address and we'll let you know when there's something to see.</p>
 ${userBox(o)}
-${PROGRESS}
 </section>
-<section class="biz" aria-label="Voor bedrijven">
-<details id="bedrijven"${bizOpen}><summary>Ben je een bedrijf of organisator?</summary>
+<section class="biz" aria-label="For businesses">
+<details id="bedrijven"${bizOpen}><summary>Are you a business or an organiser?</summary>
 <div class="panel">
-<p>Organiseer je activiteiten of heb je een locatie? Laat het ons weten, dan nemen we contact met je op. Liever mailen? <a href="${esc(mail)}">${CONTACT_EMAIL}</a></p>
+<p>Do you organise activities or run a venue? Let us know and we'll get in touch. Prefer email? <a href="${esc(mail)}">${CONTACT_EMAIL}</a></p>
 ${businessBox(o)}
 </div></details>
 </section>
 </main>
 <footer class="foot">
-<div class="links"><a href="/privacy">Privacy</a><a href="/terms">Voorwaarden</a><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></div>
-<details class="access"${o.gate ? " open" : ""}><summary>Heb je een toegangscode?</summary>
+<div class="links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></div>
+<details class="access"${o.gate ? " open" : ""}><summary>Have an access code?</summary>
 <form method="post" action="/api/access" autocomplete="off">
-<input name="code" type="password" placeholder="Toegangscode" aria-label="Toegangscode" autocomplete="off" autocapitalize="off" required maxlength="128"${o.gate ? " autofocus" : ""}>
+<input name="code" type="password" placeholder="Access code" aria-label="Access code" autocomplete="off" autocapitalize="off" required maxlength="128"${o.gate ? " autofocus" : ""}>
 <button class="btn" type="submit">Open</button>
 </form>${gateNote ? `<p class="err" role="alert">${gateNote}</p>` : ""}</details>
-<p class="copy">© ${o.year} VIBIN · <a href="/admin">Beheer</a></p>
+<p class="copy">© ${o.year} VIBIN · <a href="/admin">Admin</a></p>
 </footer>
 </div>
 <template id="tpl-user-ok">${successUser()}</template>
@@ -245,10 +240,10 @@ a{color:inherit}
 main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:44px 22px 20px;text-align:center}
 .notice{width:100%;max-width:36rem;margin:0 0 22px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;font-size:15px}
 .hero{width:100%;max-width:36rem}
-.mark{display:block;width:84px;height:84px;margin:0 auto 20px;animation:float 5s ease-in-out infinite}
-.mark .s1{transform-origin:24px 40px;animation:swayl 3.2s ease-in-out infinite}
-.mark .s2{transform-origin:24px 40px;animation:swayr 3.2s ease-in-out infinite}
-.mark .dot{animation:hop 1.6s ease-in-out infinite}
+.mark{display:block;width:84px;height:84px;margin:0 auto 20px;overflow:visible}
+.mark .s1,.mark .s2{stroke-dasharray:35;animation:draw .55s cubic-bezier(.3,.7,.3,1) both}
+.mark .s2{animation-delay:.12s}
+.mark .dot{animation:drop .75s .6s both}
 h1{margin:0;font-size:clamp(2.3rem,8vw,4.1rem);line-height:1.04;letter-spacing:-.045em;font-weight:800;text-wrap:balance}
 .lede{max-width:28em;margin:18px auto 0;color:var(--muted);font-size:1.08rem;text-wrap:pretty}
 .box{margin:30px auto 0;max-width:32rem;text-align:left}
@@ -268,18 +263,6 @@ input::placeholder,textarea::placeholder{color:#8f97bd}
 .ok{padding:18px 20px;border:1.5px solid var(--lime);border-radius:16px;background:rgba(184,242,61,.1);text-align:center;outline:none}
 .ok p{margin:0}
 .ok-title{margin-bottom:2px!important;font-size:1.25rem;font-weight:800}
-
-.steps{position:relative;display:flex;max-width:23rem;margin:44px auto 0;padding:0;list-style:none}
-.steps::before,.steps::after{content:"";position:absolute;top:10px;height:2px;left:16.66%}
-.steps::before{right:16.66%;background:var(--line)}
-.steps::after{width:33.33%;background:var(--lime)}
-.steps li{position:relative;z-index:1;display:flex;flex:1;flex-direction:column;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
-.pip{position:relative;display:block;width:22px;height:22px;border:2px solid var(--line);border-radius:50%;background:var(--navy)}
-.done .pip{border-color:var(--lime);background:var(--lime)}
-.now{color:var(--ink);font-weight:700}
-.now .pip{border-color:var(--lime)}
-.now .pip::after{content:"";position:absolute;inset:-7px;border:2px solid var(--lime);border-radius:50%;animation:ring 2s ease-out infinite}
-.steps small{display:block;margin-top:-4px;color:var(--lime);font-size:12.5px;font-weight:700}
 
 .biz{width:100%;max-width:36rem;margin-top:40px}
 .biz summary,.access summary{list-style:none;cursor:pointer}
@@ -316,18 +299,14 @@ input::placeholder,textarea::placeholder{color:#8f97bd}
 .confetti i{position:absolute;left:-4px;top:-7px;width:9px;height:14px;border-radius:2px;animation:burst 1.3s cubic-bezier(.15,.7,.3,1) both}
 
 .hero>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
-.hero>:nth-child(2){animation-delay:.06s}.hero>:nth-child(3){animation-delay:.12s}.hero>:nth-child(4){animation-delay:.18s}.hero>:nth-child(5){animation-delay:.26s}
-.hero>.mark{animation:rise .7s cubic-bezier(.2,.7,.2,1) both,float 5s ease-in-out .7s infinite}
-.biz{animation:rise .7s .34s cubic-bezier(.2,.7,.2,1) both}
+.hero>:nth-child(2){animation-delay:.06s}.hero>:nth-child(3){animation-delay:.12s}.hero>:nth-child(4){animation-delay:.18s}
+.biz{animation:rise .7s .3s cubic-bezier(.2,.7,.2,1) both}
 
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-@keyframes swayl{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg)}}
-@keyframes swayr{0%,100%{transform:rotate(0)}50%{transform:rotate(6deg)}}
-@keyframes hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-6px)}}
+@keyframes draw{from{stroke-dashoffset:35}to{stroke-dashoffset:0}}
+@keyframes drop{0%{transform:translateY(-36px);opacity:0;animation-timing-function:ease-in}12%{opacity:1}58%{transform:translateY(0);animation-timing-function:ease-out}76%{transform:translateY(-5px);animation-timing-function:ease-in}100%{transform:translateY(0)}}
 @keyframes drift{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(-2vmin,-3vmin) rotate(3deg)}}
 @keyframes drift2{0%,100%{transform:rotate(-16deg) translate(0,0)}50%{transform:rotate(-11deg) translate(2vmin,3vmin)}}
-@keyframes ring{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.5);opacity:0}}
 @keyframes burst{0%{transform:translate(0,0) rotate(0);opacity:1}65%{opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 90px)) rotate(var(--r));opacity:0}}
 
 @media (max-width:480px){.row{flex-direction:column}.row .btn,.panel .btn{width:100%}.row input{text-align:left}}
@@ -415,7 +394,7 @@ export const LANDING_JS = String.raw`(function () {
     var better = suggest(input.value.trim());
     if (!better) { return; }
     var b = document.createElement("button");
-    b.type = "button"; b.className = "hint"; b.textContent = "Bedoel je " + better + "?";
+    b.type = "button"; b.className = "hint"; b.textContent = "Did you mean " + better + "?";
     b.addEventListener("click", function () { input.value = better; b.parentNode.removeChild(b); input.focus(); });
     var msg = form.querySelector(".msg");
     msg.parentNode.insertBefore(b, msg.nextSibling);
@@ -424,7 +403,7 @@ export const LANDING_JS = String.raw`(function () {
   function success(form, kind) {
     var box = form.closest("[data-signup-box]");
     var tpl = document.getElementById(kind === "business" ? "tpl-business-ok" : "tpl-user-ok");
-    if (!box || !tpl) { setMessage(form, "Gelukt.", false); return; }
+    if (!box || !tpl) { setMessage(form, "Done.", false); return; }
     box.innerHTML = "";
     box.appendChild(tpl.content.cloneNode(true));
     var ok = box.querySelector(".ok");
@@ -438,32 +417,32 @@ export const LANDING_JS = String.raw`(function () {
     var kind = form.getAttribute("data-signup");
     var email = field(form, "email");
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email.value.trim())) {
-      setMessage(form, "Dat e-mailadres lijkt niet te kloppen. Controleer het even.", true);
+      setMessage(form, "That email address doesn't look right. Please check it.", true);
       email.focus();
       return;
     }
     if (kind === "business") {
       var company = field(form, "company");
-      if (company && company.value.trim().length < 2) { setMessage(form, "Vul de naam van je bedrijf of organisatie in.", true); company.focus(); return; }
+      if (company && company.value.trim().length < 2) { setMessage(form, "Please enter the name of your company or organisation.", true); company.focus(); return; }
     }
     var data = {}, fd = new FormData(form);
     fd.forEach(function (v, k) { data[k] = typeof v === "string" ? v : ""; });
     data.kind = kind === "business" ? "business" : "user";
     var button = form.querySelector("button[type=submit]");
     if (button) { button.disabled = true; }
-    setMessage(form, "Even geduld…", false);
+    setMessage(form, "One moment…", false);
     fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(data) })
       .then(function (res) { return res.json().catch(function () { return {}; }).then(function (body) { return { status: res.status, body: body }; }); })
       .then(function (r) {
         if (r.status >= 200 && r.status < 300 && r.body && r.body.ok) { success(form, kind); return; }
         if (button) { button.disabled = false; }
-        var text = r.body && r.body.message ? r.body.message : "Er ging iets mis. Probeer het zo meteen opnieuw.";
+        var text = r.body && r.body.message ? r.body.message : "Something went wrong. Please try again in a moment.";
         setMessage(form, text, true);
         if (r.body && r.body.field) { var f = field(form, r.body.field); if (f) { f.focus(); } }
       })
       .catch(function () {
         if (button) { button.disabled = false; }
-        setMessage(form, "Geen verbinding. Controleer je internet en probeer het opnieuw.", true);
+        setMessage(form, "No connection. Check your internet and try again.", true);
       });
   }
 

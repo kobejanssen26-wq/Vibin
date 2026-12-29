@@ -158,7 +158,7 @@ async function main() {
   r = await req("POST", "/api/access", { form: { code: "WRONG-CODE-1" } });
   ok("wrong code via form → 303 back with ?toegang=fout, no cookie", r.status === 303 && r.location === "/?toegang=fout" && !r.setCookie, { s: r.status, l: r.location });
   r = await req("GET", "/?toegang=fout");
-  ok("page shows 'Die code klopt niet.' with the form open", r.text.includes("Die code klopt niet.") && /<details[^>]*\sopen[\s>]/.test(r.text));
+  ok("page shows \"That code isn't right.\" with the form open", r.text.includes("That code isn't right.") && /<details[^>]*\sopen[\s>]/.test(r.text));
   r = await req("POST", "/api/access", { json: { code: "WRONG-CODE-1" } });
   ok("wrong code via JSON → 401, no cookie", r.status === 401 && !r.setCookie && r.data?.error === "invalid_code", r.status);
   r = await req("POST", "/api/access", { json: { code: 12345 } });

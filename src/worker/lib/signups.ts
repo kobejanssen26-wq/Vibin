@@ -130,9 +130,9 @@ export type SignupField = "email" | "company" | "website";
 export type SignupCheck = { ok: true; value: CleanSignup } | { ok: false; field: SignupField };
 
 export const FIELD_MESSAGES: Record<SignupField, string> = {
-  email: "Dat e-mailadres lijkt niet te kloppen. Controleer het even.",
-  company: "Vul de naam van je bedrijf of organisatie in.",
-  website: "Dat webadres lijkt niet te kloppen. Laat het leeg of vul bv. www.jouwbedrijf.be in.",
+  email: "That email address doesn't look right. Please check it.",
+  company: "Please enter the name of your company or organisation.",
+  website: "That web address doesn't look right. Leave it empty or use something like www.yourcompany.com.",
 };
 
 /** Turn what arrived (a JSON body or a form post) into a clean sign-up, or say which field is wrong. */
@@ -241,10 +241,10 @@ export async function userSignupCount(env: Env): Promise<number | null> {
   }
 }
 
-/** "Al 1.234 mensen staan op de lijst" once there are enough people for it to mean something; otherwise null. */
+/** "1,234 people are already on the list" once there are enough people for it to mean something; otherwise null. */
 export function socialProofText(n: number | null): string | null {
   if (n == null || n < SOCIAL_PROOF_MIN) return null;
-  return `Al ${n.toLocaleString("nl-BE")} ${n === 1 ? "persoon staat" : "mensen staan"} op de lijst`;
+  return `${n.toLocaleString("en-GB")} ${n === 1 ? "person is" : "people are"} already on the list`;
 }
 
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|preview|embed|monitor|uptime|lighthouse|headless|curl|wget|python-requests|go-http|okhttp|java\//i;

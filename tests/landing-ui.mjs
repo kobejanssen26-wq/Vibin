@@ -50,10 +50,10 @@ async function main() {
     await page.goto(`${BASE}/?utm_source=instagram&utm_medium=advertentie&utm_campaign=lancering`, { waitUntil: "networkidle" });
     ok(`${label}: the headline and the e-mail field are on screen at once, without scrolling`, await (async () => {
       const h1 = await page.locator("h1").boundingBox();
-      const btn = await page.getByRole("button", { name: "Blijf op de hoogte" }).boundingBox();
+      const btn = await page.getByRole("button", { name: "Keep me posted" }).boundingBox();
       return !!h1 && !!btn && h1.y >= 0 && btn.y + btn.height <= height;
     })());
-    ok(`${label}: one h1 that says where things stand, language is Dutch, title mentions VIBIN`, (await page.locator("h1").count()) === 1 && (await page.locator("h1").innerText()) === "VIBIN is nog in de maak." && (await page.locator("html").getAttribute("lang")) === "nl" && /VIBIN/.test(await page.title()));
+    ok(`${label}: one h1 that says where things stand, language is English, title mentions VIBIN`, (await page.locator("h1").count()) === 1 && (await page.locator("h1").innerText()) === "VIBIN is still in the making." && (await page.locator("html").getAttribute("lang")) === "en" && /VIBIN/.test(await page.title()));
     ok(`${label}: no sideways scrolling`, (await sideways(page)) <= 0, await sideways(page));
     ok(`${label}: no script errors, blocked requests or policy violations`, errors.length === 0, errors.slice(0, 4));
     ok(`${label}: the text is readable (at least 16 px)`, (await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".lede")).fontSize))) >= 16);
@@ -64,21 +64,21 @@ async function main() {
     ok(`${label}: buttons and fields are big enough to tap (40 px)`, tapTargets.every(([, hgt]) => hgt >= 40), tapTargets.filter(([, hgt]) => hgt < 40));
 
     console.log(`\n[2] Staying informed: a person puts their address in (${label})`);
-    const emailField = page.getByRole("textbox", { name: "Je e-mailadres", exact: true });
+    const emailField = page.getByRole("textbox", { name: "Your email address", exact: true });
     const countBefore = Number((await h.rows("SELECT count(*) AS n FROM signups"))[0].n);
     await emailField.fill("jan@");
-    await page.getByRole("button", { name: "Blijf op de hoogte" }).click();
-    ok(`${label}: a wrong address gets a clear message and is not sent`, /lijkt niet te kloppen/.test(await page.locator("#email-msg").innerText()) && (await page.locator("#email-msg").getAttribute("role")) === "alert");
+    await page.getByRole("button", { name: "Keep me posted" }).click();
+    ok(`${label}: a wrong address gets a clear message and is not sent`, /doesn.t look right/.test(await page.locator("#email-msg").innerText()) && (await page.locator("#email-msg").getAttribute("role")) === "alert");
     ok(`${label}: nothing was stored`, Number((await h.rows("SELECT count(*) AS n FROM signups"))[0].n) === countBefore);
     await emailField.fill(`${label}@gmial.com`);
     await emailField.blur();
-    const hint = page.getByRole("button", { name: `Bedoel je ${label}@gmail.com?` });
+    const hint = page.getByRole("button", { name: `Did you mean ${label}@gmail.com?` });
     ok(`${label}: a typo in a well-known domain is caught, with a one-tap fix`, await hint.isVisible());
     await hint.click();
     ok(`${label}: the fix is applied`, (await emailField.inputValue()) === `${label}@gmail.com`);
-    await page.getByRole("button", { name: "Blijf op de hoogte" }).click();
+    await page.getByRole("button", { name: "Keep me posted" }).click();
     await page.locator("#aanmelden .ok").waitFor({ timeout: 8000 });
-    ok(`${label}: a plain thank-you replaces the field, announced to screen readers and focused`, /Top, bedankt!/.test(await page.locator("#aanmelden .ok").innerText()) && (await page.locator("#aanmelden .ok").getAttribute("role")) === "status" && (await page.evaluate(() => document.activeElement?.classList.contains("ok"))));
+    ok(`${label}: a plain thank-you replaces the field, announced to screen readers and focused`, /You're on the list!/.test(await page.locator("#aanmelden .ok").innerText()) && (await page.locator("#aanmelden .ok").getAttribute("role")) === "status" && (await page.evaluate(() => document.activeElement?.classList.contains("ok"))));
     ok(`${label}: and nothing else is offered (no share buttons, no extra promises)`, (await page.locator("#aanmelden a, #aanmelden button").count()) === 0);
     ok(`${label}: there is a burst of confetti, and it clears itself away`, (await page.locator(".confetti i").count()) >= 20 && (await page.waitForFunction(() => document.querySelectorAll(".confetti").length === 0, null, { timeout: 5000 }).then(() => true, () => false)));
     await page.screenshot({ path: path.join(SHOTS, `landing-${label}-aangemeld.png`) });
@@ -88,18 +88,18 @@ async function main() {
 
     console.log(`\n[3] A company writes in (${label})`);
     ok(`${label}: the company form is folded away under one line until someone asks for it`, !(await page.locator("#biz-company").isVisible()));
-    await page.getByText("Ben je een bedrijf of organisator?").click();
+    await page.getByText("Are you a business or an organiser?").click();
     await page.locator("#biz-company").fill("B");
     await page.locator("#biz-email").fill("info@bowling-destrike.be");
-    await page.getByRole("button", { name: "Neem contact met me op" }).click();
-    ok(`${label}: a company name that is too short is flagged`, /naam van je bedrijf/.test(await page.locator("#biz-msg").innerText()));
+    await page.getByRole("button", { name: "Get in touch" }).click();
+    ok(`${label}: a company name that is too short is flagged`, /name of your company/.test(await page.locator("#biz-msg").innerText()));
     await page.locator("#biz-company").fill("Bowling De Strike");
     await page.locator("#biz-name").fill("Piet Janssens");
     await page.locator("#biz-website").fill("www.bowling-destrike.be");
     await page.locator("#biz-message").fill("Wij hebben 12 banen en zoeken groepen op weekdagen.");
-    await page.getByRole("button", { name: "Neem contact met me op" }).click();
+    await page.getByRole("button", { name: "Get in touch" }).click();
     await page.locator("#zakelijk .ok").waitFor({ timeout: 8000 });
-    ok(`${label}: a plain thank-you replaces the company form`, /We hebben je bericht ontvangen/.test(await page.locator("#zakelijk .ok").innerText()));
+    ok(`${label}: a plain thank-you replaces the company form`, /We've received your message/.test(await page.locator("#zakelijk .ok").innerText()));
     const biz = (await h.rows("SELECT * FROM signups WHERE kind = 'business' AND email = 'info@bowling-destrike.be'"))[0];
     ok(`${label}: stored with company, contact, website and message`, biz?.company === "Bowling De Strike" && biz.name === "Piet Janssens" && biz.website === "https://www.bowling-destrike.be/" && /12 banen/.test(biz.message), biz);
     await page.screenshot({ path: path.join(SHOTS, `landing-${label}-bedrijf.png`) });
@@ -135,21 +135,21 @@ async function main() {
   {
     const { ctx, page, errors } = await open(browser, { width: 1280, height: 800, js: false });
     await page.goto(`${BASE}/?utm_source=tiktok&utm_campaign=zomer`, { waitUntil: "load" });
-    await page.getByRole("textbox", { name: "Je e-mailadres", exact: true }).fill("zonder.js@example.com");
-    await Promise.all([page.waitForURL(/aangemeld=ok/), page.getByRole("button", { name: "Blijf op de hoogte" }).click()]);
-    ok("a plain form post works and comes back to a thank-you", /We laten je weten wanneer er iets te zien is/.test(await page.locator("body").innerText()) && /soort=gebruiker/.test(page.url()));
+    await page.getByRole("textbox", { name: "Your email address", exact: true }).fill("zonder.js@example.com");
+    await Promise.all([page.waitForURL(/aangemeld=ok/), page.getByRole("button", { name: "Keep me posted" }).click()]);
+    ok("a plain form post works and comes back to a thank-you", /We'll let you know when there's something to see/.test(await page.locator("body").innerText()) && /soort=gebruiker/.test(page.url()));
     const row = (await h.rows("SELECT * FROM signups WHERE email = 'zonder.js@example.com'"))[0];
     ok("…with the advertisement carried in hidden fields", row?.utm_source === "tiktok" && row.utm_campaign === "zomer", row);
     await page.goto(BASE + "/", { waitUntil: "load" });
-    await page.getByRole("textbox", { name: "Je e-mailadres", exact: true }).fill("geen-adres");
-    await Promise.all([page.waitForURL(/aangemeld=fout/), page.getByRole("button", { name: "Blijf op de hoogte" }).click()]);
-    ok("a mistake comes back with a message next to the field", /lijkt niet te kloppen/.test(await page.locator("#aanmelden").innerText()) && (await page.locator("#email").count()) === 1);
+    await page.getByRole("textbox", { name: "Your email address", exact: true }).fill("geen-adres");
+    await Promise.all([page.waitForURL(/aangemeld=fout/), page.getByRole("button", { name: "Keep me posted" }).click()]);
+    ok("a mistake comes back with a message next to the field", /doesn.t look right/.test(await page.locator("#aanmelden").innerText()) && (await page.locator("#email").count()) === 1);
     await page.goto(BASE + "/", { waitUntil: "load" });
-    await page.getByText("Ben je een bedrijf of organisator?").click(); // a plain <details>: opens without JavaScript
+    await page.getByText("Are you a business or an organiser?").click(); // a plain <details>: opens without JavaScript
     await page.locator("#biz-company").fill("Zonder JS BV");
     await page.locator("#biz-email").fill("zonder-js@bedrijf.be");
-    await Promise.all([page.waitForURL(/aangemeld=ok.*soort=bedrijf/), page.getByRole("button", { name: "Neem contact met me op" }).click()]);
-    ok("a company can write in without JavaScript too (and the folded part is open when it comes back)", /We hebben je bericht ontvangen/.test(await page.locator("#zakelijk").innerText()) && (await page.locator("#bedrijven").getAttribute("open")) !== null);
+    await Promise.all([page.waitForURL(/aangemeld=ok.*soort=bedrijf/), page.getByRole("button", { name: "Get in touch" }).click()]);
+    ok("a company can write in without JavaScript too (and the folded part is open when it comes back)", /We've received your message/.test(await page.locator("#zakelijk").innerText()) && (await page.locator("#bedrijven").getAttribute("open")) !== null);
     ok("no errors", errors.length === 0, errors.slice(0, 3));
     await ctx.close();
   }
@@ -159,20 +159,28 @@ async function main() {
     const { ctx, page } = await open(browser, { width: 1280, height: 800 });
     await page.goto(BASE + "/", { waitUntil: "load" });
     await page.keyboard.press("Tab");
-    ok("the first Tab offers to skip to the content", (await page.evaluate(() => document.activeElement?.textContent)) === "Naar de inhoud");
+    ok("the first Tab offers to skip to the content", (await page.evaluate(() => document.activeElement?.textContent)) === "Skip to content");
     await page.keyboard.press("Enter");
-    await page.getByText("Ben je een bedrijf of organisator?").click();
+    await page.getByText("Are you a business or an organiser?").click();
     const names = await page.evaluate(() => [...document.querySelectorAll("input:not([type=hidden]):not([tabindex='-1']), textarea")].filter((e) => e.offsetParent).map((e) => !!(e.labels?.length || e.getAttribute("aria-label"))));
     ok("every visible field has a label", names.length >= 6 && names.every(Boolean), names);
     const levels = await page.evaluate(() => [...document.querySelectorAll("h1,h2,h3,h4")].map((e) => Number(e.tagName[1])));
     ok("there is one heading: the h1 (no cards, no feature headings)", levels.join("") === "1", levels.join(""));
     ok("the page has one main and one footer, and every section is inside main", (await page.getByRole("main").count()) === 1 && (await page.getByRole("contentinfo").count()) === 1 && (await page.evaluate(() => document.querySelectorAll("body > section").length)) === 0);
-    ok("it has some life: the logo floats and its dot hops, the stage marker pulses, the big V's drift", await page.evaluate(() => {
-      const name = (el, pseudo) => getComputedStyle(el, pseudo).animationName;
-      return name(document.querySelector(".mark")).includes("float") && name(document.querySelector(".mark .dot")) === "hop" && name(document.querySelector(".mark .s1")) === "swayl" && name(document.querySelector(".now .pip"), "::after") === "ring" && name(document.querySelector(".v1")) === "drift";
+    ok("it has some life: the logo draws itself and its dot drops in, the big V's drift", await page.evaluate(() => {
+      const name = (el) => getComputedStyle(el).animationName;
+      return name(document.querySelector(".mark .s1")) === "draw" && name(document.querySelector(".mark .dot")) === "drop" && name(document.querySelector(".v1")) === "drift";
     }));
+    await page.waitForTimeout(2200);
+    ok("the logo moves once and then keeps still (no endless bobbing)", await page.evaluate(() => document.querySelector(".mark").getAnimations({ subtree: true }).every((a) => a.playState === "finished") && document.getAnimations().filter((a) => a.playState === "running").length <= 2));
+    ok("the logo is as in the brand files: the light dot sits at the bottom of the V, where the two strokes meet", await page.evaluate(() => {
+      const svg = document.querySelector(".mark").getBoundingClientRect(), dot = document.querySelector(".mark .dot").getBoundingClientRect();
+      const x = (dot.left + dot.width / 2 - svg.left) / svg.width, y = (dot.top + dot.height / 2 - svg.top) / svg.height;
+      return Math.abs(x - 24 / 48) < 0.02 && Math.abs(y - 40 / 48) < 0.02 && getComputedStyle(document.querySelector(".mark .dot")).fill === "rgb(247, 248, 252)";
+    }));
+    ok("the big V's in the background have their dot at the bottom of the V too", await page.evaluate(() => [...document.querySelectorAll(".bgv")].every((v) => { const c = v.querySelector("circle"); return !!c && c.getAttribute("cx") === "24" && c.getAttribute("cy") === "40" && c.getAttribute("r") === "4.2"; })));
     ok("no gradients, shadows or blur anywhere on the page (flat, in the brand colours)", await page.evaluate(() => [...document.querySelectorAll("body *")].every((el) => { const st = getComputedStyle(el); return !/gradient/.test(st.backgroundImage) && st.boxShadow === "none" && st.filter === "none" && st.backdropFilter === "none"; })));
-    await page.getByRole("textbox", { name: "Je e-mailadres", exact: true }).fill("toets@example.com");
+    await page.getByRole("textbox", { name: "Your email address", exact: true }).fill("toets@example.com");
     await page.keyboard.press("Enter");
     await page.locator("#aanmelden .ok").waitFor({ timeout: 8000 });
     ok("Enter in the e-mail field signs up", (await h.rows("SELECT count(*) AS n FROM signups WHERE email = 'toets@example.com'"))[0].n == 1);
@@ -184,8 +192,8 @@ async function main() {
     const { ctx, page } = await open(browser, { width: 1280, height: 800, reduced: true });
     await page.goto(BASE + "/", { waitUntil: "load" });
     ok("no animation runs and nothing transitions", await page.evaluate(() => document.getAnimations().length === 0 && ["h1", ".mark", ".btn", ".bgv"].every((s) => { const st = getComputedStyle(document.querySelector(s)); return st.animationName === "none" && st.transitionDuration === "0s"; })));
-    await page.getByRole("textbox", { name: "Je e-mailadres", exact: true }).fill("rustig@example.com");
-    await page.getByRole("button", { name: "Blijf op de hoogte" }).click();
+    await page.getByRole("textbox", { name: "Your email address", exact: true }).fill("rustig@example.com");
+    await page.getByRole("button", { name: "Keep me posted" }).click();
     await page.locator("#aanmelden .ok").waitFor({ timeout: 8000 });
     ok("signing up still works, without confetti", (await page.locator(".confetti").count()) === 0 && (await h.rows("SELECT count(*) AS n FROM signups WHERE email = 'rustig@example.com'"))[0].n == 1);
     await ctx.close();
@@ -204,13 +212,13 @@ async function main() {
     await page.waitForTimeout(1500);
     await page.screenshot({ path: path.join(SHOTS, "landing-privacy.png"), timeout: 15000 }).catch(() => {});
     await page.locator("a[href='/']").first().click();
-    await page.locator("h1", { hasText: "in de maak" }).waitFor({ timeout: 10000 });
+    await page.locator("h1", { hasText: "still in the making" }).waitFor({ timeout: 10000 });
     ok("the way back from the privacy statement leads to the landing page", true);
     await page.goto(BASE + "/terms", { waitUntil: "networkidle" });
     await page.locator("#root").getByText(/terms|voorwaarden/i).first().waitFor({ timeout: 10000 });
     ok("the terms open as well", true);
     await page.goto(BASE + "/groups/abc", { waitUntil: "load" });
-    ok("any other address shows the landing page", await page.locator("h1", { hasText: "in de maak" }).isVisible());
+    ok("any other address shows the landing page", await page.locator("h1", { hasText: "still in the making" }).isVisible());
     ok("no errors", errors.filter((e) => !/503/.test(e)).length === 0, errors.slice(0, 3));
     await ctx.close();
   }
@@ -219,11 +227,11 @@ async function main() {
   {
     const { ctx, page } = await open(browser, { width: 1280, height: 800 });
     await page.goto(BASE + "/", { waitUntil: "load" });
-    ok("it is closed at first (a visitor never sees it)", !(await page.getByPlaceholder("Toegangscode").isVisible()));
-    await page.getByText("Heb je een toegangscode?").click();
-    await page.getByPlaceholder("Toegangscode").fill("fout-fout-fout");
+    ok("it is closed at first (a visitor never sees it)", !(await page.getByPlaceholder("Access code").isVisible()));
+    await page.getByText("Have an access code?").click();
+    await page.getByPlaceholder("Access code").fill("fout-fout-fout");
     await Promise.all([page.waitForURL(/toegang=fout/), page.getByRole("button", { name: "Open" }).click()]);
-    ok("a wrong code opens it again with a message", (await page.getByText("Die code klopt niet.").isVisible()) && (await page.getByPlaceholder("Toegangscode").isVisible()));
+    ok("a wrong code opens it again with a message", (await page.getByText("That code isn't right.").isVisible()) && (await page.getByPlaceholder("Access code").isVisible()));
     await ctx.close();
   }
 

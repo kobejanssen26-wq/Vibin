@@ -282,9 +282,9 @@ Hoe het werkt: de bestanden reizen mee in de build (`dist/starter-files/`, een m
 
 ## 16. De beginpagina voor advertenties (binnenkort-scherm)
 
-Het scherm dat bezoekers zien zolang de site in binnenkort-modus staat, is een "blijf op de hoogte"-pagina in de donkere VIBIN-kleuren: een bewegend logo, "VIBIN is nog in de maak", één eerlijke zin,
-een **e-mailveld om op de hoogte te blijven** (met confetti na het aanmelden), een streepje "Idee, Concept (we zitten hier), Eerste versie" en onder één regel een ingeklapt formulier voor bedrijven (adres contact@vibin.be).
-Bewust zonder uitleg over wat VIBIN is (de richting kan nog veranderen) en zonder de kenmerken waaraan je een "AI-gemaakte" site herkent (verlopen, kaartjes, verzonnen productplaatje, stockzinnen).
+Het scherm dat bezoekers zien zolang de site in binnenkort-modus staat, is een **Engelstalige** "stay updated"-pagina in de donkere VIBIN-kleuren: een logo dat zich eenmaal tekent (de bol valt in de V), "VIBIN is still in the making",
+één eerlijke zin, een **e-mailveld om op de hoogte te blijven** (met confetti na het aanmelden) en onder één regel een ingeklapt formulier voor bedrijven (adres contact@vibin.be).
+Bewust zonder uitleg over wat VIBIN is (de richting kan nog veranderen) en zonder de kenmerken waaraan je een "AI-gemaakte" site herkent (verlopen, kaartjes, verzonnen productplaatje, stockzinnen, eindeloos dansende logo's).
 Het adres `/` geeft status 200 (advertentieplatforms keuren dat goed); andere adressen blijven 503. Privacyverklaring en voorwaarden blijven leesbaar.
 De aanmeldingen staan in **Admin → Aanmeldingen** (alleen de eigenaar): cijfers, per advertentie het aantal bezoeken en aanmeldingen, een **linkmaker** voor je advertenties, CSV-download, "Zet in Bedrijven & Partners" bij een bedrijf,
 en alles wissen na de lancering. Er worden geen cookies gezet en geen IP-adressen bewaard. Alles staat uitgelegd in `docs/landing-page.md`.

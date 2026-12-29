@@ -168,13 +168,13 @@ api.post("/access", async (c) => {
   } catch {
     return isForm
       ? back("wacht")
-      : c.json({ error: "rate_limited", message: "Te veel pogingen. Probeer het later opnieuw." }, 429);
+      : c.json({ error: "rate_limited", message: "Too many attempts. Try again later." }, 429);
   }
   const m = await maintenanceState(c.env);
   if (!code || code.length > 128 || !(await verifyCode(m.code, code))) {
     return isForm
       ? back("fout")
-      : c.json({ error: "invalid_code", message: "Die code klopt niet." }, 401);
+      : c.json({ error: "invalid_code", message: "That code isn't right." }, 401);
   }
   setCookie(c, PREVIEW_COOKIE, await signPass(m.code!), {
     httpOnly: true,

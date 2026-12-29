@@ -4,15 +4,14 @@ Zolang de site in **binnenkort-modus** staat (Admin → Settings), ziet iedereen
 
 ## Wat erop staat
 
-Eén scherm in de donkere VIBIN-kleuren, in de stijl van de "blijf op de hoogte"-pagina's van andere sites: één boodschap, één actie. Bewust heel weinig tekst: VIBIN zit in een beginfase en kan nog van richting
-veranderen, dus de pagina legt **niet uit wat VIBIN is** en belooft niets over het product.
+Eén scherm in de donkere VIBIN-kleuren, in de stijl van de "blijf op de hoogte"-pagina's van andere sites: één boodschap, één actie. **De pagina is in het Engels** (besluit van de eigenaar, december 2026; het beheerpaneel blijft Nederlands).
+Bewust heel weinig tekst: VIBIN zit in een beginfase en kan nog van richting veranderen, dus de pagina legt **niet uit wat VIBIN is** en belooft niets over het product.
 
-- Het logo (de V) dat een beetje beweegt, en twee grote, vage V's op de achtergrond.
-- De kop "VIBIN is nog in de maak." en één eerlijke zin: "We zijn bezig om van een idee een concept te maken."
-- Een e-mailveld met de knop **Blijf op de hoogte**. Na het aanmelden een bedankje met een vlaag confetti (niet voor wie minder beweging heeft ingesteld).
-- Een streepje dat zegt waar het staat: **Idee, Concept (we zitten hier), Eerste versie**.
-- Onder één regel ("Ben je een bedrijf of organisator?") het **ingeklapte** formulier voor bedrijven, met het adres **contact@vibin.be**.
-- De voettekst met privacy, voorwaarden, contact en de **toegangscode** voor je team ("Heb je een toegangscode?"). Bezoekers merken die niet.
+- Het logo staat bovenaan zoals in de merkbestanden (de lichte bol onderin de V). Bij het laden tekent het logo zich één keer en valt de bol in de V; daarna blijft het stil staan. Twee grote, vage V's (ook met hun bol onderin) drijven langzaam in de hoeken.
+- De kop "VIBIN is still in the making." en één eerlijke zin: "We're turning an idea into a concept."
+- Een e-mailveld met de knop **Keep me posted**. Na het aanmelden een bedankje met een vlaag confetti (niet voor wie minder beweging heeft ingesteld).
+- Onder één regel ("Are you a business or an organiser?") het **ingeklapte** formulier voor bedrijven (knop **Get in touch**), met het adres **contact@vibin.be**.
+- De voettekst met privacy, voorwaarden, contact en de **toegangscode** voor je team ("Have an access code?"). Bezoekers merken die niet.
 - Heb je bij Settings een eigen bericht ingevuld voor de binnenkort-modus, dan staat dat in een kader bovenaan. Het standaardbericht wordt niet getoond.
 
 Het adres `/` geeft een gewone, werkende pagina (status 200): advertentieplatforms keuren dat goed en een gedeelde link krijgt een voorbeeldafbeelding. Elk ander adres (bv. `/groups/abc`) toont dezelfde pagina met status 503 en
@@ -40,7 +39,7 @@ plus de lessen van [SeedProd](https://www.seedprod.com/perfect-coming-soon-page)
 een opvallende knop, een donkere achtergrond met één felle kleur, iets dat beweegt, en vaak grappige, eerlijke tekst ("Release date: probably in 2023"). Daar is de pagina op gebouwd.
 
 Wat de pagina daarom **niet** heeft: uitleg over wat VIBIN is, kaartjes met pictogrammen, een verzonnen telefoonplaatje, verlopen of gloed, stockzinnen en dure woorden, opsommingen van drie, gedachtestreepjes, een algemene knop.
-De knoppen zeggen wat ze doen ("Blijf op de hoogte", "Neem contact met me op"). `src/worker/lib/landing-page.test.ts` bewaakt dat: de test faalt zodra zulke dingen terugkomen.
+De knoppen zeggen wat ze doen ("Keep me posted", "Get in touch"). `src/worker/lib/landing-page.test.ts` bewaakt dat: de test faalt zodra zulke dingen terugkomen.
 
 ## Aanmelden: wat wordt bewaard
 
@@ -111,6 +110,8 @@ Verwacht je meer, neem dan het betaalde plan (ongeveer 5 dollar per maand).
 | De beheerpagina | `src/client/admin/pages/Signups.tsx` |
 | Waarom `/` status 200 geeft en de rest 503 | `landingResponse` en `app.all("*")` in `src/worker/index.ts` |
 | Tabellen | `src/worker/db/schema.ts` (`signups`, `landing_daily`), `migrations/0022_signups.sql` |
+
+**Waarom een bezoeker met een app-sessie toch kan aanmelden:** de app vraagt bij elke schrijfactie van een ingelogde gebruiker een CSRF-token (`withSession` in `src/worker/middleware/auth.ts`). Wie ook de app open heeft (of de eigenaar die test) kreeg daarom op de aanmeldpagina "Invalid or missing CSRF token". `/api/waitlist` en `/api/access` gebruiken de sessie niet en slaan die controle nu over (de same-origin-regel en de limieten blijven gelden). `tests/landing-api.mjs` [3b] test dat met een echte app-sessie.
 
 Het script (`LANDING_JS`) staat in een eigen bestand op `/landing-<vingerafdruk>.js`, want de beveiligingsregels van de site (`script-src 'self'`) staan geen inline script toe. De pagina laadt niets van andere sites.
 

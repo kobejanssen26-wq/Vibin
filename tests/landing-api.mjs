@@ -34,6 +34,11 @@ const signups = () => h.rows("SELECT * FROM signups ORDER BY created_at, rowid")
 
 async function main() {
   await h.start();
+  // someone who also has the app open (a returning user, or the owner testing it): a normal app session, with its own CSRF token
+  const appUser = new h.Client();
+  const r0 = await appUser.call("POST", "/api/auth/signup", { displayName: "App User", email: "appuser@test.local", password: "correct-horse-battery-1" });
+  if (r0.status !== 201) throw new Error("could not create the app user: " + r0.text);
+  const appCookie = [...appUser.jar].map(([k, v]) => `${k}=${v}`).join("; ");
   const owner = await h.ownerSetup();
   const staff = await h.joinViaInvite(owner, "staff@test.local", ["storage.read"], "Staff");
 
@@ -47,7 +52,7 @@ async function main() {
 
   console.log("\n[1] What a visitor gets while the site is in binnenkort mode");
   ok("the home page answers 200 (so an advertisement or a shared link lands on a working page)", home.status === 200, home.status);
-  ok("…a small page that says where things stand and nothing more about the product", Buffer.byteLength(home.text) < 24000 && home.text.includes("VIBIN is nog in de maak.") && !/swipe|match|catalogus/i.test(home.text.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "")));
+  ok("…a small page that says where things stand and nothing more about the product", Buffer.byteLength(home.text) < 24000 && home.text.includes("VIBIN is still in the making.") && !/swipe|match|catalogue/i.test(home.text.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "")));
   ok("…as an HTML page, never stored by a cache", /text\/html/.test(home.headers.get("content-type") ?? "") && /no-store/.test(home.headers.get("cache-control") ?? ""));
   ok("…with the sign-up form, the company form and the privacy link", home.text.includes('action="/api/waitlist"') && home.text.includes('data-signup="business"') && home.text.includes('href="/privacy"'));
   ok("…and the page policy: scripts only from our own site, no framing, no sniffing", /script-src 'self'/.test(home.headers.get("content-security-policy") ?? "") && /frame-ancestors 'none'/.test(home.headers.get("content-security-policy") ?? "") && home.headers.get("x-content-type-options") === "nosniff");
@@ -85,7 +90,7 @@ async function main() {
   r = await raw("GET", "/?aangemeld=ZZMARK1&soort=ZZMARK2&veld=ZZMARK3&toegang=ZZMARK4");
   ok("the messages in the address bar are read against a whitelist (nothing is echoed back)", r.status === 200 && !/ZZMARK/.test(r.text));
   r = await raw("GET", "/?toegang=constructor&aangemeld=fout&veld=__proto__");
-  ok("object keys are not messages (no 'function Object', no 'undefined')", !r.text.includes("function") && !r.text.includes("undefined"));
+  ok("object keys are not messages (no 'function Object', no 'undefined')", !r.text.includes("native code") && !r.text.includes("function Object") && !r.text.includes("undefined"));
   r = await raw("GET", "/", { headers: { referer: "https://l.instagram.com/?u=https%3A%2F%2Fvibin.be" } });
   ok("the site the visitor came from is carried along as a host name only", r.text.includes('name="ref" value="l.instagram.com"') && !r.text.includes("?u=https"));
 
@@ -101,7 +106,7 @@ async function main() {
   ok("…and changes nothing", (await signups()).length === 1);
   for (const bad of ["nope", "a@b", "jan@x", "", "   ", "jan@x.be\nbcc:evil@x.be", "<script>@x.be", `${"a".repeat(300)}@x.be`, "jan@@x.be"]) {
     r = await post({ kind: "user", email: bad });
-    ok(`a wrong address is refused with a clear message: ${JSON.stringify(bad).slice(0, 30)}`, r.status === 400 && r.data?.field === "email" && /e-mailadres/.test(r.data?.message ?? ""), [r.status, r.text.slice(0, 80)]);
+    ok(`a wrong address is refused with a clear message: ${JSON.stringify(bad).slice(0, 30)}`, r.status === 400 && r.data?.field === "email" && /email address/i.test(r.data?.message ?? ""), [r.status, r.text.slice(0, 80)]);
   }
   ok("none of them was stored", (await signups()).length === 1);
   r = await post({ kind: "user", email: "robot@example.com", nickname: "I am a robot" });
@@ -136,6 +141,19 @@ async function main() {
   ok("there is nothing to read at the sign-up address (the list is not public)", [401, 404, 405].includes(r.status) && !r.text.includes("@"), r.status);
   ok("no address that was refused is in the table", (await signups()).every((s) => !/cross|big@|nope|robot/.test(s.email)));
 
+  console.log("\n[3b] A visitor who is also signed in to the app (a session cookie, but no CSRF token) can still sign up");
+  r = await post({ kind: "user", email: "with.session@example.com" }, { cookie: appCookie });
+  ok("a JSON sign-up with an app session cookie works (this used to answer: Invalid or missing CSRF token)", r.status === 200 && r.data?.ok === true, r.text);
+  ok("…and was stored", (await signups()).some((s) => s.email === "with.session@example.com"));
+  r = await raw("POST", "/api/waitlist", { headers: { "content-type": "application/x-www-form-urlencoded", cookie: appCookie }, body: new URLSearchParams({ kind: "user", email: "with.session.form@example.com" }).toString() });
+  ok("a plain form post with an app session cookie works too (redirect, not 403)", r.status === 303 && /aangemeld=ok/.test(r.location), [r.status, r.location]);
+  r = await post({ kind: "business", email: "biz.session@example.com", company: "Session BV" }, { cookie: appCookie });
+  ok("so does a company's message", r.status === 200 && r.data?.ok === true, r.text);
+  r = await raw("POST", "/api/access", { headers: { "content-type": "application/json", cookie: appCookie }, body: JSON.stringify({ code: "wrong-code" }) });
+  ok("and the access-code form (a wrong code is a clean 401 with an English message, not a CSRF refusal)", r.status === 401 && r.data?.error === "invalid_code" && /isn't right/.test(r.data?.message ?? ""), [r.status, r.text.slice(0, 80)]);
+  r = await raw("POST", "/api/groups", { headers: { "content-type": "application/json", cookie: appCookie }, body: JSON.stringify({ name: "x" }) });
+  ok("while the rest of the API keeps its CSRF check (the site is still switched off, so 503 here, never a write)", r.status === 503 || r.status === 403, r.status);
+
   console.log("\n[4] The same without JavaScript (a plain form post)");
   r = await form({ kind: "user", email: "form.user@example.com", utm_source: "tiktok", nickname: "" });
   ok("it is answered with a redirect back to the page", r.status === 303 && r.location === "/?aangemeld=ok&soort=gebruiker#aanmelden", [r.status, r.location]);
@@ -143,14 +161,14 @@ async function main() {
   r = await form({ kind: "user", email: "wrong" });
   ok("a wrong address comes back to the form with a message", r.status === 303 && r.location === "/?aangemeld=fout&soort=gebruiker&veld=email#aanmelden", r.location);
   r = await raw("GET", "/?aangemeld=ok&soort=gebruiker");
-  ok("after success the page shows a plain thank-you instead of the form", r.text.includes("We laten je weten wanneer er iets te zien is.") && !r.text.includes('id="email"'));
+  ok("after success the page shows a plain thank-you instead of the form", r.text.includes("We'll let you know when there's something to see.") && !r.text.includes('id="email"'));
   r = await raw("GET", "/?aangemeld=fout&soort=gebruiker&veld=email");
-  ok("after a mistake the page says what to fix", r.text.includes("Dat e-mailadres lijkt niet te kloppen"));
+  ok("after a mistake the page says what to fix", r.text.includes("That email address doesn&#39;t look right"));
   r = await form({ kind: "business", email: "info@escaperoom.be", company: "Escape Room Gent", name: "An Peeters", website: "escaperoom.be", message: "Wij hebben 3 kamers voor 2 tot 8 personen." });
   ok("a company's plain form post goes back to the company section", r.status === 303 && r.location === "/?aangemeld=ok&soort=bedrijf#zakelijk", r.location);
 
   console.log("\n[5] A company writes in");
-  const biz = (await signups()).find((s) => s.kind === "business");
+  const biz = (await signups()).find((s) => s.kind === "business" && s.email === "info@escaperoom.be");
   ok("it is stored with company, contact person, a normal https address and the message", biz?.company === "Escape Room Gent" && biz.name === "An Peeters" && biz.website === "https://escaperoom.be/" && /3 kamers/.test(biz.message) && biz.status === "new", biz);
   r = await post({ kind: "business", email: "a@b.be", company: "x" });
   ok("a company needs a name (400, says which field)", r.status === 400 && r.data?.field === "company", r.text);
@@ -167,10 +185,11 @@ async function main() {
 
   console.log("\n[6] The count on the page");
   r = await raw("GET", "/");
-  ok("a small list is not announced (a small number does not persuade)", !/staan op de lijst<\/b>/.test(r.text) && !/Al \d+ mensen/.test(r.text));
+  ok("a small list is not announced (a small number does not persuade)", !/already on the list/.test(r.text));
   for (let i = 0; i < 25; i++) await post({ kind: "user", email: `bulk${i}@example.com`, utm_source: "facebook", utm_campaign: "zomer" });
   r = await raw("GET", "/");
-  ok("once there are enough people it says how many", /Al 29 mensen staan op de lijst/.test(r.text), r.text.match(/Al [^<]*/)?.[0]);
+  const peopleNow = (await signups()).filter((x) => x.kind === "user").length;
+  ok("once there are enough people it says how many", r.text.includes(`${peopleNow} people are already on the list.`), r.text.match(/\d+ people are[^<]*/)?.[0]);
   ok("the page never contains anybody's address", !r.text.includes("bulk0@") && !r.text.includes("jan.peeters"));
 
   console.log("\n[7] Visits are counted per advertisement — people only");
@@ -197,7 +216,7 @@ async function main() {
   }
   r = await owner.call("GET", `${CC}/signups/stats`);
   const st = r.data;
-  ok("statistics: people, companies, today and this week", r.status === 200 && st.tableReady === true && st.users.total >= 28 && st.users.today === st.users.total && st.businesses.total === 2 && st.businesses.open === 2, st);
+  ok("statistics: people, companies, today and this week", r.status === 200 && st.tableReady === true && st.users.total >= 28 && st.users.today === st.users.total && st.businesses.total === 3 && st.businesses.open === 3, st);
   ok("statistics: per day for the last 30 days", st.perDay.length === 1 && st.perDay[0].users === st.users.total);
   const ig = st.sources.find((s) => s.source === "instagram" && s.campaign === "lancering");
   const fbs = st.sources.find((s) => s.source === "facebook" && s.campaign === "zomer");
@@ -216,7 +235,7 @@ async function main() {
   r = await owner.call("GET", `${CC}/signups?kind=whatever`);
   ok("an unknown kind is the list of people", r.status === 200 && r.data.rows.every((x) => x.kind === "user"));
   r = await owner.call("GET", `${CC}/signups?kind=business&status=new`);
-  ok("companies can be filtered by status", r.data.total === 2 && r.data.rows.every((x) => x.status === "new") && r.data.rows.some((x) => x.company === "Escape Room Gent"));
+  ok("companies can be filtered by status", r.data.total === 3 && r.data.rows.every((x) => x.status === "new") && r.data.rows.some((x) => x.company === "Escape Room Gent"));
   r = await owner.call("GET", `${CC}/signups?kind=business&q=gent`);
   ok("…and searched by name", r.data.rows.length === 1 && r.data.rows[0].website === "https://escaperoom.be/");
 

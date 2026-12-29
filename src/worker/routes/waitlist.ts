@@ -42,8 +42,8 @@ app.post("/", async (c) => {
     }
     if (o.type === "ok") return c.json({ ok: true });
     if (o.type === "fout") return c.json({ error: "invalid", field: o.field, message: FIELD_MESSAGES[o.field] }, 400);
-    if (o.type === "wacht") return c.json({ error: "rate_limited", message: "Er zijn te veel pogingen vanaf dit toestel. Probeer het over een paar minuten opnieuw." }, 429);
-    return c.json({ error: "unavailable", message: "Er ging iets mis aan onze kant. Probeer het over een paar minuten opnieuw." }, 503);
+    if (o.type === "wacht") return c.json({ error: "rate_limited", message: "Too many attempts from this device. Please try again in a few minutes." }, 429);
+    return c.json({ error: "unavailable", message: "Something went wrong on our side. Please try again in a few minutes." }, 503);
   };
 
   // A robot fills in every field it sees, including the one people never see: thank it and keep nothing.

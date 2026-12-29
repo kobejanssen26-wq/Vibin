@@ -11,6 +11,13 @@ import { setCsrfCookie, setSessionCookie } from "../lib/cookies";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 
+/**
+ * Public routes that never read the normal session: the landing page's sign-up and its access code. They do the same for everybody, so a visitor who
+ * also holds an app session (the owner testing the app, a returning user) must not be turned away by that session's CSRF check ("Invalid or missing
+ * CSRF token"). Cross-site abuse of these routes is stopped by the same-origin rule (sameOriginWrites) and the rate limits.
+ */
+const SESSION_FREE_PATHS = new Set(["/api/waitlist", "/api/access"]);
+
 /** `Authorization: Bearer <token>` — the token is the KV session id. */
 function bearer(c: { req: { header: (n: string) => string | undefined } }) {
   const h = c.req.header("authorization");
@@ -34,7 +41,8 @@ export const withSession: MiddlewareHandler<Ctx> = async (c, next) => {
   // (vibin_admin / x-vibin-admin-csrf). Don't let a normal-user vibin_session
   // that the owner also happens to hold trip the app CSRF check on
   // /api/admin/* — those routes never read the normal session anyway.
-  if (new URL(c.req.url).pathname.startsWith("/api/admin/")) {
+  const path = new URL(c.req.url).pathname;
+  if (path.startsWith("/api/admin/") || SESSION_FREE_PATHS.has(path)) {
     return next();
   }
 
