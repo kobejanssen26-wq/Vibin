@@ -57,7 +57,7 @@ async function main() {
     ok(`${label}: no sideways scrolling`, (await sideways(page)) <= 0, await sideways(page));
     ok(`${label}: no script errors, blocked requests or policy violations`, errors.length === 0, errors.slice(0, 4));
     ok(`${label}: the text is readable (at least 16 px)`, (await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".lede")).fontSize))) >= 16);
-    ok(`${label}: it is short (no more than two screens of text and no pictures but the logo)`, (await page.evaluate(() => document.documentElement.scrollHeight)) <= (mobile ? 2000 : 1500) && (await page.locator("img").count()) === 0 && (await page.locator("svg").count()) === 1, await page.evaluate(() => document.documentElement.scrollHeight));
+    ok(`${label}: it is short (no more than two screens, no pictures: only the logo and two big faint V's)`, (await page.evaluate(() => document.documentElement.scrollHeight)) <= (mobile ? 2000 : 1500) && (await page.locator("img").count()) === 0 && (await page.locator("svg").count()) === 3, await page.evaluate(() => document.documentElement.scrollHeight));
     await page.screenshot({ path: path.join(SHOTS, `landing-${label}-boven.png`) });
     await page.screenshot({ path: path.join(SHOTS, `landing-${label}-volledig.png`), fullPage: true });
     const tapTargets = await page.evaluate(() => [...document.querySelectorAll("button, input:not([type=hidden]):not([tabindex='-1']), textarea, summary, a.to-biz, a.brand")].filter((e) => e.offsetParent).map((e) => [(e.textContent || e.name || "").trim().slice(0, 20), Math.round(e.getBoundingClientRect().height)]));
@@ -78,14 +78,17 @@ async function main() {
     ok(`${label}: the fix is applied`, (await emailField.inputValue()) === `${label}@gmail.com`);
     await page.getByRole("button", { name: "Blijf op de hoogte" }).click();
     await page.locator("#aanmelden .ok").waitFor({ timeout: 8000 });
-    ok(`${label}: a plain thank-you replaces the field, announced to screen readers and focused`, /Bedankt\./.test(await page.locator("#aanmelden .ok").innerText()) && (await page.locator("#aanmelden .ok").getAttribute("role")) === "status" && (await page.evaluate(() => document.activeElement?.classList.contains("ok"))));
+    ok(`${label}: a plain thank-you replaces the field, announced to screen readers and focused`, /Top, bedankt!/.test(await page.locator("#aanmelden .ok").innerText()) && (await page.locator("#aanmelden .ok").getAttribute("role")) === "status" && (await page.evaluate(() => document.activeElement?.classList.contains("ok"))));
     ok(`${label}: and nothing else is offered (no share buttons, no extra promises)`, (await page.locator("#aanmelden a, #aanmelden button").count()) === 0);
+    ok(`${label}: there is a burst of confetti, and it clears itself away`, (await page.locator(".confetti i").count()) >= 20 && (await page.waitForFunction(() => document.querySelectorAll(".confetti").length === 0, null, { timeout: 5000 }).then(() => true, () => false)));
     await page.screenshot({ path: path.join(SHOTS, `landing-${label}-aangemeld.png`) });
     const row = (await h.rows(`SELECT * FROM signups WHERE email = '${label}@gmail.com'`))[0];
     ok(`${label}: stored with the advertisement from the address bar and the version of the notice`, row?.kind === "user" && row.utm_source === "instagram" && row.utm_medium === "advertentie" && row.utm_campaign === "lancering" && row.consent_version === "landing-2026-12-v2", row);
     ok(`${label}: the address bar is cleaned up (a reload shows the form again)`, !/aangemeld/.test(page.url()));
 
     console.log(`\n[3] A company writes in (${label})`);
+    ok(`${label}: the company form is folded away under one line until someone asks for it`, !(await page.locator("#biz-company").isVisible()));
+    await page.getByText("Ben je een bedrijf of organisator?").click();
     await page.locator("#biz-company").fill("B");
     await page.locator("#biz-email").fill("info@bowling-destrike.be");
     await page.getByRole("button", { name: "Neem contact met me op" }).click();
@@ -142,32 +145,49 @@ async function main() {
     await Promise.all([page.waitForURL(/aangemeld=fout/), page.getByRole("button", { name: "Blijf op de hoogte" }).click()]);
     ok("a mistake comes back with a message next to the field", /lijkt niet te kloppen/.test(await page.locator("#aanmelden").innerText()) && (await page.locator("#email").count()) === 1);
     await page.goto(BASE + "/", { waitUntil: "load" });
+    await page.getByText("Ben je een bedrijf of organisator?").click(); // a plain <details>: opens without JavaScript
     await page.locator("#biz-company").fill("Zonder JS BV");
     await page.locator("#biz-email").fill("zonder-js@bedrijf.be");
     await Promise.all([page.waitForURL(/aangemeld=ok.*soort=bedrijf/), page.getByRole("button", { name: "Neem contact met me op" }).click()]);
-    ok("a company can write in without JavaScript too", /We hebben je bericht ontvangen/.test(await page.locator("#zakelijk").innerText()));
+    ok("a company can write in without JavaScript too (and the folded part is open when it comes back)", /We hebben je bericht ontvangen/.test(await page.locator("#zakelijk").innerText()) && (await page.locator("#bedrijven").getAttribute("open")) !== null);
     ok("no errors", errors.length === 0, errors.slice(0, 3));
     await ctx.close();
   }
 
-  console.log("\n[7] Keyboard, structure and no movement");
+  console.log("\n[7] Keyboard, structure and motion");
   {
     const { ctx, page } = await open(browser, { width: 1280, height: 800 });
     await page.goto(BASE + "/", { waitUntil: "load" });
     await page.keyboard.press("Tab");
     ok("the first Tab offers to skip to the content", (await page.evaluate(() => document.activeElement?.textContent)) === "Naar de inhoud");
     await page.keyboard.press("Enter");
+    await page.getByText("Ben je een bedrijf of organisator?").click();
     const names = await page.evaluate(() => [...document.querySelectorAll("input:not([type=hidden]):not([tabindex='-1']), textarea")].filter((e) => e.offsetParent).map((e) => !!(e.labels?.length || e.getAttribute("aria-label"))));
     ok("every visible field has a label", names.length >= 6 && names.every(Boolean), names);
     const levels = await page.evaluate(() => [...document.querySelectorAll("h1,h2,h3,h4")].map((e) => Number(e.tagName[1])));
-    ok("there is one h1 and one h2 (no cards, no feature headings)", levels.join("") === "12", levels.join(""));
-    ok("the page has one banner, one main and one footer, and every section is inside main", (await page.getByRole("banner").count()) === 1 && (await page.getByRole("main").count()) === 1 && (await page.getByRole("contentinfo").count()) === 1 && (await page.evaluate(() => document.querySelectorAll("body > section").length)) === 0);
-    ok("nothing moves (no animations, no transitions)", await page.evaluate(() => document.getAnimations().length === 0 && ["h1", ".lede", ".btn", "input"].every((s) => { const st = getComputedStyle(document.querySelector(s)); return st.animationName === "none" && st.transitionDuration === "0s"; })));
-    ok("no gradients, shadows or blur anywhere on the page", await page.evaluate(() => [...document.querySelectorAll("body *")].every((el) => { const st = getComputedStyle(el); return !/gradient/.test(st.backgroundImage) && st.boxShadow === "none" && st.filter === "none" && st.backdropFilter === "none"; })));
+    ok("there is one heading: the h1 (no cards, no feature headings)", levels.join("") === "1", levels.join(""));
+    ok("the page has one main and one footer, and every section is inside main", (await page.getByRole("main").count()) === 1 && (await page.getByRole("contentinfo").count()) === 1 && (await page.evaluate(() => document.querySelectorAll("body > section").length)) === 0);
+    ok("it has some life: the logo floats and its dot hops, the stage marker pulses, the big V's drift", await page.evaluate(() => {
+      const name = (el, pseudo) => getComputedStyle(el, pseudo).animationName;
+      return name(document.querySelector(".mark")).includes("float") && name(document.querySelector(".mark .dot")) === "hop" && name(document.querySelector(".mark .s1")) === "swayl" && name(document.querySelector(".now .pip"), "::after") === "ring" && name(document.querySelector(".v1")) === "drift";
+    }));
+    ok("no gradients, shadows or blur anywhere on the page (flat, in the brand colours)", await page.evaluate(() => [...document.querySelectorAll("body *")].every((el) => { const st = getComputedStyle(el); return !/gradient/.test(st.backgroundImage) && st.boxShadow === "none" && st.filter === "none" && st.backdropFilter === "none"; })));
     await page.getByRole("textbox", { name: "Je e-mailadres", exact: true }).fill("toets@example.com");
     await page.keyboard.press("Enter");
     await page.locator("#aanmelden .ok").waitFor({ timeout: 8000 });
     ok("Enter in the e-mail field signs up", (await h.rows("SELECT count(*) AS n FROM signups WHERE email = 'toets@example.com'"))[0].n == 1);
+    await ctx.close();
+  }
+
+  console.log("\n[7b] For people who asked for less motion nothing moves");
+  {
+    const { ctx, page } = await open(browser, { width: 1280, height: 800, reduced: true });
+    await page.goto(BASE + "/", { waitUntil: "load" });
+    ok("no animation runs and nothing transitions", await page.evaluate(() => document.getAnimations().length === 0 && ["h1", ".mark", ".btn", ".bgv"].every((s) => { const st = getComputedStyle(document.querySelector(s)); return st.animationName === "none" && st.transitionDuration === "0s"; })));
+    await page.getByRole("textbox", { name: "Je e-mailadres", exact: true }).fill("rustig@example.com");
+    await page.getByRole("button", { name: "Blijf op de hoogte" }).click();
+    await page.locator("#aanmelden .ok").waitFor({ timeout: 8000 });
+    ok("signing up still works, without confetti", (await page.locator(".confetti").count()) === 0 && (await h.rows("SELECT count(*) AS n FROM signups WHERE email = 'rustig@example.com'"))[0].n == 1);
     await ctx.close();
   }
 

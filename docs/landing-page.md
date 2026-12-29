@@ -4,12 +4,15 @@ Zolang de site in **binnenkort-modus** staat (Admin → Settings), ziet iedereen
 
 ## Wat erop staat
 
-Bewust heel weinig. VIBIN zit in een beginfase en kan nog van richting veranderen, dus de pagina legt **niet uit wat VIBIN is** en belooft niets over het product.
+Eén scherm in de donkere VIBIN-kleuren, in de stijl van de "blijf op de hoogte"-pagina's van andere sites: één boodschap, één actie. Bewust heel weinig tekst: VIBIN zit in een beginfase en kan nog van richting
+veranderen, dus de pagina legt **niet uit wat VIBIN is** en belooft niets over het product.
 
+- Het logo (de V) dat een beetje beweegt, en twee grote, vage V's op de achtergrond.
 - De kop "VIBIN is nog in de maak." en één eerlijke zin: "We zijn bezig om van een idee een concept te maken."
-- Een e-mailveld met de knop **Blijf op de hoogte**.
-- Een klein formulier voor bedrijven en organisatoren ("Ben je een bedrijf of organisator?").
-- De voettekst met privacy, voorwaarden, contact, en onderaan de **toegangscode** voor je team ("Heb je een toegangscode?"). Bezoekers merken die niet.
+- Een e-mailveld met de knop **Blijf op de hoogte**. Na het aanmelden een bedankje met een vlaag confetti (niet voor wie minder beweging heeft ingesteld).
+- Een streepje dat zegt waar het staat: **Idee, Concept (we zitten hier), Eerste versie**.
+- Onder één regel ("Ben je een bedrijf of organisator?") het **ingeklapte** formulier voor bedrijven, met het adres **contact@vibin.be**.
+- De voettekst met privacy, voorwaarden, contact en de **toegangscode** voor je team ("Heb je een toegangscode?"). Bezoekers merken die niet.
 - Heb je bij Settings een eigen bericht ingevuld voor de binnenkort-modus, dan staat dat in een kader bovenaan. Het standaardbericht wordt niet getoond.
 
 Het adres `/` geeft een gewone, werkende pagina (status 200): advertentieplatforms keuren dat goed en een gedeelde link krijgt een voorbeeldafbeelding. Elk ander adres (bv. `/groups/abc`) toont dezelfde pagina met status 503 en
@@ -19,19 +22,25 @@ Het adres `/` geeft een gewone, werkende pagina (status 200): advertentieplatfor
 
 **De tekst veranderen** kan alleen in de code (`src/worker/lib/landing-page.ts`): vraag het aan Claude. Voor een tijdelijk bericht (bv. "We zijn terug op 1 maart") gebruik je Admin → Settings.
 
-## Waarom hij er niet "AI-gemaakt" uitziet
+**Het e-mailadres** staat op één plek in de code (`CONTACT_EMAIL` in `src/worker/lib/signups.ts`). Of mail naar dat adres aankomt, hangt af van je mailinstellingen (bv. Cloudflare Email Routing): een willekeurig woord vóór de @
+werkt alleen met een "catch-all"; anders moet elk adres eerst bestaan. Stuur dus na een wijziging een testmail. Een bedrijf dat via het formulier schrijft, geeft jou een mail op `SUPPORT_EMAIL`, anders op `contact@vibin.be` (zodra e-mail op de site is ingesteld).
 
-Onderzoek (december 2026, o.a. [21st.dev](https://21st.dev/blog/website-not-look-ai-generated), [925 Studios](https://www.925studios.co/blog/ai-slop-design-tells),
-[Dynatrace style guide](https://styleguide.dynatrace.com/docs/best-practices/remove-ai-writing-patterns-from-content), [Kosta Canatselis](https://world.hey.com/kostac/spot-the-slop-a-ui-designer-s-guide-to-fixing-ai-defaults-4c448c9c))
-noemt steeds dezelfde kenmerken. Ze komen uit de standaardkeuzes van AI-hulpmiddelen en sjablonen:
+## Waarom hij zo is
 
-- **Ontwerp:** paars-blauwe verlopen en gloed, drie gelijke afgeronde kaartjes met pictogrammetjes, overal hetzelfde standaardlettertype, alles even afgerond en even groot, een verzonnen
-  productplaatje, overal dezelfde fade-in, en de standaardopbouw kop, drie voordelen, stappen, oproep.
-- **Tekst:** een kop die bij elk bedrijf zou passen ("Eindelijk een ... waar ..."), dure woorden, opsommingen van drie, gedachtestreepjes, beloftes zonder bewijs, een algemene knop ("Aan de slag").
+**Eerste onderzoek (wat doet een site "AI-gemaakt" lijken?)** [21st.dev](https://21st.dev/blog/website-not-look-ai-generated), [925 Studios](https://www.925studios.co/blog/ai-slop-design-tells),
+[Dynatrace style guide](https://styleguide.dynatrace.com/docs/best-practices/remove-ai-writing-patterns-from-content) en [Kosta Canatselis](https://world.hey.com/kostac/spot-the-slop-a-ui-designer-s-guide-to-fixing-ai-defaults-4c448c9c)
+noemen steeds dezelfde kenmerken: paars-blauwe verlopen en gloed, drie gelijke afgeronde kaartjes met pictogrammen, een verzonnen productplaatje, een kop die bij elk bedrijf zou passen ("Eindelijk een ... waar ..."),
+dure woorden, opsommingen van drie, gedachtestreepjes, een algemene knop ("Aan de slag") en de standaardopbouw kop, drie voordelen, stappen, oproep.
 
-De pagina heeft daarom: één smalle kolom links uitgelijnd, platte kleuren (alleen de merkkleuren), geen verloop, schaduw, gloed, kaartjes, pictogrammen of beweging, geen telefoonplaatje,
-een kop die alleen over VIBIN kan gaan, knoppen die zeggen wat ze doen ("Blijf op de hoogte", "Neem contact met me op"), en geen beloftes die niet kloppen als VIBIN verandert.
-`src/worker/lib/landing-page.test.ts` bewaakt dat: de test faalt zodra zulke dingen terugkomen.
+**Wat de eigenaar daarover zei:** het "AI-gemaakte" zat vooral in de **inhoud**: te veel uitleg, te veel een echte website. De kleuren en de beweging mochten blijven. Een tweede versie zonder kleur, beweging en
+karakter (een witte pagina) was te saai. De huidige pagina houdt daarom de donkere merkkleuren en wat leven, en blijft **kort**.
+
+**Tweede onderzoek (hoe zien andere "blijf op de hoogte"-pagina's eruit?)** Galerijen van [HubSpot](https://blog.hubspot.com/website/coming-soon-page) en [HTMLBurger](https://htmlburger.com/blog/coming-soon-pages-examples/) (16 voorbeelden bekeken)
+plus de lessen van [SeedProd](https://www.seedprod.com/perfect-coming-soon-page) en [Elementor](https://elementor.com/blog/best-coming-soon-page-examples/): één boodschap en één actie, één e-mailveld,
+een opvallende knop, een donkere achtergrond met één felle kleur, iets dat beweegt, en vaak grappige, eerlijke tekst ("Release date: probably in 2023"). Daar is de pagina op gebouwd.
+
+Wat de pagina daarom **niet** heeft: uitleg over wat VIBIN is, kaartjes met pictogrammen, een verzonnen telefoonplaatje, verlopen of gloed, stockzinnen en dure woorden, opsommingen van drie, gedachtestreepjes, een algemene knop.
+De knoppen zeggen wat ze doen ("Blijf op de hoogte", "Neem contact met me op"). `src/worker/lib/landing-page.test.ts` bewaakt dat: de test faalt zodra zulke dingen terugkomen.
 
 ## Aanmelden: wat wordt bewaard
 
@@ -54,7 +63,7 @@ Regels van de aanmeldroute (`POST /api/waitlist`):
 - Een verborgen veld vangt robots: zij krijgen een "gelukt", maar er wordt niets bewaard.
 - Vanaf één toestel mogen er **6 pogingen per 10 minuten**; komen er in één uur meer dan **1.500** aanmeldingen binnen, dan wordt de rest geweigerd (dat zijn geen mensen).
 - Een bedrijf dat nog eens schrijft krijgt zijn nieuwe bericht **bij** het oude gezet en staat weer op "Nieuw".
-- Er wordt **geen** bevestigingsmail gestuurd. Een bedrijf dat schrijft geeft jou wel een mail (naar `SUPPORT_EMAIL`, anders `EMAIL_FROM`, anders hello@vibin.be), zodra e-mail op de site is ingesteld.
+- Er wordt **geen** bevestigingsmail gestuurd. Een bedrijf dat schrijft geeft jou wel een mail (naar `SUPPORT_EMAIL`, anders contact@vibin.be), zodra e-mail op de site is ingesteld.
 - Tekst die bezoekers typen wordt altijd schoongemaakt (onzichtbare tekens weg, lengte beperkt). In een CSV-bestand krijgt tekst die met `=`, `+`, `-` of `@` begint een apostrof ervoor, zodat Excel hem nooit als formule uitvoert.
 - Wordt de lijst ooit vol met onzin (spam), dan kan er een controle van Cloudflare (Turnstile) voor het formulier bij.
 

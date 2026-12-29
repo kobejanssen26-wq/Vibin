@@ -21,6 +21,9 @@ export type SignupKind = (typeof SIGNUP_KINDS)[number];
 /** The notice shown next to the form. Bump it whenever that text changes: each sign-up keeps the version its owner saw. */
 export const CONSENT_VERSION = "landing-2026-12-v2";
 
+/** The address shown on the landing page (and where a company's message is sent when no support address is set). */
+export const CONTACT_EMAIL = "contact@vibin.be";
+
 /** Below this many people the count is not shown on the page: a small number does not persuade anyone. */
 export const SOCIAL_PROOF_MIN = 25;
 
@@ -206,7 +209,7 @@ export async function storeSignup(env: Env, v: CleanSignup): Promise<boolean> {
 export async function notifyOwnerOfBusiness(env: Env, v: CleanSignup): Promise<void> {
   const line = (label: string, value: string | null) => (value ? `${label}: ${value}\n` : "");
   await sendEmail(env, {
-    to: env.SUPPORT_EMAIL || env.EMAIL_FROM || "hello@vibin.be",
+    to: env.SUPPORT_EMAIL || CONTACT_EMAIL,
     subject: `[VIBIN] Nieuwe aanvraag van een bedrijf: ${oneLine(v.company, 80)}`,
     text:
       `Er heeft een bedrijf contact gezocht via de beginpagina.\n\n` +

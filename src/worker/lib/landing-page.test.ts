@@ -33,8 +33,9 @@ describe("the landing page", () => {
     expect(html).toContain('action="/api/waitlist"');
     expect(html).toContain('name="email"');
     expect(html).toContain(">Blijf op de hoogte</button>");
-    expect(html).toContain('id="bedrijven"');
+    expect(html).toContain('<details id="bedrijven"'); // the company form is folded away under one line
     expect(html).toContain('data-signup="business"');
+    expect(html).toContain('<li class="now" aria-current="step">'); // where things stand
     expect(html).toContain('href="/privacy"');
     expect(html).toContain('href="/terms"');
     expect(html).toContain('action="/api/access"'); // the team's access code is still there, out of the way
@@ -45,9 +46,15 @@ describe("the landing page", () => {
     expect(html).toContain('rel="canonical" href="https://vibin.be/"');
     expect(html).toContain('property="og:image" content="https://vibin.be/og.png"');
   });
+  it("shows the contact address contact@vibin.be (not hello@)", () => {
+    const html = page();
+    expect(html).toContain('href="mailto:contact@vibin.be"');
+    expect(html).toContain("mailto:contact@vibin.be?subject=Vraag%20van%20een%20bedrijf");
+    expect(html).not.toContain("hello@vibin.be");
+  });
   it("does not explain what VIBIN is (it may change direction): little text, one product-free headline, no feature sections", () => {
     const text = visibleText(page());
-    expect(text.split(" ").length).toBeLessThan(170);
+    expect(text.split(" ").length).toBeLessThan(190);
     expect((page().match(/<section\b/g) ?? []).length).toBe(2);
     expect(page()).not.toMatch(/<h3\b/);
     for (const word of ["swipe", "swipen", "match", "groep", "vrienden", "activiteiten die", "boek", "stap", "gratis", "catalogus", "België", "Antwerpen", "Brussel", "Gent"]) {
@@ -58,13 +65,11 @@ describe("the landing page", () => {
     expect(page({ indexable: true })).toContain("index,follow");
     expect(page({ indexable: false })).toContain('content="noindex,nofollow"');
   });
-  it("has proper landmarks: one header before, one main around both sections, one footer after", () => {
+  it("has proper landmarks: one main around both sections, one footer after it", () => {
     const html = page();
     const at = (re: RegExp) => html.search(re);
     expect(html.match(/<main\b/g)).toHaveLength(1);
-    expect(html.match(/<header\b/g)).toHaveLength(1);
     expect(html.match(/<footer\b/g)).toHaveLength(1);
-    expect(at(/<header\b/)).toBeLessThan(at(/<main\b/));
     expect(at(/<\/main>/)).toBeLessThan(at(/<footer\b/));
     const sections = [...html.matchAll(/<section\b/g)].map((m) => m.index!);
     expect(sections.every((i) => i > at(/<main\b/) && i < at(/<\/main>/))).toBe(true);
@@ -109,16 +114,19 @@ describe("the landing page", () => {
   });
   it("shows a plain thank-you instead of the form after a successful plain form post", () => {
     const user = page({ flash: { type: "ok", kind: "gebruiker" } });
-    expect(user).toContain('<p class="ok-title">Bedankt.</p><p>We laten je weten wanneer er iets te zien is.</p>');
+    expect(user).toContain('<p class="ok-title">Top, bedankt!</p><p>We laten je weten wanneer er iets te zien is.</p>');
     expect(user).not.toContain('id="email"');
     const biz = page({ flash: { type: "ok", kind: "bedrijf" } });
     expect(biz).toContain("We hebben je bericht ontvangen");
     expect(biz).toContain('id="email"'); // the person form is untouched
     expect(biz).not.toContain('id="biz-company"');
+    expect(biz).toMatch(/<details id="bedrijven" open>/); // the folded company part opens by itself
+    expect(page()).not.toMatch(/<details id="bedrijven" open>/);
   });
   it("explains a failed plain form post next to the right form", () => {
     expect(page({ flash: { type: "fout", kind: "gebruiker", field: "email" } })).toContain("Dat e-mailadres lijkt niet te kloppen");
     expect(page({ flash: { type: "fout", kind: "bedrijf", field: "company" } })).toContain("Vul de naam van je bedrijf");
+    expect(page({ flash: { type: "fout", kind: "bedrijf", field: "company" } })).toMatch(/<details id="bedrijven" open>/);
     expect(page({ flash: { type: "wacht", kind: "gebruiker" } })).toContain("te veel pogingen");
     expect(page({ flash: { type: "storing", kind: "bedrijf" } })).toContain("Er ging iets mis aan onze kant");
   });
@@ -138,37 +146,41 @@ describe("the landing page", () => {
     for (const key of ["constructor", "__proto__", "toString", "hasOwnProperty"]) expect(page({ gate: key })).not.toContain("function");
   });
   it("is small enough to load at once on any phone", () => {
-    expect(Buffer.byteLength(page({ count: 100 }))).toBeLessThan(16_000);
-    expect(Buffer.byteLength(LANDING_JS)).toBeLessThan(8_000);
+    expect(Buffer.byteLength(page({ count: 100 }))).toBeLessThan(24_000);
+    expect(Buffer.byteLength(LANDING_JS)).toBeLessThan(10_000);
   });
 });
 
 /**
  * What makes a website look or sound AI-made (researched December 2026, see docs/landing-page.md): purple-to-blue gradients and glow, three equal
- * rounded cards with icons, a made-up product picture, the same fade-in everywhere, a headline that fits any product, buzzwords, padded lists of
- * three, em-dash asides, emoji, generic buttons. This page has none of them; these tests keep it that way.
+ * rounded cards with icons, a made-up product picture, a headline that fits any product, buzzwords, padded lists of three, em-dash asides,
+ * emoji, generic buttons, sections that explain a product. The page has the dark VIBIN colours and some life (the owner wants that), but none of these.
  */
 describe("it does not look or read as AI-made", () => {
   const html = page({ count: 100, notice: "Een bericht" });
   const css = styleOf(html);
   const text = visibleText(html);
 
-  it("has no gradient, glow, shadow, blur, motion or rotated picture", () => {
-    for (const bad of ["gradient", "box-shadow", "text-shadow", "filter", "backdrop", "@keyframes", "animation", "transition", "rotate", "transform", "-webkit-mask", "mask-image"]) {
+  it("is flat: no gradient, glow, shadow or blur", () => {
+    for (const bad of ["gradient", "box-shadow", "text-shadow", "filter", "backdrop", "mask"]) {
       expect(css, bad).not.toContain(bad);
     }
   });
-  it("has no cards, pills or icon grids: only plain boxes with a small radius", () => {
-    const radii = [...css.matchAll(/border-radius:\s*([^;}]+)/g)].map((m) => m[1]!.trim());
-    expect(radii.length).toBeGreaterThan(0);
-    expect(radii.every((r) => r === "4px")).toBe(true);
-    expect(html).not.toMatch(/<h3\b/);
-    expect(html.match(/<svg\b/g) ?? []).toHaveLength(1); // the V of the logo, nothing else
-    expect(html).not.toMatch(/<img\b/);
+  it("has life, but switches it all off for people who asked for less motion", () => {
+    expect(css).toContain("@keyframes");
+    expect(css).toMatch(/\.hero>\.mark\{animation:rise [^}]*,float 5s [^}]*infinite\}/); // the entrance must not replace the logo's own movement
+    expect(css).toMatch(/@media \(prefers-reduced-motion:reduce\)\{\*,\*::before,\*::after\{animation:none!important;transition:none!important\}\}/);
   });
-  it("uses one accent colour and the brand colours only", () => {
+  it("has no cards with icons, no picture of a made-up product, no stock photo", () => {
+    expect(html).not.toMatch(/<h3\b/);
+    expect(html).not.toMatch(/<img\b/);
+    expect(html.match(/<svg\b/g) ?? []).toHaveLength(3); // the logo and the two big faint V's of the background: nothing else
+    expect(html.match(/<ul\b/g) ?? []).toHaveLength(0);
+    expect(html.match(/<ol\b/g) ?? []).toHaveLength(1); // the line that says where things stand
+  });
+  it("uses the brand colours only", () => {
     const colours = new Set([...css.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => m[0]!.toLowerCase()));
-    const allowed = new Set(["#101426", "#565e7e", "#cfd4e4", "#f7f8fc", "#3155ff", "#b3123a", "#fff", "#7b839f", "#262d52"]);
+    const allowed = new Set(["#101426", "#f7f8fc", "#aab1d3", "#b8f23d", "#3155ff", "#7d96ff", "#ff9aa8", "#8f97bd", "#fff"]);
     expect([...colours].filter((c) => !allowed.has(c))).toEqual([]);
   });
   it("has no emoji and no dash asides in the text", () => {
@@ -189,9 +201,9 @@ describe("it does not look or read as AI-made", () => {
     const buttons = [...html.matchAll(/<button class="btn" type="submit">([^<]+)<\/button>/g)].map((m) => m[1]);
     expect(buttons).toEqual(["Blijf op de hoogte", "Neem contact met me op", "Open"]);
   });
-  it("has no list or run of three (cards, chips, ticks) and says where things stand in one honest sentence", () => {
-    expect(html).not.toMatch(/<ul\b|<ol\b/);
+  it("says where things stand in one honest sentence and a small line, and nothing about the product", () => {
     expect(text).toContain("We zijn bezig om van een idee een concept te maken.");
+    expect(text).toContain("Idee Concept we zitten hier Eerste versie");
   });
 });
 
@@ -212,9 +224,10 @@ describe("the script", () => {
     expect(LANDING_JS_PATH).toMatch(/^\/landing-[0-9a-f]{8}\.js$/);
     expect(LANDING_JS).not.toMatch(/\beval\s*\(|document\.write|new Function/);
   });
-  it("only sends the form to our own sign-up route, and does nothing else (no sharing, no clipboard, no tracking)", () => {
+  it("only sends the form to our own sign-up route, and does nothing else (no sharing, no clipboard, no tracking); confetti only for people who did not ask for less motion", () => {
     const urls = [...LANDING_JS.matchAll(/fetch\(\s*"([^"]+)"/g)].map((m) => m[1]);
     expect(urls).toEqual(["/api/waitlist"]);
+    expect(LANDING_JS).toContain("prefers-reduced-motion: reduce");
     expect(LANDING_JS).not.toMatch(/clipboard|navigator\.share|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|document\.cookie/);
   });
 });

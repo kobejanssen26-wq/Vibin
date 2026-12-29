@@ -47,7 +47,7 @@ async function main() {
 
   console.log("\n[1] What a visitor gets while the site is in binnenkort mode");
   ok("the home page answers 200 (so an advertisement or a shared link lands on a working page)", home.status === 200, home.status);
-  ok("…a small page that says where things stand and nothing more about the product", Buffer.byteLength(home.text) < 16000 && home.text.includes("VIBIN is nog in de maak.") && !/swipe|match|catalogus/i.test(home.text.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "")));
+  ok("…a small page that says where things stand and nothing more about the product", Buffer.byteLength(home.text) < 24000 && home.text.includes("VIBIN is nog in de maak.") && !/swipe|match|catalogus/i.test(home.text.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "")));
   ok("…as an HTML page, never stored by a cache", /text\/html/.test(home.headers.get("content-type") ?? "") && /no-store/.test(home.headers.get("cache-control") ?? ""));
   ok("…with the sign-up form, the company form and the privacy link", home.text.includes('action="/api/waitlist"') && home.text.includes('data-signup="business"') && home.text.includes('href="/privacy"'));
   ok("…and the page policy: scripts only from our own site, no framing, no sniffing", /script-src 'self'/.test(home.headers.get("content-security-policy") ?? "") && /frame-ancestors 'none'/.test(home.headers.get("content-security-policy") ?? "") && home.headers.get("x-content-type-options") === "nosniff");

@@ -1,27 +1,28 @@
 /**
  * The public landing page: what a visitor sees at https://vibin.be while the site is in "binnenkort" mode (Admin → Settings).
  *
- * Deliberately small. VIBIN is in an early phase and may change direction, so the page says where things stand and nothing more about the
- * product: a headline, one honest sentence, a field to stay informed, a small form for companies, and the footer. No explanation of what
- * VIBIN is, no feature sections, no promises.
+ * A "blijf op de hoogte" page, in the style of the pre-launch pages of other sites: one screen, one message, one action (an e-mail field),
+ * in the dark VIBIN colours with a bit of life: the logo moves, a small progress line says where things stand, there is confetti after signing up.
+ * Deliberately short. VIBIN is in an early phase and may change direction, so the page says where things stand and nothing more about the
+ * product: no explanation of what VIBIN is, no feature sections, no promises. The form for companies is folded away under one line.
  *
  * It is one self-contained HTML page made here, not part of the React app, so it loads fast, works without JavaScript (the forms are plain
  * forms; the small script only makes them smoother) and keeps working while the app itself is switched off. The page policy
  * (middleware/web-hardening.ts) allows no inline script, so the script is a separate file served by the Worker at LANDING_JS_PATH.
  *
- * It looks and reads like a person made it on purpose: one narrow column, no gradients, glow, cards, icons or animation, no stock phrases.
- * landing-page.test.ts keeps it that way: it fails when such things come back.
+ * What it avoids on purpose (see docs/landing-page.md): sections that explain a product, rows of three cards with icons, a made-up product picture,
+ * gradients and glow, stock phrases and buzzwords. landing-page.test.ts keeps it that way.
  *
  * Everything a visitor can influence (the owner's notice, the flash message, the advertisement tags, the referrer) passes through `esc()`
  * or a whitelist before it reaches the HTML.
  */
-import { socialProofText, type Attribution } from "./signups";
+import { CONTACT_EMAIL, socialProofText, type Attribution } from "./signups";
 
 export const LANDING_TITLE = "VIBIN | Blijf op de hoogte";
 export const LANDING_DESCRIPTION = "VIBIN is nog in de maak. Laat je e-mailadres achter en blijf op de hoogte.";
 /** The maintenance message the owner never changed: not worth a banner. */
 export const DEFAULT_NOTICE = "We werken aan iets moois. Tot snel!";
-export const CONTACT_EMAIL = "hello@vibin.be";
+export { CONTACT_EMAIL };
 
 export const esc = (t: string): string => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
@@ -62,9 +63,11 @@ const flashText = (f: Flash | null, kind: FlashKind): string => {
  * Small pieces
  * ------------------------------------------------------------------------------------------ */
 
-/** The V of the logo (the only picture on the page). */
-const MARK = (size: number) =>
-  `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><line x1="10" y1="8" x2="24" y2="40" stroke="#3155ff" stroke-width="9" stroke-linecap="round"/><line x1="38" y1="8" x2="24" y2="40" stroke="#b8f23d" stroke-width="9" stroke-linecap="round"/><circle cx="24" cy="40" r="4.2" fill="#101426"/></svg>`;
+/** The logo's V with its dot: the strokes and the dot move a little (see the style). */
+const LOGO = `<svg class="mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><line class="s1" x1="10" y1="8" x2="24" y2="40" stroke="#3155ff" stroke-width="9" stroke-linecap="round"/><line class="s2" x1="38" y1="8" x2="24" y2="40" stroke="#b8f23d" stroke-width="9" stroke-linecap="round"/><circle class="dot" cx="24" cy="40" r="4.2" fill="#f7f8fc"/></svg>`;
+/** The same V, huge and faint, in two corners of the page. */
+const BIG_V = (cls: string) =>
+  `<svg class="bgv ${cls}" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><line x1="10" y1="8" x2="24" y2="40" stroke="#3155ff" stroke-width="9" stroke-linecap="round"/><line x1="38" y1="8" x2="24" y2="40" stroke="#b8f23d" stroke-width="9" stroke-linecap="round"/></svg>`;
 
 /** The hidden fields that carry the advertisement and the referrer along with a sign-up (so it also works without JavaScript). */
 const hidden = (kind: "user" | "business", a: Attribution, ref: string): string =>
@@ -78,7 +81,7 @@ const hidden = (kind: "user" | "business", a: Attribution, ref: string): string 
 
 /** What replaces a form once it worked (also the content of the <template> the script copies). */
 const successUser = (): string =>
-  `<div class="ok" role="status" tabindex="-1"><p class="ok-title">Bedankt.</p><p>We laten je weten wanneer er iets te zien is.</p></div>`;
+  `<div class="ok" role="status" tabindex="-1"><p class="ok-title">Top, bedankt!</p><p>We laten je weten wanneer er iets te zien is.</p></div>`;
 const successBusiness = (): string =>
   `<div class="ok" role="status" tabindex="-1"><p class="ok-title">Bedankt.</p><p>We hebben je bericht ontvangen en nemen contact met je op.</p></div>`;
 
@@ -90,12 +93,19 @@ function userBox(o: LandingOptions): string {
   return `<div class="box" id="aanmelden" data-signup-box>
 <form method="post" action="/api/waitlist" data-signup="user" novalidate>
 ${hidden("user", o.attribution, o.referrer)}
-<label class="l" for="email">Je e-mailadres</label>
-<div class="row"><input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="naam@voorbeeld.be" required maxlength="254" aria-describedby="email-msg"><button class="btn" type="submit">Blijf op de hoogte</button></div>
+<label class="sr" for="email">Je e-mailadres</label>
+<div class="row"><input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="jouw@e-mailadres.be" required maxlength="254" aria-describedby="email-msg"><button class="btn" type="submit">Blijf op de hoogte</button></div>
 <p class="msg${err ? " err" : ""}" id="email-msg" ${err ? 'role="alert"' : 'aria-live="polite"'}>${esc(err)}</p>
 <p class="fine">We gebruiken je e-mailadres alleen om je op de hoogte te houden van VIBIN. Lees de <a href="/privacy">privacyverklaring</a>.</p>${proof ? `\n<p class="fine">${esc(proof)}.</p>` : ""}
 </form></div>`;
 }
+
+/** Where things stand: the three stages, with a marker on the current one. */
+const PROGRESS = `<ol class="steps" aria-label="Hoe ver we zijn">
+<li class="done"><span class="pip"></span>Idee</li>
+<li class="now" aria-current="step"><span class="pip"></span>Concept<small>we zitten hier</small></li>
+<li><span class="pip"></span>Eerste versie</li>
+</ol>`;
 
 /** The small form for companies. */
 function businessBox(o: LandingOptions): string {
@@ -149,11 +159,13 @@ export function renderLanding(o: LandingOptions): string {
   const robots = o.indexable ? "index,follow,max-image-preview:large" : "noindex,nofollow";
   const url = `${o.origin}/`;
   const ogImage = `${o.origin}/og.png`;
+  const bizOpen = o.flash && o.flash.kind === "bedrijf" ? " open" : "";
+  const mail = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Vraag van een bedrijf")}`;
   return `<!doctype html>
 <html lang="nl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#f7f8fc">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#101426">
 <meta name="robots" content="${robots}">
 <title>${esc(LANDING_TITLE)}</title>
 <meta name="description" content="${esc(LANDING_DESCRIPTION)}">
@@ -173,21 +185,26 @@ export function renderLanding(o: LandingOptions): string {
 <style>${LANDING_CSS}</style></head>
 <body data-page="landing">
 <a class="skip" href="#main">Naar de inhoud</a>
-<header><div class="wrap bar"><a class="brand" href="/" aria-label="VIBIN, naar het begin">${MARK(30)}<span>VIBIN</span></a><a class="to-biz" href="#bedrijven">Voor bedrijven</a></div></header>
+<div class="bg" aria-hidden="true">${BIG_V("v1")}${BIG_V("v2")}</div>
+<div class="page">
 <main id="main">
-${o.notice ? `<p class="wrap notice" role="note">${esc(o.notice)}</p>` : ""}
-<section class="wrap hero" aria-labelledby="titel">
+${o.notice ? `<p class="notice" role="note">${esc(o.notice)}</p>` : ""}
+<section class="hero" aria-labelledby="titel">
+${LOGO}
 <h1 id="titel">VIBIN is nog in de maak.</h1>
 <p class="lede">We zijn bezig om van een idee een concept te maken. Laat je e-mailadres achter, dan laten we je weten wanneer er iets te zien is.</p>
 ${userBox(o)}
+${PROGRESS}
 </section>
-<section class="wrap biz" id="bedrijven" aria-labelledby="h-biz">
-<h2 id="h-biz">Ben je een bedrijf of organisator?</h2>
-<p>Organiseer je activiteiten of heb je een locatie? Laat het ons weten, dan nemen we contact met je op. Liever mailen? <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>
+<section class="biz" aria-label="Voor bedrijven">
+<details id="bedrijven"${bizOpen}><summary>Ben je een bedrijf of organisator?</summary>
+<div class="panel">
+<p>Organiseer je activiteiten of heb je een locatie? Laat het ons weten, dan nemen we contact met je op. Liever mailen? <a href="${esc(mail)}">${CONTACT_EMAIL}</a></p>
 ${businessBox(o)}
+</div></details>
 </section>
 </main>
-<footer class="foot"><div class="wrap">
+<footer class="foot">
 <div class="links"><a href="/privacy">Privacy</a><a href="/terms">Voorwaarden</a><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></div>
 <details class="access"${o.gate ? " open" : ""}><summary>Heb je een toegangscode?</summary>
 <form method="post" action="/api/access" autocomplete="off">
@@ -195,7 +212,8 @@ ${businessBox(o)}
 <button class="btn" type="submit">Open</button>
 </form>${gateNote ? `<p class="err" role="alert">${gateNote}</p>` : ""}</details>
 <p class="copy">© ${o.year} VIBIN · <a href="/admin">Beheer</a></p>
-</div></footer>
+</footer>
+</div>
 <template id="tpl-user-ok">${successUser()}</template>
 <template id="tpl-business-ok">${successBusiness()}</template>
 <script src="${esc(o.jsPath)}" defer></script>
@@ -203,72 +221,118 @@ ${businessBox(o)}
 }
 
 /* ------------------------------------------------------------------------------------------ *
- * Style: plain on purpose
+ * Style: the dark VIBIN colours, flat, with a little life
  * ------------------------------------------------------------------------------------------ */
 
 const LANDING_CSS = String.raw`
-:root{--ink:#101426;--muted:#565e7e;--line:#cfd4e4;--paper:#f7f8fc;--blue:#3155ff;--red:#b3123a}
+:root{--navy:#101426;--ink:#f7f8fc;--muted:#aab1d3;--line:rgba(255,255,255,.26);--lime:#b8f23d;--blue:#3155ff;--blue2:#7d96ff;--red:#ff9aa8}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--navy);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.wrap{max-width:38rem;margin:0 auto;padding:0 22px}
-.skip{position:absolute;left:12px;top:-64px;z-index:10;padding:10px 14px;border-radius:4px;background:var(--ink);color:#fff;font-weight:700}
+:focus-visible{outline:3px solid var(--blue2);outline-offset:3px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-64px;z-index:30;padding:10px 14px;border-radius:10px;background:var(--lime);color:var(--navy);font-weight:700}
 .skip:focus{top:12px}
 .hp{position:absolute!important;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
 
-.bar{display:flex;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px}
-.brand{display:inline-flex;align-items:center;gap:9px;min-height:44px;text-decoration:none;font-weight:800;font-size:21px;letter-spacing:-.04em}
-.to-biz{display:inline-flex;align-items:center;min-height:44px;font-size:15px;text-underline-offset:3px}
-.notice{margin:6px auto 0;padding:10px 14px;border:1.5px solid var(--ink);border-radius:4px;background:#fff;font-size:15px}
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.bgv{position:absolute;height:auto;opacity:.13}
+.v1{width:min(80vmin,640px);right:-16vmin;bottom:-18vmin;animation:drift 18s ease-in-out infinite}
+.v2{width:min(46vmin,380px);left:-11vmin;top:-9vmin;transform:rotate(-16deg);animation:drift2 22s ease-in-out infinite}
 
-.hero{padding-top:clamp(32px,8vw,84px)}
-h1{margin:0;font-size:clamp(2.1rem,7.4vw,3.1rem);line-height:1.06;letter-spacing:-.04em;font-weight:800;text-wrap:balance}
-.lede{max-width:30em;margin:20px 0 0;font-size:1.12rem;text-wrap:pretty}
-.box{margin-top:30px}
+.page{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:44px 22px 20px;text-align:center}
+.notice{width:100%;max-width:36rem;margin:0 0 22px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;font-size:15px}
+.hero{width:100%;max-width:36rem}
+.mark{display:block;width:84px;height:84px;margin:0 auto 20px;animation:float 5s ease-in-out infinite}
+.mark .s1{transform-origin:24px 40px;animation:swayl 3.2s ease-in-out infinite}
+.mark .s2{transform-origin:24px 40px;animation:swayr 3.2s ease-in-out infinite}
+.mark .dot{animation:hop 1.6s ease-in-out infinite}
+h1{margin:0;font-size:clamp(2.3rem,8vw,4.1rem);line-height:1.04;letter-spacing:-.045em;font-weight:800;text-wrap:balance}
+.lede{max-width:28em;margin:18px auto 0;color:var(--muted);font-size:1.08rem;text-wrap:pretty}
+.box{margin:30px auto 0;max-width:32rem;text-align:left}
+.row{display:flex;gap:8px;padding:6px;border:1.5px solid var(--line);border-radius:16px;background:rgba(255,255,255,.07)}
+.row:focus-within{border-color:var(--blue2)}
+.row input{flex:1;min-width:0;border:0;background:transparent;color:#fff;font:inherit;font-size:17px;padding:11px 12px;border-radius:10px}
+.row input:focus{outline:none}
+.btn{padding:12px 20px;border:0;border-radius:11px;background:var(--lime);color:var(--navy);font:inherit;font-weight:800;line-height:1.3;white-space:nowrap;cursor:pointer;transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}
+.btn[disabled]{opacity:.6;cursor:progress;transform:none}
+input::placeholder,textarea::placeholder{color:#8f97bd}
+.msg{min-height:1.4em;margin:9px 2px 0;font-size:14px;font-weight:600;color:var(--muted)}
+.msg.err{color:var(--red)}
+.fine{margin:4px 2px 0;font-size:13.5px;color:var(--muted)}
+.fine a{color:var(--ink)}
+.hint{margin:2px 0 0;padding:0;border:0;background:none;color:var(--lime);font:inherit;font-size:14px;font-weight:700;text-decoration:underline;cursor:pointer}
+.ok{padding:18px 20px;border:1.5px solid var(--lime);border-radius:16px;background:rgba(184,242,61,.1);text-align:center;outline:none}
+.ok p{margin:0}
+.ok-title{margin-bottom:2px!important;font-size:1.25rem;font-weight:800}
+
+.steps{position:relative;display:flex;max-width:23rem;margin:44px auto 0;padding:0;list-style:none}
+.steps::before,.steps::after{content:"";position:absolute;top:10px;height:2px;left:16.66%}
+.steps::before{right:16.66%;background:var(--line)}
+.steps::after{width:33.33%;background:var(--lime)}
+.steps li{position:relative;z-index:1;display:flex;flex:1;flex-direction:column;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.pip{position:relative;display:block;width:22px;height:22px;border:2px solid var(--line);border-radius:50%;background:var(--navy)}
+.done .pip{border-color:var(--lime);background:var(--lime)}
+.now{color:var(--ink);font-weight:700}
+.now .pip{border-color:var(--lime)}
+.now .pip::after{content:"";position:absolute;inset:-7px;border:2px solid var(--lime);border-radius:50%;animation:ring 2s ease-out infinite}
+.steps small{display:block;margin-top:-4px;color:var(--lime);font-size:12.5px;font-weight:700}
+
+.biz{width:100%;max-width:36rem;margin-top:40px}
+.biz summary,.access summary{list-style:none;cursor:pointer}
+.biz summary::-webkit-details-marker,.access summary::-webkit-details-marker{display:none}
+.biz summary{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;border:1.5px solid var(--line);border-radius:999px;font-size:15px;font-weight:600}
+.biz summary:hover{border-color:var(--lime)}
+.biz summary::after{content:"+";color:var(--lime);font-size:20px;line-height:1}
+.biz details[open] summary::after{content:"−"}
+.panel{margin-top:16px;padding:22px;border:1.5px solid var(--line);border-radius:18px;background:rgba(255,255,255,.04);text-align:left}
+.panel>p{max-width:32em;margin:0 0 4px;color:var(--muted)}
+.panel>p a{color:var(--ink)}
+.panel .box{margin-top:18px;max-width:none}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:14px}
 .l{display:block;margin:0 0 6px;font-size:14px;font-weight:700}
 .l small{font-weight:400;color:var(--muted)}
-input,textarea{display:block;width:100%;min-width:0;padding:12px 13px;border:1.5px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);font:inherit}
-input::placeholder,textarea::placeholder{color:#7b839f}
-textarea{min-height:92px;resize:vertical}
-.row{display:flex;gap:10px}
-.btn{padding:12px 20px;border:0;border-radius:4px;background:var(--ink);color:#fff;font:inherit;font-weight:700;line-height:1.3;white-space:nowrap;cursor:pointer}
-.btn:hover{background:#262d52}
-.btn[disabled]{opacity:.6;cursor:progress}
-.msg{min-height:1.4em;margin:8px 0 0;font-size:14px;font-weight:600}
-.msg.err{color:var(--red)}
-.fine{margin:4px 0 0;font-size:14px;color:var(--muted)}
-.fine a{color:var(--ink)}
-.hint{margin:2px 0 0;padding:0;border:0;background:none;color:var(--blue);font:inherit;font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer}
-.ok{padding:16px 18px;border:1.5px solid var(--ink);border-radius:4px;background:#fff;outline:none}
-.ok p{margin:0}
-.ok-title{margin-bottom:2px!important;font-weight:800}
+.panel input,.panel textarea{display:block;width:100%;min-width:0;padding:12px 13px;border:1.5px solid var(--line);border-radius:10px;background:rgba(255,255,255,.07);color:#fff;font:inherit}
+.panel input:focus,.panel textarea:focus{outline:none;border-color:var(--blue2)}
+.panel textarea{min-height:88px;resize:vertical}
+.panel .btn{margin-top:2px}
 
-.biz{margin-top:72px}
-.biz::before,.foot .wrap::before{content:"";display:block;border-top:1px solid var(--line)}
-.biz::before{margin-bottom:34px}
-h2{margin:0;font-size:1.4rem;line-height:1.2;letter-spacing:-.025em;font-weight:800;text-wrap:balance}
-.biz>p{max-width:32em;margin:10px 0 0;text-wrap:pretty}
-.biz .box{margin-top:22px}
-.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:14px}
-.biz .btn{margin-top:2px}
-
-.foot{margin-top:80px;padding:0 0 44px;font-size:14px;color:var(--muted)}
-.foot .wrap::before{margin-bottom:20px}
-.foot a{color:var(--ink)}
-.links{display:flex;flex-wrap:wrap;gap:0 20px}
+.foot{padding:22px 22px 34px;text-align:center;font-size:14px;color:var(--muted)}
+.foot a{color:var(--muted)}
+.foot a:hover{color:var(--ink)}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px}
 .links a{display:inline-flex;align-items:center;min-height:40px}
-.access{margin-top:8px}
-.access summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;list-style:none;font-size:13px}
-.access summary::-webkit-details-marker{display:none}
-.access form{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.access input{width:210px;max-width:100%;letter-spacing:.06em}
+.access{margin-top:4px}
+.access summary{display:inline-flex;align-items:center;min-height:44px;font-size:13px}
+.access form{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
+.access input{width:210px;max-width:100%;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:rgba(255,255,255,.07);color:#fff;font:inherit;text-align:center;letter-spacing:.06em}
 .access .err{margin:8px 0 0;color:var(--red);font-size:13px}
-.copy{margin:12px 0 0;font-size:13px}
+.copy{margin:10px 0 0;font-size:13px}
 
-@media (max-width:480px){.row{flex-direction:column}.row .btn,.biz .btn{width:100%}}
+.confetti{position:fixed;z-index:40;width:0;height:0;pointer-events:none}
+.confetti i{position:absolute;left:-4px;top:-7px;width:9px;height:14px;border-radius:2px;animation:burst 1.3s cubic-bezier(.15,.7,.3,1) both}
+
+.hero>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+.hero>:nth-child(2){animation-delay:.06s}.hero>:nth-child(3){animation-delay:.12s}.hero>:nth-child(4){animation-delay:.18s}.hero>:nth-child(5){animation-delay:.26s}
+.hero>.mark{animation:rise .7s cubic-bezier(.2,.7,.2,1) both,float 5s ease-in-out .7s infinite}
+.biz{animation:rise .7s .34s cubic-bezier(.2,.7,.2,1) both}
+
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes swayl{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg)}}
+@keyframes swayr{0%,100%{transform:rotate(0)}50%{transform:rotate(6deg)}}
+@keyframes hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-6px)}}
+@keyframes drift{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(-2vmin,-3vmin) rotate(3deg)}}
+@keyframes drift2{0%,100%{transform:rotate(-16deg) translate(0,0)}50%{transform:rotate(-11deg) translate(2vmin,3vmin)}}
+@keyframes ring{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+@keyframes burst{0%{transform:translate(0,0) rotate(0);opacity:1}65%{opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 90px)) rotate(var(--r));opacity:0}}
+
+@media (max-width:480px){.row{flex-direction:column}.row .btn,.panel .btn{width:100%}.row input{text-align:left}}
 @media (min-width:560px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 `;
 
 /* ------------------------------------------------------------------------------------------ *
@@ -312,6 +376,27 @@ export const LANDING_JS = String.raw`(function () {
     return "";
   }
 
+  /* a little confetti where the thank-you appears (not for people who asked for less motion) */
+  function confetti(anchor) {
+    if (!anchor || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) { return; }
+    var box = document.createElement("div"), colors = ["#b8f23d", "#3155ff", "#7d96ff", "#f7f8fc"], r = anchor.getBoundingClientRect(), i;
+    box.className = "confetti";
+    box.setAttribute("aria-hidden", "true");
+    box.style.left = Math.round(r.left + r.width / 2) + "px";
+    box.style.top = Math.round(r.top + r.height / 2) + "px";
+    for (i = 0; i < 36; i++) {
+      var p = document.createElement("i"), angle = Math.random() * Math.PI * 2, dist = 90 + Math.random() * 190;
+      p.style.setProperty("--x", Math.round(Math.cos(angle) * dist) + "px");
+      p.style.setProperty("--y", Math.round(Math.sin(angle) * dist - 60) + "px");
+      p.style.setProperty("--r", Math.round(Math.random() * 540 - 270) + "deg");
+      p.style.background = colors[i % colors.length];
+      p.style.animationDelay = Math.round(Math.random() * 120) + "ms";
+      box.appendChild(p);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { if (box.parentNode) { box.parentNode.removeChild(box); } }, 1800);
+  }
+
   function setMessage(form, text, isError) {
     var msg = form.querySelector(".msg");
     if (!msg) { return; }
@@ -344,6 +429,7 @@ export const LANDING_JS = String.raw`(function () {
     box.appendChild(tpl.content.cloneNode(true));
     var ok = box.querySelector(".ok");
     if (ok) { ok.focus(); }
+    if (kind !== "business") { confetti(ok); }
   }
 
   function submit(form, ev) {
