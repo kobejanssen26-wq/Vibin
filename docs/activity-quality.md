@@ -105,3 +105,5 @@ be stored as `verified` with website + address + city; editing identity fields v
 verification; every new active record gets an audit row; `invalid`/`conflict`/`not_found` addresses
 block outreach and the READY pool needs verified/likely address evidence; an address linked to one
 activity/location names only that activity in a mail.
+
+> **De opruiming van december 2026** (geen restaurants en cafés, alleen echte activiteiten met een foto van de plek zelf, opgevuld tot 90 km rond elke Belgische plaats) staat beschreven in [docs/catalogue.md](catalogue.md).

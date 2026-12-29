@@ -238,4 +238,6 @@ export const NL: Record<string, string> = {
   "Put the milestones back to the standard": "Zette de mijlpalen terug naar de standaard",
   "Saved a project file": "Sloeg een projectbestand op",
   "Made a project file": "Maakte een projectbestand",
+  "Close": "Sluiten",
+  "Cancel": "Annuleren",
 };

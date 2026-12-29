@@ -6,6 +6,7 @@ import { FolderTree } from "./FolderTree";
 import { Icon } from "./icons";
 import type { Area, TreeNode } from "./types";
 import { useFolderTree } from "./useFolderTree";
+import { t } from "../i18n";
 
 export const errText = (e: unknown): string => (e instanceof AdminApiError || e instanceof Error ? e.message : "Er ging iets mis. Probeer het opnieuw.");
 
@@ -30,7 +31,7 @@ export function Dialog({
       >
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 pl-4 pr-1">
           <h2 className="min-w-0 truncate py-3 text-sm font-semibold text-slate-900">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Sluiten" className="grid h-11 w-11 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900">
+          <button type="button" onClick={onClose} aria-label={t("Close")} className="grid h-11 w-11 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900">
             <Icon name="close" className="h-5 w-5" />
           </button>
         </header>
@@ -81,7 +82,7 @@ export function NameDialog({
       footer={
         <>
           <Btn type="button" onClick={onClose}>
-            Annuleren
+            {t("Cancel")}
           </Btn>
           <Btn type="submit" variant="primary" form="name-form" loading={busy} disabled={!name.trim()}>
             {confirmLabel}
@@ -150,7 +151,7 @@ export function ConfirmDialog({
       footer={
         <>
           <Btn type="button" onClick={onClose}>
-            Annuleren
+            {t("Cancel")}
           </Btn>
           <Btn type="button" variant={danger ? "danger" : "primary"} loading={busy} onClick={() => void go()}>
             {confirmLabel}
@@ -234,7 +235,7 @@ export function MoveDialog({
       footer={
         <>
           <Btn type="button" onClick={onClose}>
-            Annuleren
+            {t("Cancel")}
           </Btn>
           <Btn type="button" variant="primary" loading={busy} disabled={!target || target === currentFolderId} onClick={() => void submit()}>
             Hierheen verplaatsen

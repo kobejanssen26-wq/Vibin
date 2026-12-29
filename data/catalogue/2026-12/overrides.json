@@ -1,0 +1,171 @@
+{
+ "hide": {
+  "act_jeu-de-balle-flea-market-brussels": "A flea market, not an activity.",
+  "act_osm-sportscentre-w125919302": "A model-aircraft club.",
+  "act_osm-theatre-n10272712487": "A bar, club or music venue: VIBIN lists activities, not places to go out.",
+  "act_osm-theatre-n1890439489": "A bar, club or music venue: VIBIN lists activities, not places to go out.",
+  "act_osm-bar-n13509327313": "A bar, club or music venue: VIBIN lists activities, not places to go out.",
+  "act_osm-bar-n11156864221": "A bar, club or music venue: VIBIN lists activities, not places to go out.",
+  "act_osm-eventsvenue-n10080310300": "A bar, club or music venue: VIBIN lists activities, not places to go out.",
+  "act_osm-nightclub-n12843562780": "A bar, club or music venue: VIBIN lists activities, not places to go out.",
+  "act_osm-nightclub-n5419817924": "A bar, club or music venue: VIBIN lists activities, not places to go out.",
+  "act_osm-nightclub-n10097925217": "A youth and club space, not a standing activity.",
+  "act_osm-theatre-n10687933518": "A cultural centre or hall with a changing programme, not a standing activity.",
+  "act_osm-cinema-w620890440": "A cultural centre or hall with a changing programme, not a standing activity.",
+  "act_osm-theatre-n1537967450": "A cultural centre or hall with a changing programme, not a standing activity.",
+  "act_osm-artscentre-n9097737445": "A cultural centre or hall with a changing programme, not a standing activity.",
+  "act_osm-theatre-n5059186221": "A cultural centre or hall with a changing programme, not a standing activity.",
+  "act_osm-theatre-n10291082203": "A puppet theatre that stages a show only once or twice a year.",
+  "act_osm-cinema-n6613025400": "An adult shop, not an activity.",
+  "act_osm-cinema-n9666181075": "A film school's own cinema, not a public activity.",
+  "act_enjoytoday-oudenaarde": "A meeting venue with holiday homes, not an activity.",
+  "act_osm-sportscentre-n13566054601": "A swimming school and pool for courses, not a leisure outing.",
+  "act_osm-gallery-n10148487109": "A commercial gallery that sells and rents art.",
+  "act_dans-le-noir-brussels-brussels": "A restaurant: food outings are for a later VIBIN product.",
+  "act_osm-zoo-w1254551344": "Its website belongs to a care organisation and says nothing about visiting."
+ },
+ "category": {
+  "act_bowling-stones-wommelgem-wommelgem": [
+   "entertainment",
+   "Bowling"
+  ],
+  "act_familiebowling-de-kaai-geraardsbergen": [
+   "entertainment",
+   "Bowling"
+  ],
+  "act_zwembad-lago-pelt-dommelslag-pelt": [
+   "sport",
+   "Swimming & water parks"
+  ],
+  "act_osm-sportscentre-w1109745243": [
+   "sport",
+   "Swimming & water parks"
+  ],
+  "act_aquaplaza-willebroek": [
+   "sport",
+   "Swimming & water parks"
+  ],
+  "act_osm-escape-n9056320861": [
+   "entertainment",
+   "Family attractions"
+  ]
+ },
+ "rescue": {
+  "act_osm-climbing-w201506703": {
+   "website": "https://lescalearlon.eu/",
+   "image": {
+    "url": "https://lescalearlon.eu/wp-content/uploads/2017/06/fitness01.jpg",
+    "source": "Official website (lescalearlon.eu)"
+   }
+  },
+  "act_osm-bouldering-n10181145050": {
+   "website": "https://charleroi.maniak.club/",
+   "image": {
+    "url": "https://www.maniak.club/web/image/798253-21bc6cd8/CRL%20INFRA%20LARGE-20.webp",
+    "source": "Official website (maniak.club)"
+   }
+  },
+  "act_osm-bowling-n12702708319": {
+   "website": "https://www.overpoortbowl.be/",
+   "image": {
+    "url": "https://www.overpoortbowl.be/content/images/bowling_bkg.png",
+    "source": "Official website (overpoortbowl.be)"
+   }
+  },
+  "act_osm-museum-n13158382680": {
+   "website": "https://hey.knokke-heist.be/",
+   "image": {
+    "url": "https://cdn.prod.website-files.com/66ebe3bf88b9813019aecff3/673c8e9fc213543ea74e0930_banner_02_heymuseum-p-800.avif",
+    "source": "Official website (hey.knokke-heist.be)"
+   }
+  },
+  "act_osm-bouldering-n268791755": {
+   "website": "https://gustaafklimt.be/",
+   "image": {
+    "url": "https://gustaafklimt.be/wp-content/uploads/2024/11/art-niveau_2024-285-1-scaled.jpg",
+    "source": "Official website (gustaafklimt.be)"
+   }
+  },
+  "act_osm-climbing-n997895864": {
+   "website": "https://klimzaalblok.be/",
+   "image": {
+    "url": "https://freight.cargo.site/w/1500/i/45dbadc7a396e810a59bdd50dd3f24282e023a96456c0745057365cc4546e55a/52025675958_e7df89e368_k.jpg",
+    "source": "Official website (klimzaalblok.be)"
+   }
+  },
+  "act_osm-cinema-n3118693270": {
+   "website": "https://www.galeries.be",
+   "image": {
+    "url": "https://galeries.be/wp-content/uploads/2026/08/VIVA_CARMEN_STILL_2-scaled.png",
+    "source": "Official website (galeries.be)"
+   }
+  },
+  "act_osm-bouldering-n9229565878": {
+   "website": "https://abloc.brussels/",
+   "image": {
+    "url": "https://abloc.brussels/_app/immutable/assets/team.DEB6e_gG.webp",
+    "source": "Official website (abloc.brussels)"
+   }
+  },
+  "act_osm-arcade-n9481701545": {
+   "website": "https://www.exype.be/fr/",
+   "image": {
+    "url": "https://www.exype.be/static/media/index.ca27f6ee.jpg",
+    "source": "Official website (exype.be)"
+   }
+  },
+  "act_osm-bouldering-n11241099460": {
+   "website": "https://braine.maniak.club/",
+   "image": {
+    "url": "https://imagedelivery.net/ibMid9gp8_QOoQV39UV1hg/0f4562e8-7fe4-4a18-e715-7749093b2e00/public",
+    "source": "Official website (maniak.club)"
+   }
+  },
+  "act_osm-museum-n12448693822": {
+   "website": "http://www.museumresistance.be/",
+   "image": {
+    "url": "http://www.museumresistance.be/file/2016/01/Expo-BD-Enfants-de-la-Re%CC%81sistance_accueil.jpg",
+    "source": "Official website (museumresistance.be)"
+   }
+  },
+  "act_osm-bouldering-w111626895": {
+   "website": "https://arkose.com/",
+   "image": {
+    "url": "https://arkose.com/files/img/album/ee00f21511f6c/d7fc3cfef6-disp.jpg",
+    "source": "Official website (arkose.com)"
+   }
+  },
+  "act_osm-bouldering-w751571657": {
+   "website": "https://nivelles.maniak.club",
+   "image": {
+    "url": "https://imagedelivery.net/ibMid9gp8_QOoQV39UV1hg/89d96ef2-fea5-4c23-266f-11b318c2c700/public",
+    "source": "Official website (maniak.club)"
+   }
+  },
+  "act_osm-zoo-w136394403": {
+   "website": "https://www.pakawipark.be",
+   "image": {
+    "url": "https://www.pakawipark.be/pk4/wp-content/uploads/2026/07/betere-achtergrond-hero-v2-1024x768.avif",
+    "source": "Official website (pakawipark.be)"
+   }
+  }
+ },
+ "description": {
+  "act_osm-bouldering-n7677181304": "Bouldering gym in Ghent with varied, challenging routes for everyone and training facilities, in a relaxed atmosphere.",
+  "act_osm-castle-w1160005917": "Castle with a museum and park in Gaasbeek, just outside Brussels, with temporary exhibitions; closed in winter, so check the opening dates.",
+  "act_osm-castle-r902468": "18th-century rococo palace in the commercial heart of Antwerp, once the home of well-known historical figures, open for visits.",
+  "act_osm-cinema-n1828370054": "Cinema in Namur, part of the Grignoux group of independent cinemas.",
+  "act_osm-escape-n4361635919": "City game that mixes a treasure hunt and an escape game, for teams of 2 to 6 players (families from 10 years) in Brussels.",
+  "act_osm-escape-n12012107212": "One-hour action game in Brussels for teams of 2 to 6 players: defuse a paint or foam bomb. Minimum age 7.",
+  "act_osm-escape-n13205285429": "Indoor adventure in Brussels where teams discover the power of their five senses: an alternative to classic escape games.",
+  "act_osm-zoo-w178006538": "City farm in Drongen run by the City of Ghent: meet the animals, the stables and the green surroundings.",
+  "act_osm-bouldering-n10181145050": "Climbing hall in Charleroi, a 100% bouldering gym of the Maniak climbing community.",
+  "act_osm-bowling-n12702708319": "Bowling alley in Ghent with pool, table football and darts, and football on a big screen; reserve online.",
+  "act_osm-cinema-n3118693270": "Independent cinema in the Galeries Royales Saint-Hubert in Brussels, with its programme and special events.",
+  "act_osm-arcade-n9481701545": "Racing simulators for GT, rally and Formula 1 circuits at up to 300 km/h, for private or company events.",
+  "act_osm-bouldering-n11241099460": "Climbing school and hall in Braine-l'Alleud, teaching climbing since 1991.",
+  "act_osm-museum-n12448693822": "Belgium's national museum of the Resistance in Brussels, with collections and visits.",
+  "act_osm-bouldering-w751571657": "The first hall of the Maniak climbing community, in Nivelles: bouldering and roped climbing.",
+  "act_osm-zoo-w136394403": "Animal and adventure park in Olmen, with an online ticket shop."
+ }
+}

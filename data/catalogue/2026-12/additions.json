@@ -1,0 +1,3656 @@
+[
+ {
+  "osm": "way/896547386",
+  "name": "Domaine provincial de Chevetogne",
+  "subcategory": "Family attractions",
+  "website": "https://domainedechevetogne.be",
+  "description": "Large provincial leisure estate in the province of Namur with woods, ponds and playgrounds, and activities for families, groups and schools.",
+  "lat": 50.2290354,
+  "lng": 5.1462193,
+  "country": "BE",
+  "city": "Ciney",
+  "street": "Sentier PMR",
+  "postcode": "5590",
+  "image": {
+   "url": "https://www.domainedechevetogne.be/wp-content/uploads/2024/12/Accueil-chateau-du-Domaine-de-Chevetogne-1-1536x1024.jpg",
+   "source": "Official website (domainedechevetogne.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/179145336",
+  "name": "Château de Lavaux-Sainte-Anne",
+  "subcategory": "Castles & abbeys",
+  "website": "https://chateau-lavaux.com/",
+  "description": "Medieval castle near Rochefort, listed as major heritage of Wallonia: walk through its 32 rooms from the cellars up to the keep.",
+  "lat": 50.1161072,
+  "lng": 5.09155,
+  "country": "BE",
+  "city": "Rochefort",
+  "street": "Rue du Château 10",
+  "postcode": "5580",
+  "image": {
+   "url": "https://chateau-lavaux.com/wp-content/uploads/2018/03/visite-40-900x900.jpg",
+   "source": "Official website (chateau-lavaux.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "relation/17950927",
+  "name": "Le Château Féodal",
+  "subcategory": "Castles & abbeys",
+  "website": "https://www.chateaudelaroche.be",
+  "description": "Ruins of the medieval castle that towers over the small town of La Roche-en-Ardenne, open to visitors.",
+  "lat": 50.1819507,
+  "lng": 5.5765538,
+  "country": "BE",
+  "city": "La Roche-en-Ardenne",
+  "street": "Rue Clérue",
+  "postcode": "6980",
+  "image": {
+   "url": "https://medias.elloha.com/crop-1000x500/d044d03a-600e-42e3-983d-31787904562c/LAROCHENEIGE110120260000019.JPG",
+   "source": "Official website (chateaudelaroche.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/106637818",
+  "name": "Bastogne War Museum",
+  "subcategory": "Museums",
+  "website": "https://www.bastognewarmuseum.be",
+  "description": "Museum about the Second World War and the Battle of the Bulge, retelling the story of the Ardennes offensive through the eyes of people who lived it.",
+  "lat": 50.0106206,
+  "lng": 5.7389708,
+  "country": "BE",
+  "city": "Bastogne",
+  "street": "Colline du Mardasson 5",
+  "postcode": "6600",
+  "image": {
+   "url": "https://www.bastognewarmuseum.be/wp-content/uploads/2025/02/Design-sans-titre-5.png",
+   "source": "Official website (bastognewarmuseum.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/727709054",
+  "name": "The Family of Man",
+  "subcategory": "Museums",
+  "website": "https://www.steichencollections-cna.lu/",
+  "description": "Photography exhibition of Edward Steichen's 'The Family of Man' in Clervaux, Luxembourg, with a multimedia guide app.",
+  "lat": 50.0545115,
+  "lng": 6.0300408,
+  "country": "LU",
+  "city": "Clervaux",
+  "street": "Rue Schloff",
+  "postcode": "9712",
+  "image": {
+   "url": "https://www.steichencollections-cna.lu/asset/260/1440/600?q=80",
+   "source": "Official website (steichencollections-cna.lu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/7576969813",
+  "name": "Robbesscheier",
+  "subcategory": "Museums",
+  "website": "https://www.robbesscheier.lu/de",
+  "description": "Rural museum in a traditional barn in the Luxembourg village of Munshausen, about nature and country traditions; groups and school visits possible.",
+  "lat": 50.0327735,
+  "lng": 6.0381784,
+  "country": "LU",
+  "city": "Munshausen",
+  "street": "Frummeschgaass 1",
+  "postcode": "9766",
+  "image": {
+   "url": "https://www.robbesscheier.lu/thumbs/83494d80-efb6-11f1-bd68-7365e6f04f16.jpg",
+   "source": "Official website (robbesscheier.lu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/294923659",
+  "name": "Musée Archéologique",
+  "subcategory": "Museums",
+  "website": "https://www.museearcheologiquearlon.be/",
+  "description": "Museum of Roman-era archaeology in Arlon, one of the oldest towns in Belgium.",
+  "lat": 49.6841493,
+  "lng": 5.8106723,
+  "country": "BE",
+  "city": "Arlon",
+  "street": "Rue des Martyrs 13",
+  "postcode": "6700",
+  "image": {
+   "url": "https://www.arlon.be/musee-archeologique/@@images/image-860-201859fabb09f4ceeb019d568cf10fba.png",
+   "source": "Official website (arlon.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/11186120804",
+  "name": "Centre d'Art Contemporain du Luxembourg Belge",
+  "subcategory": "Museums",
+  "website": "https://www.caclb.be",
+  "description": "Contemporary art centre at Montauban-Buzenol that stages large temporary works in an outdoor setting of archaeology, heritage and nature.",
+  "lat": 49.6318656,
+  "lng": 5.5917684,
+  "country": "BE",
+  "city": "Étalle",
+  "street": "Rue de Bar",
+  "postcode": "6760",
+  "image": {
+   "url": "https://caclb.be/public/images/layout/caclb-share.jpg",
+   "source": "Official website (caclb.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "relation/9900443",
+  "name": "Adventure Valley Durbuy",
+  "subcategory": "Adventure parks & high ropes",
+  "website": "https://www.adventure-valley.be/",
+  "description": "The largest indoor and outdoor adventure park in Belgium, open all year, in Durbuy: activities for families and groups.",
+  "lat": 50.3429963,
+  "lng": 5.4457657,
+  "country": "BE",
+  "city": "Petit-Han",
+  "street": "Rue de Lantigné 39",
+  "postcode": "6940",
+  "image": {
+   "url": "https://www.adventure-valley.be/sites/default/files/styles/banner/public/2026-09/wildwood_cover_3.jpg?itok=xFiSkOX-",
+   "source": "Official website (adventure-valley.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/176869156",
+  "name": "Château fort de Sedan",
+  "subcategory": "Castles & abbeys",
+  "website": "https://www.chateau-fort-sedan.fr",
+  "description": "The largest fortified castle in Europe, in the heart of the French Ardennes; buy tickets online or just turn up.",
+  "lat": 49.7021089,
+  "lng": 4.949668,
+  "country": "FR",
+  "city": "Sedan",
+  "street": "Esplanade des Princesses et Princes de Sedan",
+  "postcode": "08200",
+  "image": {
+   "url": "https://www.chateau-fort-sedan.fr/wp-content/uploads/2021/11/chateau-sedan-background-accueil-scaled.jpg",
+   "source": "Official website (chateau-fort-sedan.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/32548302",
+  "name": "Musée militaire de Diekirch",
+  "subcategory": "Museums",
+  "website": "http://www.mnhm.lu",
+  "description": "Museum about the Battle of the Bulge in Luxembourg, with dioramas and original equipment.",
+  "lat": 49.8709514,
+  "lng": 6.1598435,
+  "country": "LU",
+  "city": "Diekirch",
+  "street": "Bamertal 10",
+  "postcode": "9209",
+  "image": {
+   "url": "https://www.mnhm.net/mnhm/images/home-kachel/kachel_750x500_schumann__750x500.png",
+   "source": "Official website (mnhm.net)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/1765207774",
+  "name": "Musée de l'Ardenne",
+  "subcategory": "Museums",
+  "website": "https://www.musear.fr/p-3-musee-de-l-ardenne.html",
+  "description": "Museum of the history and archaeology of the Ardennes region, in Charleville-Mézières.",
+  "lat": 49.77272,
+  "lng": 4.7214458,
+  "country": "FR",
+  "city": "Charleville-Mézières",
+  "street": "",
+  "postcode": "08000",
+  "image": {
+   "url": "https://www.musear.fr/imgpages/background_nivo_2_galerie_6.webp",
+   "source": "Official website (musear.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/91146071",
+  "name": "Musée Arthur Rimbaud",
+  "subcategory": "Museums",
+  "website": "https://www.musear.fr/p-5-musee-rimbaud.html",
+  "description": "Museum devoted to the poet Arthur Rimbaud in his home town Charleville-Mézières, on the banks of the Meuse.",
+  "lat": 49.7757294,
+  "lng": 4.7220555,
+  "country": "FR",
+  "city": "Charleville-Mézières",
+  "street": "Quai Arthur Rimbaud",
+  "postcode": "08000",
+  "image": {
+   "url": "https://www.musear.fr/imgpages/background_nivo_10_galerie_2.webp",
+   "source": "Official website (musear.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/111268652",
+  "name": "Luxembourg Science Center",
+  "subcategory": "Science & planetariums",
+  "website": "https://www.science-center.lu/",
+  "description": "Science centre with more than 70 interactive stations, science shows and workshops for all ages.",
+  "lat": 49.5220735,
+  "lng": 5.8944029,
+  "country": "LU",
+  "city": "Differdange",
+  "street": "Rue John Ernest Dolibois 1",
+  "postcode": "4573",
+  "image": {
+   "url": "https://www.science-center.lu/themes/custom/science_center/img/meta-social.jpg",
+   "source": "Official website (science-center.lu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/91151349",
+  "name": "La Maison des Ailleurs",
+  "subcategory": "Museums",
+  "website": "https://www.musear.fr/p-6-maison-des-ailleurs.html",
+  "description": "Museum in Charleville-Mézières about the poet Rimbaud and his travels, in the house where he lived.",
+  "lat": 49.775592,
+  "lng": 4.7213745,
+  "country": "FR",
+  "city": "Charleville-Mézières",
+  "street": "Quai Arthur Rimbaud 7",
+  "postcode": "08000",
+  "image": {
+   "url": "https://www.musear.fr/imgpages/background_nivo_8_galerie_1.webp",
+   "source": "Official website (musear.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/393969161",
+  "name": "Musée National de la Résistance",
+  "subcategory": "Museums",
+  "website": "https://mnr.lu/",
+  "description": "National museum about the Resistance and human rights in Luxembourg during the Second World War.",
+  "lat": 49.4923688,
+  "lng": 5.975892,
+  "country": "LU",
+  "city": "Esch-sur-Alzette",
+  "street": "Rue Louis Pasteur",
+  "postcode": "4280",
+  "image": {
+   "url": "https://mnr.lu/storage/app/uploads/public/62d/a97/ad2/62da97ad2fb4f153612474.jpg",
+   "source": "Official website (mnr.lu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/134231670",
+  "name": "Musée de la Bière",
+  "subcategory": "Museums",
+  "website": "https://www.museedelabiere.com/",
+  "description": "Beer museum in the former malthouse of Stenay, about the history and craft of brewing.",
+  "lat": 49.488833,
+  "lng": 5.186661,
+  "country": "FR",
+  "city": "Stenay",
+  "street": "Rue du Moulin 17",
+  "postcode": "55700",
+  "image": {
+   "url": "https://museedelabiere.com/wp-content/uploads/layerslider/projects/slide-home/slide-3-1536x800.jpg",
+   "source": "Official website (museedelabiere.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/1081163554",
+  "name": "Ouvrage de Fermont",
+  "subcategory": "Museums",
+  "website": "http://www.ligne-maginot-fort-de-fermont.asso.fr",
+  "description": "Maginot Line fort in Lorraine, one of the most impressive Second World War sites in France, visited underground.",
+  "lat": 49.4493162,
+  "lng": 5.6677462,
+  "country": "FR",
+  "city": "Revémont",
+  "street": "Galerie Principale",
+  "postcode": "54260",
+  "image": {
+   "url": "https://fort-de-fermont.fr/wp-content/uploads/2026/07/Image-fort-de-F.png",
+   "source": "Official website (fort-de-fermont.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/145357500",
+  "name": "Cinémathèque Municipale",
+  "subcategory": "Cinema",
+  "website": "https://www.vdl.lu/fr/visiter/art-et-culture/lieux-culturels/cinema/cinematheque",
+  "description": "Film museum and cinema in Luxembourg City that preserves international film heritage and screens classics.",
+  "lat": 49.6131544,
+  "lng": 6.1307822,
+  "country": "LU",
+  "city": "Luxembourg",
+  "street": "Place du Théâtre 17",
+  "postcode": "2613",
+  "image": {
+   "url": "https://www.vdl.lu/sites/default/files/styles/max_width_1024/public/media/image/2020-11/Red%20salon%204.jpg?itok=s1Ik2o1e",
+   "source": "Official website (vdl.lu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/9042342",
+  "name": "MUDAM",
+  "subcategory": "Art galleries",
+  "website": "https://www.mudam.lu/",
+  "description": "Museum of contemporary art in Luxembourg City with a collection, exhibitions and a lively programme.",
+  "lat": 49.616819,
+  "lng": 6.1400254,
+  "country": "LU",
+  "city": "Luxembourg",
+  "street": "Park Dräi Eechelen 3",
+  "postcode": "1499",
+  "image": {
+   "url": "https://dbf642yz813mr.cloudfront.net/images/_1600xAUTO_crop_center-center_none/1734552/Website_ChristineSunKim_ForEver_edit.avif",
+   "source": "Official website (mudam.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "relation/1369481",
+  "name": "Musée de la Princerie",
+  "subcategory": "Museums",
+  "website": "https://www.musee-princerie-verdun.fr",
+  "description": "Museum of the history and art of Verdun, housed in the Princerie, a Renaissance building.",
+  "lat": 49.161081,
+  "lng": 5.3826395,
+  "country": "FR",
+  "city": "Verdun",
+  "street": "Rue de la Belle Vierge 16",
+  "postcode": "55100",
+  "image": {
+   "url": "https://www.musee-princerie-verdun.fr/wp-content/uploads/2023/05/seo-1200x675-1.jpg",
+   "source": "Official website (musee-princerie-verdun.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/48994767",
+  "name": "Musée national d'histoire et d'art Luxembourg",
+  "subcategory": "Museums",
+  "website": "https://www.nationalmusee.lu/",
+  "description": "National museum of history and art in Luxembourg City, covering archaeology, history and art.",
+  "lat": 49.6117175,
+  "lng": 6.1337202,
+  "country": "LU",
+  "city": "Luxembourg",
+  "street": "Marché-aux-Poissons 1",
+  "postcode": "2345",
+  "image": {
+   "url": "https://www.mnaha.lu/assets/images/_1440x800_crop_center-center_70_none/e127cde3-744d-4742-b0a1-39514e9b798f.jpg",
+   "source": "Official website (nationalmusee.lu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/910629626",
+  "name": "Citadelle Souterraine",
+  "subcategory": "Museums",
+  "website": "https://www.citadelle-souterraine-verdun.fr",
+  "description": "Underground citadel of Verdun where a ride takes you through the galleries to see how soldiers lived in the First World War.",
+  "lat": 49.1574243,
+  "lng": 5.3733541,
+  "country": "FR",
+  "city": "Verdun",
+  "street": "Avenue du Soldat Inconnu",
+  "postcode": "55100",
+  "image": {
+   "url": "https://static.citadelle-souterraine-verdun.fr/wp-content/uploads/2021/06/image-rs-cita.png",
+   "source": "Official website (citadelle-souterraine-verdun.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/574042641",
+  "name": "Parc Merveilleux",
+  "subcategory": "Zoos & animal parks",
+  "website": "https://www.parc-merveilleux.lu/",
+  "description": "The only zoo in Luxembourg: almost 200 animal species, playgrounds and mini-golf.",
+  "lat": 49.5107028,
+  "lng": 6.1199757,
+  "country": "LU",
+  "city": "Bettembourg",
+  "street": "Route de Mondorf",
+  "postcode": "3260",
+  "image": {
+   "url": "https://www.parc-merveilleux.lu/fileadmin/user_upload/Parc-Merveilleux/Aktuelles/2026/Ouverture_2027.png",
+   "source": "Official website (parc-merveilleux.lu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/13594880585",
+  "name": "Relais de Poste aux chevaux de Launois sur Vence",
+  "subcategory": "Museums",
+  "website": "https://posteauxchevaux.com",
+  "description": "Old coaching inn at Launois-sur-Vence turned into a small museum, with guided visits and activities.",
+  "lat": 49.6549991,
+  "lng": 4.539876,
+  "country": "FR",
+  "city": "Launois-sur-Vence",
+  "street": "Avenue Roger Ponsart 25",
+  "postcode": "08430",
+  "image": {
+   "url": "https://www.posteauxchevaux.com/wp-content/uploads/2026/02/relais_museo-1163-scaled-1.jpg",
+   "source": "Official website (posteauxchevaux.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/4257022402",
+  "name": "Maison de l'Ardoise",
+  "subcategory": "Museums",
+  "website": "https://www.village-ardoise-rimogne.fr/maison-de-lardoise/presentation/",
+  "description": "Slate museum in a former power station in Rimogne, a municipal museum about the slate heritage of the Ardennes.",
+  "lat": 49.8406886,
+  "lng": 4.5404356,
+  "country": "FR",
+  "city": "Rimogne",
+  "street": "Rue Jean Jaurès 96",
+  "postcode": "08150",
+  "image": {
+   "url": "https://www.village-ardoise-rimogne.fr/wp-content/uploads/2016/04/MG_2878-HDTV-1080.jpg",
+   "source": "Official website (village-ardoise-rimogne.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/312608600",
+  "name": "Musée de l'Abbaye",
+  "subcategory": "Museums",
+  "website": "http://museedelabbaye.lu/",
+  "description": "Museum in the abbey of Echternach, the oldest town of Luxembourg, about the abbey and its history.",
+  "lat": 49.8135928,
+  "lng": 6.4218385,
+  "country": "LU",
+  "city": "Echternach",
+  "street": "Parvis de la Basilique 11",
+  "postcode": "6486",
+  "image": {
+   "url": "https://abteimuseum.org/wp-content/uploads/2021/04/dsc_0037.jpg",
+   "source": "Official website (abteimuseum.org)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/149944998",
+  "name": "Fort de Guentrange",
+  "subcategory": "Museums",
+  "website": "https://www.fort-guentrange.com/",
+  "description": "Former German fort near Thionville (Feste Obergentringen) with visits about its history and military heritage.",
+  "lat": 49.3748781,
+  "lng": 6.1334089,
+  "country": "FR",
+  "city": "Thionville",
+  "street": "Rue Guérin de Waldersbach",
+  "postcode": "57100",
+  "image": {
+   "url": "https://static.wixstatic.com/media/cd9825_3b1eaeefd5584f559e9ebe0d5d475aa9~mv2.jpg/v1/fill/w_1436,h_701,al_t,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/cd9825_3b1eaeefd5584f559e9ebe0d5d475aa9~mv2.jpg",
+   "source": "Official website (fort-guentrange.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/501117967",
+  "name": "Biodiversum",
+  "subcategory": "Nature centres",
+  "website": "https://environnement.public.lu/fr/natur-erliewen/centres-d_accueil/biodiversum.html",
+  "description": "Nature and forest centre at the edge of the Haff Réimech nature reserve in Remerschen, with exhibitions and walks.",
+  "lat": 49.4934621,
+  "lng": 6.3618914,
+  "country": "LU",
+  "city": "Remerschen",
+  "street": "Bréicherwee 5",
+  "postcode": "5441",
+  "image": {
+   "url": "https://environnement.public.lu/renditions-assets-environnement/images/nature_erliewen/centre-d-accueils/biodiversum.png/_jcr_content/renditions/thumb-xhdpi.png",
+   "source": "Official website (environnement.public.lu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/4352815729",
+  "name": "Musée Tudor sur l'électricité et les accumulateurs",
+  "subcategory": "Museums",
+  "website": "https://www.musee-tudor.lu/",
+  "description": "Museum about electricity and accumulators in Rosport, Luxembourg, in the former Tudor factory.",
+  "lat": 49.803886,
+  "lng": 6.4984173,
+  "country": "LU",
+  "city": "Rosport",
+  "street": "Rue Henri Tudor 9",
+  "postcode": "6582",
+  "image": {
+   "url": "https://musee-tudor.lu/wp-content/uploads/2021/07/MUT-Tudor-ESall-1.jpg",
+   "source": "Official website (musee-tudor.lu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/115500287",
+  "name": "Musée Guerre et Paix en Ardennes",
+  "subcategory": "Museums",
+  "website": "https://www.guerreetpaix.fr",
+  "description": "Museum in the Ardennes about war and peace, from the First World War onwards.",
+  "lat": 49.6003112,
+  "lng": 4.4159666,
+  "country": "FR",
+  "city": "Novion-Porcien",
+  "street": "Impasse du Musée",
+  "postcode": "08270",
+  "image": {
+   "url": "https://www.guerreetpaix.fr/sites/all/themes/mgp/images/composition.png",
+   "source": "Official website (guerreetpaix.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/132844742",
+  "name": "Musée lorrain des cheminots Rettel",
+  "subcategory": "Museums",
+  "website": "https://www.museelorraindescheminots.fr/",
+  "description": "Railway museum in Rettel about the jobs of the railway, from the past to today.",
+  "lat": 49.443553,
+  "lng": 6.3270935,
+  "country": "FR",
+  "city": "Rettel",
+  "street": "Rue du Puits 3",
+  "postcode": "57480",
+  "image": {
+   "url": "https://v-images.cdnsw.com/site-screenshots/0000/0012/4304/desktop.webp?preset=fb&cache_key=1770315324",
+   "source": "Official website (museelorraindescheminots.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/1205468329",
+  "name": "Karting Bouillon",
+  "subcategory": "Karting",
+  "website": "https://www.kartingbouillon.com/",
+  "description": "A 400 m outdoor go-kart track in Bouillon in the Belgian Ardennes, for adults and children.",
+  "lat": 49.7990602,
+  "lng": 5.0844853,
+  "country": "BE",
+  "city": "Bouillon",
+  "street": "Voie Jocquée",
+  "postcode": "6830",
+  "image": {
+   "url": "https://static.wixstatic.com/media/bf7f4a_ab2a8514203d4f05aa54a044b6e73edb~mv2.jpg/v1/fill/w_2500,h_1666,al_c/bf7f4a_ab2a8514203d4f05aa54a044b6e73edb~mv2.jpg",
+   "source": "Official website (kartingbouillon.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/1298755602",
+  "name": "Bouillon-Cine",
+  "subcategory": "Cinema",
+  "website": "https://www.bouilloncine.be",
+  "description": "Local cinema in Bouillon, in the Belgian Ardennes, with the week's programme and gift vouchers.",
+  "lat": 49.7952174,
+  "lng": 5.0680139,
+  "country": "BE",
+  "city": "Bouillon",
+  "street": "Rue du Nord 1",
+  "postcode": "6830",
+  "image": {
+   "url": "https://www.bouilloncine.be/images/backgrounds/kasteel-background-light.jpg",
+   "source": "Official website (bouilloncine.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/3893501141",
+  "name": "Cinéma Turenne",
+  "subcategory": "Cinema",
+  "website": "https://www.cinematurenne.fr/",
+  "description": "Cinema with a weekly programme of films and special events.",
+  "lat": 49.6982517,
+  "lng": 4.9478972,
+  "country": "FR",
+  "city": "Sedan",
+  "street": "Avenue de Verdun 17",
+  "postcode": "08200",
+  "image": {
+   "url": "https://cms-assets.webediamovies.pro/cdn-cgi/image/dpr=1,fit=scale-down,gravity=auto,metadata=none,quality=85,width=1440/production/4534/0363189aaf6d8116ef6d239b5005e512.jpg",
+   "source": "Official website (cinematurenne.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/91142130",
+  "name": "Cinéma Métropolis",
+  "subcategory": "Cinema",
+  "website": "https://cinemet.fr/",
+  "description": "Cinema with a weekly programme of films and special events.",
+  "lat": 49.7741589,
+  "lng": 4.71554,
+  "country": "FR",
+  "city": "Charleville-Mézières",
+  "street": "Rue de Longueville 6",
+  "postcode": "08000",
+  "image": {
+   "url": "https://cms-assets.webediamovies.pro/cdn-cgi/image/dpr=1,fit=scale-down,gravity=auto,metadata=none,quality=85,width=1440/production/4534/9d46f2090e6ede12eee28cf12d5c2093.jpg",
+   "source": "Official website (cinemet.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/91160054",
+  "name": "Bowling Central Park",
+  "subcategory": "Bowling",
+  "website": "https://www.lecentralpark.fr/",
+  "description": "Bowling alley with a restaurant, a pub, birthday parties and activities for groups.",
+  "lat": 49.7729885,
+  "lng": 4.7155572,
+  "country": "FR",
+  "city": "Charleville-Mézières",
+  "street": "Rue de Longueville 12",
+  "postcode": "08000",
+  "image": {
+   "url": "https://www.lecentralpark.fr/images/header.jpg",
+   "source": "Official website (lecentralpark.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/430409101",
+  "name": "Riveo",
+  "subcategory": "Nature centres",
+  "website": "https://www.riveo.be",
+  "description": "Discovery centre about river life in Wallonia, with a mini-golf course, in Hotton.",
+  "lat": 50.2688451,
+  "lng": 5.448486,
+  "country": "BE",
+  "city": "Hotton",
+  "street": "Rue Haute 4",
+  "postcode": "6990",
+  "image": {
+   "url": "https://medias.elloha.com/crop-760x570/c2dd1e13-c7bd-496b-b641-227e2072732c/Riveo---FTLB-2013.JPG",
+   "source": "Official website (riveo.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/991093001",
+  "name": "Loomy Land",
+  "subcategory": "Indoor playgrounds",
+  "website": "https://www.loomyland.com/",
+  "description": "Indoor and outdoor play park for children with mini-golf, food all day and birthday parties.",
+  "lat": 49.7349266,
+  "lng": 4.7805571,
+  "country": "FR",
+  "city": "Lumes",
+  "street": "Chemin du Grand Jardin",
+  "postcode": "08440",
+  "image": {
+   "url": "https://static.wixstatic.com/media/e6a195_b6c8a85952234859a6577cd9e073043a~mv2.jpg/v1/crop/x_0,y_235,w_3027,h_2126/fill/w_981,h_689,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/IMG_8990.jpg",
+   "source": "Official website (loomyland.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/2398497847",
+  "name": "Ouvrage Maginot du Galgenberg",
+  "subcategory": "Museums",
+  "website": "https://forticat.com/fr/",
+  "description": "Maginot Line fort near Cattenom, kept open by a volunteer association with guided visits.",
+  "lat": 49.4249402,
+  "lng": 6.2531821,
+  "country": "FR",
+  "city": "Sentzich",
+  "street": "Allée des Platanes",
+  "postcode": "57570",
+  "image": {
+   "url": "https://forticat.com/wp-content/uploads/2026/10/image-1-1024x1024.png",
+   "source": "Official website (forticat.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/130368116",
+  "name": "Stadtmuseum Simeonstift",
+  "subcategory": "Museums",
+  "website": "https://museum-trier.de/",
+  "description": "City museum of Trier in the Simeonstift, about the history of the Roman city.",
+  "lat": 49.7597859,
+  "lng": 6.6435635,
+  "country": "DE",
+  "city": "Trier",
+  "street": "Simeonstraße 60",
+  "postcode": "54290",
+  "image": {
+   "url": "https://museum-trier.de/wp-content/uploads/2026/11/SMS_Motiv_Website_Banner_Juedisches_Leben_Neu-1024x1024.jpg",
+   "source": "Official website (museum-trier.de)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/948144807",
+  "name": "Le Labyrinthe de Durbuy",
+  "subcategory": "Family attractions",
+  "website": "https://www.lelabyrinthe.be",
+  "description": "Maze attraction in Durbuy with immersive shows, family challenges and a flight simulator.",
+  "lat": 50.3400016,
+  "lng": 5.4647046,
+  "country": "BE",
+  "city": "Durbuy",
+  "street": "Chemin du Hasard",
+  "postcode": "6940",
+  "image": {
+   "url": "https://www.lelabyrinthe.be/web/image/1238-df8f6480/bg-horizontal.webp",
+   "source": "Official website (lelabyrinthe.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/14050728002",
+  "name": "Elfy Park",
+  "subcategory": "Adventure parks & high ropes",
+  "website": "https://www.elfypark.fr/",
+  "description": "Forest leisure park of 5 hectares at the Lac des Vieilles-Forges: summer toboggan, zip lines, Ardennes legends and a giant troll by Thomas Dambo. From age 2.",
+  "lat": 49.8758095,
+  "lng": 4.5978997,
+  "country": "FR",
+  "city": "Les Vieilles Forges",
+  "street": "Rue du Lac",
+  "postcode": "08500",
+  "image": {
+   "url": "https://www.ardennes-terre-aventures.com/wp-content/uploads/2026/09/dragon-sur-une-des-tours-de-elfy-park-au-lac-des-vieilles.webp",
+   "source": "Official website (ardennes-terre-aventures.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/8298080616",
+  "name": "Laser Game Evolution",
+  "subcategory": "Paintball, airsoft & laser game",
+  "website": "https://ettelbruck.lasergame-evolution.lu/",
+  "description": "Laser game with three mazes; private games for birthdays, stag parties and team building.",
+  "lat": 49.8389365,
+  "lng": 6.0962306,
+  "country": "LU",
+  "city": "Ettelbruck",
+  "street": "Zone Artisanale et Commerciale 3",
+  "postcode": "9085",
+  "image": {
+   "url": "https://ettelbruck.lasergame-evolution.lu/wp-content/uploads/sites/99/2026/06/bb79e618fb658b65b23301c5da7efd8d36eeb4a1-1.png.webp",
+   "source": "Official website (ettelbruck.lasergame-evolution.lu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/11093058027",
+  "name": "All-in Family Fun Center",
+  "subcategory": "Bowling",
+  "website": "https://www.all-in.lu/",
+  "description": "Bowling, play area, trampolines, pool tables, restaurant and bar for families and company events, in the north of Luxembourg.",
+  "lat": 49.8859412,
+  "lng": 5.9832031,
+  "country": "LU",
+  "city": "Heiderscheid",
+  "street": "Döerfstrooss",
+  "postcode": "9158",
+  "image": {
+   "url": "https://www.all-in.lu/og/home-de.jpg",
+   "source": "Official website (all-in.lu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/2850062186",
+  "name": "Maison du patrimoine médiéval mosan",
+  "subcategory": "Museums",
+  "website": "https://mpmm.be",
+  "description": "Museum in Bouvignes-sur-Meuse about the medieval heritage of the Meuse valley, in the heart of the medieval town.",
+  "lat": 50.272675,
+  "lng": 4.8981088,
+  "country": "BE",
+  "city": "Bouvignes-sur-Meuse",
+  "street": "Place du Bailliage 16",
+  "postcode": "5500",
+  "image": {
+   "url": "https://mpmm.be/uploads/menus/1035/1038/mtnd_dinant_04092021_0108.jpg",
+   "source": "Official website (mpmm.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/93649572",
+  "name": "Château de Poilvache",
+  "subcategory": "Castles & abbeys",
+  "website": "https://www.poilvache.be/",
+  "description": "Ruins of the largest medieval fortress of the Meuse valley, with a visitor trail.",
+  "lat": 50.3050465,
+  "lng": 4.8993355,
+  "country": "BE",
+  "city": "Houx",
+  "street": "Collebert",
+  "postcode": "5530",
+  "image": {
+   "url": "https://s0.wp.com/_si/?t=eyJpbWciOiJodHRwczpcL1wvc2VjdXJlLmdyYXZhdGFyLmNvbVwvYmxhdmF0YXJcLzQzOGUzMDMxNjhiYWU2YTY4MzVlYmRmNzQ2YjZiZDMxOTZkOTE4ZGY2NmQwMmQ2MDhlNTVjYzhkYTgwMjc1MDU_cz0yMDAmdHM9MTc5ODU4MjA2NyIsInR4dCI6IlBvaWx2YWNoZSIsInRlbXBsYXRlIjoiZWRnZSIsImZvbnQiOiIiLCJibG9nX2lkIjozNDM0ODQzNn0.6cpLtSZF8B27lD_NauamMDv1wL5gpvnrU8UERf1HR9AMQ",
+   "source": "Official website (poilvache.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/129540188",
+  "name": "Museum am Dom",
+  "subcategory": "Museums",
+  "website": "https://www.museum-am-dom-trier.de",
+  "description": "Diocesan museum next to Trier cathedral, with art and archaeology.",
+  "lat": 49.7565163,
+  "lng": 6.6449814,
+  "country": "DE",
+  "city": "Trier",
+  "street": "Platz der Menschenwürde 1",
+  "postcode": "54290",
+  "image": {
+   "url": "https://www.museum-am-dom-trier.de/export/sites/museum-am-dom/.galleries/bilder/DSC_9510.JPG_705308627.jpg",
+   "source": "Official website (museum-am-dom-trier.de)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/112567260",
+  "name": "Château de Montaigle",
+  "subcategory": "Castles & abbeys",
+  "website": "https://chateau-fort-de-montaigle.be/",
+  "description": "Ruins of the medieval castle of Montaigle, with visits and activities run by a non-profit.",
+  "lat": 50.2932505,
+  "lng": 4.8156997,
+  "country": "BE",
+  "city": "Falaën",
+  "street": "Rue de Warnant",
+  "postcode": "5522",
+  "image": {
+   "url": "https://chateau-fort-de-montaigle.be/wp-content/uploads/2023/04/1.jpg",
+   "source": "Official website (chateau-fort-de-montaigle.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/202812175",
+  "name": "Musée des Temps Barbares",
+  "subcategory": "Museums",
+  "website": "https://www.museedestempsbarbares.fr/",
+  "description": "Museum and archaeological park in Marle about the early Middle Ages ('Barbarian times').",
+  "lat": 49.7417439,
+  "lng": 3.7714201,
+  "country": "FR",
+  "city": "Marle",
+  "street": "Rue des Moulins",
+  "postcode": "02250",
+  "image": {
+   "url": "https://www.museedestempsbarbares.fr/wp-content/uploads/2014/01/soldat3.jpg",
+   "source": "Official website (museedestempsbarbares.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/505009326",
+  "name": "Le Bois du Cazier",
+  "subcategory": "Museums",
+  "website": "https://www.leboisducazier.be/",
+  "description": "Industrial heritage site and museum at the former Marcinelle coal mine near Charleroi, in a green setting.",
+  "lat": 50.3812758,
+  "lng": 4.4436711,
+  "country": "BE",
+  "city": "Charleroi",
+  "street": "Rue du Cazier",
+  "postcode": "6001",
+  "image": {
+   "url": "https://www.leboisducazier.be/wp-content/uploads/2026/02/Bois-du-Cazier-2013-07-11-_JLD9985-MDef-1-1536x675.jpg",
+   "source": "Official website (leboisducazier.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/1962381590",
+  "name": "Musée de la fraise - Strawberry museum",
+  "subcategory": "Museums",
+  "website": "https://www.museedelafraise.com/",
+  "description": "Strawberry museum in Wépion, near Namur, all about the fruit, with a shop.",
+  "lat": 50.4167161,
+  "lng": 4.8791072,
+  "country": "BE",
+  "city": "Wépion",
+  "street": "Chaussée de Dinant 1037",
+  "postcode": "5100",
+  "image": {
+   "url": "https://static.wixstatic.com/media/38e2f4_f994816403e7469c95ec7d60ad47c571~mv2.jpg/v1/fill/w_1280,h_820,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/38e2f4_f994816403e7469c95ec7d60ad47c571~mv2.jpg",
+   "source": "Official website (museedelafraise.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "relation/21659792",
+  "name": "Rheinisches Landesmuseum",
+  "subcategory": "Museums",
+  "website": "https://www.zentrum-der-antike.de/rheinisches-landesmuseum",
+  "description": "Major archaeology museum in Trier with Roman finds from the region.",
+  "lat": 49.7515592,
+  "lng": 6.6439626,
+  "country": "DE",
+  "city": "Trier",
+  "street": "Weimarer Allee 1",
+  "postcode": "54290",
+  "image": {
+   "url": "https://www.zentrum-der-antike.de/fileadmin/_processed_/6/2/csm_RLMT_Feldstr_Goldschatz_30_08_2022_Foto_Th_Zuehmer__5__d80f51a0e8.jpg",
+   "source": "Official website (zentrum-der-antike.de)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/12899119377",
+  "name": "Maison de l'Imprimerie",
+  "subcategory": "Museums",
+  "website": "https://www.maison-imprimerie.net/",
+  "description": "Printing museum in Thuin with working 19th-century machines and a paper-making demonstration.",
+  "lat": 50.3425077,
+  "lng": 4.2857113,
+  "country": "BE",
+  "city": "Thuin",
+  "street": "Rue Verte 1",
+  "postcode": "6530",
+  "image": {
+   "url": "https://www.maison-imprimerie.net/web/image/713-c43fecc3/DSCF2040.webp",
+   "source": "Official website (maison-imprimerie.net)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/171262951",
+  "name": "Musée du Fort de la Pompelle",
+  "subcategory": "Museums",
+  "website": "https://musees-reims.fr/fr/musees/musee-du-fort-de-la-pompelle/",
+  "description": "First World War museum in a fully renovated fort near Reims, with a rich collection.",
+  "lat": 49.2162527,
+  "lng": 4.1290784,
+  "country": "FR",
+  "city": "Puisieulx",
+  "street": "Route de Châlons-en-Champagne",
+  "postcode": "51500",
+  "image": {
+   "url": "https://musees-reims.fr/local/cache-gd2/f5/9ff30fb55c387bad5dbd992ecdd672.webp?1778055260",
+   "source": "Official website (musees-reims.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/629193605",
+  "name": "Musée Saint-Remi",
+  "subcategory": "Museums",
+  "website": "http://musees-reims.fr/fr/musees/musee-saint-remi/",
+  "description": "Museum of the archaeology and art of Reims, from the Roman city to the Middle Ages, in a former abbey.",
+  "lat": 49.243381,
+  "lng": 4.041061,
+  "country": "FR",
+  "city": "Reims",
+  "street": "Place Chanoine Ladame",
+  "postcode": "51100",
+  "image": {
+   "url": "https://musees-reims.fr/local/cache-gd2/ee/21c4ecc26e0c5c94cbb17ecef0e6a2.webp?1778055241",
+   "source": "Official website (musees-reims.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/137395156",
+  "name": "Eifel-Zoo",
+  "subcategory": "Zoos & animal parks",
+  "website": "https://eifelzoo.info",
+  "description": "Zoo in the Eifel with a petting zoo and attractions: a day out for families.",
+  "lat": 50.1521459,
+  "lng": 6.3282857,
+  "country": "DE",
+  "city": "Lünebach",
+  "street": "Reinigseifen 2",
+  "postcode": "54597",
+  "image": {
+   "url": "https://static.wixstatic.com/media/3356ad_5560fe1cd1494472b1ad407d7dd7a64e~mv2.jpg/v1/fill/w_1233,h_1000,al_c,q_85,enc_avif,quality_auto/3356ad_5560fe1cd1494472b1ad407d7dd7a64e~mv2.jpg",
+   "source": "Official website (eifel-zoo.de)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/629232715",
+  "name": "Musée de l'Automobile",
+  "subcategory": "Museums",
+  "website": "http://www.musee-automobile-reims-champagne.com/fr",
+  "description": "Car museum in Reims with cars, motorbikes, miniatures, pedal cars and enamel signs: five museums in one.",
+  "lat": 49.2502074,
+  "lng": 4.0500724,
+  "country": "FR",
+  "city": "Reims",
+  "street": "Avenue Georges Clemenceau 84",
+  "postcode": "51100",
+  "image": {
+   "url": "https://cdn.shortpixel.ai/spai/q_lossless+ret_img+to_webp/www.musee-automobile-reims-champagne.com/wp-content/uploads/2021/05/Musee-Automobile-11_DxO.jpg",
+   "source": "Official website (musee-automobile-reims-champagne.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/1639620331",
+  "name": "Ciné Laon",
+  "subcategory": "Cinema",
+  "website": "https://www.cinelaon.fr",
+  "description": "Cinema in Laon with the programme of current films.",
+  "lat": 49.5692023,
+  "lng": 3.6239188,
+  "country": "FR",
+  "city": "Laon",
+  "street": "Avenue Carnot",
+  "postcode": "02000",
+  "image": {
+   "url": "https://cinelaon.fr/public/contenus/8cd13cdb173ba4959465791fc63edfdb/images/evt-art-et-essai-janv2e851--w1280.jpg",
+   "source": "Official website (cinelaon.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/1992073056",
+  "name": "Besucherbergwerk Fell",
+  "subcategory": "Museums",
+  "website": "https://www.bergwerk-fell.de/",
+  "description": "Visitor mine on the Moselle where guided tours take you underground into the world of slate mining.",
+  "lat": 49.755967,
+  "lng": 6.799299,
+  "country": "DE",
+  "city": "Fell",
+  "street": "Auf den Schiefergruben",
+  "postcode": "54341",
+  "image": {
+   "url": "https://bergwerk-fell.de/wp-content/uploads/2026/11/Kinder-768x576.jpg",
+   "source": "Official website (bergwerk-fell.de)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/362989700",
+  "name": "Caverne du dragon",
+  "subcategory": "Museums",
+  "website": "https://www.chemindesdames.fr/index.php/fr/le-chemin-des-dames/visiter/les-lieux-de-memoire/les-principaux-sites/le-monument-de-napoleon",
+  "description": "Museum about the First World War in a former underground quarry on the Chemin des Dames.",
+  "lat": 49.4414165,
+  "lng": 3.732522,
+  "country": "FR",
+  "city": "Oulches-la-Vallée-Foulon",
+  "street": "Chemin des Dames",
+  "postcode": "02160",
+  "image": {
+   "url": "https://www.chemindesdames.fr/sites/default/files/styles/carousel_big/public/LE-MONUMENT-NAPOLEONIEN.jpg?itok=-MkUHE_n",
+   "source": "Official website (chemindesdames.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/6051104311",
+  "name": "Musée Raymond Poincaré",
+  "subcategory": "Museums",
+  "website": "https://musees-meuse.fr/musee-departemental-raymond-poincare-sampigny",
+  "description": "Museum in Sampigny in the house of the French president Raymond Poincaré.",
+  "lat": 48.827556,
+  "lng": 5.5077794,
+  "country": "FR",
+  "city": "Sampigny",
+  "street": "Rue du Château 14",
+  "postcode": "55300",
+  "image": {
+   "url": "https://musees-meuse.fr/wp-content/uploads/layerslider/projects/musee-poincare/musee-poincare-2.jpg",
+   "source": "Official website (musees-meuse.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/902808357",
+  "name": "Musée de la Reddition",
+  "subcategory": "Museums",
+  "website": "https://musees-reims.fr/fr/musees/musee-de-la-reddition/",
+  "description": "Museum in the room where Nazi Germany signed its surrender on 7 May 1945, in Reims.",
+  "lat": 49.2622382,
+  "lng": 4.0261627,
+  "country": "FR",
+  "city": "Reims",
+  "street": "Rue du Président Franklin Roosevelt 12",
+  "postcode": "51100",
+  "image": {
+   "url": "https://musees-reims.fr/local/cache-gd2/48/2c5e01af6f84b6b116c1e327ad418c.webp?1778055256",
+   "source": "Official website (musees-reims.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/5794423640",
+  "name": "La maison de Marie-Jeanne",
+  "subcategory": "Museums",
+  "website": "https://la-maison-de-marie-jeanne.fr/",
+  "description": "Small museum about textiles, laundry care and everyday life, full of surprises.",
+  "lat": 49.7662633,
+  "lng": 3.375155,
+  "country": "FR",
+  "city": "Alaincourt",
+  "street": "Rue du Général de Gaulle 39",
+  "postcode": "02240",
+  "image": {
+   "url": "https://la-maison-de-marie-jeanne.fr/sandbox/wp-content/uploads/2020/02/stevenson2-1536x864.jpg",
+   "source": "Official website (la-maison-de-marie-jeanne.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/63234063",
+  "name": "Musée de la Cour d'Or",
+  "subcategory": "Museums",
+  "website": "http://musee.eurometropolemetz.eu/",
+  "description": "Museum in Metz with Roman baths, medieval and art collections in the old town.",
+  "lat": 49.1213393,
+  "lng": 6.1786369,
+  "country": "FR",
+  "city": "Metz",
+  "street": "Rue du Haut-Poirier 2",
+  "postcode": "57000",
+  "image": {
+   "url": "https://musee.eurometropolemetz.eu/globalflexit/images/UserFiles/Image/contenu_defaut/960_540_7_categ-1.jpg",
+   "source": "Official website (musee.eurometropolemetz.eu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/115625830",
+  "name": "Schloss Malberg",
+  "subcategory": "Castles & abbeys",
+  "website": "https://www.schloss-malberg.de/",
+  "description": "Castle above the Kyll valley in the Eifel, open for guided tours.",
+  "lat": 50.0461729,
+  "lng": 6.5792189,
+  "country": "DE",
+  "city": "Malberg",
+  "street": "Schloßstraße",
+  "postcode": "54655",
+  "image": {
+   "url": "https://www.schloss-malberg.de/fileadmin/user_upload/schloss-mallberg-tor.jpg",
+   "source": "Official website (schloss-malberg.de)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/3724972649",
+  "name": "Musée franco-américain du château de Blérancourt",
+  "subcategory": "Museums",
+  "website": "https://museefrancoamericain.fr/",
+  "description": "Museum of Franco-American friendship in the castle of Blérancourt.",
+  "lat": 49.5178482,
+  "lng": 3.1542567,
+  "country": "FR",
+  "city": "Blérancourt",
+  "street": "Place du Général Leclerc",
+  "postcode": "02300",
+  "image": {
+   "url": "https://museefrancoamericain.fr/sites/francoamericain/files/styles/w1920_extra_wide/public/2020-12/Sans%20titre-14.webp?itok=tEpeLZK2",
+   "source": "Official website (museefrancoamericain.fr)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/63256340",
+  "name": "FRAC Lorraine",
+  "subcategory": "Art galleries",
+  "website": "https://www.fraclorraine.org/",
+  "description": "Regional collection of contemporary art in Metz with exhibitions.",
+  "lat": 49.1207067,
+  "lng": 6.1794934,
+  "country": "FR",
+  "city": "Metz",
+  "street": "Rue des Trinitaires 1 bis",
+  "postcode": "57000",
+  "image": {
+   "url": "https://fraclorraine.org/wp-content/uploads/2026/10/Multiform-min-768x513.jpeg",
+   "source": "Official website (fraclorraine.org)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/123772843",
+  "name": "Villa Pompei",
+  "subcategory": "Spa & sauna",
+  "website": "http://villapompei.com",
+  "description": "Thermal spa in Moselle (since 2003) with thermal water and a treatment area.",
+  "lat": 49.2430425,
+  "lng": 6.1262085,
+  "country": "FR",
+  "city": "Amnéville",
+  "street": "Route du Golf",
+  "postcode": "57360",
+  "image": {
+   "url": "https://polethermalamneville.com/villa-pompei/wp-content/uploads/2022/12/couple_bassin_contour_lite-scaled.jpg",
+   "source": "Official website (polethermalamneville.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/224911229",
+  "name": "Thermapolis",
+  "subcategory": "Spa & sauna",
+  "website": "http://thermapolis.com",
+  "description": "Thermal water park for the whole family at Amnéville: indoor and outdoor pools, saunas and hammams.",
+  "lat": 49.2423602,
+  "lng": 6.1286033,
+  "country": "FR",
+  "city": "Marange-Silvange",
+  "street": "Avenue de l'Europe",
+  "postcode": "57535",
+  "image": {
+   "url": "https://polethermalamneville.com/thermapolis/wp-content/uploads/2026/05/image_rs_seo.jpg",
+   "source": "Official website (polethermalamneville.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/1566772102",
+  "name": "Château de Belœil",
+  "subcategory": "Castles & abbeys",
+  "website": "https://www.chateaudebeloeil.com/",
+  "description": "Historic château of the Princes de Ligne in Hainaut, with formal gardens; visits and activities for individuals, families and groups.",
+  "lat": 50.5509692,
+  "lng": 3.7301224,
+  "country": "BE",
+  "city": "Belœil",
+  "street": "Rue Du Château 11",
+  "postcode": "7970",
+  "image": {
+   "url": "https://www.chateaudebeloeil.com/web/image/14835-4f7fd200/DSCN0668.webp",
+   "source": "Official website (chateaudebeloeil.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/987079002",
+  "name": "Musée des Beaux-Arts de Mons",
+  "subcategory": "Museums",
+  "website": "https://musees-expos.mons.be/fr/nos-lieux/cap",
+  "description": "Fine arts museum in Mons, part of the Mons museum network, with collections and exhibitions.",
+  "lat": 50.4557663,
+  "lng": 3.9523165,
+  "country": "BE",
+  "city": "Mons",
+  "street": "Rue Neuve 8",
+  "postcode": "7000",
+  "image": {
+   "url": "https://musees-expos.mons.be/fr/nos-lieux/cap/cap/infos-pratiques/@@images/image-760-03d32b582fa82f451829bb5514cf96d8.jpeg",
+   "source": "Official website (musees-expos.mons.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/12959917045",
+  "name": "Mons Memorial Museum",
+  "subcategory": "Museums",
+  "website": "https://musees-expos.mons.be/fr/nos-lieux/mons-memorial-museum",
+  "description": "Museum in Mons about the two World Wars and the memory of the city.",
+  "lat": 50.4500806,
+  "lng": 3.9571538,
+  "country": "BE",
+  "city": "Mons",
+  "street": "Boulevard Dolez 51 A",
+  "postcode": "7000",
+  "image": {
+   "url": "https://musees-expos.mons.be/fr/nos-lieux/mons-memorial-museum/mons-memorial-museum/presentation/@@images/image-760-8930c93af334fbb511997d04386c45de.jpeg",
+   "source": "Official website (musees-expos.mons.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/33645862",
+  "name": "Château de Seneffe",
+  "subcategory": "Castles & abbeys",
+  "website": "https://chateaudeseneffe.be",
+  "description": "Neoclassical 18th-century château in Seneffe with the finest collection of silverware in Belgium, set in a park.",
+  "lat": 50.5253644,
+  "lng": 4.2697405,
+  "country": "BE",
+  "city": "Seneffe",
+  "street": "Rue Lucien Plasman 7",
+  "postcode": "7180",
+  "image": {
+   "url": "https://chateaudeseneffe.be/storage/files/img-0267-copie-1200x630.jpg?token=fc691ad15c4c681c6bf0d207e9e2f534",
+   "source": "Official website (chateaudeseneffe.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/107411466",
+  "name": "Maison Van Gogh",
+  "subcategory": "Museums",
+  "website": "https://musees-expos.mons.be/fr/nos-lieux/maison-van-gogh/",
+  "description": "House in the Borinage where Vincent van Gogh lived in 1879-1880, now a museum, part of the Mons museum network.",
+  "lat": 50.441343,
+  "lng": 3.925174,
+  "country": "BE",
+  "city": "Cuesmes",
+  "street": "Rue du Pavillon 3",
+  "postcode": "7033",
+  "image": {
+   "url": "https://musees-expos.mons.be/fr/nos-lieux/maison-van-gogh/maison-van-gogh/la-maison-van-gogh/@@images/image-760-6f69d8ecb98e56e0b552c02d16c436d5.jpeg",
+   "source": "Official website (musees-expos.mons.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/117219967",
+  "name": "Musée de la photographie",
+  "subcategory": "Museums",
+  "website": "https://www.museephoto.be",
+  "description": "Photography museum and contemporary art centre of the Fédération Wallonie-Bruxelles, in Charleroi.",
+  "lat": 50.3881044,
+  "lng": 4.4054955,
+  "country": "BE",
+  "city": "Charleroi",
+  "street": "Avenue Paul Pastur 11",
+  "postcode": "6032",
+  "image": {
+   "url": "https://www.museephoto.be/uploads/Musee/Nouvel%20habillage%20photographique.JPG",
+   "source": "Official website (museephoto.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/121629346",
+  "name": "Citadelle de Namur",
+  "subcategory": "Castles & abbeys",
+  "website": "https://citadelle.namur.be/",
+  "description": "Fortress above Namur, the symbol of the city: walk up, eat, attend an event or join a guided tour.",
+  "lat": 50.4593511,
+  "lng": 4.8626502,
+  "country": "BE",
+  "city": "Namur",
+  "street": "Route Merveilleuse",
+  "postcode": "5000",
+  "image": {
+   "url": "https://citadelle.namur.be/sites/default/files/styles/banner/public/home/Citadelle%20de%20Namur_0.jpg?itok=BYUzxNTl",
+   "source": "Official website (citadelle.namur.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/1416817983",
+  "name": "BPS22",
+  "subcategory": "Museums",
+  "website": "https://www.bps22.be",
+  "description": "Art museum of the Province of Hainaut in Charleroi, with changing exhibitions and cultural activities.",
+  "lat": 50.4167394,
+  "lng": 4.4460349,
+  "country": "BE",
+  "city": "Charleroi",
+  "street": "Boulevard Solvay 22",
+  "postcode": "6000",
+  "image": {
+   "url": "https://www.bps22.be/assets//images/seo/_1200x630_crop_center-center_none/BPS22-Musee-dart-de-la-Province-de-Hainaut.-Photo-Leslie-Artamonow_1-Grande.jpeg",
+   "source": "Official website (bps22.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/109459762",
+  "name": "Château de Modave",
+  "subcategory": "Castles & abbeys",
+  "website": "https://www.modave-castle.be",
+  "description": "Château near Huy with medieval origins, visited with a guide, with music and a hydraulic wheel.",
+  "lat": 50.4408781,
+  "lng": 5.2867565,
+  "country": "BE",
+  "city": "Modave",
+  "street": "Rue du Parc 4",
+  "postcode": "4577",
+  "image": {
+   "url": "https://www.modave-castle.be/images/home/Nuit.jpg",
+   "source": "Official website (modave-castle.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "relation/17885242",
+  "name": "Château de Franchimont",
+  "subcategory": "Castles & abbeys",
+  "website": "https://chateau-franchimont.be",
+  "description": "Medieval castle at Theux with activities, events and a shop.",
+  "lat": 50.5276053,
+  "lng": 5.8240262,
+  "country": "BE",
+  "city": "Theux",
+  "street": "Allée du Château 17",
+  "postcode": "4910",
+  "image": {
+   "url": "https://chateau-franchimont.be/wp-content/uploads/2017/02/003.jpg",
+   "source": "Official website (chateau-franchimont.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/204761338",
+  "name": "Museum Dr. Guislain",
+  "subcategory": "Museums",
+  "website": "https://www.museumdrguislain.be/",
+  "description": "Museum of psychiatry in Ghent, in the former asylum of Dr Guislain, with exhibitions on mental health and art.",
+  "lat": 51.0668514,
+  "lng": 3.7033213,
+  "country": "BE",
+  "city": "Ghent",
+  "street": "Jozef Guislainstraat 43",
+  "postcode": "9000",
+  "image": {
+   "url": "https://images.squarespace-cdn.com/content/v1/60eed83e54d87837c4bba258/5f314466-5a31-4cc8-aa88-373ea4f53c62/guislain.jpg",
+   "source": "Official website (museumdrguislain.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/1263445627",
+  "name": "Kortrijk 1302",
+  "subcategory": "Museums",
+  "website": "https://www.kortrijk1302.be/",
+  "description": "Museum in Kortrijk about the Battle of the Golden Spurs of 1302.",
+  "lat": 50.8289796,
+  "lng": 3.2674822,
+  "country": "BE",
+  "city": "Kortrijk",
+  "street": "Deken Zegerplein",
+  "postcode": "8500",
+  "image": {
+   "url": "https://www.kortrijk1302.be/themes/custom/images/og.png",
+   "source": "Official website (kortrijk1302.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/2680779359",
+  "name": "Hooge Crater Museum",
+  "subcategory": "Museums",
+  "website": "https://www.hoogecrater.com/en/",
+  "description": "First World War museum at Hooge near Ieper, with a theme café and an area to explore.",
+  "lat": 50.8465456,
+  "lng": 2.9435716,
+  "country": "BE",
+  "city": "Ypres",
+  "street": "Meenseweg 467",
+  "postcode": "8902",
+  "image": {
+   "url": "https://www.hoogecrater.com/images/slide-2023a.jpg",
+   "source": "Official website (hoogecrater.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/5303678018",
+  "name": "Diamantmuseum",
+  "subcategory": "Museums",
+  "website": "https://www.diamondmuseum.be",
+  "description": "Diamond museum in Bruges about the history and craft of diamonds: the cutting technique was invented in Bruges.",
+  "lat": 51.2027509,
+  "lng": 3.2259303,
+  "country": "BE",
+  "city": "Brugge",
+  "street": "Katelijnestraat 43",
+  "postcode": "8000",
+  "image": {
+   "url": "https://static.wixstatic.com/media/66395c_d2185da01cc34f398323b48656b838e4~mv2.jpg/v1/crop/x_240,y_354,w_1440,h_706,q_85,enc_auto/66395c_d2185da01cc34f398323b48656b838e4~mv2.jpg",
+   "source": "Official website (diamondmuseum.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/14263938254",
+  "name": "STAM - Stadsmuseum Gent",
+  "subcategory": "Museums",
+  "website": "https://stamgent.be/",
+  "description": "City museum of Ghent that tells the story of Ghent, with exhibitions about the city.",
+  "lat": 51.0439674,
+  "lng": 3.7173717,
+  "country": "BE",
+  "city": "Ghent",
+  "street": "Godshuizenlaan 2",
+  "postcode": "9000",
+  "image": {
+   "url": "https://stamgent.be/volumes/general/headers/_1200x630_crop_center-center_82_none/header_STAM.jpg?v=1797236872",
+   "source": "Official website (stamgent.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/85423255",
+  "name": "Passchendaele Museum",
+  "subcategory": "Museums",
+  "website": "https://passchendaele.be/",
+  "description": "Museum about the First World War and the Battle of Passchendaele, with an interactive display.",
+  "lat": 50.8707262,
+  "lng": 2.988652,
+  "country": "BE",
+  "city": "Zonnebeke",
+  "street": "Berten Pilstraat 5A",
+  "postcode": "8980",
+  "image": {
+   "url": "https://passchendaele.be/wp-content/uploads/2026/10/WarAndPieces05-edited.jpg",
+   "source": "Official website (passchendaele.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/108043033",
+  "name": "Museum voor Schone Kunsten",
+  "subcategory": "Museums",
+  "website": "https://www.mskgent.be/",
+  "description": "Fine arts museum in Ghent with painting and sculpture from the Middle Ages to the first half of the 20th century.",
+  "lat": 51.037971,
+  "lng": 3.7242375,
+  "country": "BE",
+  "city": "Gent",
+  "street": "Fernand Scribedreef 1",
+  "postcode": "9000",
+  "image": {
+   "url": "https://www.mskgent.be/assets/transforms/site/01_Zaalbeelden/01_Vaste-collectie/_1200x630_crop_center-center_82_none/20250114-MSK-Zaalbeelden-c-Martin-Corlazzoli-COR02744.jpg?mtime=1740497123",
+   "source": "Official website (mskgent.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/109995671",
+  "name": "Kasteel van Loppem",
+  "subcategory": "Castles & abbeys",
+  "website": "https://www.kasteelvanloppem.be/",
+  "description": "Neo-Gothic castle in a romantic park with ponds and a maze: an outing for young and old. Closed in winter, apart from the Christmas break.",
+  "lat": 51.1567916,
+  "lng": 3.2033146,
+  "country": "BE",
+  "city": "Loppem",
+  "street": "Steenbrugsestraat 26A",
+  "postcode": "8210",
+  "image": {
+   "url": "https://www.kasteelvanloppem.be/build/images/share-image.4a29a857.jpg",
+   "source": "Official website (kasteelvanloppem.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/190811412",
+  "name": "Kasteel van Ooidonk",
+  "subcategory": "Castles & abbeys",
+  "website": "https://ooidonk.be/",
+  "description": "Castle in a bend of the river Leie in East Flanders, open for visits and events.",
+  "lat": 51.0012806,
+  "lng": 3.5835202,
+  "country": "BE",
+  "city": "Deinze",
+  "street": "Graaf Henridreef",
+  "postcode": "9800",
+  "image": {
+   "url": "https://ooidonk.be/media/pages/home/c604d69207-1704375306/home-1-1280x720-crop.jpg",
+   "source": "Official website (ooidonk.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/227919456",
+  "name": "Sint-Baafsabdij",
+  "subcategory": "Castles & abbeys",
+  "website": "https://historischehuizen.stad.gent/nl/sint-baafsabdij",
+  "description": "Ruins and museum on the grounds of the 7th-century abbey of Saint Bavo in Ghent.",
+  "lat": 51.0538532,
+  "lng": 3.7362591,
+  "country": "BE",
+  "city": "Ghent",
+  "street": "Gandastraat",
+  "postcode": "9000",
+  "image": {
+   "url": "https://historischehuizen.stad.gent/sites/default/files/styles/social_media/public/2019-04/BAA%20750_7533.jpg?itok=X5RHX10s",
+   "source": "Official website (historischehuizen.stad.gent)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/227926229",
+  "name": "S.M.A.K.",
+  "subcategory": "Museums",
+  "website": "https://smak.be/",
+  "description": "Municipal museum of contemporary art in Ghent, with a collection and changing exhibitions.",
+  "lat": 51.0382486,
+  "lng": 3.7227727,
+  "country": "BE",
+  "city": "Ghent",
+  "street": "Jan Hoetplein 1",
+  "postcode": "9000",
+  "image": {
+   "url": "https://smak.be/volumes/general/_1200x630_crop_center-center_82_none/SMAK-gevel_witte-vlaggen_photo-Dirk-Pauwels-2.jpg?mtime=1711543042",
+   "source": "Official website (smak.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/379419114",
+  "name": "Centrum Ronde Van Vlaanderen",
+  "subcategory": "Museums",
+  "website": "https://www.crvv.be/",
+  "description": "Exhibition about the Tour of Flanders in Oudenaarde, with events, the Peloton café and bike rental.",
+  "lat": 50.8419914,
+  "lng": 3.6030171,
+  "country": "BE",
+  "city": "Oudenaarde",
+  "street": "Meerspoortsteeg",
+  "postcode": "9700",
+  "image": {
+   "url": "https://www.crvv.be/web/image/196924-a2facbbb/DAS_1034.jpg",
+   "source": "Official website (crvv.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/519082003",
+  "name": "Kantcentrum",
+  "subcategory": "Museums",
+  "website": "https://www.kantcentrum.eu/",
+  "description": "Lace centre in Bruges with a museum, courses and a lace workshop.",
+  "lat": 51.2131512,
+  "lng": 3.2337242,
+  "country": "BE",
+  "city": "Brugge",
+  "street": "Balstraat 16",
+  "postcode": "8000",
+  "image": {
+   "url": "https://www.kantcentrum.eu//attachment/2021/11/18/08/IMG_1891.jpg",
+   "source": "Official website (kantcentrum.eu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/700721888",
+  "name": "Stoomtrein Maldegem-Eeklo",
+  "subcategory": "Museums",
+  "website": "https://www.stoomtreinmaldegem.be/",
+  "description": "Heritage steam train between Maldegem and Eeklo.",
+  "lat": 51.2048653,
+  "lng": 3.4455105,
+  "country": "BE",
+  "city": "Maldegem",
+  "street": "Brielstraat",
+  "postcode": "9990",
+  "image": {
+   "url": "https://stoomtreinmaldegem.be/wp-content/uploads/2026/05/26_05_02_Christopher_Noens_STF_2026_Tom_Brug-1536x1024.jpg",
+   "source": "Official website (stoomtreinmaldegem.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/1059023499",
+  "name": "Museum Dhondt-Dhaenens",
+  "subcategory": "Museums",
+  "website": "https://museumdd.be/",
+  "description": "Museum of modern and contemporary art in Sint-Martens-Latem, near Ghent.",
+  "lat": 51.0099376,
+  "lng": 3.5984369,
+  "country": "BE",
+  "city": "Deurle",
+  "street": "Museumlaan 14",
+  "postcode": "9831",
+  "image": {
+   "url": "https://museumdd.be/uploads/photos/LOCATIES/MDD/_1200x630_crop_center-center_82_none/beeldentuin-2.JPG?mtime=1635161989",
+   "source": "Official website (museumdd.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/251316201",
+  "name": "Musée Art & Histoire - Museum Kunst & Geschiedenis",
+  "subcategory": "Museums",
+  "website": "https://www.artandhistory.museum/",
+  "description": "Large museum of art and history in the Cinquantenaire park in Brussels.",
+  "lat": 50.8393458,
+  "lng": 4.3920768,
+  "country": "BE",
+  "city": "Brussels",
+  "street": "Avenue des Nerviens - Nerviërslaan",
+  "postcode": "1000",
+  "image": {
+   "url": "https://www.artandhistory.museum/sites/default/files/styles/mixed_grid_teaser/public/2024-12/IMG_9888.jpg?itok=XB1afKUQ",
+   "source": "Official website (artandhistory.museum)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/455900282",
+  "name": "Speelgoedmuseum",
+  "subcategory": "Museums",
+  "website": "https://www.speelgoedmuseum.be",
+  "description": "Toy museum in Mechelen where you learn everything about play and toys.",
+  "lat": 51.0161611,
+  "lng": 4.4828695,
+  "country": "BE",
+  "city": "Mechelen",
+  "street": "Koning Albertplein 2B",
+  "postcode": "2800",
+  "image": {
+   "url": "https://www.speelgoedmuseum.be/assets/illustraties/_1200x630_crop_center-center_none/933/social-share.jpg",
+   "source": "Official website (speelgoedmuseum.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/789296064",
+  "name": "Musée Bruxellois de la Gueuze - Brussels Museum van de Geuze",
+  "subcategory": "Brewery tours & beer",
+  "website": "https://www.cantillon.be/",
+  "description": "Brewery and museum of the Brussels gueuze, with visits and tasting.",
+  "lat": 50.8415492,
+  "lng": 4.3358046,
+  "country": "BE",
+  "city": "Anderlecht",
+  "street": "Rue Gheude - Gheudestraat",
+  "postcode": "1070",
+  "image": {
+   "url": "https://www.cantillon.be/squelettes/img/canti_home_head.jpg",
+   "source": "Official website (cantillon.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/1016000170",
+  "name": "Volkssterrenwacht Mira",
+  "subcategory": "Science & planetariums",
+  "website": "https://www.mira.be/",
+  "description": "Public observatory (Mira) with stargazing evenings and activities.",
+  "lat": 50.9345975,
+  "lng": 4.3689056,
+  "country": "BE",
+  "city": "Grimbergen",
+  "street": "Abdijstraat 22",
+  "postcode": "1850",
+  "image": {
+   "url": "https://www.mira.be/sites/default/files/2027%20Activiteitenkalender%20MIRA%20webversie%20recto.png",
+   "source": "Official website (mira.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/1755861324",
+  "name": "Parlamentarium",
+  "subcategory": "Museums",
+  "website": "https://visiting.europarl.europa.eu/en/visitor-offer/brussels/parlamentarium",
+  "description": "Visitor centre of the European Parliament in Brussels, where you experience European politics.",
+  "lat": 50.8400895,
+  "lng": 4.3743279,
+  "country": "BE",
+  "city": "Ixelles - Elsene",
+  "street": "Esplanade Solidarność 1980",
+  "postcode": "1050",
+  "image": {
+   "url": "https://visiting.europarl.europa.eu/files/live/sites/visiting/files/Images/Role%20Play%20Game/RPG_BXL_thumb.jpg",
+   "source": "Official website (visiting.europarl.europa.eu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/1782364853",
+  "name": "MoMu",
+  "subcategory": "Museums",
+  "website": "https://www.momu.be/",
+  "description": "Fashion museum of Antwerp, collecting and showing Belgian contemporary fashion.",
+  "lat": 51.2172961,
+  "lng": 4.3995977,
+  "country": "BE",
+  "city": "Antwerpen",
+  "street": "Nationalestraat 28",
+  "postcode": "2000",
+  "image": {
+   "url": "https://d4r8ypmqnkoz0.cloudfront.net/visits/_1200x630_crop_center-center_82_none/schools_main_image_3.jpg",
+   "source": "Official website (momu.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/2481629936",
+  "name": "Belgian Chocolate Village",
+  "subcategory": "Museums",
+  "website": "https://www.belgianchocolatevillage.be/",
+  "description": "Chocolate museum in Brussels about chocolate in all its forms.",
+  "lat": 50.864816,
+  "lng": 4.3299366,
+  "country": "BE",
+  "city": "Koekelberg",
+  "street": "Rue De Neck - De Neckstraat",
+  "postcode": "1081",
+  "image": {
+   "url": "https://www.belgianchocolatevillage.be/wp-content/themes/museeduchocolat/Assets/images/homepage-header/homepage-header-1.jpg",
+   "source": "Official website (belgianchocolatevillage.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/2514258897",
+  "name": "Musée BELvue - BELvue Museum",
+  "subcategory": "Museums",
+  "website": "https://belvue.be/",
+  "description": "Museum of Belgium and its history in Brussels, and a centre for democracy.",
+  "lat": 50.8426103,
+  "lng": 4.3606888,
+  "country": "BE",
+  "city": "Brussels",
+  "street": "Place des Palais - Paleizenplein",
+  "postcode": "1000",
+  "image": {
+   "url": "https://www.belvue.be/media/_1200x630_crop_center-center_82_none/234106_001-BELvue-03-2022_6016x4142-1.jpg?mtime=1658757159",
+   "source": "Official website (belvue.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/3862380057",
+  "name": "Musée des Égouts - Riolenmuseum",
+  "subcategory": "Museums",
+  "website": "https://www.sewermuseum.brussels",
+  "description": "A visit into the sewer network under Brussels.",
+  "lat": 50.8446166,
+  "lng": 4.3388448,
+  "country": "BE",
+  "city": "Brussels",
+  "street": "Porte d'Anderlecht - Anderlechtsepoort",
+  "postcode": "1000",
+  "image": {
+   "url": "https://sewermuseum.brussels/wp-content/uploads/2025/11/IMG_0335-1024x683.jpg",
+   "source": "Official website (sewermuseum.brussels)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/3888696168",
+  "name": "Design Museum Brussels",
+  "subcategory": "Museums",
+  "website": "https://designmuseum.brussels/",
+  "description": "Design museum in Brussels with a collection of design objects and exhibitions.",
+  "lat": 50.8976599,
+  "lng": 4.3413109,
+  "country": "BE",
+  "city": "Brussels",
+  "street": "Avenue de Miramar - Miramarlaan",
+  "postcode": "1020",
+  "image": {
+   "url": "https://designmuseum.brussels/wp-content/uploads/2024/02/Design-Museum-Brussels-%E2%80%93-facade-musee-%E2%80%93-Liophotography-01b94bf8-e1706992214603-1536x726.jpeg",
+   "source": "Official website (designmuseum.brussels)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/5584340700",
+  "name": "DIVA",
+  "subcategory": "Museums",
+  "website": "https://www.divaantwerp.be",
+  "description": "Antwerp museum for jewellery, silver and diamonds.",
+  "lat": 51.2211147,
+  "lng": 4.3982766,
+  "country": "BE",
+  "city": "Antwerp",
+  "street": "Suikerrui 17-19",
+  "postcode": "2000",
+  "image": {
+   "url": "https://assets.divamuseum.be/styles/landscape/public/2026-04/1.vm_DIVA_Magic_Mirror_26022026_HR-55.jpg?VersionId=esWRgSYUHrF6CkOzmyGCcQu2_TXa54ao&itok=35axwzYf",
+   "source": "Official website (divamuseum.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/9385524853",
+  "name": "Musée de la Porte de Hal - Hallepoort Museum",
+  "subcategory": "Museums",
+  "website": "https://www.hallegatemuseum.be",
+  "description": "Museum in the medieval gate Porte de Hal in Brussels, about the history of the city.",
+  "lat": 50.8330982,
+  "lng": 4.3449166,
+  "country": "BE",
+  "city": "Brussels",
+  "street": "Tunnel de la Porte de Hal - Hallepoorttunnel",
+  "postcode": "1000",
+  "image": {
+   "url": "https://www.hallegatemuseum.be/sites/default/files/styles/mixed_grid_teaser/public/2021-12/IMG_0604_.jpg?itok=bRi8PFve",
+   "source": "Official website (hallegatemuseum.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/11112672276",
+  "name": "Le Musée des Enfants - Het Kindermuseum",
+  "subcategory": "Museums",
+  "website": "https://www.childrenmuseum.be/",
+  "description": "Interactive museum for the whole family in Brussels: play, learn, imagine, create.",
+  "lat": 50.8216256,
+  "lng": 4.3787485,
+  "country": "BE",
+  "city": "Ixelles - Elsene",
+  "street": "Rue du Bourgmestre - Burgemeestersstraat",
+  "postcode": "1050",
+  "image": {
+   "url": "https://www.childrenmuseum.be/wp-content/uploads/2026/12/682x450-banner-news-site-web-EN.png",
+   "source": "Official website (childrenmuseum.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/11174383235",
+  "name": "Belgian Beer World",
+  "subcategory": "Museums",
+  "website": "https://www.belgianbeerworld.be/",
+  "description": "Beer experience in Brussels where each experience is a story, a surprise and a pleasure.",
+  "lat": 50.8480034,
+  "lng": 4.3506728,
+  "country": "BE",
+  "city": "Brussels",
+  "street": "Rue de la Bourse - Beursstraat",
+  "postcode": "1000",
+  "image": {
+   "url": "https://www.belgianbeerworld.be/sites/default/files/2026-03/back_brochure_website_0.png",
+   "source": "Official website (belgianbeerworld.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/13242992274",
+  "name": "Koninklijk Museum voor Schone Kunsten Antwerpen",
+  "subcategory": "Museums",
+  "website": "https://www.kmska.be/",
+  "description": "Royal Museum of Fine Arts Antwerp: art from the Flemish primitives to modern masters and Flemish expressionists, with Rubens in a prominent role.",
+  "lat": 51.2085932,
+  "lng": 4.3946308,
+  "country": "BE",
+  "city": "Antwerp",
+  "street": "Leopold de Waelplaats 1",
+  "postcode": "2000",
+  "image": {
+   "url": "https://www.kmska.be/_next/image?url=https%3A%2F%2Fproductionbackend.kmska.be%2Fsites%2Fdefault%2Ffiles%2Fstyles%2Flandscape%2Fpublic%2F2026-07%2FOssip%25C2%25A0Zadkine%25C2%25A0in%2520zijn%2520atelier%252C%2520leunend%2520op%2520%25E2%2580%2598Formes%2520F%25C3%25A9minines%25E2%2580%2599%252C%2520Paris%2520Mus%25C3%25A9es%2520%2520mus%25C3%25A9e%25C2%25A0Zadkine%252C%2520%25C2%25A9%2520ADAGP%252C%2520Paris%25202026.jpg%3Fh%3D300992f3%26itok%3DTOs0EKv3&w=1920&q=100",
+   "source": "Official website (kmska.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/21843283",
+  "name": "Plantentuin Meise",
+  "subcategory": "Gardens & arboretums",
+  "website": "https://www.plantentuinmeise.be/",
+  "description": "92-hectare botanical garden near Brussels where 20,000 plant species from around the world grow.",
+  "lat": 50.9285001,
+  "lng": 4.3266528,
+  "country": "BE",
+  "city": "Wemmel",
+  "street": "Engelse Brug",
+  "postcode": "1780",
+  "image": {
+   "url": "https://img.plantentuinmeise.be/Zh8S7N1nDqYjO9VS03uMKltHW4eiSn_qvddA3tpdy4s/c:2048:1075:fp:0.5:0.33/s:1200:630:1/aHR0cHM6Ly93d3cucGxhbnRlbnR1aW5tZWlzZS5iZS8vY21zX2ZpbGVzL3N5c3RlbS9pbWFnZXMvaW1nMTAyMTFfb3JpZy5qcGc",
+   "source": "Official website (plantentuinmeise.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/121896622",
+  "name": "Musée Hergé",
+  "subcategory": "Museums",
+  "website": "https://www.museeherge.com/",
+  "description": "Museum in Louvain-la-Neuve about the life and work of Hergé, the creator of Tintin.",
+  "lat": 50.6711811,
+  "lng": 4.6129834,
+  "country": "BE",
+  "city": "Ottignies-Louvain-la-Neuve",
+  "street": "Rue du Labrador 26",
+  "postcode": "1348",
+  "image": {
+   "url": "https://museeherge.be/wp-content/uploads/2024/11/Home-French.jpg",
+   "source": "Official website (museeherge.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/194902295",
+  "name": "Kazerne Dossin",
+  "subcategory": "Museums",
+  "website": "https://www.kazernedossin.eu",
+  "description": "Memorial, museum and research centre on the Holocaust and human rights, in Mechelen.",
+  "lat": 51.0341728,
+  "lng": 4.4793207,
+  "country": "BE",
+  "city": "Mechelen",
+  "street": "Goswin de Stassartstraat 153",
+  "postcode": "2800",
+  "image": {
+   "url": "https://kazernedossin.eu/wp-content/uploads/2021/12/cropped-muur-schuin-5.jpg",
+   "source": "Official website (kazernedossin.eu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/323237340",
+  "name": "Museum Hof van Busleyden",
+  "subcategory": "Museums",
+  "website": "https://www.hofvanbusleyden.be/",
+  "description": "Museum in a Renaissance palace in Mechelen, about the history and art of the city.",
+  "lat": 51.0311232,
+  "lng": 4.4824202,
+  "country": "BE",
+  "city": "Mechelen",
+  "street": "Frederik de Merodestraat 65",
+  "postcode": "2800",
+  "image": {
+   "url": "https://www.hofvanbusleyden.be/sites/hofvanbusleyden/files/styles/content_large/public/bourgondisch-tafelen/images/2026-11/Bourgondisch_Tafelen_HvB_testklas-3-WEB.jpg?h=fd4e0ca1&itok=uvRUOxlj",
+   "source": "Official website (hofvanbusleyden.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/379769432",
+  "name": "M-Museum",
+  "subcategory": "Museums",
+  "website": "https://www.mleuven.be/",
+  "description": "Museum in Leuven about image culture, then and now.",
+  "lat": 50.8786893,
+  "lng": 4.7044277,
+  "country": "BE",
+  "city": "Leuven",
+  "street": "Leopold Vanderkelenstraat 26",
+  "postcode": "3000",
+  "image": {
+   "url": "https://mleuven.b-cdn.net/sites/default/files/media/image/2024-07/20240629_wvv_m_openingsweekend_lowres_037.jpg?crop=1050%2C1050%2C0%2C262&width=1000&height=1000",
+   "source": "Official website (mleuven.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/471602226",
+  "name": "Train World",
+  "subcategory": "Museums",
+  "website": "https://www.trainworld.be/",
+  "description": "Railway museum in Schaerbeek with historic trains and interactive exhibitions for young and old.",
+  "lat": 50.8788518,
+  "lng": 4.3811587,
+  "country": "BE",
+  "city": "Schaerbeek - Schaarbeek",
+  "street": "Place Princesse Elisabeth - Prinses Elisabethplein",
+  "postcode": "1030",
+  "image": {
+   "url": "https://trainworld.be/wp-content/uploads/2026/11/Train_World_Fashion_hires_213_R5C_5964-Copie-1.jpg",
+   "source": "Official website (trainworld.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/893622441",
+  "name": "Musée Horta - Hortamuseum",
+  "subcategory": "Museums",
+  "website": "https://www.hortamuseum.be",
+  "description": "House and studio of Victor Horta, the architect who shaped Brussels Art Nouveau.",
+  "lat": 50.8240978,
+  "lng": 4.3553726,
+  "country": "BE",
+  "city": "Saint-Gilles - Sint-Gillis",
+  "street": "Rue Américaine - Amerikastraat 25",
+  "postcode": "1060",
+  "image": {
+   "url": "https://283ce16e2d906fc39e943dea64f70d21.cdn.bubble.io/cdn-cgi/image/f=auto,w=1536,h=1107,fit=contain,dpr=1/f1759161053565x730663801783299800/horta-06.jpg",
+   "source": "Official website (hortamuseum.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/960763124",
+  "name": "Middelheimmuseum",
+  "subcategory": "Museums",
+  "website": "https://www.middelheimmuseum.be/",
+  "description": "Open-air sculpture museum in a park in Antwerp.",
+  "lat": 51.1812019,
+  "lng": 4.4128628,
+  "country": "BE",
+  "city": "Antwerp",
+  "street": "Middelheimlaan",
+  "postcode": "2020",
+  "image": {
+   "url": "https://middelheimmuseum.be/sites/middelheimmuseum/files/styles/teaser_3_3/public/2026-12/2026_10_31_Middelheimmuseum-07748.jpg?itok=1cwxnV4y",
+   "source": "Official website (middelheimmuseum.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/1065461158",
+  "name": "Van Buuren Museum & Gardens",
+  "subcategory": "Museums",
+  "website": "https://www.museumvanbuuren.be/",
+  "description": "Art Deco house museum with gardens in Brussels, built in 1928.",
+  "lat": 50.8095788,
+  "lng": 4.3532054,
+  "country": "BE",
+  "city": "Uccle - Ukkel",
+  "street": "Avenue Adolphe Dupuich - Adolphe Dupuichlaan",
+  "postcode": "1180",
+  "image": {
+   "url": "https://www.museumvanbuuren.be/wp-content/uploads/2024/09/image002.jpg",
+   "source": "Official website (museumvanbuuren.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/1078916006",
+  "name": "Choco Story Brussels",
+  "subcategory": "Museums",
+  "website": "https://choco-story-brussels.be/",
+  "description": "Chocolate museum in the heart of Brussels, from the origins of cacao to the Belgian praline.",
+  "lat": 50.845506,
+  "lng": 4.349971,
+  "country": "BE",
+  "city": "Brussels",
+  "street": "Rue de l'Étuve - Stoofstraat",
+  "postcode": "1000",
+  "image": {
+   "url": "https://cdn.prod.website-files.com/684be3df696e3ebd23beb86f/685bbca455a6faf758952c89_DSC07908-1%20(1).avif",
+   "source": "Official website (choco-story-brussels.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/2804898641",
+  "name": "Natuurhistorisch Museum Maastricht",
+  "subcategory": "Museums",
+  "website": "https://nhmmaastricht.nl/",
+  "description": "Natural history museum in Maastricht with fossils, in the old streets of the city.",
+  "lat": 50.8450433,
+  "lng": 5.6878046,
+  "country": "NL",
+  "city": "Maastricht",
+  "street": "De Bosquetplein 7",
+  "postcode": "6211KJ",
+  "image": {
+   "url": "https://www.nhmmaastricht.nl/wp-content/uploads/2025/06/Mosa-Expo-BG.webp",
+   "source": "Official website (nhmmaastricht.nl)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/8113202",
+  "name": "La Boverie",
+  "subcategory": "Museums",
+  "website": "https://www.laboverie.com/",
+  "description": "Museum of the city of Liège, in a park by the river.",
+  "lat": 50.6274708,
+  "lng": 5.5774978,
+  "country": "BE",
+  "city": "Liège",
+  "street": "Parc de la Boverie 3",
+  "postcode": "4020",
+  "image": {
+   "url": "https://www.laboverie.com/fr/herobanner/slide-boverie/@@images/image-1920-addf6a4cb3c34661befebb3fb9d370b3.jpeg",
+   "source": "Official website (laboverie.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/700592246",
+  "name": "Fort Eben-Emael",
+  "subcategory": "Castles & abbeys",
+  "website": "https://www.fort-eben-emael.be",
+  "description": "Impressive Belgian fort with underground corridors, bunkers and exhibitions, where the Second World War began.",
+  "lat": 50.7984552,
+  "lng": 5.6791472,
+  "country": "BE",
+  "city": "Eben-Emael",
+  "street": "",
+  "postcode": "4690",
+  "image": {
+   "url": "https://fort-eben-emael.be/uploads/images/media/thumb_FBBANNERchristmas1944ENV2.jpg?v=1796329683",
+   "source": "Official website (fort-eben-emael.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/875500989",
+  "name": "Gallo-Romeins Museum",
+  "subcategory": "Museums",
+  "website": "https://www.galloromeinsmuseum.be/",
+  "description": "Museum about people in the region from prehistory to the end of Roman times, in Tongeren.",
+  "lat": 50.7811479,
+  "lng": 5.4662228,
+  "country": "BE",
+  "city": "Tongeren",
+  "street": "Kielenstraat 15",
+  "postcode": "3700",
+  "image": {
+   "url": "https://galloromeinsmuseum.be/wp-content/uploads/2025/10/spraakwater20252026-uitgelicht-v2-768x480.jpg",
+   "source": "Official website (galloromeinsmuseum.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/956297744",
+  "name": "Openluchtmuseum Bokrijk",
+  "subcategory": "Museums",
+  "website": "https://www.bokrijk.be/",
+  "description": "Large open-air museum in Bokrijk with historic buildings from all over Flanders.",
+  "lat": 50.9630471,
+  "lng": 5.4029118,
+  "country": "BE",
+  "city": "Genk",
+  "street": "Bokrijklaan 1",
+  "postcode": "3600",
+  "image": {
+   "url": "https://bokrijk.be/wp-content/uploads/2026/03/webshop.webp",
+   "source": "Official website (bokrijk.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/1107046172",
+  "name": "Le Grand Curtius",
+  "subcategory": "Museums",
+  "website": "https://www.grandcurtius.be/",
+  "description": "Museum in Liège with art and history collections.",
+  "lat": 50.64716,
+  "lng": 5.5835376,
+  "country": "BE",
+  "city": "Liège",
+  "street": "Féronstrée 136",
+  "postcode": "4000",
+  "image": {
+   "url": "https://www.grandcurtius.be/sites/default/files/styles/teaser_wide/public/2026-11/bandeau%20titre%20sur_les_murs_S_2025_dec_Curtius_0.jpg?itok=XF__zne9",
+   "source": "Official website (grandcurtius.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/197855432",
+  "name": "Nationaal Museum van de Speelkaart",
+  "subcategory": "Museums",
+  "website": "https://www.speelkaartenmuseum.be",
+  "description": "Museum of playing cards in Turnhout, telling the story of card making in the town and showing cards from many periods.",
+  "lat": 51.3199242,
+  "lng": 4.9516016,
+  "country": "BE",
+  "city": "Turnhout",
+  "street": "Druivenstraat 18,20",
+  "postcode": "2300",
+  "image": {
+   "url": "https://www.speelkaartenmuseum.be/sites/default/files/styles/og_image/public/ausy-builder/2025-11/10052025_Radio2%20Weekwatchers_Turnhout_Speelkaartenmuseum-08289_0.jpg.webp?h=caf26d13&itok=YvkGjC0a",
+   "source": "Official website (speelkaartenmuseum.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/3634680109",
+  "name": "Torture Museum Oude Steen",
+  "subcategory": "Museums",
+  "website": "https://www.torturemuseum.be/",
+  "description": "Historical museum in the oldest prison of Bruges.",
+  "lat": 51.2076391,
+  "lng": 3.2262802,
+  "country": "BE",
+  "city": "Bruges",
+  "street": "Wollestraat 29D",
+  "postcode": "8000",
+  "image": {
+   "url": "https://static.wixstatic.com/media/018031_2cbf803c87aa4b30addc0fc623e39041~mv2.jpg/v1/fill/w_1440,h_600,fp_0.89_0.24,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/018031_2cbf803c87aa4b30addc0fc623e39041~mv2.jpg",
+   "source": "Official website (torturemuseum.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/117676491",
+  "name": "Maison des géants",
+  "subcategory": "Museums",
+  "website": "https://maisondesgeants.be/",
+  "description": "Museum in Ath, the city of the giants, about the giant figures of traditional European festivals.",
+  "lat": 50.6297822,
+  "lng": 3.7747602,
+  "country": "BE",
+  "city": "Ath",
+  "street": "Rue de Pintamont 18",
+  "postcode": "7800",
+  "image": {
+   "url": "https://maisondesgeants.be/wp-content/uploads/2021/08/maison-des-geants-ath-2-1.jpg",
+   "source": "Official website (maisondesgeants.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/129572039",
+  "name": "KOERS",
+  "subcategory": "Museums",
+  "website": "https://koersmuseum.be/nl",
+  "description": "Cycling museum in Roeselare: the international treasure chest of road racing, for young and old.",
+  "lat": 50.9441791,
+  "lng": 3.1272423,
+  "country": "BE",
+  "city": "Roeselare",
+  "street": "Polenplein 15",
+  "postcode": "8800",
+  "image": {
+   "url": "https://koersmuseum.be/assets/share-image.png",
+   "source": "Official website (koersmuseum.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/7803150636",
+  "name": "Fun-City",
+  "subcategory": "Family attractions",
+  "website": "https://fun-city.lu/",
+  "description": "Leisure destination in Pétange (Luxembourg) with bowling, billiards, escape rooms and a play area.",
+  "lat": 49.555826,
+  "lng": 5.8618549,
+  "country": "LU",
+  "city": "Pétange",
+  "street": "Rue Robert Krieps 33",
+  "postcode": "4702",
+  "image": {
+   "url": "https://static.wixstatic.com/media/1d97a6_ebe90b9eb5a047f4a7b02d9f2c1cf3ca~mv2.jpg/v1/fill/w_1440,h_900,fp_0.50_0.50,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/1d97a6_ebe90b9eb5a047f4a7b02d9f2c1cf3ca~mv2.jpg",
+   "source": "Official website (fun-city.lu)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/440962378",
+  "name": "Grand-Hornu",
+  "subcategory": "Museums",
+  "website": "https://grand-hornu.be/",
+  "description": "One of the finest sites of 19th-century industrial archaeology (UNESCO), with exhibitions of contemporary art and design.",
+  "lat": 50.4354533,
+  "lng": 3.8393692,
+  "country": "BE",
+  "city": "Hornu",
+  "street": "Rue Sainte-Louise 82",
+  "postcode": "7301",
+  "image": {
+   "url": "https://grand-hornu.be/sites/default/files/styles/w1440/public/2024-06/cid_caroline_dethier_10.jpg.webp?itok=5DpmMUSF",
+   "source": "Official website (grand-hornu.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/1235291964",
+  "name": "Goolfy Mons",
+  "subcategory": "Mini-golf",
+  "website": "https://www.goolfy.com/centres/mons/",
+  "description": "Fluorescent mini-golf in Ghlin near Mons.",
+  "lat": 50.4670277,
+  "lng": 3.92567,
+  "country": "BE",
+  "city": "Mons",
+  "street": "Rue de Mons",
+  "postcode": "7011",
+  "image": {
+   "url": "https://www.goolfy.com/wp-content/uploads/2022/08/Goolfy-Minigolf-Fluo-1024x536.png",
+   "source": "Official website (goolfy.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/1748787115",
+  "name": "Laser Game Evolution Mons",
+  "subcategory": "Paintball, airsoft & laser game",
+  "website": "https://mons.lasergame-evolution.be/",
+  "description": "Laser game in Mons with two mazes; private games for birthdays, stag parties and team building.",
+  "lat": 50.4610223,
+  "lng": 3.9351653,
+  "country": "BE",
+  "city": "Mons",
+  "street": "Boulevard André Delvaux 1",
+  "postcode": "7000",
+  "image": {
+   "url": "https://mons.lasergame-evolution.be/wp-content/uploads/sites/96/2026/06/0fbda694a652152ce1708f2e0481b6288ff954ad-1.png.webp",
+   "source": "Official website (mons.lasergame-evolution.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/9606371877",
+  "name": "La Ferme Médiévale du Chêne",
+  "subcategory": "Historic sites & heritage",
+  "website": "http://www.fermeduchene.be/",
+  "description": "Medieval farm in Ragnies where the Middle Ages come alive, with a garden, a historium and activities.",
+  "lat": 50.3066414,
+  "lng": 4.2729129,
+  "country": "BE",
+  "city": "Thuin",
+  "street": "Ferme du Chêne",
+  "postcode": "6532",
+  "image": {
+   "url": "http://www.fermeduchene.be/assets/images/Ferme_Exterieur.jpg",
+   "source": "Official website (fermeduchene.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/12031294569",
+  "name": "Laser Game Evolution Namur",
+  "subcategory": "Paintball, airsoft & laser game",
+  "website": "https://namur.lasergame-evolution.be/",
+  "description": "Laser game in Namur with three mazes; private games for birthdays, stag parties and team building.",
+  "lat": 50.453714,
+  "lng": 4.874122,
+  "country": "BE",
+  "city": "Namur",
+  "street": "Rue de la Confiturerie",
+  "postcode": "5100",
+  "image": {
+   "url": "https://namur.lasergame-evolution.be/wp-content/uploads/sites/97/2026/08/Trinity-artwork-1-scaled.png.webp",
+   "source": "Official website (namur.lasergame-evolution.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/94522368",
+  "name": "Karting des Fagnes",
+  "subcategory": "Karting",
+  "website": "https://www.kartingdesfagnes.com",
+  "description": "The biggest outdoor karting track in Belgium, with rental karts and private 24-hour races.",
+  "lat": 50.0933772,
+  "lng": 4.5003277,
+  "country": "BE",
+  "city": "Couvin",
+  "street": "Rue du Karting 13",
+  "postcode": "5660",
+  "image": {
+   "url": "https://kartingdesfagnes.be/wp-content/uploads/2025/07/IMG_1152-scaled.jpeg",
+   "source": "Official website (kartingdesfagnes.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/3120690886",
+  "name": "Paintball Sniper Zone (Activ Park)",
+  "subcategory": "Paintball, airsoft & laser game",
+  "website": "https://www.sniper-zone.be",
+  "description": "Paintball at Activ Park in the Ardennes: team building, stag parties, birthdays and group outings.",
+  "lat": 50.4373122,
+  "lng": 6.0792599,
+  "country": "BE",
+  "city": "Malmedy",
+  "street": "Route du Barrage",
+  "postcode": "4960",
+  "image": {
+   "url": "https://activpark.be/wp-content/uploads/thumbnail.webp",
+   "source": "Official website (activpark.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/1590748532",
+  "name": "Le Petit Parc",
+  "subcategory": "Zoos & animal parks",
+  "website": "https://www.lepetitparc.be/",
+  "description": "Zoological garden at Ben-Ahin near Huy, with a restaurant.",
+  "lat": 50.5080177,
+  "lng": 5.1734652,
+  "country": "BE",
+  "city": "Ben-Ahin",
+  "street": "Rue de la Poterie 2",
+  "postcode": "4500",
+  "image": {
+   "url": "https://www.lepetitparc.be/assets/frontend/img/social/home.jpg",
+   "source": "Official website (lepetitparc.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/212761122",
+  "name": "ArsTECNICA",
+  "subcategory": "Museums",
+  "website": "http://www.arstecnica.de/",
+  "description": "Model railways and miniature worlds in Losheim, with realistic train runs and detailed miniatures.",
+  "lat": 50.3527953,
+  "lng": 6.3847108,
+  "country": "DE",
+  "city": "Hellenthal",
+  "street": "Prümer Straße 54",
+  "postcode": "53940",
+  "image": {
+   "url": "https://www.model-railway.expert/media/g0/89/12/1785337109/_DSC9475web.jpg?ts=1785337109",
+   "source": "Official website (model-railway.expert)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/408624372",
+  "name": "Minigolf Petit Bois",
+  "subcategory": "Mini-golf",
+  "website": "https://www.minigolfpetitbois.com/",
+  "description": "Mini-golf on the Belgian coast, playing since 1950.",
+  "lat": 51.1177116,
+  "lng": 2.6400207,
+  "country": "BE",
+  "city": "Koksijde",
+  "street": "Bronstraat 4",
+  "postcode": "8670",
+  "image": {
+   "url": "https://static.wixstatic.com/media/3c5ecb_dd50bf1b15814722a5cd11a78474cb7c~mv2.jpg/v1/fill/w_1440,h_604,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/3c5ecb_dd50bf1b15814722a5cd11a78474cb7c~mv2.jpg",
+   "source": "Official website (minigolfpetitbois.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/3893821523",
+  "name": "The Play Factory",
+  "subcategory": "Indoor playgrounds",
+  "website": "https://www.theplayfactory.be/",
+  "description": "LEGO play paradise in Aalter for the whole family: play sessions, birthday parties, camps and the Builders Club.",
+  "lat": 51.0874364,
+  "lng": 3.4484744,
+  "country": "BE",
+  "city": "Aalter",
+  "street": "Stationsstraat 110",
+  "postcode": "9880",
+  "image": {
+   "url": "https://static.wixstatic.com/media/d67660_5ddd9e6a3080466fbaee2b3fd42c5376~mv2.jpg/v1/fill/w_1440,h_901,fp_0.35_0.23,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/TPF202689%20(1).jpg",
+   "source": "Official website (theplayfactory.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/6255559988",
+  "name": "Plunged",
+  "subcategory": "Spa & sauna",
+  "website": "https://www.plunged.be/",
+  "description": "Sauna and cold-plunge studio in Ghent: one-hour sessions at your own pace.",
+  "lat": 51.056704,
+  "lng": 3.7350715,
+  "country": "BE",
+  "city": "Ghent",
+  "street": "Dampoortstraat 30",
+  "postcode": "9000",
+  "image": {
+   "url": "https://cdn.prod.website-files.com/6a6a0760919335da90b2cdd8/6ad250290222a9a6e7c32b6f_Plunged_og.png",
+   "source": "Official website (plunged.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/6258498986",
+  "name": "Asanti",
+  "subcategory": "Spa & sauna",
+  "website": "https://asanti.be/",
+  "description": "Public sauna with hot saunas, relaxing baths and soothing treatments.",
+  "lat": 51.054376,
+  "lng": 3.8214702,
+  "country": "BE",
+  "city": "Destelbergen",
+  "street": "Damvalleistraat 31",
+  "postcode": "9070",
+  "image": {
+   "url": "https://asanti.be/wp-content/uploads/2025/05/asanti-1-van-1-47-scaled.jpg",
+   "source": "Official website (asanti.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/6467938398",
+  "name": "Cozmix",
+  "subcategory": "Science & planetariums",
+  "website": "https://www.cozmix.be/",
+  "description": "Visitor centre of the Beisbroek public observatory in Bruges, for individuals and groups.",
+  "lat": 51.1768079,
+  "lng": 3.1529366,
+  "country": "BE",
+  "city": "Bruges",
+  "street": "Zeeweg 96",
+  "postcode": "8200",
+  "image": {
+   "url": "https://platform.parcours.cloud/volumes/cozmix/_1200x630_crop_center-center_82_none/ogimage.jpg?mtime=1659352826",
+   "source": "Official website (cozmix.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/6896632740",
+  "name": "Atypique SPA",
+  "subcategory": "Private wellness",
+  "website": "https://www.atypique-spa.com/",
+  "description": "Private spa in Menen with sauna, hammam and jacuzzi in two private spaces.",
+  "lat": 50.7979759,
+  "lng": 3.1304269,
+  "country": "BE",
+  "city": "Menin",
+  "street": "Kortrijkstraat 201",
+  "postcode": "8930",
+  "image": {
+   "url": "https://www.atypique-spa.com/images/1.webp",
+   "source": "Official website (atypique-spa.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/7179488124",
+  "name": "Sauwakwa",
+  "subcategory": "Private wellness",
+  "website": "https://sauwakwa.be/",
+  "description": "Wellness oasis of rest and relaxation, booked as a private session.",
+  "lat": 50.8442861,
+  "lng": 3.2068308,
+  "country": "BE",
+  "city": "Gullegem",
+  "street": "Peperstraat 20",
+  "postcode": "8560",
+  "image": {
+   "url": "https://sauwakwa.be/pool.jpg",
+   "source": "Official website (sauwakwa.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/11513909815",
+  "name": "Wellness Côté Jardin",
+  "subcategory": "Private wellness",
+  "website": "https://www.wellness-cotejardin.be/",
+  "description": "Private wellness and massages in De Pinte.",
+  "lat": 50.9859366,
+  "lng": 3.6343067,
+  "country": "BE",
+  "city": "De Pinte",
+  "street": "Leeuwerikstraat 40",
+  "postcode": "9840",
+  "image": {
+   "url": "https://wellness-cotejardin.be/cdn/shop/files/Ontwerp_zonder_titel_18.png?v=1779710402&width=1600",
+   "source": "Official website (wellness-cotejardin.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/11556842109",
+  "name": "we-time",
+  "subcategory": "Private wellness",
+  "website": "https://we-time.be",
+  "description": "Spacious private wellness with a heated indoor pool, Finnish sauna, steam bath and relaxation corner.",
+  "lat": 51.0214958,
+  "lng": 3.7556611,
+  "country": "BE",
+  "city": "Merelbeke",
+  "street": "Florastraat",
+  "postcode": "9820",
+  "image": {
+   "url": "https://cdn.dotsign.com/wetime/1500x0/0d82382e-42a8-466e-a82f-e34768629454.jpeg",
+   "source": "Official website (we-time.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/12734006901",
+  "name": "Kajuit37",
+  "subcategory": "Private wellness",
+  "website": "https://www.kajuit37.be/",
+  "description": "Two private units in Ghent with sauna, hammam, jacuzzi and infrared; packages from EUR 125 for two.",
+  "lat": 51.0737563,
+  "lng": 3.7090257,
+  "country": "BE",
+  "city": "Ghent",
+  "street": "Poperingestraat",
+  "postcode": "9000",
+  "image": {
+   "url": "https://kajuit37.be/__l5e/og-image/SSjS7KCBBVgXt8DP1bY39EyBLhgYXcUjgvaWjIxDpgY/lovp_0k4a02dd9y9gere85500xcyy2c/2d0b5fbd5b7f5cfad0aec63dcfdd42fd_1797535199839.png",
+   "source": "Official website (kajuit37.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/13926617488",
+  "name": "Exit Games Brugge",
+  "subcategory": "Escape rooms",
+  "website": "https://www.exitgames.be/escape-room-brugge",
+  "description": "Live escape games in the centre of Bruges: escape with your group as fast as you can.",
+  "lat": 51.2067186,
+  "lng": 3.216264,
+  "country": "BE",
+  "city": "Bruges",
+  "street": "Hoefijzerlaan 17",
+  "postcode": "8000",
+  "image": {
+   "url": "https://www.exitgames.be/web/image/151338-0cb2c96f/Exit%20games%20breakout.jpg",
+   "source": "Official website (exitgames.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/13926617489",
+  "name": "Exit Games Kortrijk",
+  "subcategory": "Escape rooms",
+  "website": "https://www.exitgames.be/escape-room-kortrijk",
+  "description": "Live escape games close to the centre of Kortrijk: escape with your group as fast as you can.",
+  "lat": 50.8150392,
+  "lng": 3.2445668,
+  "country": "BE",
+  "city": "Kortrijk",
+  "street": "Engelse Wandeling 2",
+  "postcode": "8500",
+  "image": {
+   "url": "https://www.exitgames.be/web/image/547460-3656eb45/BonBon-Boven%203.webp",
+   "source": "Official website (exitgames.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/304648762",
+  "name": "Dierenpark De Zonnegloed",
+  "subcategory": "Zoos & animal parks",
+  "website": "https://www.dezonnegloed.be/",
+  "description": "Wild animal sanctuary where visitors can book a visit and tickets online.",
+  "lat": 50.941497,
+  "lng": 2.7512627,
+  "country": "BE",
+  "city": "Oostvleteren",
+  "street": "Kasteelweg",
+  "postcode": "8640",
+  "image": {
+   "url": "https://dezonnegloed.be/wp-content/uploads/2026/12/Hier-begint-hoop-V2-scaled.jpg",
+   "source": "Official website (dezonnegloed.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/472960694",
+  "name": "Worldkarts Poperinge",
+  "subcategory": "Karting",
+  "website": "https://poperinge.worldkarts.com/home",
+  "description": "Go-kart track in Poperinge: choose your kart and book online.",
+  "lat": 50.8531164,
+  "lng": 2.7425149,
+  "country": "BE",
+  "city": "Poperinge",
+  "street": "Europalaan 5",
+  "postcode": "8970",
+  "image": {
+   "url": "https://poperinge.worldkarts.com/web/image/website.championships/2/image",
+   "source": "Official website (poperinge.worldkarts.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/552166443",
+  "name": "Sea-Life Blankenberge",
+  "subcategory": "Zoos & animal parks",
+  "website": "https://www.visitsealife.com/blankenberge/",
+  "description": "Aquarium at the coast where the whole family discovers fascinating sea animals, with a seal rescue centre.",
+  "lat": 51.3176006,
+  "lng": 3.1452196,
+  "country": "BE",
+  "city": "Blankenberge",
+  "street": "Koning Albert-I-laan 116",
+  "postcode": "8370",
+  "image": {
+   "url": "https://www.visitsealife.com/blankenberge/media/otapdcy4/elf-homepage-new.png?format=webp&quality=80&width=1400&height=778",
+   "source": "Official website (visitsealife.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/604365340",
+  "name": "Minigolf Duinbergen",
+  "subcategory": "Mini-golf",
+  "website": "https://www.minigolfduinbergen.be/",
+  "description": "Family-friendly mini-golf in Duinbergen (Knokke-Heist) with 18 varied holes.",
+  "lat": 51.3436564,
+  "lng": 3.2605878,
+  "country": "BE",
+  "city": "Knokke-Heist",
+  "street": "Duinbergenlaan",
+  "postcode": "8301",
+  "image": {
+   "url": "https://irp.cdn-website.com//f899fe9c/dms3rep/multi/opt/D_golf_143-1920w.jpg",
+   "source": "Official website (minigolfduinbergen.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/749126429",
+  "name": "De Toverplaneet",
+  "subcategory": "Indoor playgrounds",
+  "website": "https://detoverplaneet.be/",
+  "description": "Indoor playground where children can slide, jump, climb and play for hours, with parties.",
+  "lat": 51.2052494,
+  "lng": 3.200544,
+  "country": "BE",
+  "city": "Bruges",
+  "street": "Legeweg 88",
+  "postcode": "8200",
+  "image": {
+   "url": "https://detoverplaneet.be/wp-content/uploads/2018/06/HomepageBackground.jpg?id=1228",
+   "source": "Official website (detoverplaneet.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/311791683",
+  "name": "Petit train du bonheur",
+  "subcategory": "Tours & cruises",
+  "website": "https://www.rail-rebecq-rognon.eu",
+  "description": "Heritage tourist train at Rebecq: a ride on the little train along the old railway line, with historic locomotives to see.",
+  "lat": 50.6609292,
+  "lng": 4.1342633,
+  "country": "BE",
+  "city": "Rebecq-Rognon",
+  "street": "Chemin de Braine",
+  "postcode": "1430",
+  "image": {
+   "url": "https://www.rebecq.be/le-petit-train/herobanner/rail-rebecq-rognon/@@images/image-1920-7a7fcb17286d64df38282dc1e4535d49.jpeg",
+   "source": "Official website (rebecq.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/2998695444",
+  "name": "Sauna Galven",
+  "subcategory": "Private wellness",
+  "website": "https://www.saunagalven.be",
+  "description": "Private sauna in Geel with a pool, infrared sauna and other facilities, for you alone.",
+  "lat": 51.1704206,
+  "lng": 5.005295,
+  "country": "BE",
+  "city": "Geel",
+  "street": "Galven",
+  "postcode": "2440",
+  "image": {
+   "url": "https://cdn.dotsign.com/saunagalven/storage/uploads/1500x0/cb72ca5a-e61a-46a2-abdb-0ea673c8d39e.jpg",
+   "source": "Official website (saunagalven.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/4565483753",
+  "name": "Laser 3000",
+  "subcategory": "Paintball, airsoft & laser game",
+  "website": "https://www.laser3000.be/",
+  "description": "Laser game in Leuven, Hasselt and Kortrijk: birthdays, team building, stag parties and groups of friends.",
+  "lat": 50.8806397,
+  "lng": 4.7120608,
+  "country": "BE",
+  "city": "Leuven",
+  "street": "Bondgenotenlaan 122",
+  "postcode": "3000",
+  "image": {
+   "url": "https://storage.googleapis.com/cmsvelocity/laser3000/99_C68_DDF_6900_4965_9514_DD_1_CEF_35_E2_AA_4d478b5a57/99_C68_DDF_6900_4965_9514_DD_1_CEF_35_E2_AA_4d478b5a57.webp",
+   "source": "Official website (laser3000.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/5040685922",
+  "name": "Aquarein",
+  "subcategory": "Spa & sauna",
+  "website": "https://www.aquarein.be",
+  "description": "Sauna in Grobbendonk with massages, sauna infusions and wellness in one complex.",
+  "lat": 51.1732683,
+  "lng": 4.7487285,
+  "country": "BE",
+  "city": "Grobbendonk",
+  "street": "Herentalse steenweg",
+  "postcode": "2280",
+  "image": {
+   "url": "https://www.aquarein.be/images/2026/04/13/aquarein-by-night.webp",
+   "source": "Official website (aquarein.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/5682867462",
+  "name": "Sauna H2O",
+  "subcategory": "Private wellness",
+  "website": "https://www.ikwilsauna.be",
+  "description": "Private wellness sessions: rest and quiet, just for you.",
+  "lat": 51.0820754,
+  "lng": 5.0974802,
+  "country": "BE",
+  "city": "Ham",
+  "street": "Staatsbaan 133A",
+  "postcode": "3945",
+  "image": {
+   "url": "https://legacy-sites-cdn.ibeauty.be/images/uploads/ikwilsauna/newikwilsauna.jpg",
+   "source": "Official website (ikwilsauna.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/8951135758",
+  "name": "Privé Sauna Akwa",
+  "subcategory": "Private wellness",
+  "website": "https://www.akwa.be/",
+  "description": "Private sauna in Everberg near Brussels with five private saunas.",
+  "lat": 50.8713679,
+  "lng": 4.5377143,
+  "country": "BE",
+  "city": "Everberg",
+  "street": "Vinkenlaan",
+  "postcode": "3078",
+  "image": {
+   "url": "https://www.akwa.be/.cm4all/mediadb/Opale/Sauna%20Opale%20%282%29.jpeg",
+   "source": "Official website (akwa.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/9233489742",
+  "name": "Escape-Fort Liezele",
+  "subcategory": "Escape rooms",
+  "website": "https://escapefortliezele.be/",
+  "description": "Three escape rooms for 2 to 6 players in an authentic military fort from 1914, close to Antwerp, Ghent and Brussels.",
+  "lat": 51.0666545,
+  "lng": 4.2846429,
+  "country": "BE",
+  "city": "Puurs-Sint-Amands",
+  "street": "Fortbaan 2",
+  "postcode": "2870",
+  "image": {
+   "url": "https://framerusercontent.com/assets/iE2dMNqV0nyk6ZDnYCfUsUfthic.jpg",
+   "source": "Official website (escapefortliezele.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/10696377429",
+  "name": "Laser Magic",
+  "subcategory": "Paintball, airsoft & laser game",
+  "website": "https://lasermagic.be",
+  "description": "Laser game, mini-golf and arcade on 2,000 m2 in Vilvoorde, 15 minutes from Brussels.",
+  "lat": 50.9234108,
+  "lng": 4.452346,
+  "country": "BE",
+  "city": "Vilvoorde",
+  "street": "Leuvensesteenweg 331",
+  "postcode": "1800",
+  "image": {
+   "url": "https://cdn.prod.website-files.com/6a5dfddc421d6120331d50f5/6a92ec2da5258781db3081e5_Laser%20magic%20-%20idee%20activite%20bruxelles%20laser%20game%20belgique.webp",
+   "source": "Official website (lasermagic.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/12846613168",
+  "name": "Saunacenter Elzenhof",
+  "subcategory": "Spa & sauna",
+  "website": "https://www.saunacenterelzenhof.be/",
+  "description": "Cosy sauna centre in Meensel-Kiezegem with massage and private sauna.",
+  "lat": 50.90689,
+  "lng": 4.9098239,
+  "country": "BE",
+  "city": "Meensel-Kiezegem",
+  "street": "Hazelaarstraat 36",
+  "postcode": "3391",
+  "image": {
+   "url": "https://static.wixstatic.com/media/c1ff83_c1c11874422641c7807e6e7f8c63277b~mv2.jpg/v1/fill/w_1728,h_824,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/c1ff83_c1c11874422641c7807e6e7f8c63277b~mv2.jpg",
+   "source": "Official website (saunacenterelzenhof.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/13279669618",
+  "name": "Planet Kid's",
+  "subcategory": "Indoor playgrounds",
+  "website": "https://www.planetkids.be/",
+  "description": "Covered indoor and outdoor playground five minutes from Brussels, with a terrace and snacks.",
+  "lat": 50.8519061,
+  "lng": 4.5063505,
+  "country": "BE",
+  "city": "Zaventem",
+  "street": "Grote Geeststraat 10",
+  "postcode": "1933",
+  "image": {
+   "url": "https://www.planetkids.be/wp-content/uploads/2021/04/AF1QipPkdig3iSQwUn4TT1wXqzwaeFbjDKqp4I_5QkE8s1024.jpeg",
+   "source": "Official website (planetkids.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/13319648573",
+  "name": "SwingLab",
+  "subcategory": "Golf & footgolf",
+  "website": "https://www.swinglab.be/",
+  "description": "Indoor golf on TrackMan simulators in Waterloo: book a bay, after-work sessions and gift cards.",
+  "lat": 50.6913073,
+  "lng": 4.4048164,
+  "country": "BE",
+  "city": "Waterloo",
+  "street": "Chaussée de Bruxelles 720",
+  "postcode": "1410",
+  "image": {
+   "url": "https://www.swinglab.be/web/image/4531-4d67360c/INSTA_post%20image.png",
+   "source": "Official website (swinglab.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/13622947129",
+  "name": "Lego Discovery Centre Brussels",
+  "subcategory": "Indoor playgrounds",
+  "website": "https://www.legodiscoverycentre.com/brussels/",
+  "description": "Indoor LEGO playground with more than 12 play areas, a ride, workshops and millions of bricks.",
+  "lat": 50.8786318,
+  "lng": 4.3724153,
+  "country": "BE",
+  "city": "Brussels",
+  "street": "Place Godin - Godinplein",
+  "postcode": "1000",
+  "image": {
+   "url": "https://www.legodiscoverycentre.com/brussels/media/ssagvenx/web_2000x800_santa_holidayworkshop_2026.jpg?rxy=0.688,0.22&format=webp&quality=80&width=1400&height=778",
+   "source": "Official website (legodiscoverycentre.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/14170454615",
+  "name": "Sãrana Wellness",
+  "subcategory": "Spa & sauna",
+  "website": "https://www.sarana-wellness.be/",
+  "description": "Wellness with 10 saunas, 8 baths, hammam, rest zones and a restaurant, open seven days a week.",
+  "lat": 50.8365974,
+  "lng": 4.0006542,
+  "country": "BE",
+  "city": "Outer",
+  "street": "Bovenhoekstraat 39",
+  "postcode": "9406",
+  "image": {
+   "url": "https://www.sarana-wellness.be/wp-content/uploads/2026/07/2026-06-30_Sarana_0253.jpg",
+   "source": "Official website (sarana-wellness.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/13431536",
+  "name": "Cathédrale Saints-Michel-et-Gudule - Sint-Michiels-en-Goedelekathedraal",
+  "subcategory": "Historic sites & heritage",
+  "website": "https://www.cathedralisbruxellensis.be",
+  "description": "Cathedral of Saints Michael and Gudula in the heart of Brussels, open to visitors.",
+  "lat": 50.8478441,
+  "lng": 4.3600518,
+  "country": "BE",
+  "city": "Brussels",
+  "street": "Rue du Bois Sauvage - Wildewoudstraat",
+  "postcode": "1000",
+  "image": {
+   "url": "https://cathedralisbruxellensis.be/wp-content/uploads/2025/04/53000943850_7eee84b47e_o-scaled.jpg",
+   "source": "Official website (cathedralisbruxellensis.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/35093946",
+  "name": "First Kart'Inn",
+  "subcategory": "Karting",
+  "website": "https://www.fki.be/",
+  "description": "Indoor karting in Machelen near Brussels.",
+  "lat": 50.9060789,
+  "lng": 4.4166288,
+  "country": "BE",
+  "city": "Machelen",
+  "street": "Steenweg Buda 2",
+  "postcode": "1830",
+  "image": {
+   "url": "https://static.wixstatic.com/media/ac50ac_88392f35ec5d4d2eadc5a725206c077b~mv2.png/v1/fill/w_1646,h_1176,al_c/ac50ac_88392f35ec5d4d2eadc5a725206c077b~mv2.png",
+   "source": "Official website (en.fki.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/89700020",
+  "name": "De Snepkens",
+  "subcategory": "Indoor playgrounds",
+  "website": "https://www.desnepkens.be/",
+  "description": "Indoor playground for children from 2 years and a Clip 'n Climb climbing park for ages 4 to 99, in Herselt.",
+  "lat": 51.0714602,
+  "lng": 4.8776411,
+  "country": "BE",
+  "city": "Herselt",
+  "street": "Provinciebaan 42",
+  "postcode": "2230",
+  "image": {
+   "url": "https://www.desnepkens.be/assets/img/klim-groep.jpg",
+   "source": "Official website (desnepkens.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/99249659",
+  "name": "Goodwill Karting",
+  "subcategory": "Karting",
+  "website": "https://www.goodwillkarting.be",
+  "description": "Karting track in Olen: race with friends and family.",
+  "lat": 51.1493971,
+  "lng": 4.8923254,
+  "country": "BE",
+  "city": "Olen",
+  "street": "Hoogbuul 47",
+  "postcode": "2250",
+  "image": {
+   "url": "https://static.wixstatic.com/media/d12e32_f846f420afdd468cb346b750ef9ae0b1%7Emv2.jpg/v1/fit/w_2500,h_1330,al_c/d12e32_f846f420afdd468cb346b750ef9ae0b1%7Emv2.jpg",
+   "source": "Official website (goodwillkarting.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/103031368",
+  "name": "IJsbaan Die Swaene",
+  "subcategory": "Ice skating",
+  "website": "https://www.ijsbaanheist.be/",
+  "description": "Ice rink in Bruges with an ice café, skating camps and birthday parties.",
+  "lat": 51.0679055,
+  "lng": 4.7167669,
+  "country": "BE",
+  "city": "Heist-op-den-Berg",
+  "street": "Kasteelstraat 85",
+  "postcode": "2220",
+  "image": {
+   "url": "https://primary.jwwb.nl/public/w/z/d/temp-zyohavcqyeugojjztawp/307137019_485011590300492_7380365515307895530_n-standard.jpg?enable-io=true&fit=bounds&width=1920&height=1920",
+   "source": "Official website (ijsbaanheist.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/105251328",
+  "name": "Brussels Kart",
+  "subcategory": "Karting",
+  "website": "https://www.brusselskart.be/",
+  "description": "Electric karting close to Brussels, with group races and team-building formulas.",
+  "lat": 50.8714649,
+  "lng": 4.279698,
+  "country": "BE",
+  "city": "Groot-Bijgaarden",
+  "street": "Alfons Gossetlaan 11",
+  "postcode": "1702",
+  "image": {
+   "url": "https://www.brusselskart.be/web/image/32567-d63125df/site%20hock__%20bruxelles.webp",
+   "source": "Official website (brusselskart.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/226540757",
+  "name": "Ice Skating Poseidon",
+  "subcategory": "Ice skating",
+  "website": "https://www.skate-poseidon.be/",
+  "description": "Indoor ice rink in Woluwe, Brussels, with public sessions, lessons and events for all ages.",
+  "lat": 50.8429689,
+  "lng": 4.4284497,
+  "country": "BE",
+  "city": "Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe",
+  "street": "Avenue des Vaillants - Dapperenlaan 4",
+  "postcode": "1200",
+  "image": {
+   "url": "https://skate-poseidon.be/wp-content/uploads/2025/06/20151103_172802_resized.jpg",
+   "source": "Official website (skate-poseidon.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/385947827",
+  "name": "Exit Games Leuven",
+  "subcategory": "Escape rooms",
+  "website": "https://www.exitgames.be/escape-room-leuven",
+  "description": "Live escape games in the centre of Leuven: escape with your group as fast as you can.",
+  "lat": 50.8746369,
+  "lng": 4.7130559,
+  "country": "BE",
+  "city": "Leuven",
+  "street": "Blijde-Inkomststraat 113",
+  "postcode": "3000",
+  "image": {
+   "url": "https://www.exitgames.be/web/image/261584-d1d150a4/Screenshot%202024-12-15%20at%2019-08-05%20Surgery%20Room%20-%20Escaperoom%20Leuven.png",
+   "source": "Official website (exitgames.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/436450068",
+  "name": "Hezemeer",
+  "subcategory": "Spa & sauna",
+  "website": "https://hezemeer.be/",
+  "description": "Sauna and wellness in Laakdal with several saunas, baths and restaurants, an hour from Antwerp.",
+  "lat": 51.1102322,
+  "lng": 5.0277789,
+  "country": "BE",
+  "city": "Laakdal",
+  "street": "Hezemeer 14",
+  "postcode": "2430",
+  "image": {
+   "url": "https://hezemeer.be/assets/DMP/Products/01a1a0da-2804-7cc5-95f2-d9de9d733281/hm__FocusFillWyIwLjAwIiwiMC4wMCIsNzIwLDQ1MF0.jpg",
+   "source": "Official website (hezemeer.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/439689724",
+  "name": "Stadsbrouwerij De Koninck",
+  "subcategory": "Brewery tours & beer",
+  "website": "https://www.dekoninck.be/",
+  "description": "Interactive tour of the city brewery De Koninck in Antwerp, and its beers.",
+  "lat": 51.1996556,
+  "lng": 4.4155662,
+  "country": "BE",
+  "city": "Antwerp",
+  "street": "Mechelsesteenweg 291",
+  "postcode": "2018",
+  "image": {
+   "url": "https://www.dekoninck.be/uploads/pageheaders/_1200x630_crop_center-center_82_none/Brouwerij-De-Koninck.jpg?mtime=1589978799",
+   "source": "Official website (dekoninck.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/503722122",
+  "name": "Thermae Boetfort",
+  "subcategory": "Spa & sauna",
+  "website": "https://www.thermae.com/nl/thermae-boetfort",
+  "description": "Public thermal baths and private saunas on a castle estate, with a beauty institute. Identity card required.",
+  "lat": 50.9160907,
+  "lng": 4.4813031,
+  "country": "BE",
+  "city": "Steenokkerzeel",
+  "street": "Gillijnsstraat",
+  "postcode": "1820",
+  "image": {
+   "url": "https://www.thermae.com/Cached/4273/piece/1000x1800/vestiging_boetfort-herfst.jpg",
+   "source": "Official website (thermae.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/763082077",
+  "name": "Het Karrewiel",
+  "subcategory": "Animal experiences",
+  "website": "https://www.hetkarrewiel.be/",
+  "description": "Children's and care farm in Grobbendonk: feed the animals, ride a little train, play farm golf, birthday parties and group outings.",
+  "lat": 51.1881523,
+  "lng": 4.7580117,
+  "country": "BE",
+  "city": "Grobbendonk",
+  "street": "Troon 9A",
+  "postcode": "2280",
+  "image": {
+   "url": "https://hetkarrewiel.be/wp-content/uploads/2026/11/HetKarrewiel-deelbeeld-1200x630-1.webp",
+   "source": "Official website (hetkarrewiel.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/1070552234",
+  "name": "Paintball BW",
+  "subcategory": "Paintball, airsoft & laser game",
+  "website": "https://www.paintball-bw.be",
+  "description": "Paintball in Walloon Brabant on two outdoor fields with exciting scenarios.",
+  "lat": 50.6563424,
+  "lng": 4.658433,
+  "country": "BE",
+  "city": "Mont-Saint-Guibert",
+  "street": "Chemin de Corbais",
+  "postcode": "1435",
+  "image": {
+   "url": "https://www.paintball-bw.be/images/banner_1600.webp",
+   "source": "Official website (paintball-bw.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/1167390340",
+  "name": "Skateworld",
+  "subcategory": "Ice skating",
+  "website": "https://www.skateworld.be/",
+  "description": "Ice rink for Leuven and surroundings, with a shop and a bar.",
+  "lat": 50.8536965,
+  "lng": 4.7139696,
+  "country": "BE",
+  "city": "Heverlee",
+  "street": "Ondernemingenweg 1",
+  "postcode": "3001",
+  "image": {
+   "url": "https://static.wixstatic.com/media/6d9859_36b3337fde4e4fb2b82d746e86f68dc9%7Emv2.jpg/v1/fit/w_2500,h_1330,al_c/6d9859_36b3337fde4e4fb2b82d746e86f68dc9%7Emv2.jpg",
+   "source": "Official website (skateworld.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/1580539136",
+  "name": "Waer Waters",
+  "subcategory": "Spa & sauna",
+  "website": "https://www.waerwaters.com/",
+  "description": "Resort with a wide range of wellness, sauna and beauty, plus dining, a gym and a hotel.",
+  "lat": 50.8769315,
+  "lng": 4.2448248,
+  "country": "BE",
+  "city": "Groot-Bijgaarden",
+  "street": "Rodenberg 21",
+  "postcode": "1702",
+  "image": {
+   "url": "https://www.waerwaters.com/includes/image.php?image=/library/photos/22467_vertical-mail-headers-44-.png&f=webp&w=1366",
+   "source": "Official website (waerwaters.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "relation/3402615",
+  "name": "Planetarium",
+  "subcategory": "Science & planetariums",
+  "website": "https://www.planetarium.be",
+  "description": "The Brussels Planetarium: the universe in the heart of the city.",
+  "lat": 50.893339,
+  "lng": 4.3372106,
+  "country": "BE",
+  "city": "Brussels",
+  "street": "Avenue de Bouchout - Boechoutlaan 10",
+  "postcode": "1020",
+  "image": {
+   "url": "https://planetarium.be/storage/files/planetarium-dome-white-stars-hans-coeckelberghs-q-1200x630.jpg?token=ee37c4c32e5f9c828389c7e89a75b64b",
+   "source": "Official website (planetarium.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "relation/19189218",
+  "name": "Atomium",
+  "subcategory": "Family attractions",
+  "website": "https://www.atomium.be/",
+  "description": "Brussels landmark: a giant model of an iron crystal with exhibitions and a panoramic view.",
+  "lat": 50.8949213,
+  "lng": 4.3415005,
+  "country": "BE",
+  "city": "Brussels",
+  "street": "Place de l'Atomium - Atomiumplein",
+  "postcode": "1020",
+  "image": {
+   "url": "https://atomium.be/Content/Images/Atomium_Style.html.jpg",
+   "source": "Official website (atomium.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/2789260541",
+  "name": "Outdoor Karting Vaals",
+  "subcategory": "Karting",
+  "website": "https://www.kartingvaals.nl/",
+  "description": "Outdoor kart track in Vaals with packages for groups.",
+  "lat": 50.7786211,
+  "lng": 6.0120751,
+  "country": "NL",
+  "city": "Vaals",
+  "street": "Selzerbeeklaan 23",
+  "postcode": "6291HV",
+  "image": {
+   "url": "https://kartingvaals.nl/wp-content/uploads/IMG_4976.jpg",
+   "source": "Official website (kartingvaals.nl)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/3326564496",
+  "name": "Ballorig",
+  "subcategory": "Indoor playgrounds",
+  "website": "https://www.ballorig.nl/maastricht",
+  "description": "Indoor play paradise for children from 0 to 12 in Maastricht.",
+  "lat": 50.8058597,
+  "lng": 5.7054899,
+  "country": "NL",
+  "city": "Eijsden",
+  "street": "Oosterweg 5",
+  "postcode": "6245LC",
+  "image": {
+   "url": "https://www.ballorig.nl/wp-content/uploads/2022/05/Peuter-uitje-e1661502021578.jpg",
+   "source": "Official website (ballorig.nl)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/4366554190",
+  "name": "Fun for kids",
+  "subcategory": "Indoor playgrounds",
+  "website": "https://www.funforkidssaive.be/",
+  "description": "Indoor playground for children, with birthday parties and events.",
+  "lat": 50.6525437,
+  "lng": 5.6767664,
+  "country": "BE",
+  "city": "Blegny",
+  "street": "Rue Pierre de Méan 5",
+  "postcode": "4670",
+  "image": {
+   "url": "https://static.wixstatic.com/media/643033_1d9e0eb7692f4128bf975b2233e91aed~mv2_d_1818_1818_s_2.jpg/v1/fill/w_1440,h_900,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/643033_1d9e0eb7692f4128bf975b2233e91aed~mv2_d_1818_1818_s_2.jpg",
+   "source": "Official website (funforkidssaive.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/5542869229",
+  "name": "Radium Boulders",
+  "subcategory": "Climbing & bouldering",
+  "website": "https://www.radiumboulders.nl/",
+  "description": "Modern indoor climbing facility in Maastricht with new holds, training facilities and a cosy atmosphere.",
+  "lat": 50.8567362,
+  "lng": 5.6821958,
+  "country": "NL",
+  "city": "Maastricht",
+  "street": "Lage Frontweg 2b",
+  "postcode": "6219PD",
+  "image": {
+   "url": "https://www.radiumboulders.nl/images/radium/Homepage-foto.jpg",
+   "source": "Official website (radiumboulders.nl)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/7559934240",
+  "name": "Sauna en wellness Karmijn",
+  "subcategory": "Private wellness",
+  "website": "https://www.saunakarmijn.be/",
+  "description": "Private sauna in Linkhout (Lummen) with sauna, jacuzzi, steam bath and a heated outdoor pool.",
+  "lat": 50.9737042,
+  "lng": 5.140113,
+  "country": "BE",
+  "city": "Lummen",
+  "street": "Kapelstraat 38C",
+  "postcode": "3560",
+  "image": {
+   "url": "https://static.wixstatic.com/media/ac6e4e_feeaa24d776f4776a60611af20673527~mv2.jpeg/v1/fill/w_1440,h_1030,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/ac6e4e_feeaa24d776f4776a60611af20673527~mv2.jpeg",
+   "source": "Official website (saunakarmijn.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/9652236096",
+  "name": "Thermen Maastricht",
+  "subcategory": "Spa & sauna",
+  "website": "https://www.thermenmaastricht.nl/",
+  "description": "Spa, sauna and wellness in Maastricht, in the rolling green, with baths, treatments and day packages.",
+  "lat": 50.8541052,
+  "lng": 5.6475348,
+  "country": "NL",
+  "city": "Maastricht",
+  "street": "Stedendwinger 35",
+  "postcode": "6216GD",
+  "image": {
+   "url": "https://dmp.thermenresorts.nl/media/164218/conversions/Still_Maastricht_5-2000.jpg",
+   "source": "Official website (thermenmaastricht.nl)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "node/12436887607",
+  "name": "WoodWellness",
+  "subcategory": "Private wellness",
+  "website": "https://woodwellness.be/",
+  "description": "Private wellness in Koersel: classic sauna, hot tub, hammam and infrared sauna in a green garden.",
+  "lat": 51.0513754,
+  "lng": 5.2472884,
+  "country": "BE",
+  "city": "Koersel",
+  "street": "Koerselsesteenweg 182",
+  "postcode": "3582",
+  "image": {
+   "url": "https://woodwellness.be/wp-content/uploads/2026/10/IMG_0264-1024x768.jpeg",
+   "source": "Official website (woodwellness.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/103316772",
+  "name": "Experience Factory Eupen",
+  "subcategory": "Karting",
+  "website": "https://www.experience-factory.com/eupen/",
+  "description": "Indoor karting on a 1.1 km track, one of the longest in the world, plus a bar, team building and group events in Eupen.",
+  "lat": 50.638211,
+  "lng": 6.0040345,
+  "country": "BE",
+  "city": "Eupen",
+  "street": "Industriestraße 37",
+  "postcode": "4700",
+  "image": {
+   "url": "https://static.experience-factory.com/eupen/wp-content/uploads/dsc7293-enhanced-nr-scaled.jpg",
+   "source": "Official website (experience-factory.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/175506717",
+  "name": "Japanse Tuin",
+  "subcategory": "Gardens & arboretums",
+  "website": "https://www.visithasselt.be/japanse-tuin",
+  "description": "Japanese garden in Hasselt, run by the city, with group visits.",
+  "lat": 50.9342132,
+  "lng": 5.3581994,
+  "country": "BE",
+  "city": "Hasselt",
+  "street": "",
+  "postcode": "3500",
+  "image": {
+   "url": "https://japansetuin.hasselt.be/sites/visithasselt/files/styles/banner_landingspage/public/2024-05/Foto-107_0.jpg.webp?h=54c25716&itok=uZEgYNBf",
+   "source": "Official website (japansetuin.hasselt.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/208847315",
+  "name": "Airsofthal Peer",
+  "subcategory": "Paintball, airsoft & laser game",
+  "website": "https://antwerpairsoft.be/",
+  "description": "Indoor airsoft skirmishes and events in Peer and the province of Antwerp, run by the Belgian Airsoft Association.",
+  "lat": 51.1671611,
+  "lng": 5.5155002,
+  "country": "BE",
+  "city": "Peer",
+  "street": "Kaulillerweg 122",
+  "postcode": "3990",
+  "image": {
+   "url": "https://belgianairsoft.com/images/baa-cqb.png",
+   "source": "Official website (belgianairsoft.com)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/223029220",
+  "name": "Paintball Happening",
+  "subcategory": "Paintball, airsoft & laser game",
+  "website": "https://paintballhappening.be/",
+  "description": "Paintball and gellyball in Limburg, for birthdays, team building or a stag party.",
+  "lat": 51.1245064,
+  "lng": 5.2619734,
+  "country": "BE",
+  "city": "Leopoldsburg",
+  "street": "Romain Defeuterstraat 36",
+  "postcode": "3970",
+  "image": {
+   "url": "https://paintballhappening.be/wp-content/uploads/paintball2_cropped.webp",
+   "source": "Official website (paintballhappening.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/228359260",
+  "name": "Exit Games Mol",
+  "subcategory": "Escape rooms",
+  "website": "https://www.exitgames.be/escape-room-mol",
+  "description": "Live escape games in the centre of Mol: escape with your group as fast as you can.",
+  "lat": 51.1903978,
+  "lng": 5.1170304,
+  "country": "BE",
+  "city": "Mol",
+  "street": "Statiestraat 71-71A",
+  "postcode": "2400",
+  "image": {
+   "url": "https://www.exitgames.be/web/image/201385-4909f3ca/img_q-houdini-3.jpg",
+   "source": "Official website (exitgames.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/414454788",
+  "name": "Fietsen door het Water",
+  "subcategory": "E-scooter & bike tours",
+  "website": "https://www.visitlimburg.be/en/cycling-through-water",
+  "description": "A unique cycling experience in Bokrijk: cycle more than 200 metres through a pond.",
+  "lat": 50.9628101,
+  "lng": 5.3926921,
+  "country": "BE",
+  "city": "Genk",
+  "street": "Cycling through Water",
+  "postcode": "3600",
+  "image": {
+   "url": "https://www.visitlimburg.be/sites/default/files/styles/og_image/public/2024-03/Fietsen-door-het-Water-in-Bokrijk-Bjorn-Snelders.jpg?itok=LyFghImV",
+   "source": "Official website (visitlimburg.be)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/919597339",
+  "name": "Minigolf Gut Entenpfuhl",
+  "subcategory": "Mini-golf",
+  "website": "https://www.minigolf-entenpfuhl.de/",
+  "description": "Mini-golf in Aachen with a playground, bumper cars and more, in a green setting.",
+  "lat": 50.7362551,
+  "lng": 6.0587345,
+  "country": "DE",
+  "city": "Aachen",
+  "street": "Entenpfuhler Weg",
+  "postcode": "52074",
+  "image": {
+   "url": "https://www.minigolf-entenpfuhl.de/wp-content/uploads/go-x/u/9824d6c7-5b63-464f-bec7-5ad6183b5ff8/image.jpg",
+   "source": "Official website (minigolf-entenpfuhl.de)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "way/1426273902",
+  "name": "Passerelle de Caster",
+  "subcategory": "Family attractions",
+  "website": "https://www.vialta.info/",
+  "description": "Pedestrian suspension bridge at Caster near Visé, remarkable for its size and daring design.",
+  "lat": 50.7984891,
+  "lng": 5.6844023,
+  "country": "BE",
+  "city": "Eben-Emael",
+  "street": "",
+  "postcode": "4690",
+  "image": {
+   "url": "https://www.vialta.info/wp-content/uploads/2024/11/5-Vialta-Vue-aerienne-t2-SEA-scaled.jpg",
+   "source": "Official website (vialta.info)"
+  },
+  "existing": null
+ },
+ {
+  "osm": "relation/19826528",
+  "name": "Fietsen door de Heide",
+  "subcategory": "E-scooter & bike tours",
+  "website": "https://www.visitlimburg.be/nl/fietsendoordeheide",
+  "description": "Four-kilometre cycle route straight through the heath in the Hoge Kempen National Park.",
+  "lat": 50.9557252,
+  "lng": 5.6165426,
+  "country": "BE",
+  "city": "Maasmechelen",
+  "street": "Weg naar Zutendaal",
+  "postcode": "3630",
+  "image": {
+   "url": "https://www.visitlimburg.be/sites/default/files/styles/og_image/public/2021-07/fddh-0940_web_0.jpg?itok=ZoC8jht7",
+   "source": "Official website (visitlimburg.be)"
+  },
+  "existing": null
+ }
+]
