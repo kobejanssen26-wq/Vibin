@@ -89,9 +89,14 @@ async function main() {
   console.log("\n[3] The owner's overview, switch and test copy");
   let st = await status();
   ok("the overview says how many were sent and shows the text", st.enabled === true && st.blocker === null && st.sent >= 1 && st.skipped === 1 && st.failed === 0 && st.preview?.subject === "You're on the VIBIN list" && /Early bird bonus: you get in a week before everyone else\./.test(st.preview?.text ?? ""), st);
-  ok("the sample text carries a remove-me link", /\/optout\/s\//.test(st.preview.text));
+  ok("the sample text carries a remove-me link, the share link and the link to the two questions", /\/optout\/s\//.test(st.preview.text) && /\/answers\//.test(st.preview.text) && /utm_source=share/.test(st.preview.text));
+  ok("the owner can read the mail in all four languages", st.previews?.en?.subject === "You're on the VIBIN list" && st.previews?.nl?.subject === "Je staat op de VIBIN-lijst" && st.previews?.fr?.subject === "Vous êtes sur la liste VIBIN" && st.previews?.de?.subject === "Du stehst auf der VIBIN-Liste", Object.keys(st.previews ?? {}));
   r = await owner.call("POST", `${CC}/signups/mail/test`, {});
   ok("a test copy goes to the owner's own address (a mock here)", r.status === 200 && r.data?.ok === true && r.data?.mock === true, r.text);
+  r = await owner.call("POST", `${CC}/signups/mail/test`, { lang: "nl" });
+  ok("…also in another language", r.status === 200 && r.data?.ok === true, r.text);
+  r = await owner.call("POST", `${CC}/signups/mail/test`, { lang: "klingon" });
+  ok("…but only in a language we have", r.status === 400, r.status);
   r = await owner.call("PUT", `${CC}/signups/mail`, { enabled: false });
   ok("the owner can switch the mail off", r.status === 200 && r.data?.enabled === false && r.data?.blocker === "off", r.text);
 

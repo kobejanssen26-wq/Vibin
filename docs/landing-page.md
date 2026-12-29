@@ -4,12 +4,14 @@ Zolang de site in **binnenkort-modus** staat (Admin → Settings), ziet iedereen
 
 ## Wat erop staat
 
-Eén scherm in de donkere VIBIN-kleuren, in de stijl van de "blijf op de hoogte"-pagina's van andere sites: één boodschap, één actie. **De pagina is in het Engels** (besluit van de eigenaar, december 2026; het beheerpaneel blijft Nederlands).
+Eén scherm in de donkere VIBIN-kleuren, in de stijl van de "blijf op de hoogte"-pagina's van andere sites: één boodschap, één actie. **De pagina is standaard in het Engels** (besluit van de eigenaar, december 2026). Onderaan kies je een andere taal: **Nederlands, Français of Deutsch** (`?lang=nl`, `?lang=fr`, `?lang=de`). De gekozen taal blijft bij het aanmelden bewaard, zodat ook de welkomstmail in die taal komt. Zonder keuze is de pagina Engels (ook voor wie een Nederlandse browser heeft: dat is het besluit van de eigenaar); een onbekende taal wordt Engels.
 Bewust heel weinig tekst: VIBIN zit in een beginfase en kan nog van richting veranderen, dus de pagina legt **niet uit wat VIBIN is** en belooft niets over het product.
 
 - Het logo staat bovenaan zoals in de merkbestanden (de lichte bol onderin de V). Bij het laden tekent het logo zich één keer en valt de bol in de V; daarna blijft het stil staan. Twee grote, vage V's (ook met hun bol onderin) drijven langzaam in de hoeken.
 - De kop "VIBIN is still in the making." en één eerlijke zin: "We're turning an idea into a concept."
 - Een e-mailveld met de knop **Keep me posted**. Na het aanmelden een bedankje met een vlaag confetti (niet voor wie minder beweging heeft ingesteld).
+- Daaronder twee dingen, allebei optioneel en kort: **"Bring your friends"** (een deelknop: WhatsApp, delen of de link kopiëren, met de zin "Doing this soon with your group? Share it now so they can get in earlier too") en **twee korte vragen**: waar heb je met vrienden zin in (negen vakjes om aan te tikken) en welke activiteit wil je zeker in de app zien (één regel). Wie niet antwoordt, is niets kwijt. Dezelfde vragen staan ook als link in de welkomstmail.
+- **Bewust niet:** een "je staat op plaats 4.211 in de rij"-nummer. Dat voelt als een wachtkamer en past niet bij een serieus merk (besluit van de eigenaar). Wel wordt elke aanmelding bewaard met datum **en** tijd, zodat je later precies ziet wie de eerste 50 waren (Aanmeldingen → *Eerste 50*).
 - Onder één regel ("Are you a business or an organiser?") het **ingeklapte** formulier voor bedrijven (knop **Get in touch**), met het adres **contact@vibin.be**.
 - De voettekst met privacy, voorwaarden, contact en de **toegangscode** voor je team ("Have an access code?"). Bezoekers merken die niet.
 - Heb je bij Settings een eigen bericht ingevuld voor de binnenkort-modus, dan staat dat in een kader bovenaan. Het standaardbericht wordt niet getoond.
@@ -52,6 +54,8 @@ Per aanmelding (Admin → **Aanmeldingen**):
 | Via welke advertentie of link (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`) | `instagram`, `lancering` |
 | Van welke site de bezoeker kwam (alleen de naam, nooit het hele adres) | `l.instagram.com` |
 | Welke versie van de melding naast het formulier stond | `landing-2026-12-v2` |
+| De taal van de pagina (en dus van de welkomstmail) | `nl` |
+| Optioneel: de vakjes die iemand aantikte en de activiteit die diegene wil zien | `sport, escape rooms` · "klimmen in een bos" |
 
 Niet bewaard: IP-adres, toestel, cookies. Het formulier zet **geen** cookies. Een bedrijf geeft daarnaast zelf op: bedrijfsnaam, naam, website en een bericht.
 Verander je de tekst naast het formulier, verhoog dan `CONSENT_VERSION` in `src/worker/lib/signups.ts`.
@@ -72,6 +76,8 @@ Alleen de **eigenaar** ziet deze pagina.
 
 - **Cijfers:** hoeveel mensen op de lijst staan, hoeveel bedrijven schreven, hoeveel bezoeken de pagina kreeg en welk deel zich aanmeldde. Per advertentie: bezoeken, aanmeldingen en het deel dat zich aanmeldt.
 - **Link voor je advertentie:** kies het platform en geef de campagne een naam. Je krijgt een link zoals `https://vibin.be/?utm_source=instagram&utm_medium=advertentie&utm_campaign=lancering`. Gebruik **voor elke advertentie een eigen campagnenaam**.
+- **Wat ze willen:** een overzicht van de aangetikte vakjes (met staafjes), de gewenste activiteiten (woordelijk, nieuwste eerst) en de talen. Alleen van wie antwoordde en nog op de lijst staat.
+- **Volgorde en nummer:** de lijst heeft een kolom **Nr.** (de plaats in de rij, 1 = de eerste die zich aanmeldde) en de datum **met tijd tot op de seconde**. Kies *Oudste eerst*, of de knop **Eerste 50** voor de eerste uitnodigingsgolf op één pagina. De CSV is op dezelfde manier genummerd en gesorteerd.
 - **Wachtlijst en Bedrijven** als twee tabbladen, met zoeken. Bij een bedrijf kun je **"Zet in Bedrijven & Partners"** kiezen (status *prospect*, bericht in de notities, contactpersoon erbij), "Markeer als afgehandeld" of verwijderen.
 - **Downloaden (CSV)** voor Excel, **Verwijderen** per persoon, en **Alles wissen…** per tabblad (typ het woord WISSEN). Alles staat in het logboek, nooit met e-mailadressen.
 
@@ -80,7 +86,7 @@ Bewaar de lijst niet langer dan nodig: na de lancering en je bericht wis je hem 
 
 ## De welkomstmail
 
-Iedereen die zich op de wachtlijst zet, krijgt meteen een mail ("You're on the list!", onderwerp **You're on the VIBIN list**): een bedankje, de zin dat de aanmelder **een week eerder binnen mag dan de rest** (de "early bird"), en onderaan een link om het adres weer te laten verwijderen.
+Iedereen die zich op de wachtlijst zet, krijgt meteen een mail in **de taal van de pagina** (Engels, Nederlands, Frans of Duits; onderwerp bv. **You're on the VIBIN list**), met onderaan de links "deel met vrienden" en "beantwoord twee korte vragen" (de laatste link werkt alleen voor die ene persoon en kan niets anders openen): een bedankje, de zin dat de aanmelder **een week eerder binnen mag dan de rest** (de "early bird"), en onderaan een link om het adres weer te laten verwijderen.
 De tekst staat in `src/worker/lib/signup-mail.ts` (de zin over de week eerder is één regel bovenaan: `EARLY_ACCESS_LINE`). In Admin → Aanmeldingen zie je de tekst ook onder "Bekijk de tekst van de mail".
 
 - **Eén mail per persoon, nooit twee.** Aanmelden op hetzelfde adres nog eens doet niets. Bedrijven krijgen geen welkomstmail.
@@ -118,16 +124,20 @@ Verwacht je meer, neem dan het betaalde plan (ongeveer 5 dollar per maand).
 | Wat | Waar |
 |---|---|
 | De pagina (HTML, CSS en het kleine script) | `src/worker/lib/landing-page.ts` |
+| Alle teksten in vier talen (pagina, mail, afmeldpagina, vragenpagina) | `src/worker/lib/landing-i18n.ts` |
+| De vragenpagina (`/answers/<link>`) en de afmeldpagina | `src/worker/routes/signup-answers.ts`, `signup-optout.ts`, `signup-pages.ts` |
 | Aanmelden: opschonen, bewaren, cijfers, CSV | `src/worker/lib/signups.ts` |
 | De openbare aanmeldroute | `src/worker/routes/waitlist.ts` (`POST /api/waitlist`: JSON van het script, of een gewoon formulier zonder JavaScript) |
 | De beheerroute (alleen eigenaar) | `src/worker/routes/admin-signups.ts` (`/api/admin/cc/signups`) |
 | De beheerpagina | `src/client/admin/pages/Signups.tsx` |
 | Waarom `/` status 200 geeft en de rest 503 | `landingResponse` en `app.all("*")` in `src/worker/index.ts` |
-| Tabellen | `src/worker/db/schema.ts` (`signups`, `landing_daily`), `migrations/0022_signups.sql` |
+| Tabellen | `src/worker/db/schema.ts` (`signups`, `landing_daily`), `migrations/0022_signups.sql`, `0024_signup_language_answers.sql` (taal, antwoorden) |
 
 **Waarom een bezoeker met een app-sessie toch kan aanmelden:** de app vraagt bij elke schrijfactie van een ingelogde gebruiker een CSRF-token (`withSession` in `src/worker/middleware/auth.ts`). Wie ook de app open heeft (of de eigenaar die test) kreeg daarom op de aanmeldpagina "Invalid or missing CSRF token". `/api/waitlist` en `/api/access` gebruiken de sessie niet en slaan die controle nu over (de same-origin-regel en de limieten blijven gelden). `tests/landing-api.mjs` [3b] test dat met een echte app-sessie.
 
 Het script (`LANDING_JS`) staat in een eigen bestand op `/landing-<vingerafdruk>.js`, want de beveiligingsregels van de site (`script-src 'self'`) staan geen inline script toe. De pagina laadt niets van andere sites.
+
+**Een taal erbij?** Voeg hem toe in `landing-i18n.ts` (`LANGS`, daarna `COPY`, `MAIL` en `PAGES`): de test `landing-i18n.test.ts` controleert dat in elke taal elke tekst bestaat.
 
 **Tests:** `src/worker/lib/signups.test.ts` en `landing-page.test.ts` (opschonen, escaping, kleine pagina, geen "AI-kenmerken"), `tests/landing-api.mjs` (de hele keten met aanvalspogingen, rechten, export, tellers) en
 `tests/landing-ui.mjs` (browser: computer en telefoon vanaf 320 px, zonder JavaScript, toetsenbord, bedrijfsformulier, de beheerpagina).

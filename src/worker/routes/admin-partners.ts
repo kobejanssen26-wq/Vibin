@@ -9,6 +9,7 @@ import type { Env, Vars } from "../env";
 import { parseBody } from "../lib/validate";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
 import { audit } from "../lib/audit";
+import { captureChange } from "../lib/undo";
 import { newId } from "../lib/id";
 import { searchVariants } from "../lib/db-admin";
 import { canUseArea } from "../lib/doc-store";
@@ -302,17 +303,21 @@ app.post("/companies/:id/archive", async (c) => {
   const r = await getCompany(c.env, id);
   const open = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM contracts WHERE company_id = ? AND status IN ('sent','signed','active','pending_approval')").bind(id).first<{ n: number }>();
   if ((open?.n ?? 0) > 0) throw conflict("Dit bedrijf heeft nog lopende contracten. Beëindig of rond die eerst af voordat je het bedrijf archiveert.");
-  await c.env.DB.prepare("UPDATE partner_companies SET archived_at = ?, updated_at = ? WHERE id = ?").bind(nowSec(), nowSec(), id).run();
-  await audit(c, { action: "partner.archive", targetType: "partner_company", targetId: id, meta: { name: r.name } });
+  const { undo } = await captureChange(c.env, "partner_companies", id, () =>
+    c.env.DB.prepare("UPDATE partner_companies SET archived_at = ?, updated_at = ? WHERE id = ?").bind(nowSec(), nowSec(), id).run(),
+  );
+  await audit(c, { action: "partner.archive", targetType: "partner_company", targetId: id, label: r.name, undo, meta: { name: r.name } });
   return c.json({ ok: true });
 });
 
 app.post("/companies/:id/restore", async (c) => {
   needWrite(c);
   const id = c.req.param("id");
-  await getCompany(c.env, id);
-  await c.env.DB.prepare("UPDATE partner_companies SET archived_at = NULL, updated_at = ? WHERE id = ?").bind(nowSec(), id).run();
-  await audit(c, { action: "partner.restore", targetType: "partner_company", targetId: id });
+  const company = await getCompany(c.env, id);
+  const { undo } = await captureChange(c.env, "partner_companies", id, () =>
+    c.env.DB.prepare("UPDATE partner_companies SET archived_at = NULL, updated_at = ? WHERE id = ?").bind(nowSec(), id).run(),
+  );
+  await audit(c, { action: "partner.restore", targetType: "partner_company", targetId: id, label: company.name, undo });
   return c.json({ ok: true });
 });
 

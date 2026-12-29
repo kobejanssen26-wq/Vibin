@@ -12,6 +12,7 @@
 import type { Env } from "../env";
 import { deliverEmail } from "./email";
 import { signOptOut, verifyOptOut } from "./outreach-core";
+import { fill, MAIL, normLang, type Lang } from "./landing-i18n";
 import { CONTACT_EMAIL } from "./signups";
 import { getSetting, SETTINGS } from "./system-settings";
 
@@ -21,11 +22,13 @@ export const WELCOME_MAX_ATTEMPTS = 5;
 export const WELCOME_BATCH = 12;
 const CLAIM_TTL_SECONDS = 600;
 
-export const WELCOME_SUBJECT = "You're on the VIBIN list";
-/** The thank-you for being early. One line, so it is easy to change. */
-export const EARLY_ACCESS_LINE = "you get in a week before everyone else.";
+export const WELCOME_SUBJECT = MAIL.en.subject;
+/** The thank-you for being early. One line, so it is easy to change (per language: see MAIL in landing-i18n.ts). */
+export const EARLY_ACCESS_LINE = MAIL.en.bonus;
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+/** Our own texts: an apostrophe may stay. */
+const tx = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export interface WelcomeMail {
   subject: string;
@@ -33,46 +36,54 @@ export interface WelcomeMail {
   html: string;
 }
 
-/** The mail, as plain text and as HTML (inline styles and tables only, the way mail programs want it). `email` and the links are escaped. */
-export function renderWelcomeMail(o: { email: string; optoutUrl: string; siteUrl: string; testNote?: boolean }): WelcomeMail {
+/** The mail, as plain text and as HTML (inline styles and tables only, the way mail programs want it), in the person's language. `email` and the links are escaped. */
+export function renderWelcomeMail(o: { email: string; optoutUrl: string; siteUrl: string; lang?: Lang; answersUrl?: string; shareUrl?: string; testNote?: boolean }): WelcomeMail {
+  const m = MAIL[normLang(o.lang)];
   const site = o.siteUrl.replace(/\/+$/, "");
-  const subject = (o.testNote ? "[TEST] " : "") + WELCOME_SUBJECT;
+  const subject = (o.testNote ? "[TEST] " : "") + m.subject;
+  const why = fill(m.why, { email: o.email });
   const text = [
-    "You're on the list!",
+    m.title,
     "",
-    "Thanks for signing up. We're still building VIBIN, and as soon as there's something to see, we'll send it to this address.",
+    m.thanks,
     "",
-    `Early bird bonus: ${EARLY_ACCESS_LINE}`,
+    `${m.bonusLabel} ${m.bonus}`,
     "",
-    "That's all for now. See you soon!",
+    ...(o.shareUrl ? [m.shareLine, o.shareUrl, ""] : []),
+    ...(o.answersUrl ? [m.askLine, o.answersUrl, ""] : []),
+    m.bye,
     "",
-    "The VIBIN team",
+    m.team,
     "vibin.be",
     "",
     "--",
-    `You're getting this because ${o.email} was entered on vibin.be. Not you, or changed your mind? Remove it here: ${o.optoutUrl}`,
+    `${why} ${m.remove} ${m.removeHere}: ${o.optoutUrl}`,
     "",
   ].join("\n");
 
   const font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  const para = (inner: string): string => `<p style="margin:0 0 18px">${inner}</p>`;
+  const link = (href: string, label: string): string => `<a href="${esc(href)}" style="color:#3155ff;font-weight:600">${tx(label)}</a>`;
   const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(subject)}</title></head>
+<html lang="${normLang(o.lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${tx(subject)}</title></head>
 <body style="margin:0;padding:0;background:#f1f3fa">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f1f3fa">You're on the list, and ${esc(EARLY_ACCESS_LINE)}</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f1f3fa">${tx(m.preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f3fa"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden">
 <tr><td style="background:#101426;padding:20px 28px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
 <td style="padding-right:12px"><img src="${esc(site)}/icons/icon-192.png" width="40" height="40" alt="" style="display:block;border-radius:10px;border:0"></td>
 <td style="font:700 22px/1 ${font};letter-spacing:.5px;color:#f7f8fc">VIBIN</td></tr></table></td></tr>
 <tr><td style="padding:30px 28px 10px;font:16px/1.6 ${font};color:#2a3050">
-<h1 style="margin:0 0 14px;font:800 26px/1.2 ${font};color:#0b0e1c">You're on the list!</h1>
-<p style="margin:0 0 18px">Thanks for signing up. We're still building VIBIN, and as soon as there's something to see, we'll send it to this address.</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px"><tr><td style="background:#f3fbd9;border-left:4px solid #b8f23d;border-radius:8px;padding:13px 16px;font:16px/1.5 ${font};color:#1c2410"><b>Early bird bonus:</b> ${esc(EARLY_ACCESS_LINE)}</td></tr></table>
-<p style="margin:0 0 18px">That's all for now. See you soon!</p>
-<p style="margin:0 0 6px;font-weight:700;color:#0b0e1c">The VIBIN team</p>
+<h1 style="margin:0 0 14px;font:800 26px/1.2 ${font};color:#0b0e1c">${tx(m.title)}</h1>
+${para(tx(m.thanks))}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px"><tr><td style="background:#f3fbd9;border-left:4px solid #b8f23d;border-radius:8px;padding:13px 16px;font:16px/1.5 ${font};color:#1c2410"><b>${tx(m.bonusLabel)}</b> ${tx(m.bonus)}</td></tr></table>
+${o.shareUrl ? para(`${tx(m.shareLine)}<br>${link(o.shareUrl, m.shareLink)}`) : ""}
+${o.answersUrl ? para(`${tx(m.askLine)}<br>${link(o.answersUrl, m.askLink)}`) : ""}
+${para(tx(m.bye))}
+<p style="margin:0 0 6px;font-weight:700;color:#0b0e1c">${tx(m.team)}</p>
 </td></tr>
 <tr><td style="padding:18px 28px 26px;font:12px/1.55 ${font};color:#6b7194;border-top:1px solid #eceff8">
-You're getting this because ${esc(o.email)} was entered on <a href="${esc(site)}" style="color:#3155ff">vibin.be</a>. Not you, or changed your mind? <a href="${esc(o.optoutUrl)}" style="color:#3155ff">Remove this address from the list</a>.
+${esc(why).replace("vibin.be", `<a href="${esc(site)}" style="color:#3155ff">vibin.be</a>`)} ${tx(m.remove)} <a href="${esc(o.optoutUrl)}" style="color:#3155ff">${tx(m.removeHere)}</a>.
 </td></tr>
 </table></td></tr></table></body></html>`;
   return { subject, text, html };
@@ -88,6 +99,14 @@ export const optoutToken = (secret: string, signupId: string): Promise<string> =
 export async function readOptoutToken(secret: string, token: string): Promise<string | null> {
   const id = await verifyOptOut(secret, token);
   return id && id.startsWith("su-") && id.length > 3 ? id.slice(3) : null;
+}
+
+/** The token in the "answer two questions" link of the mail and of the page: the sign-up's id, domain-separated again. */
+export const answersToken = (secret: string, signupId: string): Promise<string> => signOptOut(secret, `an-${signupId}`);
+
+export async function readAnswersToken(secret: string, token: string): Promise<string | null> {
+  const id = await verifyOptOut(secret, token);
+  return id && id.startsWith("an-") && id.length > 3 ? id.slice(3) : null;
 }
 
 const RESERVED_DOMAIN = /(^|\.)(example\.(com|org|net)|example|test|invalid|localhost)$/i;
@@ -125,7 +144,7 @@ const unsubscribeHeaders = (url: string): Record<string, string> => ({
 export type SendResult = "sent" | "failed" | "skipped" | "busy" | "blocked";
 
 /** A row this run holds the claim on. */
-type Claimed = { id: string; email: string };
+type Claimed = { id: string; email: string; language: string };
 
 /**
  * Take the claim on one person (by id or by address): only a person who is on the list, not mailed yet, not removed, not given up on,
@@ -139,7 +158,7 @@ async function claim(env: Env, by: { id: string } | { email: string }): Promise<
     `UPDATE signups SET welcome_claimed_at = ?1, welcome_attempts = welcome_attempts + 1
       WHERE ${col} = ?2 AND kind = 'user' AND welcome_sent_at IS NULL AND unsubscribed_at IS NULL
         AND welcome_attempts < ?3 AND (welcome_claimed_at IS NULL OR welcome_claimed_at < ?4)
-      RETURNING id, email`,
+      RETURNING id, email, language`,
   )
     .bind(now, val, WELCOME_MAX_ATTEMPTS, now - CLAIM_TTL_SECONDS)
     .first<Claimed>();
@@ -152,8 +171,11 @@ async function sendClaimed(env: Env, row: Claimed): Promise<SendResult> {
       .run();
     return "skipped";
   }
+  const lang = normLang(row.language);
   const optoutUrl = `${base(env)}/optout/s/${await optoutToken(env.ENCRYPTION_KEY!, row.id)}`;
-  const mail = renderWelcomeMail({ email: row.email, optoutUrl, siteUrl: base(env) });
+  const answersUrl = `${base(env)}/answers/${await answersToken(env.ENCRYPTION_KEY!, row.id)}?lang=${lang}`;
+  const shareUrl = `${base(env)}/?utm_source=share&utm_medium=mail&lang=${lang}`;
+  const mail = renderWelcomeMail({ email: row.email, optoutUrl, siteUrl: base(env), lang, answersUrl, shareUrl });
   let result: Awaited<ReturnType<typeof deliverEmail>>;
   try {
     result = await deliverEmail(env, {
@@ -246,11 +268,13 @@ export async function runWelcomeTick(env: Env): Promise<void> {
 }
 
 /** A copy of the mail to the owner's own address, to see exactly what people get. Marked [TEST]; its remove-me link works but changes nothing. */
-export async function sendWelcomeTest(env: Env, to: string): Promise<{ ok: true; mock: boolean } | { ok: false; error: string }> {
+export async function sendWelcomeTest(env: Env, to: string, lang: Lang = "en"): Promise<{ ok: true; mock: boolean } | { ok: false; error: string }> {
   if (!env.ENCRYPTION_KEY || !env.APP_URL) return { ok: false, error: "The site's secret key (ENCRYPTION_KEY) or address (APP_URL) is not set." };
   if (env.APP_ENV === "production" && !env.EMAIL_API_KEY) return { ok: false, error: "No mail provider is set up yet (EMAIL_API_KEY)." };
   const optoutUrl = `${base(env)}/optout/s/${await optoutToken(env.ENCRYPTION_KEY, "test-copy")}`;
-  const mail = renderWelcomeMail({ email: to, optoutUrl, siteUrl: base(env), testNote: true });
+  const answersUrl = `${base(env)}/answers/${await answersToken(env.ENCRYPTION_KEY, "test-copy")}`;
+  const shareUrl = `${base(env)}/?utm_source=share&utm_medium=mail`;
+  const mail = renderWelcomeMail({ email: to, optoutUrl, siteUrl: base(env), lang, answersUrl, shareUrl, testNote: true });
   const r = await deliverEmail(env, {
     from: from(env),
     to,

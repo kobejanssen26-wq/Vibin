@@ -4,6 +4,7 @@ import type { IconName } from "./icons";
  * The admin's menu: a handful of sections ("hubs"), each with the pages that belong together as tabs. The sidebar lists the hubs, the Home page
  * shows them as big buttons, and every page of a hub shows the hub's tabs on top. All pages keep their own address.
  *
+ * Labels and blurbs are ENGLISH: the screens show them through t() (see i18n.tsx), so Dutch is a dictionary away.
  * `need`: who sees the page. "owner" = the owner only, "any" = any signed-in staff, otherwise a permission key (an admin or developer holding it).
  * This only decides what is SHOWN: the API checks the same on every request.
  */
@@ -22,37 +23,37 @@ export interface NavHub {
   tabs: NavTab[];
 }
 
-export const NAV_GROUPS = ["Werk", "Mensen", "Cijfers en systeem"] as const;
+export const NAV_GROUPS = ["Work", "People", "Numbers and system"] as const;
 
 export const HUBS: NavHub[] = [
   {
     id: "signups",
-    label: "Aanmeldingen",
-    group: "Werk",
+    label: "Sign-ups",
+    group: "Work",
     icon: "mail",
-    blurb: "Wie zich heeft aangemeld op de beginpagina, en de welkomstmail die zij krijgen.",
-    tabs: [{ to: "/admin/signups", label: "Aanmeldingen", need: "owner" }],
+    blurb: "Who signed up on the landing page, what they want, and the welcome mail they get.",
+    tabs: [{ to: "/admin/signups", label: "Sign-ups", need: "owner" }],
   },
   {
     id: "activities",
-    label: "Activiteiten",
-    group: "Werk",
+    label: "Catalogue",
+    group: "Work",
     icon: "compass",
-    blurb: "Activiteiten bekijken en aanpassen, categorieën en de kwaliteit van de gegevens.",
+    blurb: "Browse and edit activities, categories and the quality of the data.",
     tabs: [
       { to: "/admin/activities", label: "Activities", need: "catalogue" },
       { to: "/admin/categories", label: "Categories", need: "catalogue" },
       { to: "/admin/swipe", label: "Swipe Manager", need: "owner" },
       { to: "/admin/data-quality", label: "Data quality", need: "catalogue" },
-      { to: "/admin/quality", label: "Catalogus-kwaliteit", need: "owner" },
+      { to: "/admin/quality", label: "Catalogue quality", need: "owner" },
     ],
   },
   {
     id: "events",
-    label: "Events en aanbieders",
-    group: "Werk",
+    label: "Events & providers",
+    group: "Work",
     icon: "calendar",
-    blurb: "De live events en de aanbieders achter de activiteiten.",
+    blurb: "The live events and the providers behind the activities.",
     tabs: [
       { to: "/admin/events", label: "Live events", need: "events" },
       { to: "/admin/providers", label: "Providers", need: "owner" },
@@ -60,25 +61,25 @@ export const HUBS: NavHub[] = [
   },
   {
     id: "companies",
-    label: "Bedrijven",
-    group: "Werk",
+    label: "Companies",
+    group: "Work",
     icon: "briefcase",
-    blurb: "Bedrijven en partners, hun contracten en de financiën.",
+    blurb: "Companies and partners, their contracts and the finances.",
     tabs: [
-      { to: "/admin/partners", label: "Bedrijven & Partners", need: "partners.read" },
-      { to: "/admin/contracts", label: "Contracten", need: "contracts.read" },
-      { to: "/admin/finance", label: "Financiën", need: "finance.read" },
+      { to: "/admin/partners", label: "Companies & Partners", need: "partners.read" },
+      { to: "/admin/contracts", label: "Contracts", need: "contracts.read" },
+      { to: "/admin/finance", label: "Finance", need: "finance.read" },
       { to: "/admin/outreach", label: "Outreach", need: "owner" },
     ],
   },
   {
     id: "files",
-    label: "Bestanden",
-    group: "Werk",
+    label: "Files",
+    group: "Work",
     icon: "folder",
-    blurb: "Documenten, contracten en logo's, en de bestanden van het project zelf.",
+    blurb: "Documents, contracts and logos, and the files of the project itself.",
     tabs: [
-      { to: "/admin/storage", label: "Bestanden", need: "storage.read" },
+      { to: "/admin/storage", label: "File storage", need: "storage.read" },
       { to: "/admin/documents", label: "Documents", need: "documents.read" },
       { to: "/admin/files", label: "Project files (code)", need: "files.read" },
       { to: "/admin/file-access", label: "File access", need: "owner" },
@@ -87,9 +88,9 @@ export const HUBS: NavHub[] = [
   {
     id: "support",
     label: "Support",
-    group: "Werk",
+    group: "Work",
     icon: "lifebuoy",
-    blurb: "Vragen van gebruikers en meldingen die bekeken moeten worden.",
+    blurb: "Questions from users and reports that need a look.",
     tabs: [
       { to: "/admin/support", label: "Support", need: "support" },
       { to: "/admin/reports", label: "Reports", need: "support" },
@@ -97,10 +98,10 @@ export const HUBS: NavHub[] = [
   },
   {
     id: "people",
-    label: "Gebruikers",
-    group: "Mensen",
+    label: "Users & groups",
+    group: "People",
     icon: "users",
-    blurb: "Alle gebruikers en groepen, en wie welke rol heeft.",
+    blurb: "All users and groups, and who has which role.",
     tabs: [
       { to: "/admin/users", label: "Users", need: "owner" },
       { to: "/admin/groups", label: "Groups", need: "owner" },
@@ -108,22 +109,23 @@ export const HUBS: NavHub[] = [
   },
   {
     id: "team",
-    label: "Team en beveiliging",
-    group: "Mensen",
+    label: "Team & security",
+    group: "People",
     icon: "shield",
-    blurb: "Teamleden uitnodigen en hun rechten instellen, het logboek en de sleutels.",
+    blurb: "Invite team members and set their rights, see what they do, and keep the keys safe.",
     tabs: [
       { to: "/admin/team", label: "Team / Developers", need: "team.manage" },
+      { to: "/admin/team-activity", label: "Team activity", need: "owner" },
       { to: "/admin/audit", label: "Audit log", need: "owner" },
       { to: "/admin/vault", label: "Credential vault", need: "owner" },
     ],
   },
   {
     id: "stats",
-    label: "Cijfers",
-    group: "Cijfers en systeem",
+    label: "Statistics",
+    group: "Numbers and system",
     icon: "chart",
-    blurb: "Hoeveel mensen komen, blijven en meedoen.",
+    blurb: "How many people come, stay and take part.",
     tabs: [
       { to: "/admin/dashboard", label: "Dashboard", need: "owner" },
       { to: "/admin/analytics", label: "Analytics", need: "owner" },
@@ -132,26 +134,26 @@ export const HUBS: NavHub[] = [
   },
   {
     id: "data",
-    label: "Gegevens en back-ups",
-    group: "Cijfers en systeem",
+    label: "Data & backups",
+    group: "Numbers and system",
     icon: "database",
-    blurb: "De database, Excel erin en eruit, en back-ups maken en terugzetten.",
+    blurb: "The database, Excel in and out, and making and restoring backups.",
     tabs: [
-      { to: "/admin/backups", label: "Back-ups", need: "owner" },
-      { to: "/admin/database", label: "Databasebeheer", need: "owner" },
+      { to: "/admin/backups", label: "Backups", need: "owner" },
+      { to: "/admin/database", label: "Database", need: "owner" },
     ],
   },
   {
     id: "system",
-    label: "Systeem",
-    group: "Cijfers en systeem",
+    label: "System",
+    group: "Numbers and system",
     icon: "sliders",
-    blurb: "Of de site gezond is, fouten, schakelaars en instellingen.",
+    blurb: "Whether the site is healthy, errors, switches and settings.",
     tabs: [
       { to: "/admin/system", label: "System health", need: "owner" },
       { to: "/admin/errors", label: "Errors", need: "owner" },
       { to: "/admin/flags", label: "Feature flags", need: "owner" },
-      { to: "/admin/system-info", label: "Systeeminformatie", need: "owner" },
+      { to: "/admin/system-info", label: "System information", need: "owner" },
       { to: "/admin/settings", label: "Settings", need: "owner" },
     ],
   },

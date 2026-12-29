@@ -156,7 +156,7 @@ async function main() {
       "GET /.well-known/apple-app-site-association", "GET /.well-known/assetlinks.json", "POST /api/access", "GET /api/activities", "GET /api/activities/:id",
       "POST /api/auth/login", "POST /api/auth/logout", "POST /api/auth/request-reset", "POST /api/auth/reset", "GET /api/auth/session", "POST /api/auth/signup", "POST /api/auth/verify-email",
       "GET /api/categories", "POST /api/contact", "GET /api/events", "GET /api/geo/resolve", "GET /api/go/activity/:id", "GET /api/health", "GET /api/invites/:code",
-      "GET /api/live-events/:id", "GET /api/live-events/nearby", "GET /api/media/:key{.+}", "GET /api/media/streetview/:id", "GET /api/status", "POST /api/waitlist", "GET /optout/:token", "POST /optout/:token", "GET /optout/s/:token", "POST /optout/s/:token",
+      "GET /api/live-events/:id", "GET /api/live-events/nearby", "GET /api/media/:key{.+}", "GET /api/media/streetview/:id", "GET /api/status", "POST /api/waitlist", "GET /optout/:token", "POST /optout/:token", "GET /optout/s/:token", "POST /optout/s/:token", "POST /api/waitlist/answers", "GET /answers/:token", "POST /answers/:token",
     ]);
     const unexpected = open.filter((o) => !EXPECTED_OPEN.has(`${o.split(" ")[0]} ${routes.find((x) => `${x.method} ${x.path}` === o)?.path}`));
     ok("what can be used without an account is exactly the known list (a new open route must be added on purpose)", unexpected.length === 0, failures(unexpected, 20));
@@ -164,7 +164,8 @@ async function main() {
   {
     // a staff member with ONE unrelated permission (support): everything outside it is refused with 403, nothing fails
     const bad = [];
-    const supportRe = (need) => need !== "owner" && (typeof need === "string" ? need === "support" : need.includes("support"));
+    // ("staff" = the milestone celebrations: for everybody who works in the admin, whatever they were given, and they carry no numbers)
+    const supportRe = (need) => need === "staff" || (need !== "owner" && (typeof need === "string" ? need === "support" : need.includes("support")));
     for (const rt of routes.filter(isAdminCc)) {
       const bt = BODY_TYPE[`${rt.method} ${rt.path}`];
       const res = bt ? await limited.call(rt.method, fill(rt.path), "", { "content-type": bt }, true) : await limited.call(rt.method, fill(rt.path), isWrite(rt) ? {} : undefined);
@@ -176,7 +177,7 @@ async function main() {
   }
   {
     const bad = [];
-    const filesRe = (need) => need !== "owner" && (typeof need === "string" ? need === "files.read" : need.includes("files.read"));
+    const filesRe = (need) => need === "staff" || (need !== "owner" && (typeof need === "string" ? need === "files.read" : need.includes("files.read")));
     for (const rt of routes.filter((x) => isAdminCc(x) && !isWrite(x))) {
       const res = await filesOnly.call(rt.method, fill(rt.path));
       if (!filesRe(rt.need) && res.status !== 403) bad.push(`${rt.method} ${rt.path} -> ${res.status}`);

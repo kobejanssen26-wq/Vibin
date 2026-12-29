@@ -167,6 +167,8 @@ async function main() {
   const newPage = async (api, w, h, touch) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: touchPhone(w, touch), hasTouch: touch });
     if (api) await ctx.addCookies(cookies(api));
+    // the app is English until somebody picks a language; this test reads Dutch texts ("Meer info →"), so it picks Dutch like a person would
+    await ctx.addInitScript(() => localStorage.setItem("vibin_lang", "nl"));
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));

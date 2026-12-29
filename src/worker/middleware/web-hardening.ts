@@ -53,7 +53,7 @@ export function maxBodyBytes(path: string): number {
  *  coming-soon page's plain form posts (access code, sign-up) and the avatar upload. */
 export function allowedContentTypes(path: string): RegExp {
   if (isBinaryUpload(path)) return /^application\/octet-stream\s*(;|$)/i;
-  if (path === "/api/access" || path === "/api/waitlist") return /^(application\/json|application\/x-www-form-urlencoded)\s*(;|$)/i;
+  if (path === "/api/access" || path === "/api/waitlist" || path === "/api/waitlist/answers") return /^(application\/json|application\/x-www-form-urlencoded)\s*(;|$)/i;
   if (path === "/api/me/avatar") return /^multipart\/form-data\s*(;|$)/i;
   return /^application\/json\s*(;|$)/i;
 }

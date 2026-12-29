@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { cc } from "../api";
 import { useResource } from "../lib";
+import { MilestoneSettings } from "./MilestoneSettings";
 import {
   Badge,
   Btn,
@@ -101,6 +102,8 @@ export function Settings() {
               </Btn>
             </div>
           </Panel>
+
+          <MilestoneSettings />
 
           <Panel
             title="Toegangscode (binnenkort-pagina)"

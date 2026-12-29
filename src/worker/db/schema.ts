@@ -2189,6 +2189,12 @@ export const signups = sqliteTable(
     welcomeError: text("welcome_error"),
     /** The person removed themselves with the link in the mail. The row stays as a "do not mail" note; it is not counted as on the list. */
     unsubscribedAt: integer("unsubscribed_at"),
+    /** The language the person used on the page (en, nl, fr, de): the welcome mail comes in the same language. */
+    language: text("language").notNull().default("en"),
+    /** People only, optional: what they would like to do with friends (a JSON array of keys, see lib/landing-i18n.ts) and the one activity they want to see. */
+    interests: text("interests"),
+    wish: text("wish"),
+    answeredAt: integer("answered_at"),
     createdAt: integer("created_at").notNull().default(now),
   },
   (t) => ({
@@ -2212,3 +2218,47 @@ export const landingDaily = sqliteTable(
     pk: primaryKey({ columns: [t.day, t.source, t.campaign] }),
   }),
 );
+
+/**
+ * A milestone that was reached: 100 people on the wait list, 1,000 visits, … (see lib/milestones.ts). One row per metric and threshold, ever.
+ * `silent` rows were already reached when the first check ran (the feature did not exist yet): they are history, not something to celebrate.
+ */
+export const milestones = sqliteTable(
+  "milestones",
+  {
+    id: text("id").primaryKey(),
+    metric: text("metric").notNull(),
+    threshold: integer("threshold").notNull(),
+    /** The value when it was noticed (above the threshold when the check ran late). */
+    value: integer("value").notNull(),
+    silent: integer("silent").notNull().default(0),
+    reachedAt: integer("reached_at").notNull().default(now),
+  },
+  (t) => ({
+    metricThresholdUq: uniqueIndex("milestones_metric_threshold_uq").on(t.metric, t.threshold),
+    reachedIdx: index("milestones_reached_idx").on(t.reachedAt),
+  }),
+);
+
+/** Who has already seen the celebration of a milestone (each person in the admin gets it once). */
+export const milestoneSeen = sqliteTable(
+  "milestone_seen",
+  {
+    userId: text("user_id").notNull(),
+    milestoneId: text("milestone_id").notNull(),
+    seenAt: integer("seen_at").notNull().default(now),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.userId, t.milestoneId] }),
+  }),
+);
+
+/**
+ * A change in the audit log that has been put back (see lib/undo.ts). Kept next to the audit log, never inside it: the log itself is never rewritten.
+ * The primary key is what makes two clicks (or two people) unable to put the same change back twice.
+ */
+export const auditUndo = sqliteTable("audit_undo", {
+  auditId: text("audit_id").primaryKey(),
+  undoneBy: text("undone_by").references(() => users.id, { onDelete: "set null" }),
+  undoneAt: integer("undone_at").notNull().default(now),
+});

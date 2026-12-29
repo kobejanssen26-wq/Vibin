@@ -111,7 +111,7 @@ app.patch("/folders/:id", async (c) => {
   const body = await parseBody(c, z.object({ name: z.string().min(1).max(300) }));
   const id = c.req.param("id");
   const r = await guarded(c, "folder_rename", { id }, () => store.renameFolder(c.env, whoOf(c), id, body.name));
-  await audit(c, { action: "storage.folder_rename", targetType: "doc_folder", targetId: id, meta: { from: r.from, to: r.name } });
+  await audit(c, { action: "storage.folder_rename", targetType: "doc_folder", targetId: id, label: r.name, undo: { kind: "storage.rename", type: "folder", id, from: r.from, to: r.name }, meta: { from: r.from, to: r.name } });
   return c.json({ ok: true, name: r.name });
 });
 
@@ -119,14 +119,21 @@ app.post("/folders/:id/move", async (c) => {
   const body = await parseBody(c, z.object({ parentId: z.string().min(1).max(64) }));
   const id = c.req.param("id");
   const r = await guarded(c, "folder_move", { id }, () => store.moveFolder(c.env, whoOf(c), id, body.parentId));
-  await audit(c, { action: "storage.folder_move", targetType: "doc_folder", targetId: id, meta: { name: r.name, from: r.fromId, to: r.toId } });
+  await audit(c, {
+    action: "storage.folder_move",
+    targetType: "doc_folder",
+    targetId: id,
+    label: r.name,
+    undo: r.fromId && r.toId ? { kind: "storage.move", type: "folder", id, fromId: r.fromId, toId: r.toId } : null,
+    meta: { name: r.name, from: r.fromId, to: r.toId },
+  });
   return c.json({ ok: true });
 });
 
 app.delete("/folders/:id", async (c) => {
   const id = c.req.param("id");
   const r = await guarded(c, "folder_trash", { id }, () => store.trashFolder(c.env, whoOf(c), id, actor(c)));
-  await audit(c, { action: "storage.folder_trash", targetType: "doc_folder", targetId: id, meta: { name: r.name, folders: r.folders, files: r.files } });
+  await audit(c, { action: "storage.folder_trash", targetType: "doc_folder", targetId: id, label: r.name, undo: { kind: "storage.restore", type: "folder", id }, meta: { name: r.name, folders: r.folders, files: r.files } });
   return c.json({ ok: true, folders: r.folders, files: r.files });
 });
 
@@ -150,7 +157,7 @@ app.put("/upload", async (c) => {
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   try {
     const saved = await guarded(c, "upload", { folder }, () => store.storeFile(c.env, whoOf(c), { folderId: folder, name, bytes, actorId: actor(c), onConflict }));
-    await audit(c, { action: "storage.upload", targetType: "doc_file", targetId: saved.id, meta: { name: saved.name, size: saved.size, sha256: saved.sha256, folder: saved.folderId, area: saved.area, company: saved.companyId } });
+    await audit(c, { action: "storage.upload", targetType: "doc_file", targetId: saved.id, label: saved.name, meta: { name: saved.name, size: saved.size, sha256: saved.sha256, folder: saved.folderId, area: saved.area, company: saved.companyId } });
     return c.json({ file: { id: saved.id, name: saved.name, size: saved.size, renamed: saved.renamed } }, 201);
   } catch (e) {
     const code = e instanceof AppError ? (e.details as { code?: string } | undefined)?.code : undefined;
@@ -174,7 +181,7 @@ app.get("/files/:id/content", async (c) => {
   const { file, folder, bytes } = await store.readFileForDownload(c.env, whoOf(c), id);
   const kind = ALLOWED_TYPES[file.ext];
   const inline = c.req.query("disposition") === "inline" && kind?.inline === true;
-  await audit(c, { action: inline ? "storage.view" : "storage.download", targetType: "doc_file", targetId: id, meta: { name: file.name, size: file.size, area: folder.area, company: file.company_id } });
+  await audit(c, { action: inline ? "storage.view" : "storage.download", targetType: "doc_file", targetId: id, label: file.name, meta: { name: file.name, size: file.size, area: folder.area, company: file.company_id } });
   const pdf = file.ext === "pdf";
   return new Response(bytes, {
     headers: {
@@ -197,7 +204,7 @@ app.patch("/files/:id", async (c) => {
   if (body.name !== undefined) {
     const r = await guarded(c, "file_rename", { id }, () => store.renameFile(c.env, whoOf(c), id, body.name));
     name = r.name;
-    await audit(c, { action: "storage.file_rename", targetType: "doc_file", targetId: id, meta: { from: r.from, to: r.name } });
+    await audit(c, { action: "storage.file_rename", targetType: "doc_file", targetId: id, label: r.name, undo: { kind: "storage.rename", type: "file", id, from: r.from, to: r.name }, meta: { from: r.from, to: r.name } });
   }
   if (body.note !== undefined) {
     await guarded(c, "file_note", { id }, () => store.setFileNote(c.env, whoOf(c), id, body.note ?? ""));
@@ -210,14 +217,21 @@ app.post("/files/:id/move", async (c) => {
   const body = await parseBody(c, z.object({ folderId: z.string().min(1).max(64), conflict: z.enum(["fail", "rename"]).optional() }));
   const id = c.req.param("id");
   const r = await guarded(c, "file_move", { id }, () => store.moveFile(c.env, whoOf(c), id, body.folderId, body.conflict ?? "fail"));
-  await audit(c, { action: "storage.file_move", targetType: "doc_file", targetId: id, meta: { name: r.name, from: r.fromId, to: r.toId } });
+  await audit(c, {
+    action: "storage.file_move",
+    targetType: "doc_file",
+    targetId: id,
+    label: r.name,
+    undo: r.fromId && r.toId ? { kind: "storage.move", type: "file", id, fromId: r.fromId, toId: r.toId } : null,
+    meta: { name: r.name, from: r.fromId, to: r.toId },
+  });
   return c.json({ ok: true, name: r.name });
 });
 
 app.delete("/files/:id", async (c) => {
   const id = c.req.param("id");
   const r = await guarded(c, "file_trash", { id }, () => store.trashFile(c.env, whoOf(c), id, actor(c)));
-  await audit(c, { action: "storage.file_trash", targetType: "doc_file", targetId: id, meta: { name: r.name, folder: r.folderId } });
+  await audit(c, { action: "storage.file_trash", targetType: "doc_file", targetId: id, label: r.name, undo: { kind: "storage.restore", type: "file", id }, meta: { name: r.name, folder: r.folderId } });
   return c.json({ ok: true });
 });
 

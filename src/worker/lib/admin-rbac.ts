@@ -21,12 +21,16 @@ import type { Env } from "../env";
 import { createDb } from "../db/client";
 import { developerAccess } from "../db/schema";
 
-/** One permission, "owner", or a list of which holding ANY one is enough (the Files area also serves the Documents folder). */
-export type Need = AdminPermission | readonly AdminPermission[] | "owner";
+/**
+ * One permission, "owner", "staff" (every person who works in the admin: owner, administrators and developers, no permission needed: only for things that
+ * belong to the whole team, like the milestone celebrations), or a list of which holding ANY one is enough (the Files area also serves the Documents folder).
+ */
+export type Need = AdminPermission | readonly AdminPermission[] | "owner" | "staff";
 
 /** Does a person holding `perms` satisfy `need`? ("owner" is never satisfied by a permission list.) */
 export function satisfies(perms: readonly string[], need: Need): boolean {
   if (need === "owner") return false;
+  if (need === "staff") return true; // the gate runs after requireStaff(): whoever got this far is staff
   if (typeof need === "string") return perms.includes(need);
   return need.some((p) => perms.includes(p));
 }
@@ -55,6 +59,8 @@ const RULES: ReadonlyArray<readonly [RegExp, Need]> = [
   [/^\/contracts(\/|$)/, "contracts.read"],
   [/^\/finance(\/|$)/, "finance.read"],
   [/^\/team(\/|$)/, "team.manage"],
+  // The milestone celebrations are for the whole team (see lib/milestones.ts). The numbers and the rules behind them (/milestone-rules) stay unmapped: owner only.
+  [/^\/milestones(\/|$)/, "staff"],
 ];
 
 /** What a request to `relPath` (relative to /api/admin/cc) requires. Default: owner only. */

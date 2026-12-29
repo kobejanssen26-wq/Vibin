@@ -33,6 +33,7 @@ import { emailSchema, parseBody } from "../lib/validate";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
 import { rateLimit } from "../lib/ratelimit";
 import { audit } from "../lib/audit";
+import { captureChange } from "../lib/undo";
 import { canGrant } from "../lib/admin-rbac";
 import { afterResponse } from "../lib/background";
 import { ensureSafetySnapshot } from "../lib/backup";
@@ -290,10 +291,12 @@ app.patch("/developers/:id", async (c) => {
     throw forbidden("You can only grant permissions you hold yourself.");
   }
   const db = createDb(c.env);
-  await db
-    .update(developerAccess)
-    .set({ permissions: JSON.stringify(next), updatedAt: nowS() })
-    .where(eq(developerAccess.userId, target.id));
+  const { undo } = await captureChange(c.env, "developer_access", target.id, async () => {
+    await db
+      .update(developerAccess)
+      .set({ permissions: JSON.stringify(next), updatedAt: nowS() })
+      .where(eq(developerAccess.userId, target.id));
+  });
   // No longer allowed to manage the team -> the invitation links they handed out stop working.
   if (before.includes("team.manage") && !next.includes("team.manage")) await revokeInvitesBy(c.env, target.id);
   await audit(c, {
@@ -301,6 +304,9 @@ app.patch("/developers/:id", async (c) => {
     actorType: a.role === "owner" ? "owner" : "admin",
     targetType: "user",
     targetId: target.id,
+    label: target.email,
+    // putting a rights change back is the owner's call, whoever made it (the team log is owner only)
+    undo,
     meta: { email: target.email, from: before, to: next },
   });
   return c.json({ ok: true, permissions: next });

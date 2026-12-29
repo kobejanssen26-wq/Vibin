@@ -1,6 +1,7 @@
 import { Suspense, lazy, type ReactNode } from "react";
 import { Route, Routes } from "react-router-dom";
 import { AdminAuthProvider, useAdminAuth, useCan } from "./auth";
+import { AdminLangProvider } from "./i18n";
 import { AuthScreens } from "./AuthScreens";
 import { Shell } from "./Shell";
 import { Loading } from "./ui";
@@ -34,6 +35,7 @@ import { ReportDetail } from "./pages/ReportDetail";
 import { Support } from "./pages/Support";
 import { SupportTicket } from "./pages/SupportTicket";
 import { Team } from "./pages/Team";
+import { TeamLog } from "./pages/TeamLog";
 import { Home } from "./pages/Home";
 import { FileAccess } from "./pages/FileAccess";
 import { SystemInfo } from "./pages/SystemInfo";
@@ -120,6 +122,7 @@ function AdminRoutes() {
         <Route path="/support/:id" element={<Guard need="support"><SupportTicket /></Guard>} />
         <Route path="/settings" element={<Guard need="owner"><Settings /></Guard>} />
         <Route path="/team" element={<Guard need="team.manage"><Team /></Guard>} />
+        <Route path="/team-activity" element={<Guard need="owner"><TeamLog /></Guard>} />
         <Route
           path="/files"
           element={
@@ -160,13 +163,15 @@ function AdminRoutes() {
 
 export function AdminApp() {
   return (
-    <AdminAuthProvider>
-      <Routes>
-        {/* Public (token-protected) landing page of a developer invitation link. */}
-        <Route path="/invite" element={<AcceptInvite />} />
-        <Route path="/invite/:token" element={<AcceptInvite />} />
-        <Route path="*" element={<AdminRoutes />} />
-      </Routes>
-    </AdminAuthProvider>
+    <AdminLangProvider>
+      <AdminAuthProvider>
+        <Routes>
+          {/* Public (token-protected) landing page of a developer invitation link. */}
+          <Route path="/invite" element={<AcceptInvite />} />
+          <Route path="/invite/:token" element={<AcceptInvite />} />
+          <Route path="*" element={<AdminRoutes />} />
+        </Routes>
+      </AdminAuthProvider>
+    </AdminLangProvider>
   );
 }

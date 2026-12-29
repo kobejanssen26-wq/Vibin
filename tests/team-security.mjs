@@ -38,7 +38,9 @@ const isWrite = (r) => ["POST", "PUT", "PATCH", "DELETE"].includes(r.method);
 const seg = (p) => p.split("/")[4] ?? "";
 
 /** What is the owner's alone, written down here by hand (not read from the code under test). */
-const OWNER_ONLY = new Set(["audit", "backups", "communications", "contacts", "database", "errors", "flags", "funnel", "groups", "outreach", "overview", "providers", "quality", "rank-explain", "retention", "search", "settings", "signups", "stats", "swipe", "sysinfo", "system", "users", "vault"]);
+const OWNER_ONLY = new Set(["milestone-rules", "team-log", "audit", "backups", "communications", "contacts", "database", "errors", "flags", "funnel", "groups", "outreach", "overview", "providers", "quality", "rank-explain", "retention", "search", "settings", "signups", "stats", "swipe", "sysinfo", "system", "users", "vault"]);
+/** What every person who works in the admin gets, with no permission needed (and nothing else): the milestone celebrations, which carry no numbers. */
+const EVERY_STAFF = new Set(["milestones"]);
 /** What the owner may hand to a team member, one permission at a time. */
 const HANDED_OUT = new Set(["activities", "categories", "contracts", "data-quality", "event-sources", "events", "events-coverage", "files", "finance", "images", "partners", "rankings", "reports", "storage", "support", "team"]);
 /** (the starter files are in a handed-out group, but the route itself keeps them for the owner: contract folders are not for everybody) */
@@ -89,9 +91,9 @@ async function main() {
 
   console.log("\n[1] Every route group is classified");
   const groups = [...new Set(routes.map((r) => seg(r.path)))];
-  const unknown = groups.filter((g) => !OWNER_ONLY.has(g) && !HANDED_OUT.has(g));
-  ok(`all ${groups.length} route groups (${routes.length} routes) are on the owner-only list or the hand-out list`, unknown.length === 0, unknown);
-  const gone = [...OWNER_ONLY, ...HANDED_OUT].filter((g) => !groups.includes(g));
+  const unknown = groups.filter((g) => !OWNER_ONLY.has(g) && !HANDED_OUT.has(g) && !EVERY_STAFF.has(g));
+  ok(`all ${groups.length} route groups (${routes.length} routes) are on the owner-only list, the hand-out list or the every-team-member list`, unknown.length === 0, unknown);
+  const gone = [...OWNER_ONLY, ...HANDED_OUT, ...EVERY_STAFF].filter((g) => !groups.includes(g));
   ok("…and nothing on those lists is stale", gone.length === 0, gone);
 
   console.log("\n[2] The owner's routes are closed to a team member with every permission");
@@ -124,6 +126,12 @@ async function main() {
   }
   ok(`a beheerder with every permission is not refused on the ${mine.length} routes of the areas handed to them`, refused.length === 0, refused.slice(0, 8));
   ok("…and those routes answer (no server errors)", served === mine.length, `${served}/${mine.length}`);
+  const party = await few.call("GET", `${CC}/milestones`);
+  const partySeen = await few.call("POST", `${CC}/milestones/seen`, {});
+  const rules = await few.call("GET", `${CC}/milestone-rules`);
+  const rulesPut = await few.call("PUT", `${CC}/milestone-rules`, { rules: { signups: [1] } });
+  ok("the milestone party is for every team member, whatever they were given (and it carries no numbers)", party.status === 200 && partySeen.status === 200 && !/"value"|"count"|"total"/.test(party.text), [party.status, partySeen.status, party.text.slice(0, 120)]);
+  ok("…but the numbers behind it and the rules to change them are the owner's alone", rules.status === 403 && rulesPut.status === 403, [rules.status, rulesPut.status]);
   const fewOwn = (await few.call("GET", `${CC}/activities`)).status;
   const fewOther = (await few.call("GET", `${CC}/support/tickets`)).status;
   ok("a developer with only the catalogue reaches the catalogue and not support", fewOwn === 200 && fewOther === 403, [fewOwn, fewOther]);

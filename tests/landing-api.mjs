@@ -58,7 +58,7 @@ async function main() {
   ok("…and the page policy: scripts only from our own site, no framing, no sniffing", /script-src 'self'/.test(home.headers.get("content-security-policy") ?? "") && /frame-ancestors 'none'/.test(home.headers.get("content-security-policy") ?? "") && home.headers.get("x-content-type-options") === "nosniff");
   ok("…it may be indexed, and it names its own canonical address", /index,follow/.test(home.text) && home.text.includes(`rel="canonical" href="${BASE}/"`));
   const jsPath = home.text.match(/<script src="(\/landing-[0-9a-f]{8}\.js)" defer>/)?.[1];
-  ok("the page loads exactly one script, from its own fingerprinted address", !!jsPath && (home.text.match(/<script\b/g) ?? []).length === 1, jsPath);
+  ok("the page loads exactly one script file, from its own fingerprinted address (plus one block of texts that is data, not script)", !!jsPath && (home.text.match(/<script\b[^>]*\bsrc=/g) ?? []).length === 1 && (home.text.match(/<script\b/g) ?? []).length === 2 && home.text.includes('<script type="application/json" id="i18n">'), jsPath);
   let r = await raw("GET", jsPath);
   ok("that script is served as JavaScript, cached for good (the address changes with the content)", r.status === 200 && /^text\/javascript/.test(r.headers.get("content-type")) && /immutable/.test(r.headers.get("cache-control")) && r.headers.get("x-content-type-options") === "nosniff" && r.text.includes('fetch("/api/waitlist"'));
   r = await raw("GET", "/landing-00000000.js");
@@ -86,7 +86,7 @@ async function main() {
   r = await raw("GET", "/?utm_source=Instagram&utm_medium=advertentie&utm_campaign=Lancering");
   ok("utm tags are cleaned and carried into the form as hidden fields", r.text.includes('name="utm_source" value="instagram"') && r.text.includes('name="utm_campaign" value="lancering"'));
   r = await raw("GET", "/?utm_source=%22%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E&utm_campaign=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E");
-  ok("a hostile tag cannot break out of the page", !r.text.includes("<script>alert") && !/<img src=x/i.test(r.text) && (r.text.match(/<script\b/g) ?? []).length === 1);
+  ok("a hostile tag cannot break out of the page", !r.text.includes("<script>alert") && !/<img src=x/i.test(r.text) && (r.text.match(/<script\b/g) ?? []).length === 2);
   r = await raw("GET", "/?aangemeld=ZZMARK1&soort=ZZMARK2&veld=ZZMARK3&toegang=ZZMARK4");
   ok("the messages in the address bar are read against a whitelist (nothing is echoed back)", r.status === 200 && !/ZZMARK/.test(r.text));
   r = await raw("GET", "/?toegang=constructor&aangemeld=fout&veld=__proto__");
@@ -100,9 +100,11 @@ async function main() {
   let all = await signups();
   ok("it is stored once, lower-cased, with the advertisement, the host it came from and the notice version", all.length === 1 && all[0].email === "jan.peeters@gmail.com" && all[0].kind === "user" && all[0].utm_source === "instagram" && all[0].utm_campaign === "lancering" && all[0].referrer === "l.instagram.com" && /^landing-/.test(all[0].consent_version), all[0]);
   ok("no IP address or user agent is kept (the table has no column for them)", !Object.keys(all[0]).some((k) => /ip|agent/i.test(k)), Object.keys(all[0]));
-  const first = r.text;
+  const first = r.data;
+  const TOKEN = /^an-[\w-]{10,40}\.[0-9a-f]{32}$/;
+  ok("the answer carries a token for the two optional questions", TOKEN.test(first?.token ?? ""), first);
   r = await post({ kind: "user", email: "JAN.PEETERS@gmail.com" });
-  ok("signing up again looks exactly the same (nobody can use this to find out who is on the list)…", r.status === 200 && r.text === first, r.text);
+  ok("signing up again looks exactly the same (same shape, a token that looks just as real: nobody can use this to find out who is on the list)…", r.status === 200 && r.data?.ok === true && Object.keys(r.data).sort().join() === Object.keys(first).sort().join() && TOKEN.test(r.data.token ?? "") && r.data.token.length === first.token.length, r.text);
   ok("…and changes nothing", (await signups()).length === 1);
   for (const bad of ["nope", "a@b", "jan@x", "", "   ", "jan@x.be\nbcc:evil@x.be", "<script>@x.be", `${"a".repeat(300)}@x.be`, "jan@@x.be"]) {
     r = await post({ kind: "user", email: bad });
@@ -156,7 +158,7 @@ async function main() {
 
   console.log("\n[4] The same without JavaScript (a plain form post)");
   r = await form({ kind: "user", email: "form.user@example.com", utm_source: "tiktok", nickname: "" });
-  ok("it is answered with a redirect back to the page", r.status === 303 && r.location === "/?aangemeld=ok&soort=gebruiker#aanmelden", [r.status, r.location]);
+  ok("it is answered with a redirect back to the page", r.status === 303 && /^\/\?aangemeld=ok&soort=gebruiker&t=an-[\w-]+\.[0-9a-f]{32}#aanmelden$/.test(r.location), [r.status, r.location]);
   ok("…and the person is on the list", (await signups()).some((s) => s.email === "form.user@example.com" && s.utm_source === "tiktok"));
   r = await form({ kind: "user", email: "wrong" });
   ok("a wrong address comes back to the form with a message", r.status === 303 && r.location === "/?aangemeld=fout&soort=gebruiker&veld=email#aanmelden", r.location);
@@ -224,6 +226,17 @@ async function main() {
   ok("statistics: counts of visits in total", st.views.total >= 2);
   r = await owner.call("GET", `${CC}/signups?kind=user&limit=10`);
   ok("the list pages through the people, newest first", r.status === 200 && r.data.rows.length === 10 && r.data.total === st.users.total && r.data.rows[0].createdAt >= r.data.rows[9].createdAt, r.data.total);
+  r = await owner.call("GET", `${CC}/signups?kind=user&limit=10&order=old`);
+  const first10 = r.data.rows;
+  ok("oldest first: the list starts at number 1 and counts up (the first people to sign up, in order)", r.status === 200 && first10.map((x) => x.rank).join() === "1,2,3,4,5,6,7,8,9,10" && first10[0].createdAt <= first10[9].createdAt, first10.map((x) => x.rank));
+  r = await owner.call("GET", `${CC}/signups?kind=user&limit=10&offset=10&order=old`);
+  ok("…and goes on from there on the next page (11 to 20, nobody twice)", r.data.rows.map((x) => x.rank).join() === "11,12,13,14,15,16,17,18,19,20" && r.data.rows.every((x) => !first10.some((y) => y.id === x.id)), r.data.rows.map((x) => x.rank));
+  r = await owner.call("GET", `${CC}/signups?kind=user&limit=3`);
+  ok("newest first stays the default, with the highest number on top", r.data.rows.map((x) => x.rank).join() === [st.users.total, st.users.total - 1, st.users.total - 2].join(), r.data.rows.map((x) => x.rank));
+  r = await owner.call("GET", `${CC}/signups?kind=user&limit=100&order=old`);
+  ok("every date has a time (a whole second, not a day)", r.data.rows.every((x) => Number.isInteger(x.createdAt) && x.createdAt > 1_700_000_000));
+  r = await owner.call("GET", `${CC}/signups?kind=business&limit=5&order=old`);
+  ok("companies have no place in the line", r.data.rows.length > 0 && r.data.rows.every((x) => x.rank === null), r.data.rows.map((x) => x.rank));
   r = await owner.call("GET", `${CC}/signups?kind=user&q=bulk1`);
   ok("search finds an address", r.data.rows.length > 0 && r.data.rows.every((x) => x.email.includes("bulk1")), r.data.total);
   r = await owner.call("GET", `${CC}/signups?kind=user&q=${encodeURIComponent("%")}`);
@@ -243,6 +256,12 @@ async function main() {
   r = await owner.call("GET", `${CC}/signups/export?kind=user`);
   ok("the list of people downloads as a CSV file for Excel (with the byte-order mark)", r.status === 200 && /^text\/csv/.test(r.headers.get("content-type")) && /attachment; filename="vibin-wachtlijst-\d{4}-\d{2}-\d{2}\.csv"/.test(r.headers.get("content-disposition")) && r.buf[0] === 0xef && r.buf[1] === 0xbb && r.buf[2] === 0xbf, r.headers.get("content-disposition"));
   ok("…with a header row and one line per person", r.text.split("\r\n").filter(Boolean).length === st.users.total + 1 && r.text.includes("E-mailadres") && r.text.includes("jan.peeters@gmail.com"));
+  {
+    const lines = r.text.replace(/^\uFEFF/, "").split("\r\n").filter(Boolean);
+    const nums = lines.slice(1).map((l) => Number(l.split(",")[0]));
+    const stamps = lines.slice(1).map((l) => l.split(",")[2]);
+    ok("the file counts the people (1, 2, 3 …) with the first to sign up first, each with a date and a time", lines[0].startsWith("Nummer,") && nums.every((n, i) => n === i + 1) && stamps.every((t, i) => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(t) && (i === 0 || stamps[i - 1] <= t)), [lines[0].slice(0, 40), nums.slice(0, 4), stamps.slice(0, 2)]);
+  }
   r = await owner.call("GET", `${CC}/signups/export?kind=business`);
   ok("companies download too", r.status === 200 && /vibin-bedrijven-/.test(r.headers.get("content-disposition")) && r.text.includes("Escape Room Gent"));
   ok("a spreadsheet formula in a cell is made harmless (a leading apostrophe)", r.text.includes(`"'=HYPERLINK(`) && !/(^|,|\r\n)=HYPERLINK/.test(r.text) && r.text.includes("'+1+1"), r.text.split("\r\n").find((l) => /HYPERLINK/.test(l)));
@@ -296,6 +315,80 @@ async function main() {
   ok("wiping the companies removes only the companies", r.status === 200 && r.data.deleted === bizBefore && left.every((s) => s.kind === "user") && left.length === peopleBefore, r.data);
   const purged = await h.rows("SELECT meta FROM audit_log WHERE action = 'signups.purge'");
   ok("it is in the logbook with a count and no addresses", purged.length === 1 && /"deleted":\d+/.test(purged[0].meta) && !purged[0].meta.includes("@"), purged);
+
+  console.log("\n[10d] Languages: English unless the visitor chose another one");
+  const personRow = async (email) => (await owner.call("GET", `${CC}/signups?kind=user&limit=5&q=${encodeURIComponent(email)}`)).data?.rows?.find((x) => x.email === email);
+  r = await raw("GET", "/");
+  ok("the page is English by default (nothing is guessed from the browser)", r.text.includes('<html lang="en">') && r.text.includes("VIBIN is still in the making.") && !/\bnl\b.*Accept/.test(r.text));
+  r = await raw("GET", "/", { headers: { "accept-language": "nl-BE,nl;q=0.9" } });
+  ok("…even for a browser that asks for Dutch", r.text.includes('<html lang="en">'));
+  for (const [lang, h1, locale] of [["nl", "VIBIN is nog in de maak.", "nl_BE"], ["fr", "VIBIN est encore en préparation.", "fr_BE"], ["de", "VIBIN ist noch in Arbeit.", "de_BE"]]) {
+    r = await raw("GET", `/?lang=${lang}`);
+    ok(`?lang=${lang} shows the page in that language (title, h1, og:locale, canonical)`, r.status === 200 && r.text.includes(`<html lang="${lang}">`) && r.text.includes(h1) && r.text.includes(`content="${locale}"`) && r.text.includes(`rel="canonical" href="${h.BASE}/?lang=${lang}"`), [r.status, r.text.slice(0, 80)]);
+  }
+  r = await raw("GET", "/?lang=xx");
+  ok("an unknown language is English", r.text.includes('<html lang="en">'));
+  r = await raw("GET", "/?lang=nl&utm_source=tiktok&utm_campaign=zomer");
+  ok("the language links keep the advertisement, and the current language is marked", /hreflang="nl" aria-current="true"/.test(r.text) && r.text.includes("utm_source=tiktok&amp;utm_campaign=zomer"));
+  r = await post({ kind: "user", email: "Tom.Dutch@gmail.com", lang: "nl" });
+  ok("a sign-up from the Dutch page is stored with its language", r.status === 200 && (await personRow("tom.dutch@gmail.com"))?.language === "nl");
+  r = await post({ kind: "user", email: "nope", lang: "nl" });
+  ok("a mistake is explained in that language", r.status === 400 && /e-mailadres/.test(r.data?.message ?? ""), r.text);
+  r = await post({ kind: "user", email: "nope", lang: "fr" });
+  ok("…also in French", r.status === 400 && /adresse e-mail/.test(r.data?.message ?? ""), r.text);
+  r = await post({ kind: "user", email: "x@y.be", lang: "<script>" });
+  ok("a strange language value is English and harmless", r.status === 200 && (await personRow("x@y.be"))?.language === "en");
+  r = await form({ kind: "user", email: "frans.form@gmail.com", lang: "fr" });
+  ok("a plain form post from the French page comes back to the French page", r.status === 303 && /[?&]lang=fr/.test(r.location) && /[?&]t=an-/.test(r.location), r.location);
+  const back = await raw("GET", r.location.replace(/#.*/, ""));
+  ok("…which says thanks in French and offers to share and to answer", back.text.includes("Vous êtes sur la liste !") && back.text.includes("Partager avec des amis") && back.text.includes("Quelle activité voulez-vous absolument voir"), back.text.slice(0, 80));
+  r = await form({ kind: "user", email: "wrong", lang: "de" });
+  ok("a wrong address on the German page is explained in German", r.status === 303 && /lang=de/.test(r.location) && (await raw("GET", r.location.replace(/#.*/, ""))).text.includes("Diese E-Mail-Adresse scheint nicht zu stimmen"));
+  r = await raw("POST", "/api/access", { headers: { "content-type": "application/x-www-form-urlencoded" }, body: "code=fout-fout&lang=nl" });
+  ok("a wrong access code on the Dutch page comes back to the Dutch page", r.status === 303 && /toegang=fout/.test(r.location) && /lang=nl/.test(r.location), r.location);
+  r = await raw("POST", "/api/access", { headers: { "content-type": "application/json" }, body: JSON.stringify({ code: "fout-fout", lang: "nl" }) });
+  ok("…and the JSON answer is Dutch", r.status === 401 && r.data?.message === "Die code klopt niet.", r.text);
+
+  console.log("\n[10e] After signing up: share with friends and two optional questions");
+  r = await raw("GET", "/?aangemeld=ok&soort=gebruiker&t=an-0123456789abcdef.0123456789abcdef0123456789abcdef");
+  ok("the thank-you page offers to share (a WhatsApp link works without JavaScript) and shows the questions", r.text.includes("Doing this with your group?") && r.text.includes("https://wa.me/?text=") && r.text.includes('action="/api/waitlist/answers"') && r.text.includes("Which activity do you definitely want to see in VIBIN?"));
+  ok("the shared link is marked as coming from a friend", r.text.includes("utm_source=share&amp;utm_medium=friend"));
+  r = await post({ kind: "user", email: "answers.one@gmail.com", lang: "nl" });
+  const tok = r.data?.token;
+  ok("a new person gets a token", TOKEN.test(tok ?? ""), r.text);
+  r = await post({ kind: "user", email: "answers.one@gmail.com" });
+  const dupTok = r.data?.token;
+  r = await raw("POST", "/api/waitlist/answers", { headers: { "content-type": "application/json" }, body: JSON.stringify({ token: tok, lang: "nl", interests: ["sport", "food", "hack", "sport", 7, "<b>"], wish: "  Indoor\u0000 skydiven\n  in Gent  " }) });
+  ok("the answers are accepted", r.status === 200 && r.data?.ok === true, r.text);
+  let who = await personRow("answers.one@gmail.com");
+  ok("only known interests are kept, each once, and the wish is cleaned up", JSON.stringify(who?.interests) === JSON.stringify(["sport", "food"]) && who.wish === "Indoor skydiven in Gent" && !!who.answeredAt, who);
+  r = await raw("POST", "/api/waitlist/answers", { headers: { "content-type": "application/json" }, body: JSON.stringify({ token: dupTok, interests: ["nature"], wish: "from a repeat sign-up" }) });
+  who = await personRow("answers.one@gmail.com");
+  ok("the token a repeat sign-up got looks valid and saves nothing (nobody can overwrite someone else's answers)", r.status === 200 && r.data?.ok === true && JSON.stringify(who?.interests) === JSON.stringify(["sport", "food"]) && who.wish === "Indoor skydiven in Gent", [r.text, who]);
+  for (const [name, bad] of [["a forged token", tok.slice(0, -1) + (tok.endsWith("0") ? "1" : "0")], ["rubbish", "garbage"], ["nothing", ""], ["a very long token", "x".repeat(300)]]) {
+    r = await raw("POST", "/api/waitlist/answers", { headers: { "content-type": "application/json" }, body: JSON.stringify({ token: bad, interests: ["nature"], wish: "x" }) });
+    ok(`${name} is refused`, r.status === 400, r.status);
+  }
+  r = await raw("POST", "/api/waitlist/answers", { headers: { "content-type": "application/x-www-form-urlencoded" }, body: `token=${encodeURIComponent(tok)}&lang=nl&interests=games&interests=culture&wish=Karting+in+Hasselt` });
+  who = await personRow("answers.one@gmail.com");
+  ok("a plain form post with several ticked boxes works too (and goes back to the page)", r.status === 303 && /antwoord=ok/.test(r.location) && /lang=nl/.test(r.location) && JSON.stringify(who?.interests) === JSON.stringify(["games", "culture"]) && who.wish === "Karting in Hasselt", [r.location, who]);
+  const thanks = await raw("GET", r.location.replace(/#.*/, ""));
+  ok("…and the page then says thanks and does not ask again", thanks.text.includes("Bedankt, dat helpt!") && !/<form class="ask"[^>]*>(?![\s\S]*<template)/.test(thanks.text.replace(/<template[\s\S]*?<\/template>/g, "")));
+  r = await raw("GET", `/answers/${tok}`);
+  ok("the link in the mail opens the questions (even while the site is switched off), in the person's language, with the earlier answers ticked", r.status === 200 && r.text.includes("Twee korte vragen") && /value="games" checked/.test(r.text) && r.text.includes('value="Karting in Hasselt"'), [r.status, r.text.slice(0, 100)]);
+  r = await raw("POST", `/answers/${tok}`, { headers: { "content-type": "application/x-www-form-urlencoded" }, body: "interests=wellness&wish=Sauna" });
+  who = await personRow("answers.one@gmail.com");
+  ok("…and saving from that page works", r.status === 200 && r.text.includes("Bedankt, dat helpt!") && JSON.stringify(who?.interests) === JSON.stringify(["wellness"]) && who.wish === "Sauna", [r.status, who]);
+  r = await raw("GET", "/answers/garbage");
+  ok("a wrong link says so and is not indexed", r.status === 400 && /noindex/.test(r.text));
+  const st2 = (await owner.call("GET", `${CC}/signups/stats`)).data;
+  ok("the owner's statistics show what people want (interests, wishes, languages)", st2.answers?.total >= 1 && st2.answers.interests.some((i) => i.key === "wellness") && st2.answers.wishes.some((w) => w.text === "Sauna") && st2.answers.languages.some((l) => l.lang === "nl"), st2.answers);
+  const csv2 = await owner.call("GET", `${CC}/signups/export?kind=user`);
+  ok("the export has language, interests and the wish", /Taal/.test(csv2.text) && /Interesses/.test(csv2.text) && csv2.text.includes("Sauna") && /,nl,/.test(csv2.text));
+  await h.sql("UPDATE signups SET unsubscribed_at = unixepoch() WHERE email = 'answers.one@gmail.com'");
+  r = await raw("POST", "/api/waitlist/answers", { headers: { "content-type": "application/json" }, body: JSON.stringify({ token: tok, interests: ["nature"], wish: "after leaving" }) });
+  who = await personRow("answers.one@gmail.com");
+  ok("someone who removed themselves can no longer change their answers, and does not show up in the statistics", who.wish === "Sauna" && !(await owner.call("GET", `${CC}/signups/stats`)).data.answers.wishes.some((w) => w.text === "Sauna"));
 
   console.log("\n[11] When the site is open again");
   await owner.call("PUT", `${CC}/settings`, { key: "maintenance_mode", value: "0" });

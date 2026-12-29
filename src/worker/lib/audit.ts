@@ -5,6 +5,7 @@ import { createDb } from "../db/client";
 import { auditLog } from "../db/schema";
 import { newId } from "./id";
 import { clientIp } from "./ratelimit";
+import type { UndoDescriptor } from "./undo";
 
 type Ctx = Context<{ Bindings: Env; Variables: Vars }>;
 
@@ -32,6 +33,18 @@ export interface AuditEntry {
   meta?: Record<string, unknown>;
   actorType?: "owner" | "admin" | "system";
   actorId?: string | null;
+  /** What the thing was called (an activity's title, a company's name): shown in the team log. */
+  label?: string;
+  /** How this change can be put back from the team log (see lib/undo.ts). Written as it is: it only holds whitelisted columns of one row. */
+  undo?: UndoDescriptor | null;
+}
+
+/** The meta of an audit row: the plain facts (secret-looking keys redacted) plus the label and the undo descriptor, which are ours and must arrive intact. */
+function metaFor(entry: Pick<AuditEntry, "meta" | "label" | "undo">): string {
+  const base = (sanitizeMeta(entry.meta ?? {}) ?? {}) as Record<string, unknown>;
+  if (entry.label) base.label = entry.label.slice(0, 120);
+  if (entry.undo) base.undo = entry.undo;
+  return JSON.stringify(base);
 }
 
 /**
@@ -54,7 +67,7 @@ export async function audit(c: Ctx, entry: AuditEntry): Promise<void> {
       action: entry.action,
       targetType: entry.targetType ?? null,
       targetId: entry.targetId ?? null,
-      meta: JSON.stringify(sanitizeMeta(entry.meta ?? {})),
+      meta: metaFor(entry),
       ip: clientIp(c.req.raw),
       userAgent: c.req.header("user-agent")?.slice(0, 300) ?? null,
       createdAt: Math.floor(Date.now() / 1000),

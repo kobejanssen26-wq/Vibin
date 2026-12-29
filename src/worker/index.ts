@@ -56,6 +56,10 @@ import adminOutreachRoutes from "./routes/admin-outreach";
 import adminOutreachMailRoutes from "./routes/admin-outreach-mail";
 import outreachPublicRoutes from "./routes/outreach-public";
 import signupOptoutRoutes from "./routes/signup-optout";
+import signupAnswersRoutes from "./routes/signup-answers";
+import { milestoneRoutes, milestoneRuleRoutes } from "./routes/admin-milestones";
+import adminTeamLogRoutes from "./routes/admin-team-log";
+import { runMilestoneTick } from "./lib/milestones";
 import { runWelcomeTick } from "./lib/signup-mail";
 import { runOutreachTick } from "./lib/outreach-send";
 import mediaRoutes from "./routes/media";
@@ -65,6 +69,7 @@ import waitlistRoutes from "./routes/waitlist";
 import adminSignupsRoutes from "./routes/admin-signups";
 import { DEFAULT_NOTICE, LANDING_JS, LANDING_JS_PATH, parseFlash, renderLanding } from "./lib/landing-page";
 import { attributionFrom, isProbablyBot, recordLandingView, refHost, userSignupCount } from "./lib/signups";
+import { copyFor, normLang } from "./lib/landing-i18n";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 
@@ -152,31 +157,36 @@ api.get("/status", async (c) => {
    JSON ({ code }) alike. Failures are generic and rate limited per IP. */
 api.post("/access", async (c) => {
   const isForm = !(c.req.header("content-type") ?? "").includes("application/json");
-  const back = (flag?: string) => c.redirect(flag ? `/?toegang=${flag}` : "/", 303);
   let code = "";
+  let lang = normLang(undefined);
   try {
     if (isForm) {
       const body = await c.req.parseBody();
       code = typeof body.code === "string" ? body.code : "";
+      lang = normLang(body.lang);
     } else {
-      const body = (await c.req.json()) as { code?: unknown };
+      const body = (await c.req.json()) as { code?: unknown; lang?: unknown };
       code = typeof body.code === "string" ? body.code : "";
+      lang = normLang(body.lang);
     }
   } catch {
     code = "";
   }
+  const say = copyFor(lang);
+  const langQ = lang === "en" ? "" : `lang=${lang}`;
+  const back = (flag?: string) => c.redirect(flag ? `/?toegang=${flag}${langQ ? `&${langQ}` : ""}` : langQ ? `/?${langQ}` : "/", 303);
   try {
     await rateLimit(c.env, "preview-access", clientIp(c.req.raw), 8, 600);
   } catch {
     return isForm
       ? back("wacht")
-      : c.json({ error: "rate_limited", message: "Too many attempts. Try again later." }, 429);
+      : c.json({ error: "rate_limited", message: say.codeWaitApi }, 429);
   }
   const m = await maintenanceState(c.env);
   if (!code || code.length > 128 || !(await verifyCode(m.code, code))) {
     return isForm
       ? back("fout")
-      : c.json({ error: "invalid_code", message: "That code isn't right." }, 401);
+      : c.json({ error: "invalid_code", message: say.codeWrongApi }, 401);
   }
   setCookie(c, PREVIEW_COOKIE, await signPass(m.code!), {
     httpOnly: true,
@@ -199,6 +209,7 @@ api.use("*", async (c, next) => {
     path === "/api/status" ||
     path === "/api/access" ||
     path === "/api/waitlist" ||
+    path === "/api/waitlist/answers" ||
     path.startsWith("/api/admin/")
   ) {
     return next();
@@ -262,6 +273,9 @@ commandCenter.route("/signups", adminSignupsRoutes); // sign-ups from the landin
 commandCenter.route("/database", adminDatabaseRoutes); // Databasebeheer: browse, edit allowed columns, Excel export/import with undo (owner only: unlisted path)
 commandCenter.route("/storage", adminStorageRoutes); // VIBIN File Manager: private documents per area / company (storage.read)
 commandCenter.route("/team", adminTeamRoutes); // developers: invite, permissions, remove (team.manage)
+commandCenter.route("/team-log", adminTeamLogRoutes); // what is my team doing: the audit trail per person + "put this back" (owner only: not in the permission map)
+commandCenter.route("/milestones", milestoneRoutes); // the celebrations: every person who works in the admin (permission kind "staff")
+commandCenter.route("/milestone-rules", milestoneRuleRoutes); // the numbers and the rules behind them (owner only: not in the permission map)
 commandCenter.route("/files", adminFilesRoutes); // File Manager on the GitHub repository (files.read / files.write)
 api.route("/admin/cc", commandCenter);
 
@@ -318,6 +332,7 @@ app.use("*", canonicalOrigin);
 app.use("*", securityHeaders);
 app.route("/api", api);
 // Public opt-out page for outreach mail (HMAC-signed link, no session).
+app.route("/answers", signupAnswersRoutes); // "two quick questions" link of the welcome mail
 app.route("/optout/s", signupOptoutRoutes); // "remove me" link of the sign-up welcome mail (a two-segment path, so it never meets /optout/:token below)
 app.route("/optout", outreachPublicRoutes);
 
@@ -360,7 +375,7 @@ app.get("/.well-known/assetlinks.json", (c) => {
  * page; at any other address with status 503 (and "noindex"), because there is nothing else to see there yet. Only the admin area, its
  * static assets, the opt-out links, the .well-known files and the two legal pages stay reachable (the sign-up form points to the privacy
  * statement, so it has to open). The API is already answering 503 to everyone but admins (see the maintenance middleware). */
-const COMING_SOON_ALLOW = /^\/(admin(\/|$)|assets\/|\.well-known\/|optout\/|icons?\/|favicon|manifest|robots\.txt|apple-touch|(privacy|terms)\/?$)/;
+const COMING_SOON_ALLOW = /^\/(admin(\/|$)|assets\/|\.well-known\/|optout\/|answers\/|icons?\/|favicon|manifest|robots\.txt|apple-touch|(privacy|terms)\/?$)/;
 
 /** Today's landing page, as a response. Counts the visit for its advertisement (visits of robots and link previews excluded). */
 async function landingResponse(c: Context<Ctx>, status: 200 | 503): Promise<Response> {
@@ -381,6 +396,7 @@ async function landingResponse(c: Context<Ctx>, status: 200 | 503): Promise<Resp
   const home = status === 200;
   const html = renderLanding({
     origin,
+    lang: normLang(q.get("lang")),
     notice: m.msg && m.msg.trim() !== DEFAULT_NOTICE ? m.msg : "",
     gate: q.get("toegang"),
     flash: parseFlash((k) => q.get(k)),
@@ -466,6 +482,12 @@ export default {
     ctx.waitUntil(
       runWelcomeTick(env).catch((e) => {
         console.error("welcome mail tick failed", e);
+      }),
+    );
+    // milestones reached since the last look (100 sign-ups, 1,000 visits, ...): written down once, celebrated in the admin
+    ctx.waitUntil(
+      runMilestoneTick(env).catch((e) => {
+        console.error("milestone tick failed", e);
       }),
     );
     ctx.waitUntil(

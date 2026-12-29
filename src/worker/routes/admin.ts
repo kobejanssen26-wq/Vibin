@@ -3,6 +3,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
+import { captureChange } from "../lib/undo";
 import {
   activities,
   activityCategories,
@@ -104,13 +105,16 @@ app.patch("/categories/:id", async (c) => {
   // Deactivating only hides the category from the filter picker for new
   // selections — existing activities keep their categoryId untouched, so
   // there's no orphaning risk to guard against here (unlike a hard delete).
-  await db
-    .update(activityCategories)
-    .set({
-      ...(body.label !== undefined ? { label: body.label } : {}),
-      ...(body.active !== undefined ? { active: body.active ? 1 : 0 } : {}),
-    })
-    .where(eq(activityCategories.id, id));
+  const { undo } = await captureChange(c.env, "activity_categories", id, async () => {
+    await db
+      .update(activityCategories)
+      .set({
+        ...(body.label !== undefined ? { label: body.label } : {}),
+        ...(body.active !== undefined ? { active: body.active ? 1 : 0 } : {}),
+      })
+      .where(eq(activityCategories.id, id));
+  });
+  await audit(c, { action: "category.update", targetType: "category", targetId: id, label: existing.label, undo, meta: { fields: Object.keys(body) } });
   return c.json({ ok: true });
 });
 
@@ -212,21 +216,23 @@ app.put("/activities/:id", async (c) => {
   else if (body.status === "verified") {
     body.status = allowedStatus("verified", { websiteUrl: body.websiteUrl ?? existing.websiteUrl, address: body.address ?? existing.address, city: body.city ?? existing.city }) as typeof body.status;
   }
-  await db
-    .update(activities)
-    .set({
-      ...body,
-      lat: scaleLatLng(body.lat),
-      lng: scaleLatLng(body.lng),
-      tags: body.tags ? JSON.stringify(body.tags) : undefined,
-      openingHours: body.openingHours ? JSON.stringify(body.openingHours) : undefined,
-      active: body.active == null ? undefined : body.active ? 1 : 0,
-      // marking an activity "verified" stamps the verification date
-      lastVerifiedAt: body.status === "verified" ? now : demote ? null : undefined,
-      updatedAt: now,
-    })
-    .where(eq(activities.id, c.req.param("id")));
-  await audit(c, { action: "activity.update", targetType: "activity", targetId: existing.id, meta: { fields: Object.keys(body) } });
+  const { undo } = await captureChange(c.env, "activities", existing.id, async () => {
+    await db
+      .update(activities)
+      .set({
+        ...body,
+        lat: scaleLatLng(body.lat),
+        lng: scaleLatLng(body.lng),
+        tags: body.tags ? JSON.stringify(body.tags) : undefined,
+        openingHours: body.openingHours ? JSON.stringify(body.openingHours) : undefined,
+        active: body.active == null ? undefined : body.active ? 1 : 0,
+        // marking an activity "verified" stamps the verification date
+        lastVerifiedAt: body.status === "verified" ? now : demote ? null : undefined,
+        updatedAt: now,
+      })
+      .where(eq(activities.id, c.req.param("id")));
+  });
+  await audit(c, { action: "activity.update", targetType: "activity", targetId: existing.id, label: existing.title, undo, meta: { fields: Object.keys(body) } });
   return c.json({ ok: true, ...(demote ? { demoted: changed, note: "De verificatie is vervallen omdat gegevens van de locatie zijn gewijzigd." } : {}) });
 });
 
@@ -235,19 +241,23 @@ app.post("/activities/:id/verify", async (c) => {
   const db = createDb(c.env);
   if (await ownerDeleted(c.env, c.req.param("id"))) throw conflict(DELETED_MSG, { code: "deleted" });
   const now = Math.floor(Date.now() / 1000);
-  await db
-    .update(activities)
-    .set({ status: "verified", lastVerifiedAt: now, updatedAt: now })
-    .where(eq(activities.id, c.req.param("id")));
+  const id = c.req.param("id");
+  const title = (await db.query.activities.findFirst({ where: eq(activities.id, id), columns: { title: true } }))?.title;
+  const { undo } = await captureChange(c.env, "activities", id, async () => {
+    await db.update(activities).set({ status: "verified", lastVerifiedAt: now, updatedAt: now }).where(eq(activities.id, id));
+  });
+  if (title !== undefined) await audit(c, { action: "activity.verify", targetType: "activity", targetId: id, label: title, undo });
   return c.json({ ok: true, lastVerifiedAt: now });
 });
 
 app.delete("/activities/:id", async (c) => {
   const db = createDb(c.env);
-  await db
-    .update(activities)
-    .set({ active: 0, status: "inactive", updatedAt: Math.floor(Date.now() / 1000) })
-    .where(eq(activities.id, c.req.param("id")));
+  const id = c.req.param("id");
+  const title = (await db.query.activities.findFirst({ where: eq(activities.id, id), columns: { title: true } }))?.title;
+  const { undo } = await captureChange(c.env, "activities", id, async () => {
+    await db.update(activities).set({ active: 0, status: "inactive", updatedAt: Math.floor(Date.now() / 1000) }).where(eq(activities.id, id));
+  });
+  if (title !== undefined) await audit(c, { action: "activity.delete", targetType: "activity", targetId: id, label: title, undo });
   return c.json({ ok: true, note: "Soft-deleted (deactivated)." });
 });
 

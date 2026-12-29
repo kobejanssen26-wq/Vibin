@@ -6,7 +6,7 @@
  * What is kept: the e-mail address, what the visitor chose to type, which link or advertisement brought them (utm_* values and the
  * host name of the site they came from) and which version of the privacy notice was next to the form. No IP address, no cookie.
  */
-import { and, desc, eq, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, or, sql } from "drizzle-orm";
 import type { Env } from "../env";
 import { createDb } from "../db/client";
 import { signups } from "../db/schema";
@@ -14,6 +14,7 @@ import { toCsvLine, CSV_BOM } from "./csv";
 import { newId } from "./id";
 import { likeContains } from "./query";
 import { sendEmail } from "./email";
+import { copyFor, INTEREST_KEYS, normLang, type InterestKey, type Lang } from "./landing-i18n";
 
 export const SIGNUP_KINDS = ["user", "business"] as const;
 export type SignupKind = (typeof SIGNUP_KINDS)[number];
@@ -125,14 +126,22 @@ export interface CleanSignup {
   message: string | null;
   attribution: Attribution;
   referrer: string;
+  /** The language of the page the person used (their welcome mail comes in the same language). */
+  lang: Lang;
 }
 export type SignupField = "email" | "company" | "website";
 export type SignupCheck = { ok: true; value: CleanSignup } | { ok: false; field: SignupField };
 
+/** What to tell a visitor about a field that is wrong, in their language. */
+export function fieldMessage(field: SignupField, lang: Lang): string {
+  const c = copyFor(lang);
+  return field === "email" ? c.badEmail : field === "company" ? c.badCompany : c.badWebsite;
+}
+/** The English texts (kept for the tests and for callers that know no language). */
 export const FIELD_MESSAGES: Record<SignupField, string> = {
-  email: "That email address doesn't look right. Please check it.",
-  company: "Please enter the name of your company or organisation.",
-  website: "That web address doesn't look right. Leave it empty or use something like www.yourcompany.com.",
+  email: copyFor("en").badEmail,
+  company: copyFor("en").badCompany,
+  website: copyFor("en").badWebsite,
 };
 
 /** Turn what arrived (a JSON body or a form post) into a clean sign-up, or say which field is wrong. */
@@ -142,7 +151,8 @@ export function checkSignup(raw: Record<string, unknown>, ownHost = ""): SignupC
   if (!email) return { ok: false, field: "email" };
   const attribution = attributionFrom((k) => raw[k]);
   const referrer = refHost(raw.ref, ownHost);
-  if (kind === "user") return { ok: true, value: { kind, email, name: null, company: null, website: null, message: null, attribution, referrer } };
+  const lang = normLang(raw.lang);
+  if (kind === "user") return { ok: true, value: { kind, email, name: null, company: null, website: null, message: null, attribution, referrer, lang } };
   const company = oneLine(raw.company, 160);
   if (company.length < 2) return { ok: false, field: "company" };
   const websiteTyped = oneLine(raw.website, 200);
@@ -150,7 +160,7 @@ export function checkSignup(raw: Record<string, unknown>, ownHost = ""): SignupC
   if (websiteTyped && !website) return { ok: false, field: "website" };
   return {
     ok: true,
-    value: { kind, email, name: oneLine(raw.name, 120) || null, company, website, message: multiLine(raw.message, 2000) || null, attribution, referrer },
+    value: { kind, email, name: oneLine(raw.name, 120) || null, company, website, message: multiLine(raw.message, 2000) || null, attribution, referrer, lang },
   };
 }
 
@@ -160,9 +170,9 @@ export function checkSignup(raw: Record<string, unknown>, ownHost = ""): SignupC
 
 /**
  * Save a sign-up. Signing up twice changes nothing for a person (`user`); a company that writes again gets its new message added
- * and shows up as "new" again, so a second message is never lost. Returns true when this e-mail address was new.
+ * and shows up as "new" again, so a second message is never lost. Returns the id of the new row, or null when this e-mail address was already there.
  */
-export async function storeSignup(env: Env, v: CleanSignup): Promise<boolean> {
+export async function storeSignup(env: Env, v: CleanSignup): Promise<string | null> {
   const db = createDb(env);
   const base = {
     id: newId(),
@@ -178,16 +188,17 @@ export async function storeSignup(env: Env, v: CleanSignup): Promise<boolean> {
     utmContent: v.attribution.content || null,
     referrer: v.referrer || null,
     consentVersion: CONSENT_VERSION,
+    language: v.lang,
   } as const;
   if (v.kind === "user") {
     const added = await db.insert(signups).values(base).onConflictDoNothing().returning({ id: signups.id });
     if (added.length > 0) countCache = null;
-    return added.length > 0;
+    return added[0]?.id ?? null;
   }
   const existing = await db.query.signups.findFirst({ where: and(eq(signups.kind, "business"), eq(signups.email, v.email)), columns: { id: true } });
   if (!existing) {
     const added = await db.insert(signups).values(base).onConflictDoNothing().returning({ id: signups.id });
-    if (added.length > 0) return true;
+    if (added.length > 0) return added[0]!.id;
   }
   // Already known (or lost a race to an identical request): keep the first details, add the new message, show it as new again.
   await db
@@ -202,7 +213,7 @@ export async function storeSignup(env: Env, v: CleanSignup): Promise<boolean> {
       handledAt: null,
     })
     .where(and(eq(signups.kind, "business"), eq(signups.email, v.email)));
-  return false;
+  return null;
 }
 
 /** A mail to the owner about a company that wrote in (a no-op until an e-mail provider is configured, like every other mail of the site). */
@@ -210,16 +221,17 @@ export async function notifyOwnerOfBusiness(env: Env, v: CleanSignup): Promise<v
   const line = (label: string, value: string | null) => (value ? `${label}: ${value}\n` : "");
   await sendEmail(env, {
     to: env.SUPPORT_EMAIL || CONTACT_EMAIL,
-    subject: `[VIBIN] Nieuwe aanvraag van een bedrijf: ${oneLine(v.company, 80)}`,
+    subject: `[VIBIN] New enquiry from a company: ${oneLine(v.company, 80)}`,
     text:
-      `Er heeft een bedrijf contact gezocht via de beginpagina.\n\n` +
-      line("Bedrijf", v.company) +
-      line("Contactpersoon", v.name) +
-      line("E-mail", v.email) +
+      `A company got in touch through the landing page.\n\n` +
+      line("Company", v.company) +
+      line("Contact person", v.name) +
+      line("Email", v.email) +
       line("Website", v.website) +
       line("Via", [v.attribution.source, v.attribution.campaign, v.referrer].filter(Boolean).join(" / ") || null) +
-      (v.message ? `\nBericht:\n${v.message}\n` : "") +
-      `\nAlle aanvragen: Admin → Aanmeldingen.`,
+      line("Language of the page", v.lang) +
+      (v.message ? `\nMessage:\n${v.message}\n` : "") +
+      `\nAll enquiries: Admin → Sign-ups.`,
   });
 }
 
@@ -242,9 +254,11 @@ export async function userSignupCount(env: Env): Promise<number | null> {
 }
 
 /** "1,234 people are already on the list" once there are enough people for it to mean something; otherwise null. */
-export function socialProofText(n: number | null): string | null {
+export function socialProofText(n: number | null, lang: Lang = "en"): string | null {
   if (n == null || n < SOCIAL_PROOF_MIN) return null;
-  return `${n.toLocaleString("en-GB")} ${n === 1 ? "person is" : "people are"} already on the list`;
+  const c = copyFor(lang);
+  const locale = lang === "en" ? "en-GB" : `${lang}-BE`;
+  return n === 1 ? c.proofOne : c.proofMany.replace("{n}", n.toLocaleString(locale));
 }
 
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|preview|embed|monitor|uptime|lighthouse|headless|curl|wget|python-requests|go-http|okhttp|java\//i;
@@ -312,11 +326,28 @@ export interface SignupDto {
   welcomeAttempts: number;
   welcomeError: string | null;
   unsubscribedAt: number | null;
+  language: string;
+  interests: string[];
+  wish: string | null;
+  answeredAt: number | null;
   createdAt: number;
+  /** People only: the place in the order of sign-up (1 = the very first person on the list). Null for companies and for people who removed themselves. */
+  rank: number | null;
+}
+
+/** The stored JSON array of interest keys, whitelisted again on the way out. */
+export function parseInterests(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const v = JSON.parse(raw) as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && (INTEREST_KEYS as readonly string[]).includes(x)) : [];
+  } catch {
+    return [];
+  }
 }
 
 type Row = typeof signups.$inferSelect;
-const dto = (r: Row): SignupDto => ({
+const dto = (r: Row, rank: number | null = null): SignupDto => ({
   id: r.id,
   kind: r.kind,
   email: r.email,
@@ -336,7 +367,12 @@ const dto = (r: Row): SignupDto => ({
   welcomeAttempts: r.welcomeAttempts,
   welcomeError: r.welcomeError,
   unsubscribedAt: r.unsubscribedAt,
+  language: r.language,
+  interests: parseInterests(r.interests),
+  wish: r.wish,
+  answeredAt: r.answeredAt,
   createdAt: r.createdAt,
+  rank,
 });
 
 export interface ListQuery {
@@ -345,6 +381,8 @@ export interface ListQuery {
   status?: "new" | "handled";
   /** People only: who has had the welcome mail, who is still waiting, who ran out of tries, who removed themselves. */
   mail?: "sent" | "waiting" | "failed" | "unsubscribed";
+  /** "old" = the first to sign up first (the order of an invitation wave); the default is the newest first. */
+  order?: "old" | "new";
   limit: number;
   offset: number;
 }
@@ -371,15 +409,39 @@ function whereFor(q: ListQuery) {
   return and(...parts);
 }
 
+/**
+ * The place of each person in the order they signed up (oldest first, ties broken by id so it never changes): 1 = the first person on the list.
+ * People who removed themselves have no place, and do not take one from anybody.
+ */
+export async function ranksFor(env: Env, ids: string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (ids.length === 0) return out;
+  const marks = ids.map(() => "?").join(",");
+  const { results } = await env.DB.prepare(
+    `SELECT s.id AS id,
+            (SELECT COUNT(*) FROM signups o
+              WHERE o.kind = 'user' AND o.unsubscribed_at IS NULL
+                AND (o.created_at < s.created_at OR (o.created_at = s.created_at AND o.id <= s.id))) AS rank
+       FROM signups s
+      WHERE s.kind = 'user' AND s.unsubscribed_at IS NULL AND s.id IN (${marks})`,
+  )
+    .bind(...ids)
+    .all<{ id: string; rank: number }>();
+  for (const r of results ?? []) out.set(r.id, r.rank);
+  return out;
+}
+
 export async function listSignups(env: Env, q: ListQuery): Promise<{ rows: SignupDto[]; total: number }> {
   const db = createDb(env);
   const where = whereFor(q);
-  const rows = await db.select().from(signups).where(where).orderBy(desc(signups.createdAt), desc(signups.id)).limit(q.limit).offset(q.offset);
+  const order = q.order === "old" ? [asc(signups.createdAt), asc(signups.id)] : [desc(signups.createdAt), desc(signups.id)];
+  const rows = await db.select().from(signups).where(where).orderBy(...order).limit(q.limit).offset(q.offset);
   const total = await db
     .select({ n: sql<number>`count(*)` })
     .from(signups)
     .where(where);
-  return { rows: rows.map(dto), total: total[0]?.n ?? 0 };
+  const ranks = q.kind === "user" ? await ranksFor(env, rows.map((r) => r.id)) : new Map<string, number>();
+  return { rows: rows.map((r) => dto(r, ranks.get(r.id) ?? null)), total: total[0]?.n ?? 0 };
 }
 
 /** Everything of one kind as a spreadsheet-safe CSV (formula characters are neutralised by the shared cell escaper). */
@@ -390,18 +452,21 @@ export async function exportSignupsCsv(env: Env, kind: SignupKind): Promise<stri
     .select()
     .from(signups)
     .where(kind === "user" ? and(eq(signups.kind, kind), sql`${signups.unsubscribedAt} IS NULL`) : eq(signups.kind, kind))
-    .orderBy(desc(signups.createdAt));
+    // people: the order they signed up in (the first row is number 1, the first person to invite); companies: newest first
+    .orderBy(...(kind === "user" ? [asc(signups.createdAt), asc(signups.id)] : [desc(signups.createdAt)]));
   const iso = (s: number | null) => (s ? new Date(s * 1000).toISOString() : "");
   const head =
     kind === "user"
-      ? ["E-mailadres", "Aangemeld op", "Welkomstmail verstuurd", "Bron", "Medium", "Campagne", "Advertentie", "Via site", "Versie melding"]
+      ? ["Nummer", "E-mailadres", "Aangemeld op", "Welkomstmail verstuurd", "Taal", "Interesses", "Gewenste activiteit", "Bron", "Medium", "Campagne", "Advertentie", "Via site", "Versie melding"]
       : ["Bedrijf", "Contactpersoon", "E-mailadres", "Website", "Bericht", "Aangemeld op", "Status", "Bron", "Campagne", "Via site"];
   const lines = [toCsvLine(head)];
+  let n = 0;
   for (const r of rows) {
+    n++;
     lines.push(
       toCsvLine(
         kind === "user"
-          ? [r.email, iso(r.createdAt), iso(r.welcomeSentAt), r.utmSource, r.utmMedium, r.utmCampaign, r.utmContent, r.referrer, r.consentVersion]
+          ? [n, r.email, iso(r.createdAt), iso(r.welcomeSentAt), r.language, parseInterests(r.interests).join(", "), r.wish, r.utmSource, r.utmMedium, r.utmCampaign, r.utmContent, r.referrer, r.consentVersion]
           : [r.company, r.name, r.email, r.website, r.message, iso(r.createdAt), r.status === "handled" ? "afgehandeld" : "nieuw", r.utmSource, r.utmCampaign, r.referrer],
       ),
     );
@@ -415,14 +480,16 @@ export interface SignupStats {
   perDay: { day: string; users: number; businesses: number }[];
   sources: { source: string; campaign: string; views: number; users: number; businesses: number }[];
   views: { total: number; week: number };
+  /** What the people on the list said they want (only the ones who answered and are still on the list). */
+  answers: { total: number; interests: { key: string; count: number }[]; wishes: { text: string; at: number }[]; languages: { lang: string; count: number }[] };
   tableReady: boolean;
 }
 
 /** Totals, the last 30 days, and per advertisement: how many visited the page and how many signed up (the share that did). */
 export async function signupStats(env: Env): Promise<SignupStats> {
-  const empty: SignupStats = { users: { total: 0, today: 0, week: 0 }, businesses: { total: 0, open: 0, week: 0 }, perDay: [], sources: [], views: { total: 0, week: 0 }, tableReady: false };
+  const empty: SignupStats = { users: { total: 0, today: 0, week: 0 }, businesses: { total: 0, open: 0, week: 0 }, perDay: [], sources: [], views: { total: 0, week: 0 }, answers: { total: 0, interests: [], wishes: [], languages: [] }, tableReady: false };
   try {
-    const [tot, days, src, views] = await env.DB.batch([
+    const [tot, days, src, views, ints, wishes, langs] = await env.DB.batch([
       env.DB.prepare(
         `SELECT
            SUM(kind = 'user') AS users, SUM(kind = 'user' AND created_at > unixepoch() - 86400) AS users_today, SUM(kind = 'user' AND created_at > unixepoch() - 7 * 86400) AS users_week,
@@ -441,6 +508,14 @@ export async function signupStats(env: Env): Promise<SignupStats> {
         `SELECT source, campaign, SUM(views) AS views, SUM(CASE WHEN day >= date('now', '-6 days') THEN views ELSE 0 END) AS week
          FROM landing_daily WHERE day >= date('now', '-29 days') GROUP BY source, campaign`,
       ),
+      env.DB.prepare(
+        `SELECT j.value AS k, COUNT(*) AS n FROM signups s, json_each(s.interests) j
+          WHERE s.kind = 'user' AND s.interests IS NOT NULL AND s.unsubscribed_at IS NULL GROUP BY j.value ORDER BY n DESC`,
+      ),
+      env.DB.prepare(
+        `SELECT wish, answered_at AS at FROM signups WHERE kind = 'user' AND wish IS NOT NULL AND wish <> '' AND unsubscribed_at IS NULL ORDER BY answered_at DESC LIMIT 100`,
+      ),
+      env.DB.prepare(`SELECT language AS lang, COUNT(*) AS n FROM signups WHERE kind = 'user' AND unsubscribed_at IS NULL GROUP BY language ORDER BY n DESC`),
     ]);
     const t = (tot!.results[0] ?? {}) as Record<string, number | null>;
     const viewRows = (views!.results ?? []) as { source: string; campaign: string; views: number; week: number }[];
@@ -459,11 +534,31 @@ export async function signupStats(env: Env): Promise<SignupStats> {
       perDay: ((days!.results ?? []) as { day: string; users: number; businesses: number }[]).map((d) => ({ day: d.day, users: d.users ?? 0, businesses: d.businesses ?? 0 })),
       sources: sources.slice(0, 40),
       views: { total: viewRows.reduce((s, v) => s + v.views, 0), week: viewRows.reduce((s, v) => s + (v.week ?? 0), 0) },
+      answers: {
+        total: ((await env.DB.prepare("SELECT COUNT(*) AS n FROM signups WHERE kind = 'user' AND answered_at IS NOT NULL AND unsubscribed_at IS NULL").first<{ n: number }>())?.n ?? 0),
+        interests: ((ints!.results ?? []) as { k: string; n: number }[]).filter((i) => (INTEREST_KEYS as readonly string[]).includes(i.k)).map((i) => ({ key: i.k, count: i.n })),
+        wishes: ((wishes!.results ?? []) as { wish: string; at: number }[]).map((w) => ({ text: w.wish, at: w.at })),
+        languages: ((langs!.results ?? []) as { lang: string; n: number }[]).map((l) => ({ lang: l.lang, count: l.n })),
+      },
       tableReady: true,
     };
   } catch {
     return empty;
   }
+}
+
+/**
+ * The optional answers after signing up: what they would like to do with friends, and the one activity they want to see. Whitelisted and cut to
+ * length here, once. Returns false when nobody is there to take them (the person removed themselves, or the sign-up is gone).
+ */
+export async function saveAnswers(env: Env, signupId: string, input: { interests?: unknown; wish?: unknown }): Promise<boolean> {
+  const wanted = Array.isArray(input.interests) ? input.interests : [];
+  const interests = [...new Set(wanted.filter((x): x is InterestKey => typeof x === "string" && (INTEREST_KEYS as readonly string[]).includes(x)))];
+  const wish = oneLine(input.wish, 300);
+  const res = await env.DB.prepare("UPDATE signups SET interests = ?2, wish = ?3, answered_at = ?4 WHERE id = ?1 AND kind = 'user' AND unsubscribed_at IS NULL")
+    .bind(signupId, interests.length ? JSON.stringify(interests) : null, wish || null, Math.floor(Date.now() / 1000))
+    .run();
+  return (res.meta?.changes ?? 0) > 0;
 }
 
 /** Does this look like an id this module made? Used before touching a row by the id in the address. */

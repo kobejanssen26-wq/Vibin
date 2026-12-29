@@ -24,6 +24,21 @@ Wat een teamlid met een vinkje daar precies mag zien, ziet er voor jou ook zo ui
 2. **Verwijder** (*Remove*): ze verliezen hun beheerrechten, hun authenticator wordt gewist, hun uitnodigingen werken niet meer en hun sessies worden beëindigd. Ze houden hun gewone VIBIN-account.
 3. Kijk in de **Audit log** wat ze gedaan hebben: elke actie in het beheer staat erin, en ook elke keer dat iemand ergens probeerde te komen waar hij niet mocht (beperkt tot een aantal per uur per persoon, zodat niemand het logboek kan volspammen).
 
+## Wat doet mijn team? (Team en beveiliging → Teamactiviteit)
+
+Alleen jij ziet deze pagina. Ze toont, **per persoon**, alles wat iemand in het beheer doet, in gewone zinnen met naam en tijd ("Dana paste de activiteit *Escape Room Gent* aan", "Eli downloadde het bestand *contract.pdf*").
+
+- Bovenaan een kaartje per persoon (ook jijzelf): wanneer die laatst actief was, hoeveel acties deze week, en hoeveel pogingen **geweigerd** werden (iemand die ergens probeerde te komen waar hij niet mocht). Tik een kaartje aan om alleen die persoon te zien.
+- Filters: *Alles*, *Kan teruggezet worden*, *Wijzigingen*, *Geopend of gedownload* en *Geweigerd*, plus een zoekveld. Oudere acties laad je met *Toon oudere*.
+- **Zet terug:** bij een wijziging die veilig teruggedraaid kan worden staat een knop. Je ziet eerst wat er verandert (de waarde nu en de waarde die terugkomt). Teruggezet kunnen worden: een aangepaste of verborgen activiteit, een categorie, een bedrijfsaanvraag die als afgehandeld stond, een gearchiveerd bedrijf, de rechten van een teamlid, en in de bestandsopslag een hernoemde, verplaatste of in de prullenbak gezette map of bestand.
+- **Er wordt niets overschreven.** Is hetzelfde ondertussen opnieuw aangepast (door iemand anders of door jou), dan weigert de knop met een duidelijke zin; zet dan eerst de latere wijziging terug. Wat definitief gewist is (leeggemaakte prullenbak) kan niet terug, en dat wordt zo gezegd.
+- Wat je terugzet staat zelf ook in het logboek ("Zette een wijziging van Dana terug: …"), en één wijziging kan nooit twee keer teruggezet worden.
+- De gewone **Audit log** (technisch, met codes) blijft bestaan voor wie het precies wil weten.
+
+## Mijlpalen
+
+Als een getal een mijlpaal haalt (bv. 100 mensen op de wachtlijst, 1.000 bezoeken, het eerste bedrijf), krijgt **iedereen die in het beheer werkt** (jij, beheerders en developers) één keer een klein feestje met confetti op Home. Wie er niet was, ziet het later onder *Behaalde mijlpalen*. Alleen het feit dat het gehaald is wordt gedeeld, **nooit het getal van vandaag**: de cijfers blijven van jou. Welke getallen meetellen en bij welke waarden staat in **Settings → Mijlpalen** (alleen jij); een lege lijst zet een mijlpaal uit. Wat al gehaald was toen je een lijst veranderde of toen de functie begon, krijgt geen feestje (het staat wel in de lijst).
+
 ## Wat er automatisch gebeurt
 
 - **Elke dag een back-up** (versleuteld, 7 dagen bewaard plus een per week). Staat er geen verse, dan zie je bovenaan elke pagina een gele balk.
@@ -40,6 +55,7 @@ Wat een teamlid met een vinkje daar precies mag zien, ziet er voor jou ook zo ui
 - geen enkel antwoord bevat een sleutel (Google Maps, herstelcode, versleutelingssleutel), jouw authenticator-geheim, jouw wachtwoord-hash of jouw e-mailadres;
 - een teamlid kan zichzelf of een ander niet meer rechten geven dan hij zelf heeft, kan jou niet wijzigen, verwijderen of pauzeren en kan zichzelf niet eigenaar maken;
 - een gepauzeerd of verwijderd teamlid is meteen buiten;
-- de veiligheids-back-ups worden gemaakt.
+- de veiligheids-back-ups worden gemaakt;
+- de teamactiviteit en de "zet terug"-knop zijn van jou alleen, en een mijlpaal-feestje bevat geen cijfers (`tests/team-log.mjs`, `tests/milestones.mjs`).
 
 Komt er een nieuw onderdeel in het beheer bij, dan faalt die test totdat iemand bewust beslist of het van jou alleen is of aan te vinken: zo glipt er niets per ongeluk bij een teamlid door.

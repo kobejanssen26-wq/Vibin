@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attributionFrom, checkSignup, cleanTag, isProbablyBot, multiLine, normalizeEmail, normalizeWebsite, oneLine, refHost, socialProofText, SOCIAL_PROOF_MIN } from "./signups";
+import { attributionFrom, checkSignup, fieldMessage, FIELD_MESSAGES, parseInterests, cleanTag, isProbablyBot, multiLine, normalizeEmail, normalizeWebsite, oneLine, refHost, socialProofText, SOCIAL_PROOF_MIN } from "./signups";
 
 describe("normalizeEmail", () => {
   it("lower-cases and trims a normal address", () => {
@@ -73,7 +73,7 @@ describe("cleanTag / refHost / attributionFrom", () => {
 describe("checkSignup", () => {
   it("accepts a person with just an e-mail address", () => {
     const r = checkSignup({ email: " Piet@Gmail.com ", utm_source: "TikTok", ref: "https://www.tiktok.com/" }, "vibin.be");
-    expect(r).toEqual({ ok: true, value: { kind: "user", email: "piet@gmail.com", name: null, company: null, website: null, message: null, attribution: { source: "tiktok", medium: "", campaign: "", content: "" }, referrer: "tiktok.com" } });
+    expect(r).toEqual({ ok: true, value: { kind: "user", email: "piet@gmail.com", name: null, company: null, website: null, message: null, attribution: { source: "tiktok", medium: "", campaign: "", content: "" }, referrer: "tiktok.com", lang: "en" } });
   });
   it("treats anything but 'business' as a person, and ignores company fields for a person", () => {
     const r = checkSignup({ kind: "admin", email: "a@b.be", company: "Evil BV", message: "x" });
@@ -115,5 +115,36 @@ describe("the count on the page and visit counting", () => {
     }
     expect(isProbablyBot("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")).toBe(false);
     expect(isProbablyBot("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36")).toBe(false);
+  });
+});
+
+describe("the language of a sign-up", () => {
+  it("is taken from the page (any spelling), and English when nothing sensible is given", () => {
+    const lang = (raw: Record<string, unknown>) => (checkSignup({ email: "a@b.be", ...raw }) as { ok: true; value: { lang: string } }).value.lang;
+    expect(lang({ lang: "nl" })).toBe("nl");
+    expect(lang({ lang: "FR-be" })).toBe("fr");
+    expect(lang({ lang: "de" })).toBe("de");
+    for (const odd of [undefined, "", "xx", "klingon", 7, {}, "<script>"]) expect(lang({ lang: odd })).toBe("en");
+  });
+  it("gives the visitor the messages in their language", () => {
+    expect(fieldMessage("email", "nl")).toContain("e-mailadres");
+    expect(fieldMessage("company", "fr")).toContain("entreprise");
+    expect(fieldMessage("website", "de")).toContain("Webadresse");
+    expect(fieldMessage("email", "en")).toBe(FIELD_MESSAGES.email);
+  });
+  it("shows how many people are on the list in that language", () => {
+    expect(socialProofText(30, "nl")).toBe("30 mensen staan al op de lijst");
+    expect(socialProofText(30, "fr")).toBe("30 personnes sont déjà sur la liste");
+    expect(socialProofText(30, "de")).toBe("30 Menschen stehen schon auf der Liste");
+    expect(socialProofText(10, "nl")).toBeNull();
+  });
+});
+
+describe("the interests people tick", () => {
+  it("only lets known keys through (a stored value is whitelisted again on the way out)", () => {
+    expect(parseInterests(JSON.stringify(["sport", "hack", "food", 7, null, "sport"]))).toEqual(["sport", "food", "sport"]);
+    expect(parseInterests("not json")).toEqual([]);
+    expect(parseInterests(null)).toEqual([]);
+    expect(parseInterests('{"a":1}')).toEqual([]);
   });
 });

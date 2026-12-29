@@ -10,12 +10,14 @@ import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
 import { signups } from "../db/schema";
 import { audit } from "../lib/audit";
+import { captureChange } from "../lib/undo";
 import { badRequest, conflict, notFound } from "../lib/errors";
 import { intParam } from "../lib/query";
 import { parseBody } from "../lib/validate";
 import { exportSignupsCsv, isSignupId, listSignups, signupStats, type ListQuery, type SignupKind } from "../lib/signups";
 import { renderWelcomeMail, sendPendingWelcomes, sendWelcomeTest, welcomeStatus, WELCOME_BATCH } from "../lib/signup-mail";
 import { setSetting, SETTINGS } from "../lib/system-settings";
+import { LANGS } from "../lib/landing-i18n";
 import { rateLimitLocal } from "../lib/ratelimit";
 import { ensureSafetySnapshot } from "../lib/backup";
 import { PURGE_MAX_AGE } from "../lib/backup-policy";
@@ -40,6 +42,7 @@ app.get("/", async (c) => {
     q: c.req.query("q") ?? "",
     status: status === "new" || status === "handled" ? status : undefined,
     mail: (["sent", "waiting", "failed", "unsubscribed"] as const).find((m) => m === c.req.query("mail")) as ListQuery["mail"],
+    order: c.req.query("order") === "old" ? "old" : "new",
     limit: intParam(c.req.query("limit"), 1, 100, 25),
     offset: intParam(c.req.query("offset"), 0, 1_000_000, 0),
   });
@@ -51,8 +54,13 @@ const actor = (c: import("hono").Context<Ctx>) => c.get("adminUserId") ?? "";
 /* The welcome mail every new person gets (see lib/signup-mail.ts): state, the text, on/off, a test copy for the owner, and "send the waiting ones now". */
 app.get("/mail", async (c) => {
   const site = (c.env.APP_URL || "https://vibin.be").replace(/\/+$/, "");
-  const sample = renderWelcomeMail({ email: "name@example.com", optoutUrl: `${site}/optout/s/…`, siteUrl: site });
-  return c.json({ ...(await welcomeStatus(c.env)), preview: { subject: sample.subject, text: sample.text } });
+  const previews = Object.fromEntries(
+    LANGS.map((lang) => {
+      const sample = renderWelcomeMail({ email: "name@example.com", optoutUrl: `${site}/optout/s/…`, answersUrl: `${site}/answers/…`, shareUrl: `${site}/?utm_source=share&utm_medium=mail`, siteUrl: site, lang });
+      return [lang, { subject: sample.subject, text: sample.text }];
+    }),
+  );
+  return c.json({ ...(await welcomeStatus(c.env)), preview: previews.en, previews });
 });
 
 app.put("/mail", async (c) => {
@@ -72,10 +80,11 @@ app.post("/mail/send-pending", async (c) => {
 /** A copy to the owner's own address only (never a typed-in one: this button must not be a way to send mail to anybody). */
 app.post("/mail/test", async (c) => {
   rateLimitLocal("welcome-test", actor(c) || "anon", 10, 60 * 60, c.env);
+  const body = await parseBody(c, z.object({ lang: z.enum(LANGS).optional() }));
   const me = await c.env.DB.prepare("SELECT email FROM users WHERE id = ?1").bind(actor(c)).first<{ email: string }>();
-  if (!me?.email) throw badRequest("Je account heeft geen e-mailadres.");
-  const out = await sendWelcomeTest(c.env, me.email);
-  await audit(c, { action: "signups.welcome_test", targetType: "signups", meta: { ok: out.ok } });
+  if (!me?.email) throw badRequest("Your account has no email address.");
+  const out = await sendWelcomeTest(c.env, me.email, body.lang ?? "en");
+  await audit(c, { action: "signups.welcome_test", targetType: "signups", meta: { ok: out.ok, lang: body.lang ?? "en" } });
   return c.json(out);
 });
 
@@ -114,14 +123,16 @@ app.patch("/:id", async (c) => {
   if (!isSignupId(id)) throw notFound("Die aanmelding bestaat niet.");
   const body = await parseBody(c, z.object({ status: z.enum(["new", "handled"]) }));
   const db = createDb(c.env);
-  const row = await db.query.signups.findFirst({ where: eq(signups.id, id), columns: { id: true, kind: true } });
+  const row = await db.query.signups.findFirst({ where: eq(signups.id, id), columns: { id: true, kind: true, company: true } });
   if (!row) throw notFound("Die aanmelding bestaat niet.");
   if (row.kind !== "business") throw badRequest("Alleen aanvragen van bedrijven hebben een status.");
-  await db
-    .update(signups)
-    .set({ status: body.status, handledAt: body.status === "handled" ? Math.floor(Date.now() / 1000) : null })
-    .where(eq(signups.id, id));
-  await audit(c, { action: "signups.status", targetType: "signup", targetId: id, meta: { status: body.status } });
+  const { undo } = await captureChange(c.env, "signups", id, async () => {
+    await db
+      .update(signups)
+      .set({ status: body.status, handledAt: body.status === "handled" ? Math.floor(Date.now() / 1000) : null })
+      .where(eq(signups.id, id));
+  });
+  await audit(c, { action: "signups.status", targetType: "signup", targetId: id, label: row.company ?? "", undo, meta: { status: body.status } });
   return c.json({ ok: true });
 });
 

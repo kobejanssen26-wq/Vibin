@@ -5,6 +5,7 @@ import { useResource } from "../lib";
 import { PermPicker, type Perm } from "../components/PermPicker";
 import { RoleBadge } from "../roles";
 import { HUBS } from "../nav";
+import { t } from "../i18n";
 import {
   Badge,
   Btn,
@@ -131,22 +132,22 @@ export function Team() {
 
   /** Lock someone out right now (every session ends, they cannot sign in) without taking their settings away: the owner can undo it. */
   const pause = (m: Member) => {
-    if (!window.confirm(`${m.displayName} nu pauzeren? Ze worden direct overal uitgelogd en kunnen niet meer inloggen, tot jij ze weer aanzet. Hun instellingen blijven bewaard.`)) return;
+    if (!window.confirm(t("Pause {name} now? They are signed out everywhere at once and cannot sign in again until you switch them back on. Their settings are kept.", { name: m.displayName }))) return;
     void run(`pause:${m.id}`, async () => {
-      await cc(`/users/${m.id}/status`, { method: "POST", body: { status: "suspended", reason: "Gepauzeerd door de eigenaar via Team en beveiliging" } });
-      setMsg({ tone: "ok", text: `${m.displayName} is gepauzeerd en direct uitgelogd.` });
+      await cc(`/users/${m.id}/status`, { method: "POST", body: { status: "suspended", reason: "Paused by the owner from Team & security" } });
+      setMsg({ tone: "ok", text: t("{name} is paused and signed out at once.", { name: m.displayName }) });
       reload();
     });
   };
   const resume = (m: Member) =>
     run(`resume:${m.id}`, async () => {
       await cc(`/users/${m.id}/status`, { method: "POST", body: { status: "active" } });
-      setMsg({ tone: "ok", text: `${m.displayName} mag weer inloggen.` });
+      setMsg({ tone: "ok", text: t("{name} can sign in again.", { name: m.displayName }) });
       reload();
     });
 
   /** What no team member can ever open, whatever the owner ticks: the pages the menu marks "owner" (read from the menu itself, so it cannot go out of date). */
-  const ownerOnly = HUBS.flatMap((h) => h.tabs.filter((t) => t.need === "owner").map((t) => t.label));
+  const ownerOnly = HUBS.flatMap((h) => h.tabs.filter((tab) => tab.need === "owner").map((tab) => t(tab.label)));
 
   const revokeInvite = (i: Invite) =>
     run(`inv:${i.id}`, async () => {
@@ -180,8 +181,8 @@ export function Team() {
 
       {isOwner && (
         <Panel
-          title="Dit kan geen teamlid, wat je ook aanvinkt"
-          subtitle="Beheerders en developers krijgen alleen wat je bij hen aanvinkt. Het volgende is er nooit voor hen: de server controleert dat bij elk verzoek, niet alleen de knoppen op het scherm."
+          title={t("No team member can do this, whatever you tick")}
+          subtitle={t("Admins and developers only get what you tick for them. The following is never for them: the server checks this on every request, not just the buttons on screen.")}
           className="mb-5"
         >
           <ul className="flex flex-wrap gap-1.5" data-owner-only>
@@ -191,14 +192,14 @@ export function Team() {
               </li>
             ))}
             <li>
-              <Badge tone="slate">De code van de server en de beheerschermen</Badge>
+              <Badge tone="slate">{t("The server code and the admin screens")}</Badge>
             </li>
             <li>
-              <Badge tone="slate">Alle sleutels en wachtwoorden van de site</Badge>
+              <Badge tone="slate">{t("All keys and passwords of the site")}</Badge>
             </li>
           </ul>
           <p className="mt-3 text-[13px] text-slate-600">
-            Teamleden kunnen hun eigen rechten niet vergroten en nooit die van jou aanpassen. Je kunt iemand altijd <strong>pauzeren</strong> (direct buiten, je kunt ze later weer aanzetten) of <strong>verwijderen</strong>. Voordat iemand toegang krijgt, maakt de site automatisch een veiligheids-back-up.
+            {t("Team members cannot make their own rights bigger and can never change yours.")} {t("You can always pause someone (out at once, you can switch them back on later) or remove them.")} {t("Before someone gets access, the site makes a safety backup by itself.")}
           </p>
         </Panel>
       )}
@@ -230,7 +231,7 @@ export function Team() {
                     <div className="text-xs text-slate-500">{m.email}</div>
                     {m.status !== "active" && (
                       <div className="mt-1">
-                        <Badge tone="amber">Gepauzeerd</Badge>
+                        <Badge tone="amber">{t("Paused")}</Badge>
                       </div>
                     )}
                   </Td>
@@ -283,11 +284,11 @@ export function Team() {
                             {isOwner &&
                               (m.status === "active" ? (
                                 <Btn className="!py-1 !text-xs" loading={busy === `pause:${m.id}`} onClick={() => pause(m)}>
-                                  Pauzeer
+                                  {t("Pause")}
                                 </Btn>
                               ) : (
                                 <Btn className="!py-1 !text-xs" loading={busy === `resume:${m.id}`} onClick={() => void resume(m)}>
-                                  Hervat
+                                  {t("Resume")}
                                 </Btn>
                               ))}
                             <Btn variant="danger" className="!py-1 !text-xs" loading={busy === `rm:${m.id}`} onClick={() => remove(m)}>

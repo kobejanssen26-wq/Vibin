@@ -3,6 +3,7 @@ import { DEFAULT_NOTICE, LANDING_JS, LANDING_JS_PATH, parseFlash, renderLanding,
 
 const base: LandingOptions = {
   origin: "https://vibin.be",
+  lang: "en" as const,
   notice: "",
   gate: null,
   flash: null,
@@ -77,14 +78,17 @@ describe("the landing page", () => {
   it("runs no inline script, no inline event handler and no javascript: link (the page policy would block them, and they would be a hole)", () => {
     const html = page({ flash: { type: "fout", kind: "gebruiker", field: "email" }, count: 500, notice: "Even geduld", gate: "fout" });
     const scripts = html.match(/<script\b[^>]*>/gi) ?? [];
-    expect(scripts).toEqual([`<script src="${LANDING_JS_PATH}" defer>`]);
+    // the one script is a file of ours; the other block is DATA (the texts the script uses), which the browser never runs
+    expect(scripts).toEqual(['<script type="application/json" id="i18n">', `<script src="${LANDING_JS_PATH}" defer>`]);
     expect(html).not.toMatch(/\son[a-z]+\s*=/i);
     expect(html).not.toMatch(/javascript:/i);
   });
   it("loads nothing from other sites", () => {
     const html = page();
     const external = [...html.matchAll(/(?:src|href|action)="(https?:\/\/[^"]+)"/g)].map((m) => m[1]!).filter((u) => !u.startsWith("https://vibin.be"));
-    expect(external).toEqual([]);
+    // the only address outside vibin.be is the WhatsApp link of the share button (a link people click, nothing the page loads)
+    expect([...new Set(external.map((u) => u.split("?")[0]))]).toEqual(["https://wa.me/"]);
+    expect([...html.matchAll(/(?:src)="(https?:\/\/[^"]+)"/g)].map((m) => m[1]).filter((u) => !u!.startsWith("https://vibin.be"))).toEqual([]);
     expect(html).not.toMatch(/<link[^>]+stylesheet/i);
     expect(html).not.toMatch(/@import|url\(\s*["']?https?:/i);
   });
@@ -99,7 +103,7 @@ describe("the landing page", () => {
     });
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
-    expect((html.match(/<script\b/gi) ?? []).length).toBe(1);
+    expect((html.match(/<script\b/gi) ?? []).length).toBe(2); // the data block and our script file: nothing a visitor typed became a script
   });
   it("carries the advertisement along in hidden fields, so sign-ups work without JavaScript too", () => {
     const html = page({ attribution: { source: "instagram", medium: "advertentie", campaign: "lancering", content: "" }, referrer: "l.instagram.com" });
@@ -149,8 +153,8 @@ describe("the landing page", () => {
     }
   });
   it("is small enough to load at once on any phone", () => {
-    expect(Buffer.byteLength(page({ count: 100 }))).toBeLessThan(24_000);
-    expect(Buffer.byteLength(LANDING_JS)).toBeLessThan(10_000);
+    expect(Buffer.byteLength(page({ count: 100 }))).toBeLessThan(30_000);
+    expect(Buffer.byteLength(LANDING_JS)).toBeLessThan(16_000);
   });
 });
 
@@ -201,7 +205,7 @@ describe("it does not look or read as AI-made", () => {
   });
   it("has buttons that say what they do, not 'Get started' or 'Verstuur'", () => {
     const buttons = [...html.matchAll(/<button class="btn" type="submit">([^<]+)<\/button>/g)].map((m) => m[1]);
-    expect(buttons).toEqual(["Keep me posted", "Get in touch", "Open"]);
+    expect(buttons).toEqual(["Keep me posted", "Get in touch", "Open", "Send"]); // (the last one is in the template shown after signing up)
   });
   it("says where things stand in one honest sentence, and nothing about the product", () => {
     expect(text).toContain("We're turning an idea into a concept.");
@@ -242,16 +246,95 @@ describe("the script", () => {
     expect(LANDING_JS_PATH).toMatch(/^\/landing-[0-9a-f]{8}\.js$/);
     expect(LANDING_JS).not.toMatch(/\beval\s*\(|document\.write|new Function/);
   });
-  it("only sends the form to our own sign-up route, and does nothing else (no sharing, no clipboard, no tracking); confetti only for people who did not ask for less motion", () => {
+  it("only sends the forms to our own sign-up routes, and does nothing else (the share button and its copy-link are the only extras; no tracking); confetti only for people who did not ask for less motion", () => {
     const urls = [...LANDING_JS.matchAll(/fetch\(\s*"([^"]+)"/g)].map((m) => m[1]);
-    expect(urls).toEqual(["/api/waitlist"]);
+    expect([...urls].sort()).toEqual(["/api/waitlist", "/api/waitlist/answers"]);
     expect(LANDING_JS).toContain("prefers-reduced-motion: reduce");
-    expect(LANDING_JS).not.toMatch(/clipboard|navigator\.share|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|document\.cookie/);
+    // sharing and "copy link" are deliberate (the share button); tracking and storage are not
+    expect(LANDING_JS).not.toMatch(/XMLHttpRequest|sendBeacon|localStorage|sessionStorage|document\.cookie|https?:\/\//);
   });
 });
 
 describe("esc", () => {
   it("escapes the five characters that matter", () => {
     expect(esc(`<a href="x" title='y'>&`)).toBe("&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;");
+  });
+});
+
+describe("the languages of the page", () => {
+  const ask = (over: Partial<LandingOptions> = {}) => renderLanding({ ...base, ...over });
+  it("is English unless a visitor chose another language", () => {
+    const html = ask();
+    expect(html).toContain('<html lang="en">');
+    expect(html).toContain('<h1 id="titel">VIBIN is still in the making.</h1>');
+    expect(html).toContain('<link rel="canonical" href="https://vibin.be/">');
+  });
+  it("shows the same page in Dutch, French and German", () => {
+    const nl = ask({ lang: "nl" });
+    expect(nl).toContain('<html lang="nl">');
+    expect(nl).toContain("VIBIN is nog in de maak.");
+    expect(nl).toContain("Hou me op de hoogte");
+    expect(nl).toContain('<link rel="canonical" href="https://vibin.be/?lang=nl">');
+    expect(nl).toContain('content="nl_BE"');
+    expect(nl).not.toContain("VIBIN is still in the making.");
+    expect(ask({ lang: "fr" })).toContain("VIBIN est encore en préparation.");
+    expect(ask({ lang: "de" })).toContain("VIBIN ist noch in Arbeit.");
+  });
+  it("has a row of links to switch language, with the current one marked, that keeps the advertisement", () => {
+    const html = ask({ lang: "fr", attribution: { source: "instagram", medium: "", campaign: "lancering", content: "" } });
+    const nav = /<nav class="langs"[\s\S]*?<\/nav>/.exec(html)![0];
+    for (const l of ["English", "Nederlands", "Français", "Deutsch"]) expect(nav).toContain(l);
+    expect(nav).toMatch(/hreflang="fr" aria-current="true"/);
+    expect(nav).toContain("/?utm_source=instagram&amp;utm_campaign=lancering");
+    expect(nav).toContain("lang=nl&amp;utm_source=instagram");
+  });
+  it("tells search engines about every language", () => {
+    const html = ask();
+    for (const l of ["en", "nl", "fr", "de", "x-default"]) expect(html).toContain(`hreflang="${l}"`);
+  });
+  it("carries the language in every form, so the answer, the sign-up and the mail follow it", () => {
+    const html = ask({ lang: "nl" });
+    expect((html.match(/<input type="hidden" name="lang" value="nl">/g) ?? []).length).toBeGreaterThanOrEqual(4); // person, company, access code, questions template
+  });
+  it("hands the script its texts in the page's language, as data", () => {
+    const data = /<script type="application\/json" id="i18n">([^<]+)<\/script>/.exec(ask({ lang: "nl" }))![1]!;
+    expect(JSON.parse(data).badEmail).toContain("e-mailadres");
+    expect(JSON.parse(data).didYouMean).toContain("{email}");
+  });
+});
+
+describe("after signing up: share with friends and two optional questions", () => {
+  const ok = (over: Partial<LandingOptions> = {}) => renderLanding({ ...base, flash: { type: "ok", kind: "gebruiker", token: "an-token.0123456789abcdef0123456789abcdef" }, ...over });
+  it("shows the thank-you, a button to share the page and the questions (with the token in a hidden field)", () => {
+    const html = ok();
+    expect(html).toContain('<p class="ok-title">You\'re on the list!</p>');
+    expect(html).toContain("Doing this with your group?");
+    expect(html).toContain("data-share");
+    expect(html).toContain("https://wa.me/?text=");
+    expect(html).toContain('<input type="hidden" name="token" value="an-token.0123456789abcdef0123456789abcdef">');
+    expect(html).toContain('action="/api/waitlist/answers"');
+  });
+  it("shares a link marked as coming from a friend, in the page's language", () => {
+    expect(ok()).toContain('data-url="https://vibin.be/?utm_source=share&amp;utm_medium=friend"');
+    expect(ok({ lang: "nl" })).toContain("utm_source=share&amp;utm_medium=friend&amp;lang=nl");
+  });
+  it("asks the questions in the page's language, with the nine things to tick", () => {
+    const html = ok({ lang: "nl" });
+    expect(html).toContain("Wat zou je graag met je vrienden doen?");
+    expect((html.match(/name="interests"/g) ?? []).length).toBeGreaterThanOrEqual(9);
+  });
+  it("does not ask again once the questions were answered, and says thanks", () => {
+    const html = ok({ flash: { type: "ok", kind: "gebruiker", answered: true } });
+    expect(html).toContain("Thanks, that helps!");
+    expect(html.replace(/<template[\s\S]*?<\/template>/g, "")).not.toContain('<form class="ask"'); // (the template the script copies from is always there)
+    expect(html).toContain("data-share"); // the share button stays
+  });
+  it("leaves out the questions for a company, which gets only its own thank-you", () => {
+    const html = renderLanding({ ...base, flash: { type: "ok", kind: "bedrijf" } });
+    expect(html).toContain("We've received your message");
+  });
+  it("never puts a strange token in the page", () => {
+    expect(parseFlash((k) => ({ aangemeld: "ok", soort: "gebruiker", t: '"><script>x</script>' })[k])?.token).toBeUndefined();
+    expect(parseFlash((k) => ({ aangemeld: "ok", soort: "gebruiker", t: "an-token.0123456789abcdef0123456789abcdef" })[k])?.token).toBe("an-token.0123456789abcdef0123456789abcdef");
   });
 });

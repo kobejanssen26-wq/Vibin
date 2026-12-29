@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { signOptOut } from "./outreach-core";
-import { EARLY_ACCESS_LINE, isMailableAddress, optoutToken, readOptoutToken, renderWelcomeMail, WELCOME_SUBJECT } from "./signup-mail";
+import { answersToken, EARLY_ACCESS_LINE, isMailableAddress, optoutToken, readAnswersToken, readOptoutToken, renderWelcomeMail, WELCOME_SUBJECT } from "./signup-mail";
 
 const SECRET = "unit-test-secret-key";
 const mail = (over: Partial<Parameters<typeof renderWelcomeMail>[0]> = {}) =>
@@ -20,7 +20,7 @@ describe("the welcome mail", () => {
 
   it("carries the remove-me link in both versions, and says why the person gets the mail", () => {
     const m = mail();
-    expect(m.text).toContain("Remove it here: https://vibin.be/optout/s/abc.def");
+    expect(m.text).toContain("Not you, or changed your mind? Remove this address from the list: https://vibin.be/optout/s/abc.def");
     expect(m.html).toContain('href="https://vibin.be/optout/s/abc.def"');
     expect(m.text).toContain("anna@mail.be was entered on vibin.be");
     expect(m.html).toContain("anna@mail.be was entered on");
@@ -80,5 +80,54 @@ describe("addresses nobody can read", () => {
     for (const good of ["anna@gmail.com", "a@mail.be", "a.b+c@sub.domain.co.uk", "x@testing.com", "x@exampled.com"]) {
       expect(isMailableAddress(good), good).toBe(true);
     }
+  });
+});
+
+describe("the welcome mail in other languages, with its two extra links", () => {
+  const ext = { answersUrl: "https://vibin.be/answers/tok.en?lang=nl", shareUrl: "https://vibin.be/?utm_source=share&utm_medium=mail" };
+  it("speaks Dutch, French and German (subject, title, early-bird line, remove link)", () => {
+    const nl = mail({ lang: "nl", ...ext });
+    expect(nl.subject).toBe("Je staat op de VIBIN-lijst");
+    expect(nl.text).toContain("Je staat op de lijst!");
+    expect(nl.text).toContain("je mag een week eerder binnen dan iedereen.");
+    expect(nl.html).toContain('<html lang="nl">');
+    expect(nl.text).toContain("Haal dit adres van de lijst: https://vibin.be/optout/s/abc.def");
+    expect(mail({ lang: "fr" }).subject).toBe("Vous êtes sur la liste VIBIN");
+    expect(mail({ lang: "de" }).subject).toBe("Du stehst auf der VIBIN-Liste");
+    expect(mail({ lang: "xx" as never }).subject).toBe(WELCOME_SUBJECT); // an unknown language is English
+  });
+  it("invites people to share with friends and to answer two questions, in both versions", () => {
+    const m = mail(ext);
+    expect(m.text).toContain("Share VIBIN with your friends now");
+    expect(m.text).toContain(ext.shareUrl);
+    expect(m.text).toContain(ext.answersUrl);
+    expect(m.html).toContain(`href="${ext.shareUrl.replace(/&/g, "&amp;")}"`);
+    expect(m.html).toContain("Answer the questions");
+  });
+  it("leaves those two lines out when there is nothing to link to", () => {
+    const m = mail();
+    expect(m.text).not.toContain("Share VIBIN");
+    expect(m.text).not.toContain("Two quick questions");
+  });
+  it("keeps the same house style in every language (no dashes as punctuation, no emoji, nothing that runs)", () => {
+    for (const lang of ["nl", "fr", "de"] as const) {
+      const m = mail({ lang, ...ext });
+      for (const part of [m.subject, m.text, m.html.replace(/<style[\s\S]*?<\/style>/g, "")]) {
+        expect(part, lang).not.toMatch(/[\u2013\u2014]/);
+        expect(part, lang).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+      }
+      expect(m.html, lang).not.toMatch(/<script|javascript:|<form|<iframe/i);
+    }
+  });
+});
+
+describe("the link to the two questions", () => {
+  it("round-trips the sign-up id and is not interchangeable with the remove-me link", async () => {
+    const t = await answersToken(SECRET, "abcDEF123_-xyz");
+    expect(await readAnswersToken(SECRET, t)).toBe("abcDEF123_-xyz");
+    expect(await readAnswersToken("another-secret", t)).toBeNull();
+    expect(await readOptoutToken(SECRET, t)).toBeNull(); // a questions link cannot remove anybody
+    expect(await readAnswersToken(SECRET, await optoutToken(SECRET, "abcDEF123_-xyz"))).toBeNull();
+    for (const junk of ["", ".", "x", "an-.zzz"]) expect(await readAnswersToken(SECRET, junk)).toBeNull();
   });
 });

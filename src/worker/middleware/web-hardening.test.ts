@@ -131,6 +131,9 @@ describe("limits per route", () => {
     expect(allowedContentTypes("/api/waitlist").test("application/json; charset=utf-8")).toBe(true);
     expect(allowedContentTypes("/api/waitlist").test("multipart/form-data; boundary=x")).toBe(false);
     expect(allowedContentTypes("/api/waitlist").test("text/plain")).toBe(false);
+    expect(allowedContentTypes("/api/waitlist/answers").test("application/x-www-form-urlencoded")).toBe(true);
+    expect(allowedContentTypes("/api/waitlist/answers").test("application/json")).toBe(true);
+    expect(allowedContentTypes("/api/waitlist/answers").test("multipart/form-data; boundary=x")).toBe(false);
     expect(allowedContentTypes("/api/auth/login").test("application/x-www-form-urlencoded")).toBe(false);
     expect(allowedContentTypes("/api/me/avatar").test("multipart/form-data; boundary=zz")).toBe(true);
     expect(allowedContentTypes("/api/me/avatar").test("application/json")).toBe(false);

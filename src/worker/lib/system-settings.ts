@@ -13,6 +13,8 @@ export const SETTINGS = {
   fileAccessRules: "file_access_rules",
   /** "0" switches the sign-up welcome mail off (anything else, or absent = on). See lib/signup-mail.ts. */
   signupWelcomeMail: "signup_welcome_mail",
+  /** The owner's milestone lists per metric, as JSON (see lib/milestones.ts). Absent = the defaults. */
+  milestoneRules: "milestone_rules",
 } as const;
 
 export async function getSetting(

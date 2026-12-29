@@ -24,8 +24,27 @@ interface Row {
   welcomeAttempts: number;
   welcomeError: string | null;
   unsubscribedAt: number | null;
+  language: string;
+  interests: string[];
+  wish: string | null;
+  answeredAt: number | null;
   createdAt: number;
+  /** People: the place in the order of sign-up (1 = first). */
+  rank: number | null;
 }
+/** What people tick on the sign-up page (keys as stored; the words as the owner reads them). */
+const INTEREST_LABEL: Record<string, string> = {
+  sport: "Sport & actief",
+  adventure: "Avontuur & buiten",
+  games: "Spelletjes & escape rooms",
+  fun: "Plezier & entertainment",
+  creative: "Creatieve workshops",
+  food: "Eten & drinken beleven",
+  culture: "Cultuur & musea",
+  nature: "Natuur & dieren",
+  wellness: "Ontspannen & wellness",
+};
+const LANG_NAME: Record<string, string> = { en: "Engels", nl: "Nederlands", fr: "Frans", de: "Duits" };
 interface MailInfo {
   enabled: boolean;
   blocker: "off" | "no_provider" | "not_configured" | null;
@@ -36,6 +55,7 @@ interface MailInfo {
   unsubscribed: number;
   batch: number;
   preview: { subject: string; text: string };
+  previews: Record<string, { subject: string; text: string }>;
 }
 type MailFilter = "" | "sent" | "waiting" | "failed" | "unsubscribed";
 interface Stats {
@@ -44,15 +64,21 @@ interface Stats {
   perDay: { day: string; users: number; businesses: number }[];
   sources: { source: string; campaign: string; views: number; users: number; businesses: number }[];
   views: { total: number; week: number };
+  answers: { total: number; interests: { key: string; count: number }[]; wishes: { text: string; at: number }[]; languages: { lang: string; count: number }[] };
   tableReady: boolean;
 }
 type Tab = "user" | "business";
 const PAGE = 25;
+/** The first fifty people (the first invitation wave) fit on one page. */
+const WAVE = 50;
 
 const via = (r: Row): string => [r.source, r.campaign].filter(Boolean).join(" · ") || r.referrer || "direct";
 /** A share, but only when it can be one: more sign-ups than visits means the visits were not counted (yet), and then "—" is the honest answer. */
 const pct = (n: number, of: number): string => (of > 0 && n <= of ? `${((n / of) * 100).toFixed(1).replace(".", ",")}%` : "—");
 const nlDate = (sec: number): string => new Date(sec * 1000).toLocaleString("nl-BE", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+/** Day, month, year, hours, minutes and seconds: the exact moment someone signed up (this decides who is first). */
+const exactDate = (sec: number): string =>
+  new Date(sec * 1000).toLocaleString("nl-BE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 /** What happened with the welcome mail of one person, as a small label. */
 function MailState({ r }: { r: Row }) {
@@ -68,6 +94,7 @@ function MailState({ r }: { r: Row }) {
  */
 function MailPanel({ info, onChange, onNotice }: { info: MailInfo | null; onChange: () => void; onNotice: (n: { tone: "ok" | "err"; text: string }) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
+  const [lang, setLang] = useState("en");
   if (!info) return null;
   const run = async (what: string, job: () => Promise<void>) => {
     setBusy(what);
@@ -127,7 +154,7 @@ function MailPanel({ info, onChange, onNotice }: { info: MailInfo | null; onChan
           disabled={busy !== null}
           onClick={() =>
             run("test", async () => {
-              const out = await cc<{ ok: boolean; error?: string; mock?: boolean }>("/signups/mail/test", { method: "POST", body: {} });
+              const out = await cc<{ ok: boolean; error?: string; mock?: boolean }>("/signups/mail/test", { method: "POST", body: { lang } });
               onNotice(out.ok ? { tone: "ok", text: out.mock ? "Testmail klaar (op deze testversie wordt er niets echt verstuurd)." : "Testmail verstuurd naar je eigen e-mailadres. Kijk in je inbox (en bij ongewenste mail)." } : { tone: "err", text: out.error ?? "Versturen mislukt." });
             })
           }
@@ -149,9 +176,68 @@ function MailPanel({ info, onChange, onNotice }: { info: MailInfo | null; onChan
       </div>
       <details className="mt-3 text-[13px]">
         <summary className="cursor-pointer font-semibold text-slate-700">Bekijk de tekst van de mail</summary>
-        <p className="mt-2 text-xs text-slate-500">Onderwerp: {info.preview.subject}</p>
-        <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-xs text-slate-700">{info.preview.text}</pre>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Taal van de mail">
+          {Object.keys(LANG_NAME).map((l) => (
+            <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${lang === l ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-slate-600 ring-slate-300 hover:bg-slate-50"}`}>
+              {LANG_NAME[l]}
+            </button>
+          ))}
+          <span className="text-xs text-slate-500">Iedereen krijgt de mail in de taal die hij of zij op de pagina gebruikte (standaard Engels). De testmail gaat in de taal die je hier kiest.</span>
+        </div>
+        <p className="mt-2 text-xs text-slate-500">Onderwerp: {(info.previews?.[lang] ?? info.preview).subject}</p>
+        <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-xs text-slate-700">{(info.previews?.[lang] ?? info.preview).text}</pre>
       </details>
+    </Panel>
+  );
+}
+
+/** What the people on the list said they want: what they like to do with friends, the one activity they want to see, and the language they use. */
+function WantsPanel({ answers }: { answers: Stats["answers"] | undefined }) {
+  if (!answers) return null;
+  const max = Math.max(1, ...answers.interests.map((i) => i.count));
+  return (
+    <Panel title="Wat willen ze?" subtitle="Twee korte vragen na het aanmelden (ook via de mail). Alleen mensen die nog op de lijst staan tellen mee." className="mb-3" data-wants>
+      {answers.total === 0 ? (
+        <p className="text-[13px] text-slate-500">Nog niemand heeft de vragen beantwoord. Ze verschijnen na het aanmelden en staan in de welkomstmail.</p>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Wat ze graag met vrienden doen · {fmtNum(answers.total)} antwoorden</p>
+            <ul className="space-y-1.5">
+              {answers.interests.map((i) => (
+                <li key={i.key} className="text-[13px]">
+                  <div className="flex justify-between gap-2">
+                    <span>{INTEREST_LABEL[i.key] ?? i.key}</span>
+                    <span className="tabular-nums text-slate-500">{fmtNum(i.count)}</span>
+                  </div>
+                  <div className="mt-0.5 h-1.5 rounded-full bg-slate-100">
+                    <div className="h-1.5 rounded-full bg-brand-500" style={{ width: `${Math.round((i.count / max) * 100)}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Deze activiteit willen ze zeker zien</p>
+            {answers.wishes.length === 0 ? (
+              <p className="text-[13px] text-slate-500">Nog geen wensen.</p>
+            ) : (
+              <ul className="max-h-56 space-y-1 overflow-auto text-[13px]" aria-label="Gewenste activiteiten">
+                {answers.wishes.map((w, i) => (
+                  <li key={i} className="break-words rounded bg-slate-50 px-2 py-1">
+                    {w.text}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+      {answers.languages.length > 0 && (
+        <p className="mt-3 text-xs text-slate-500">
+          Taal van de pagina: {answers.languages.map((l) => `${LANG_NAME[l.lang] ?? l.lang} ${l.count}`).join(" · ")}
+        </p>
+      )}
     </Panel>
   );
 }
@@ -183,15 +269,19 @@ export function Signups() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const [mailFilter, setMailFilter] = useState<MailFilter>("");
+  /** People: "old" = the first to sign up first, with their place in the line. "Eerste 50" is that, 50 to a page. */
+  const [order, setOrder] = useState<"new" | "old">("new");
+  const [pageSize, setPageSize] = useState(PAGE);
   const stats = useResource<Stats>(() => cc<Stats>("/signups/stats"), "signups-stats");
   const mail = useResource<MailInfo>(() => cc<MailInfo>("/signups/mail"), "signups-mail");
   const list = useResource<{ rows: Row[]; total: number }>(() => {
-    const p = new URLSearchParams({ kind: tab, limit: String(PAGE), offset: String((page - 1) * PAGE) });
+    const p = new URLSearchParams({ kind: tab, limit: String(pageSize), offset: String((page - 1) * pageSize) });
+    if (tab === "user" && order === "old") p.set("order", "old");
     if (q) p.set("q", q);
     if (tab === "business" && status) p.set("status", status);
     if (tab === "user" && mailFilter) p.set("mail", mailFilter);
     return cc<{ rows: Row[]; total: number }>(`/signups?${p.toString()}`);
-  }, `signups:${tab}:${q}:${status}:${page}:${mailFilter}`);
+  }, `signups:${tab}:${q}:${status}:${page}:${mailFilter}:${order}:${pageSize}`);
 
   const s = stats.data;
   const rows = list.data?.rows ?? [];
@@ -209,6 +299,8 @@ export function Signups() {
     setText("");
     setStatus("");
     setMailFilter("");
+    setOrder("new");
+    setPageSize(PAGE);
   };
 
   const mark = async (r: Row, next: "new" | "handled") => {
@@ -318,6 +410,45 @@ export function Signups() {
           Alles wissen…
         </Btn>
         {tab === "user" && (
+          <div className="flex gap-1.5" role="group" aria-label="Volgorde">
+            {(
+              [
+                ["new", "Nieuwste eerst"],
+                ["old", "Oudste eerst"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={order === id && pageSize === PAGE}
+                onClick={() => {
+                  setOrder(id);
+                  setPageSize(PAGE);
+                  setPage(1);
+                }}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${order === id && pageSize === PAGE ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-slate-600 ring-slate-300 hover:bg-slate-50"}`}
+              >
+                {label}
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-pressed={order === "old" && pageSize === WAVE}
+              title="De eerste 50 mensen die zich aanmeldden, op volgorde, met hun nummer en het exacte moment"
+              onClick={() => {
+                setOrder("old");
+                setPageSize(WAVE);
+                setMailFilter("");
+                setText("");
+                setPage(1);
+              }}
+              className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${order === "old" && pageSize === WAVE ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-slate-600 ring-slate-300 hover:bg-slate-50"}`}
+            >
+              Eerste 50
+            </button>
+          </div>
+        )}
+        {tab === "user" && (
           <div className="flex gap-1.5" role="group" aria-label="Filter op welkomstmail">
             {(
               [
@@ -381,9 +512,12 @@ export function Signups() {
           <Table>
             <thead>
               <tr>
+                <Th className="text-right">Nr.</Th>
                 <Th>E-mailadres</Th>
-                <Th>Aangemeld</Th>
+                <Th>Aangemeld (datum en tijd)</Th>
                 <Th>Welkomstmail</Th>
+                <Th>Taal</Th>
+                <Th>Antwoorden</Th>
                 <Th>Via</Th>
                 <Th />
               </tr>
@@ -391,10 +525,24 @@ export function Signups() {
             <tbody>
               {rows.map((r) => (
                 <Tr key={r.id}>
+                  <Td className="text-right tabular-nums text-slate-500">
+                    <span data-rank>{r.rank ?? "—"}</span>
+                  </Td>
                   <Td className="break-all">{r.email}</Td>
-                  <Td className="whitespace-nowrap text-slate-500">{nlDate(r.createdAt)}</Td>
+                  <Td className="whitespace-nowrap tabular-nums text-slate-500">{exactDate(r.createdAt)}</Td>
                   <Td>
                     <MailState r={r} />
+                  </Td>
+                  <Td className="uppercase text-slate-500">{r.language}</Td>
+                  <Td className="max-w-[16rem] text-slate-600">
+                    {r.answeredAt ? (
+                      <span className="block truncate text-xs" title={r.wish ?? undefined}>
+                        {r.interests.map((k) => INTEREST_LABEL[k] ?? k).join(", ") || "—"}
+                        {r.wish ? ` · “${r.wish}”` : ""}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-slate-400">nog niet</span>
+                    )}
                   </Td>
                   <Td className="text-slate-500">{via(r)}</Td>
                   <Td className="text-right">
@@ -456,11 +604,12 @@ export function Signups() {
             ))}
           </ul>
         )}
-        {total > PAGE && <Pager page={page} pageCount={Math.max(1, Math.ceil(total / PAGE))} total={total} onPage={setPage} />}
+        {total > pageSize && <Pager page={page} pageCount={Math.max(1, Math.ceil(total / pageSize))} total={total} onPage={setPage} />}
       </Panel>
 
       <h2 className="mb-2 mt-6 text-[13px] font-semibold uppercase tracking-wide text-slate-500">Meer: de welkomstmail en de cijfers</h2>
 
+      <WantsPanel answers={s?.answers} />
       <MailPanel info={mail.data ?? null} onChange={refresh} onNotice={setNotice} />
 
       <div className="mb-3 grid gap-3 lg:grid-cols-[1fr_1.2fr]">

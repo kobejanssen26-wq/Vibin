@@ -21,8 +21,11 @@ export const LANGUAGES = [
   { code: "fr", label: "Français" },
 ] as const;
 export type LangCode = (typeof LANGUAGES)[number]["code"];
-/** Launch language: Belgium-first product, so Dutch unless the visitor has chosen otherwise. */
-export const DEFAULT_LANG: LangCode = "nl";
+/**
+ * English unless the visitor has chosen otherwise (Settings or the footer). VIBIN is for everybody who lives in Belgium, also for the many
+ * people who do not speak Dutch or French, and the same choice will make later expansion easy. Nothing is guessed from the browser.
+ */
+export const DEFAULT_LANG: LangCode = "en";
 
 const EN = {
   "footer.vibin": "VIBIN",
@@ -296,6 +299,14 @@ const EN = {
   "config.radius": "Radius",
   "config.within": "Within {km} km",
   "config.budgetTitle": "Budget per person",
+  "config.ageTitle": "Who's coming?",
+  "config.ageHint": "Pick the youngest person in the group. We only show activities that person can join.",
+  "config.age.any": "No preference",
+  "config.age.3": "Under 6",
+  "config.age.6": "6+",
+  "config.age.12": "12+",
+  "config.age.16": "16+",
+  "config.age.18": "Adults only (18+)",
   "config.whenTitle": "When?",
   "config.dontKnowYet": "🤷 We don't know when yet",
   "config.dontKnowYetHint": "VIBIN runs a quick date vote after you match an activity.",
@@ -961,6 +972,14 @@ const NL: Partial<Record<Key, string>> = {
   "config.radius": "Straal",
   "config.within": "Binnen {km} km",
   "config.budgetTitle": "Budget per persoon",
+  "config.ageTitle": "Wie komt er mee?",
+  "config.ageHint": "Kies de jongste persoon in de groep. We tonen alleen activiteiten waar die persoon aan mee kan doen.",
+  "config.age.any": "Geen voorkeur",
+  "config.age.3": "Jonger dan 6",
+  "config.age.6": "6+",
+  "config.age.12": "12+",
+  "config.age.16": "16+",
+  "config.age.18": "Alleen volwassenen (18+)",
   "config.whenTitle": "Wanneer?",
   "config.dontKnowYet": "🤷 We weten het nog niet",
   "config.dontKnowYetHint": "VIBIN doet een korte datumstemming zodra jullie een activiteit matchen.",

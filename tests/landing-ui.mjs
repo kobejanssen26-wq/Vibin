@@ -24,6 +24,7 @@ const BAD_REQUEST = (url) => !/\/favicon|\/apple-touch|\/manifest/.test(url);
 
 async function open(browser, { width, height, mobile = false, js = true, reduced = false }) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile, javaScriptEnabled: js, reducedMotion: reduced ? "reduce" : "no-preference" });
+  if (!mobile) await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: h.BASE }).catch(() => {});
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(`pageerror: ${e}`));
@@ -79,7 +80,21 @@ async function main() {
     await page.getByRole("button", { name: "Keep me posted" }).click();
     await page.locator("#aanmelden .ok").waitFor({ timeout: 8000 });
     ok(`${label}: a plain thank-you replaces the field, announced to screen readers and focused`, /You're on the list!/.test(await page.locator("#aanmelden .ok").innerText()) && (await page.locator("#aanmelden .ok").getAttribute("role")) === "status" && (await page.evaluate(() => document.activeElement?.classList.contains("ok"))));
-    ok(`${label}: and nothing else is offered (no share buttons, no extra promises)`, (await page.locator("#aanmelden a, #aanmelden button").count()) === 0);
+    ok(`${label}: below the thank-you there is a share block and two optional questions (and nothing that promises anything)`, (await page.getByText("Doing this with your group?").isVisible()) && (await page.getByText("Two quick questions, if you like").isVisible()) && (await page.locator("#aanmelden .chip").count()) === 9);
+    ok(`${label}: the WhatsApp link needs no script and carries a link marked as coming from a friend`, ((await page.getByRole("link", { name: "WhatsApp" }).getAttribute("href")) ?? "").includes(encodeURIComponent("utm_source=share")));
+    if (!mobile) {
+      await page.getByRole("button", { name: "Copy link" }).click();
+      await page.getByRole("button", { name: "Link copied" }).waitFor();
+      ok(`${label}: "Copy link" copies the share link (a link marked as coming from a friend) and says so`, (await page.evaluate(() => navigator.clipboard.readText())).includes("utm_source=share&utm_medium=friend"));
+    }
+    await page.getByLabel("Sport & active", { exact: true }).check();
+    await page.getByLabel("Food & drink experiences", { exact: true }).check();
+    await page.getByLabel("Which activity do you definitely want to see in VIBIN?").fill("Indoor skydiving");
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await page.getByText("Thanks, that helps!").waitFor();
+    const answered = (await h.rows(`SELECT interests, wish FROM signups WHERE email = '${label}@gmail.com'`))[0];
+    ok(`${label}: the answers are sent without leaving the page and stored (ticked things, and the wish)`, JSON.parse(answered?.interests ?? "[]").join() === "sport,food" && answered.wish === "Indoor skydiving", answered);
+    ok(`${label}: the questions make way for a thank-you; the share block stays`, (await page.locator("#aanmelden form.ask").count()) === 0 && (await page.getByText("Doing this with your group?").isVisible()));
     ok(`${label}: there is a burst of confetti, and it clears itself away`, (await page.locator(".confetti i").count()) >= 20 && (await page.waitForFunction(() => document.querySelectorAll(".confetti").length === 0, null, { timeout: 5000 }).then(() => true, () => false)));
     await page.screenshot({ path: path.join(SHOTS, `landing-${label}-aangemeld.png`) });
     const row = (await h.rows(`SELECT * FROM signups WHERE email = '${label}@gmail.com'`))[0];
@@ -105,6 +120,40 @@ async function main() {
     await page.screenshot({ path: path.join(SHOTS, `landing-${label}-bedrijf.png`) });
     ok(`${label}: no sideways scrolling after all this, and still no script errors`, (await sideways(page)) <= 0 && errors.length === 0, errors.slice(0, 4));
     await ctx.close();
+  }
+
+  console.log("\n[4b] Language: English unless a visitor picks another one, with one click at the bottom");
+  {
+    const { ctx, page, errors } = await open(browser, { width: 1280, height: 900 });
+    await page.goto(`${h.BASE}/?utm_source=tiktok&utm_campaign=zomer`, { waitUntil: "domcontentloaded" });
+    ok("the page starts in English", (await page.locator("html").getAttribute("lang")) === "en" && (await page.getByRole("heading", { level: 1 }).innerText()) === "VIBIN is still in the making.");
+    const langs = page.getByRole("navigation", { name: "Language" });
+    ok("four languages to choose from at the bottom, English marked", (await langs.getByRole("link").allInnerTexts()).join("|") === "English|Nederlands|Français|Deutsch" && (await langs.getByRole("link", { name: "English" }).getAttribute("aria-current")) === "true");
+    await langs.getByRole("link", { name: "Nederlands" }).click();
+    await page.getByRole("heading", { name: "VIBIN is nog in de maak." }).waitFor();
+    ok("one click and the page is Dutch; the address keeps the advertisement", (await page.locator("html").getAttribute("lang")) === "nl" && /lang=nl/.test(page.url()) && /utm_source=tiktok/.test(page.url()), page.url());
+    await page.getByRole("textbox", { name: "Je e-mailadres", exact: true }).fill("taal.nl@gmail.com");
+    await page.getByRole("button", { name: "Hou me op de hoogte" }).click();
+    await page.locator("#aanmelden .ok").waitFor({ timeout: 8000 });
+    ok("the thank-you, the share block and the questions are Dutch too", /Je staat op de lijst!/.test(await page.locator("#aanmelden .ok").innerText()) && (await page.getByText("Doe je dit binnenkort met je groep?").isVisible()) && (await page.getByText("Twee korte vragen, als je wilt").isVisible()) && (await page.getByText("Spelletjes & escape rooms", { exact: true }).isVisible()));
+    ok("the address bar is cleaned up but keeps the language (a reload stays Dutch)", /lang=nl/.test(page.url()) && !/aangemeld/.test(page.url()));
+    const dutch = (await h.rows("SELECT language FROM signups WHERE email = 'taal.nl@gmail.com'"))[0];
+    ok("the person is stored with their language (their welcome mail will be Dutch)", dutch?.language === "nl", dutch);
+    await page.getByRole("navigation", { name: "Taal" }).getByRole("link", { name: "Deutsch" }).click();
+    await page.getByRole("heading", { name: "VIBIN ist noch in Arbeit." }).waitFor();
+    await page.getByRole("button", { name: "Halte mich auf dem Laufenden" }).waitFor();
+    ok("German works the same way", (await page.locator("html").getAttribute("lang")) === "de");
+    await page.getByRole("button", { name: "Halte mich auf dem Laufenden" }).click();
+    ok("a mistake is explained in German", /scheint nicht zu stimmen/.test(await page.locator("#email-msg").innerText()));
+    ok("no script errors", errors.length === 0, errors.slice(0, 3));
+    await ctx.close();
+    // the thank-you state on a very small phone: nothing sticks out
+    const small = await open(browser, { width: 320, height: 640, mobile: true });
+    await small.page.goto(`${h.BASE}/?aangemeld=ok&soort=gebruiker&t=an-0123456789abcdef.0123456789abcdef0123456789abcdef&lang=fr`, { waitUntil: "domcontentloaded" });
+    await small.page.getByText("Partager avec des amis").or(small.page.getByText("Partager sur WhatsApp")).first().waitFor().catch(() => {});
+    ok("the thank-you with the share block and the questions fits a 320 px phone (French, the longest words)", (await sideways(small.page)) <= 0 && small.errors.length === 0, [await sideways(small.page), small.errors.slice(0, 2)]);
+    await small.page.screenshot({ path: path.join(SHOTS, "landing-320-aangemeld-fr.png"), fullPage: true });
+    await small.ctx.close();
   }
 
   console.log("\n[5] Every width from a small phone to a wide screen");

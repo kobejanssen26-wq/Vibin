@@ -132,7 +132,7 @@ async function main() {
     await goto(page, "/admin/team");
     await page.locator("[data-owner-only]").waitFor();
     const only = await page.locator("[data-owner-only]").innerText();
-    ok("the owner sees what no team member can ever open", ["Back-ups", "Users", "Credential vault", "Settings", "Audit log", "Aanmeldingen", "Databasebeheer"].every((x) => only.includes(x)) && !/Activities|Support\b/.test(only), only);
+    ok("the owner sees what no team member can ever open", ["Back-ups", "Gebruikers", "Credential vault", "Settings", "Audit log", "Aanmeldingen", "Databasebeheer"].every((x) => only.includes(x)) && !/Activities|Support\b/.test(only), only);
     const row = page.locator("tr", { hasText: "staff@test.local" });
     await row.getByRole("button", { name: "Pauzeer" }).click(); // (the confirm dialog is accepted below)
     await page.waitForTimeout(100);
@@ -165,6 +165,13 @@ async function main() {
     ok("the list of people comes before the welcome-mail panel and the statistics", ys.tabs < ys.panel && ys.row < ys.panel && ys.panel < ys.stats, ys);
     await page.getByText("Verstuurd", { exact: true }).first().waitFor();
     ok("each person shows what happened to their welcome mail", (await page.locator("tr", { hasText: "anna@welcome-tests.dev" }).getByText("Verstuurd").count()) === 1);
+    ok("each person has a number in the line and the exact date and time (with seconds)", /^1$/.test((await page.locator("[data-rank]").first().innerText()).trim()) && /\d\d\/\d\d\/\d{4},? \d\d:\d\d:\d\d/.test(await page.locator("tr", { hasText: "anna@welcome-tests.dev" }).innerText()), await page.locator("tr", { hasText: "anna@welcome-tests.dev" }).innerText());
+    const order = page.getByRole("group", { name: "Volgorde" });
+    await order.getByRole("button", { name: "Oudste eerst" }).click();
+    ok("the order can be switched to oldest first", (await order.getByRole("button", { name: "Oudste eerst" }).getAttribute("aria-pressed")) === "true");
+    await order.getByRole("button", { name: "Eerste 50" }).click();
+    ok("…and 'Eerste 50' shows the first wave, oldest first, on one page", (await order.getByRole("button", { name: "Eerste 50" }).getAttribute("aria-pressed")) === "true" && (await page.locator("[data-rank]").first().innerText()).trim() === "1");
+    await order.getByRole("button", { name: "Nieuwste eerst" }).click();
     await page.getByRole("group", { name: "Filter op welkomstmail" }).getByRole("button", { name: "Wacht" }).click();
     await page.getByText("Niets gevonden met deze filters.").waitFor();
     await page.getByRole("group", { name: "Filter op welkomstmail" }).getByRole("button", { name: "Verstuurd" }).click();

@@ -16,7 +16,7 @@ type Ctx = { Bindings: Env; Variables: Vars };
  * also holds an app session (the owner testing the app, a returning user) must not be turned away by that session's CSRF check ("Invalid or missing
  * CSRF token"). Cross-site abuse of these routes is stopped by the same-origin rule (sameOriginWrites) and the rate limits.
  */
-const SESSION_FREE_PATHS = new Set(["/api/waitlist", "/api/access"]);
+const SESSION_FREE_PATHS = new Set(["/api/waitlist", "/api/waitlist/answers", "/api/access"]);
 
 /** `Authorization: Bearer <token>` — the token is the KV session id. */
 function bearer(c: { req: { header: (n: string) => string | undefined } }) {
