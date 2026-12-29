@@ -11,6 +11,7 @@
  * [6] people, filters, search, paging
  * [7] who may read the log and put things back (owner only), and what the log never shows
  * [8] the page in a browser (Dutch and English, a phone)
+ * [9] every change leaves a line, even where the route writes none of its own (the safety net)
  */
 import { createRequire } from "node:module";
 import { createHarness, CC } from "./helpers/harness.mjs";
@@ -188,6 +189,28 @@ async function main() {
   const sys = h.rows("SELECT COUNT(*) AS n FROM audit_log WHERE actor_type = 'system'")[0].n;
   r = await owner.call("GET", `${CC}/team-log?limit=100`);
   ok("what the system did on its own (back-ups) is not 'the team'", (r.data?.entries ?? []).every((e) => e.person !== null) || sys === 0);
+
+  console.log("\n[9] Every change leaves a line");
+  {
+    const before = h.rows("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'admin.request'")[0].n;
+    await owner.call("GET", `${CC}/categories`);
+    await owner.call("GET", `${CC}/activities`);
+    await owner.call("POST", `${CC}/milestones/seen`, {});
+    ok("reading, and marking a party as seen, leave no line", h.rows("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'admin.request'")[0].n === before);
+    const cats = (await owner.call("GET", `${CC}/categories`)).data.categories.map((c) => c.id);
+    r = await owner.call("POST", `${CC}/categories/reorder`, { ids: [...cats].reverse() });
+    ok("a change whose route writes no audit line of its own (re-ordering the categories) works", r.status === 200, [r.status, r.text.slice(0, 100)]);
+    r = await owner.call("GET", `${CC}/team-log?person=${ownerId}&q=reorder`);
+    const line = (r.data?.entries ?? []).find((e) => e.action === "admin.request");
+    ok("…and still leaves a plain line: who, when, which route (no body)", !!line && line.kind === "change" && line.details.method === "POST" && line.details.path === "/categories/reorder" && !/ids/.test(JSON.stringify(line)), line);
+    ok("…it cannot be put back (nothing to put back with one click) but it is there", line?.undoable === false);
+    const refused = await eli.call("PATCH", `${CC}/signups/biz0000001x`, { status: "handled" });
+    r = await owner.call("GET", `${CC}/team-log?person=${eliId}&only=denied`);
+    ok("a refused change is logged as the refusal it is, not as a change", refused.status === 403 && (r.data?.entries ?? []).some((e) => /denied/.test(e.action)) && !(r.data?.entries ?? []).some((e) => e.action === "admin.request"), [refused.status, (r.data?.entries ?? []).map((e) => e.action)]);
+    const again = h.rows("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'admin.request'")[0].n;
+    await owner.call("PUT", `${CC}/activities/a1`, { city: "Aalst" });
+    ok("a route that does write its own line does not get a second one", h.rows("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'admin.request'")[0].n === again);
+  }
 
   console.log("\n[8] The page");
   const browser = await chromium.launch();

@@ -51,6 +51,7 @@ const SECURITY = /(denied|rbac|role|permission|access|invite|recovery|mfa|login|
 
 /** What kind of thing an action is, for the little label and the filters. */
 export function kindOf(action: string): EntryKind {
+  if (action === "admin.request") return "change"; // the safety net: a change whose route writes no line of its own
   if (/denied/.test(action)) return "security";
   if (READ.test(action)) return "read";
   if (SEND.test(action)) return "send";

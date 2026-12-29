@@ -91,6 +91,7 @@ const SENTENCES: Record<string, string> = {
   "database.edit": "Edited a value in the database",
   "database.import_apply": "Imported an Excel file into the database",
   "database.undo": "Undid a database change",
+  "admin.request": "Made a change ({method} {path})",
   "milestones.rules_changed": "Changed the milestones",
   "milestones.rules_reset": "Put the milestones back to the standard",
   "files.write": "Saved a project file",
@@ -110,7 +111,7 @@ export function sentenceOf(e: Pick<Entry, "action" | "label" | "details">): stri
   }
   const base = SENTENCES[e.action];
   if (!base) return e.label ? `${humanize(e.action)}: ${e.label}` : humanize(e.action);
-  const vars: Record<string, string> = { label: e.label ? `“${e.label}”` : "", status: e.details.status ?? "", undid: e.details.undid ?? "" };
+  const vars: Record<string, string> = { label: e.label ? `“${e.label}”` : "", status: e.details.status ?? "", undid: e.details.undid ?? "", method: e.details.method ?? "", path: e.details.path ?? "" };
   return t(base, vars).replace(/\s+/g, " ").replace(/ ([,.:])/g, "$1").trim();
 }
 

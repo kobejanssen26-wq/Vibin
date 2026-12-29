@@ -98,4 +98,6 @@ export interface Vars {
   adminRole: "owner" | "admin" | "developer" | null;
   /** Permissions held by the admin account (the owner holds all of them). */
   adminPerms: string[];
+  /** Set by audit(): this request has already written its own line in the audit trail. */
+  audited?: boolean;
 }

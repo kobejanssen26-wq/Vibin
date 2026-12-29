@@ -107,6 +107,8 @@ async function main() {
   const errors = [];
   const newPage = async (ctx) => {
     const page = await ctx.newPage();
+    // (a picture on another site that the sandbox's network refuses is not a script error: say which address, so a real failure is not mistaken for it)
+    page.on("requestfailed", (r) => process.env.DEBUG_REQS && console.log("    failed request:", r.url().slice(0, 120), r.failure()?.errorText));
     page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 200)));
     page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`.slice(0, 200)));
     return page;

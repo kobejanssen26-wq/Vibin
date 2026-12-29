@@ -13,8 +13,9 @@ import { createHarness } from "./helpers/harness.mjs";
 const h = createHarness({ port: Number(process.env.PORT ?? 8907) });
 const { ok } = h;
 
+const PIX = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"; // a one-pixel picture: no network needed
 const act = (id, title, o = {}) => {
-  const e = { img: `https://img.test/${id}.jpg`, generic: 0, minAge: null, active: 1, cat: "sport", ...o };
+  const e = { img: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", generic: 0, minAge: null, active: 1, cat: "sport", ...o };
   const img = e.img === null ? "NULL" : `'${e.img}'`;
   const age = e.minAge === null ? "NULL" : e.minAge;
   return `INSERT INTO activities (id, provider_id, title, category_id, location_label, city, address, price_band, provider, website_url, status, active, lat, lng, description, image_url, image_is_generic, min_age)
@@ -77,7 +78,7 @@ async function main() {
   ok("an activity whose photo is taken away leaves the running deck", !q.data.queue.some((c) => c.activity.id === "own5"), q.data.queue.map((c) => c.activity.id));
   r = await U("POST", `/groups/${g1.gid}/swipe`, { activityId: "own5", value: "like" });
   ok("…and a vote on it is refused (a stale card)", r.status === 409, [r.status, r.text.slice(0, 100)]);
-  h.sql(`UPDATE activities SET image_url = 'https://img.test/own5.jpg' WHERE id = 'own5'`);
+  h.sql(`UPDATE activities SET image_url = '${PIX}' WHERE id = 'own5'`);
 
   console.log("\n[2] Who's coming?");
   const ages = { 3: "own1", 6: "own1,own2", 12: "own1,own2,own3", 16: "own1,own2,own3,own4", 18: "own1,own2,own3,own4,own5" };

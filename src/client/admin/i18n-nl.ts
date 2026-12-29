@@ -240,4 +240,5 @@ export const NL: Record<string, string> = {
   "Made a project file": "Maakte een projectbestand",
   "Close": "Sluiten",
   "Cancel": "Annuleren",
+  "Made a change ({method} {path})": "Voerde een wijziging uit ({method} {path})",
 };
