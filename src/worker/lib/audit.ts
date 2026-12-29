@@ -72,6 +72,7 @@ export async function audit(c: Ctx, entry: AuditEntry): Promise<void> {
       userAgent: c.req.header("user-agent")?.slice(0, 300) ?? null,
       createdAt: Math.floor(Date.now() / 1000),
     });
+    c.set("audited", true);
   } catch (err) {
     console.error("audit write failed:", entry.action, err);
   }

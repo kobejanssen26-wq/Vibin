@@ -9,7 +9,7 @@ import { getSetting, SETTINGS } from "./lib/system-settings";
 import { PREVIEW_COOKIE, PREVIEW_PASS_DAYS, signPass, verifyCode, verifyPass } from "./lib/preview-access";
 import { clientIp, rateLimit } from "./lib/ratelimit";
 import { withSession, requireAuth } from "./middleware/auth";
-import { withAdminSession, requireStaff, ccPermissionGate } from "./middleware/admin";
+import { withAdminSession, requireStaff, ccPermissionGate, traceChanges } from "./middleware/admin";
 import { canonicalOrigin, noStoreByDefault, requestLimits, sameOriginWrites, securityHeaders } from "./middleware/web-hardening";
 import { resolveAdminSession } from "./lib/admin-session";
 import { ADMIN_SESSION_COOKIE, isStaffRole } from "@shared/constants";
@@ -253,7 +253,7 @@ api.route("/admin/auth", adminAuth);
 
 const commandCenter = new Hono<Ctx>();
 // Owner or developer; developers only reach the areas whose permission they hold (default: owner only).
-commandCenter.use("*", withAdminSession, requireStaff(), ccPermissionGate());
+commandCenter.use("*", withAdminSession, requireStaff(), ccPermissionGate(), traceChanges());
 commandCenter.route("/", adminCcRoutes); // dashboards, analytics, browsers, CRM
 commandCenter.route("/", adminRoutes); // catalogue + moderation actions
 commandCenter.route("/", adminImportRoutes); // CSV template/preview/confirm

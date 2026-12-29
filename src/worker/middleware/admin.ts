@@ -170,6 +170,26 @@ export function ccPermissionGate(): MiddlewareHandler<Ctx> {
   };
 }
 
+/**
+ * Safety net for "every action is traceable": a change in the admin that succeeded and wrote no line of its own in the audit trail (the route has no
+ * audit() call yet) gets a plain one: who, when, which route. Never the request body. Previews and "seen" marks are not changes.
+ * Mounted after the permission gate, so a refused request is only logged as the refusal it is.
+ */
+export function traceChanges(): MiddlewareHandler<Ctx> {
+  return async (c, next) => {
+    await next();
+    const method = c.req.method;
+    if (method === "GET" || method === "HEAD" || method === "OPTIONS" || c.get("audited") || c.res.status >= 400) return;
+    const path = c.req.path.replace(/^\/api\/admin\/cc/, "") || "/";
+    if (/\/(seen|preview|check)$/.test(path)) return;
+    await audit(c, {
+      action: "admin.request",
+      targetType: "route",
+      meta: { method, path: path.replace(/\/[A-Za-z0-9_-]{12,}(?=\/|$)/g, "/:id").slice(0, 120) },
+    });
+  };
+}
+
 /** Extra per-route check, e.g. `requirePermission("files.write")` on a save endpoint. */
 export function requirePermission(perm: AdminPermission): MiddlewareHandler<Ctx> {
   return async (c, next) => {

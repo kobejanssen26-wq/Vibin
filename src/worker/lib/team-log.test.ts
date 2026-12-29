@@ -16,6 +16,7 @@ describe("kindOf", () => {
     expect(kindOf("team.permissions_changed")).toBe("security");
     expect(kindOf("outreach.send_selected")).toBe("send");
     expect(kindOf("something.unheard_of")).toBe("other");
+    expect(kindOf("admin.request")).toBe("change");
   });
 });
 
