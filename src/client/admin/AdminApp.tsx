@@ -34,7 +34,7 @@ import { ReportDetail } from "./pages/ReportDetail";
 import { Support } from "./pages/Support";
 import { SupportTicket } from "./pages/SupportTicket";
 import { Team } from "./pages/Team";
-import { DevHome } from "./pages/DevHome";
+import { Home } from "./pages/Home";
 import { FileAccess } from "./pages/FileAccess";
 import { SystemInfo } from "./pages/SystemInfo";
 import { Storage } from "./pages/Storage";
@@ -89,7 +89,8 @@ function AdminRoutes() {
   return (
     <Shell>
       <Routes>
-        <Route path="/" element={user?.role === "owner" ? <Dashboard /> : <DevHome />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/dashboard" element={<Guard need="owner"><Dashboard /></Guard>} />
         <Route path="/users" element={<Guard need="owner"><Users /></Guard>} />
         <Route path="/users/:id" element={<Guard need="owner"><UserDetail /></Guard>} />
         <Route path="/groups" element={<Guard need="owner"><Groups /></Guard>} />

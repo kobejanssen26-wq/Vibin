@@ -224,9 +224,13 @@ export async function sendPendingWelcomes(env: Env, opts: { limit?: number; retr
   )
     .bind(WELCOME_MAX_ATTEMPTS, nowSec() - CLAIM_TTL_SECONDS, limit)
     .all<{ id: string }>();
+  let first = true;
   for (const { id } of results ?? []) {
     const row = await claim(env, { id });
     if (!row) continue;
+    // The mail provider allows about two requests a second: with the real provider, leave a little room between two mails.
+    if (!first && env.APP_ENV === "production") await new Promise((done) => setTimeout(done, 600));
+    first = false;
     const r = await sendClaimed(env, row);
     if (r === "sent") run.sent++;
     else if (r === "skipped") run.skipped++;

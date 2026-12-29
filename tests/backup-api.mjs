@@ -73,6 +73,10 @@ async function main() {
   /* ================================================ [1] doors ================================================ */
   console.log("\n[1] Doors");
   const manager = await h1.joinViaInvite(owner, "manager@test.local", ["catalogue", "support", "files.read", "files.write", "documents.read", "documents.write", "storage.read", "storage.write", "partners.read", "partners.write", "contracts.read", "contracts.write", "finance.read", "finance.write", "events", "team.manage"], "Manager");
+  // (letting the manager in made a safety back-up on purpose, in the background; wait for it, then clear it: this test starts from "no back-up yet")
+  await h1.sleep(4000);
+  h1.sql("DELETE FROM backup_parts");
+  h1.sql("DELETE FROM backup_snapshots");
   let r = await new h1.Client().call("GET", B);
   ok("nobody signed out can open the back-ups (401)", r.status === 401, r.status);
   for (const [method, p, body] of [["GET", B], ["POST", B, {}], ["GET", `${B}/x`], ["POST", `${B}/x/verify`, {}], ["GET", `${B}/x/download`], ["POST", `${B}/x/restore`, { dryRun: true }], ["DELETE", `${B}/x`], ["PUT", `${B}/settings`, { auto: false }], ["GET", `${B}/files-check`]]) {

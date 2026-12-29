@@ -70,6 +70,10 @@ import { sendEmail, resetEmailBody } from "../lib/email";
 import { requireOwner, requirePendingAdmin, requireStaff } from "../middleware/admin";
 import { effectiveInvite, findOpenInvite, makeDeveloper } from "../lib/developer-access";
 import { loadPermissions } from "../lib/admin-rbac";
+import { afterResponse } from "../lib/background";
+import { ensureSafetySnapshot } from "../lib/backup";
+import { SAFETY_MAX_AGE } from "../lib/backup-policy";
+
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -621,6 +625,7 @@ app.post("/invite/accept", async (c) => {
 
   // An invitation never changes someone who is already on the team (their role and permissions stay).
   if (!(existing && isDelegatedRole(existing.role))) {
+    afterResponse(c, ensureSafetySnapshot(c.env, { actorId: inv.invitedBy, note: "Veiligheids-back-up: iemand kreeg toegang tot het beheerpaneel", maxAgeSeconds: SAFETY_MAX_AGE }));
     await makeDeveloper(c.env, userId, eff.permissions, inv.invitedBy);
   }
   await db.update(developerInvites).set({ acceptedAt: now }).where(eq(developerInvites.id, inv.id));

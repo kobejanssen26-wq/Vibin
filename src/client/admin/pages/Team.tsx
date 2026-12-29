@@ -4,6 +4,7 @@ import { AdminApiError } from "../api";
 import { useResource } from "../lib";
 import { PermPicker, type Perm } from "../components/PermPicker";
 import { RoleBadge } from "../roles";
+import { HUBS } from "../nav";
 import {
   Badge,
   Btn,
@@ -128,6 +129,25 @@ export function Team() {
     });
   };
 
+  /** Lock someone out right now (every session ends, they cannot sign in) without taking their settings away: the owner can undo it. */
+  const pause = (m: Member) => {
+    if (!window.confirm(`${m.displayName} nu pauzeren? Ze worden direct overal uitgelogd en kunnen niet meer inloggen, tot jij ze weer aanzet. Hun instellingen blijven bewaard.`)) return;
+    void run(`pause:${m.id}`, async () => {
+      await cc(`/users/${m.id}/status`, { method: "POST", body: { status: "suspended", reason: "Gepauzeerd door de eigenaar via Team en beveiliging" } });
+      setMsg({ tone: "ok", text: `${m.displayName} is gepauzeerd en direct uitgelogd.` });
+      reload();
+    });
+  };
+  const resume = (m: Member) =>
+    run(`resume:${m.id}`, async () => {
+      await cc(`/users/${m.id}/status`, { method: "POST", body: { status: "active" } });
+      setMsg({ tone: "ok", text: `${m.displayName} mag weer inloggen.` });
+      reload();
+    });
+
+  /** What no team member can ever open, whatever the owner ticks: the pages the menu marks "owner" (read from the menu itself, so it cannot go out of date). */
+  const ownerOnly = HUBS.flatMap((h) => h.tabs.filter((t) => t.need === "owner").map((t) => t.label));
+
   const revokeInvite = (i: Invite) =>
     run(`inv:${i.id}`, async () => {
       await cc(`/team/invites/${i.id}`, { method: "DELETE" });
@@ -158,6 +178,31 @@ export function Team() {
         </div>
       )}
 
+      {isOwner && (
+        <Panel
+          title="Dit kan geen teamlid, wat je ook aanvinkt"
+          subtitle="Beheerders en developers krijgen alleen wat je bij hen aanvinkt. Het volgende is er nooit voor hen: de server controleert dat bij elk verzoek, niet alleen de knoppen op het scherm."
+          className="mb-5"
+        >
+          <ul className="flex flex-wrap gap-1.5" data-owner-only>
+            {ownerOnly.map((x) => (
+              <li key={x}>
+                <Badge tone="slate">{x}</Badge>
+              </li>
+            ))}
+            <li>
+              <Badge tone="slate">De code van de server en de beheerschermen</Badge>
+            </li>
+            <li>
+              <Badge tone="slate">Alle sleutels en wachtwoorden van de site</Badge>
+            </li>
+          </ul>
+          <p className="mt-3 text-[13px] text-slate-600">
+            Teamleden kunnen hun eigen rechten niet vergroten en nooit die van jou aanpassen. Je kunt iemand altijd <strong>pauzeren</strong> (direct buiten, je kunt ze later weer aanzetten) of <strong>verwijderen</strong>. Voordat iemand toegang krijgt, maakt de site automatisch een veiligheids-back-up.
+          </p>
+        </Panel>
+      )}
+
       <Panel
         title="People with admin access"
         subtitle="The owner always has full control and can't be changed here. Admins and developers only get what is ticked. Roles are set per account under Users."
@@ -183,6 +228,11 @@ export function Team() {
                       {m.displayName} {m.isYou && <span className="text-xs font-normal text-slate-400">(you)</span>}
                     </div>
                     <div className="text-xs text-slate-500">{m.email}</div>
+                    {m.status !== "active" && (
+                      <div className="mt-1">
+                        <Badge tone="amber">Gepauzeerd</Badge>
+                      </div>
+                    )}
                   </Td>
                   <Td>
                     <RoleBadge role={m.role} />
@@ -230,6 +280,16 @@ export function Team() {
                             >
                               Permissions
                             </Btn>
+                            {isOwner &&
+                              (m.status === "active" ? (
+                                <Btn className="!py-1 !text-xs" loading={busy === `pause:${m.id}`} onClick={() => pause(m)}>
+                                  Pauzeer
+                                </Btn>
+                              ) : (
+                                <Btn className="!py-1 !text-xs" loading={busy === `resume:${m.id}`} onClick={() => void resume(m)}>
+                                  Hervat
+                                </Btn>
+                              ))}
                             <Btn variant="danger" className="!py-1 !text-xs" loading={busy === `rm:${m.id}`} onClick={() => remove(m)}>
                               Remove
                             </Btn>

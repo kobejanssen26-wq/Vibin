@@ -6,7 +6,7 @@ import { Badge, Btn, ErrorNote, Input, Loading, PageTitle, Panel, Table, Td, Th,
 
 interface Snapshot {
   id: string;
-  kind: "daily" | "manual" | "pre_restore" | "imported";
+  kind: "daily" | "manual" | "pre_restore" | "imported" | "pre_change";
   status: "running" | "ok" | "failed";
   createdAt: number;
   finishedAt: number | null;
@@ -44,7 +44,7 @@ interface Plan {
   totals: { add: number; change: number; remove: number };
 }
 
-const KIND: Record<Snapshot["kind"], string> = { daily: "Automatisch", manual: "Handmatig", pre_restore: "Herstelpunt", imported: "Uit bestand" };
+const KIND: Record<Snapshot["kind"], string> = { daily: "Automatisch", manual: "Handmatig", pre_restore: "Herstelpunt", imported: "Uit bestand", pre_change: "Veiligheidskopie" };
 const size = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const age = (h: number | null) => (h === null ? "" : h < 1 ? "minder dan een uur geleden" : h < 48 ? `${Math.round(h)} uur geleden` : `${Math.round(h / 24)} dagen geleden`);
 

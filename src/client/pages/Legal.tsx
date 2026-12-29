@@ -91,9 +91,12 @@ function Privacy() {
         campaign tags and the name of the website you came from) and the
         version of the notice you saw. We use it only to keep you informed about
         VIBIN, for example when it opens, on the basis of your consent
-        (Art. 6(1)(a)). We set no cookies
-        for this and we do not store your IP address. You can withdraw at any
-        time: email privacy@vibin.be and we delete your address.
+        (Art. 6(1)(a)). We send you one welcome email to confirm the sign-up.
+        We set no cookies for this and we do not store your IP address. You can
+        withdraw at any time: every email from us has a link that removes your
+        address from the list (we then keep only that address, marked &ldquo;do
+        not mail&rdquo;, so that nobody can add it again), or email
+        privacy@vibin.be and we delete it completely.
       </P>
       <P>
         If a company contacts us through the form for businesses, we store what

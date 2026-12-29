@@ -23,7 +23,7 @@ import { auditSystem } from "./audit";
 import { AppError, badRequest, notFound } from "./errors";
 import { newId } from "./id";
 
-export type BackupKind = "daily" | "manual" | "pre_restore" | "imported";
+export type BackupKind = "daily" | "manual" | "pre_restore" | "imported" | "pre_change";
 export type BackupStatus = "running" | "ok" | "failed";
 
 export const FORMAT_VERSION = 1;
@@ -54,7 +54,7 @@ export const manifestSchema = z.object({
   format: z.literal(FORMAT_VERSION),
   uid: z.string().min(8).max(64),
   createdAt: z.number().int(),
-  kind: z.enum(["daily", "manual", "pre_restore", "imported"]),
+  kind: z.enum(["daily", "manual", "pre_restore", "imported", "pre_change"]),
   migrations: z.array(z.string()).max(2000),
   tables: z.array(tableMeta).max(500),
   parts: z.array(partMeta).max(20000),
@@ -488,7 +488,7 @@ export interface PruneItem {
   createdAt: number;
   sizeBytes: number;
 }
-export const RETENTION = { daily: 7, weekly: 4, manual: 10, preRestore: 5, imported: 5, failedDays: 14 } as const;
+export const RETENTION = { daily: 7, weekly: 4, manual: 10, preRestore: 5, preChange: 5, imported: 5, failedDays: 14 } as const;
 
 /** Which snapshots may be deleted now. The newest good one is never among them. Pure: easy to test. */
 export function pickPrunable(items: PruneItem[], now: number, maxTotalBytes: number): string[] {
@@ -518,11 +518,12 @@ export function pickPrunable(items: PruneItem[], now: number, maxTotalBytes: num
   for (const d of dailies) if (!keepDaily.has(d.id)) drop.add(d.id);
   keepNewest("manual", RETENTION.manual);
   keepNewest("pre_restore", RETENTION.preRestore);
+  keepNewest("pre_change", RETENTION.preChange);
   keepNewest("imported", RETENTION.imported);
   // too much in total: remove the oldest of what is left (automatic first), never the protected one
   let total = good.filter((i) => !drop.has(i.id)).reduce((n, i) => n + i.sizeBytes, 0);
   if (total > maxTotalBytes) {
-    const order: BackupKind[] = ["daily", "imported", "manual", "pre_restore"];
+    const order: BackupKind[] = ["daily", "imported", "manual", "pre_change", "pre_restore"];
     const candidates = [...good].filter((i) => !drop.has(i.id) && !protectedIds.has(i.id)).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.createdAt - b.createdAt);
     for (const c of candidates) {
       if (total <= maxTotalBytes) break;
@@ -532,6 +533,22 @@ export function pickPrunable(items: PruneItem[], now: number, maxTotalBytes: num
   }
   for (const id of protectedIds) drop.delete(id);
   return [...drop];
+}
+
+/**
+ * A safety back-up right before something risky (someone gets access to the admin, a whole list is wiped). When a good back-up is already
+ * younger than `maxAgeSeconds` that one is as good, and nothing new is made. Throws when a back-up was needed and could not be made.
+ */
+export async function ensureSafetySnapshot(env: Env, opts: { actorId: string | null; note: string; maxAgeSeconds: number }): Promise<{ made: boolean; id: string }> {
+  const newest = await env.DB.prepare("SELECT id, created_at FROM backup_snapshots WHERE status = 'ok' ORDER BY created_at DESC, rowid DESC LIMIT 1").first<{ id: string; created_at: number }>();
+  if (newest && nowSec() - newest.created_at < opts.maxAgeSeconds) return { made: false, id: newest.id };
+  const made = await createSnapshot(env, { kind: "pre_change", actorId: opts.actorId, note: opts.note });
+  try {
+    await pruneSnapshots(env);
+  } catch {
+    /* clearing out old ones can wait for the next run */
+  }
+  return { made: true, id: made.id };
 }
 
 export async function pruneSnapshots(env: Env): Promise<string[]> {

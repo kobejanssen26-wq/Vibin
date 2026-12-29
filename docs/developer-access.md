@@ -1,5 +1,7 @@
 # Roles, developer access & the admin File Manager
 
+> For the owner, in plain Dutch: what a team member can and cannot do, how to pause someone, and what is tested: see [`team-access.md`](team-access.md).
+
 Additions to the Command Center (`/admin`): a **role per account** (user / admin / developer, next to the single
 owner), a **Team / Developers** page, a **File Manager** that lets authorised people read and edit the project's
 front-end source from the admin panel — into a **review branch**, never straight onto the live code — and a separate

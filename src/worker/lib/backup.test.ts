@@ -26,6 +26,20 @@ describe("pickPrunable", () => {
     expect(kept.filter((i) => i.kind === "pre_restore")).toHaveLength(RETENTION.preRestore);
     expect(kept.filter((i) => i.kind === "imported")).toHaveLength(RETENTION.imported);
   });
+  it("keeps the newest 5 safety back-ups taken before a risky change (access given, a list wiped)", () => {
+    const items = [...Array.from({ length: 9 }, (_, i) => snap("pre_change", i)), snap("daily", 0)];
+    const drop = new Set(pickPrunable(items, NOW, GB));
+    const kept = items.filter((i) => !drop.has(i.id));
+    expect(kept.filter((i) => i.kind === "pre_change")).toHaveLength(RETENTION.preChange);
+    expect(kept.filter((i) => i.kind === "pre_change").map((i) => i.id)).toEqual(items.slice(0, RETENTION.preChange).map((i) => i.id)); // the newest ones
+  });
+  it("when space runs short the automatic ones go first and the safety ones last", () => {
+    const items = [snap("daily", 1, { sizeBytes: 600 }), snap("pre_change", 2, { sizeBytes: 600 }), snap("pre_restore", 3, { sizeBytes: 600 }), snap("daily", 0, { sizeBytes: 100 })];
+    const drop = pickPrunable(items, NOW, 1500);
+    expect(drop).toContain(items[0]!.id); // the older daily goes first
+    expect(drop).not.toContain(items[2]!.id);
+    expect(drop).not.toContain(items[3]!.id); // the newest good one is never dropped
+  });
   it("drops failed ones only after two weeks, so the error can still be read", () => {
     const fresh = snap("daily", 3, { status: "failed" });
     const old = snap("daily", 30, { status: "failed" });

@@ -10,13 +10,15 @@ import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
 import { signups } from "../db/schema";
 import { audit } from "../lib/audit";
-import { badRequest, notFound } from "../lib/errors";
+import { badRequest, conflict, notFound } from "../lib/errors";
 import { intParam } from "../lib/query";
 import { parseBody } from "../lib/validate";
 import { exportSignupsCsv, isSignupId, listSignups, signupStats, type ListQuery, type SignupKind } from "../lib/signups";
 import { renderWelcomeMail, sendPendingWelcomes, sendWelcomeTest, welcomeStatus, WELCOME_BATCH } from "../lib/signup-mail";
 import { setSetting, SETTINGS } from "../lib/system-settings";
 import { rateLimitLocal } from "../lib/ratelimit";
+import { ensureSafetySnapshot } from "../lib/backup";
+import { PURGE_MAX_AGE } from "../lib/backup-policy";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -94,6 +96,13 @@ app.get("/export", async (c) => {
 /** Wipe a whole list (all people, or all companies) after the launch message was sent, or after a flood of rubbish. Asks for the word WISSEN so it cannot happen by accident. */
 app.post("/purge", async (c) => {
   const body = await parseBody(c, z.object({ kind: z.enum(["user", "business"]), confirm: z.literal("WISSEN") }));
+  // Wiping a list cannot be undone, so a back-up comes first: no back-up, no wiping.
+  try {
+    await ensureSafetySnapshot(c.env, { actorId: actor(c) || null, note: `Veiligheids-back-up vóór het wissen van alle ${body.kind === "user" ? "wachtlijst-aanmeldingen" : "bedrijfsaanvragen"}`, maxAgeSeconds: PURGE_MAX_AGE });
+  } catch (e) {
+    await audit(c, { action: "signups.purge_refused", targetType: "signups", meta: { kind: body.kind, why: "no safety back-up" } });
+    throw conflict(`Er kon geen veiligheids-back-up gemaakt worden, dus er is niets gewist. ${e instanceof Error ? e.message : ""}`.trim());
+  }
   const res = await c.env.DB.prepare("DELETE FROM signups WHERE kind = ?1").bind(body.kind).run();
   const deleted = res.meta?.changes ?? 0;
   await audit(c, { action: "signups.purge", targetType: "signups", meta: { kind: body.kind, deleted } });

@@ -84,7 +84,7 @@ async function main() {
     await page.getByRole("heading", { name: "Systeeminformatie" }).waitFor();
     await page.getByText("Alles samen draait bij één bedrijf").waitFor();
     ok(`(${label}) the page opens on the overview and says VIBIN runs at Cloudflare`, (await page.getByText("Alles samen draait bij één bedrijf").count()) > 0);
-    ok(`(${label}) the sidebar has the page`, label === "phone" || (await page.locator("aside").innerText()).includes("Systeeminformatie"));
+    ok(`(${label}) the page is a tab of the Systeem section, and the section is in the menu`, (await page.getByRole("navigation", { name: "Onderdelen van Systeem" }).innerText()).includes("Systeeminformatie") && (label === "phone" || (await page.locator("aside").innerText()).includes("Systeem")));
     // every tab shows its own content
     const tabs = [
       ["Schema", "Hoe de onderdelen met elkaar verbonden zijn"],
@@ -497,7 +497,7 @@ async function main() {
     await page.goto(`${h.BASE}/admin/partners`, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Bedrijven & Partners" }).waitFor();
     if (!phone) await page.getByText("Er zijn nog geen bedrijven").waitFor();
-    ok(`(${label}) the list page loads and the sidebar has the new entries`, phone || /Bedrijven & Partners[\s\S]*Contracten[\s\S]*Financiën/.test(await page.locator("aside").first().innerText()));
+    ok(`(${label}) the list page loads and the Bedrijven section has the new tabs`, /Bedrijven & Partners[\s\S]*Contracten[\s\S]*Financiën/.test(await page.getByRole("navigation", { name: "Onderdelen van Bedrijven" }).innerText()));
 
     // add a company: a typo in the enterprise number is explained next to the field
     await page.getByRole("button", { name: "Nieuw bedrijf" }).click();
@@ -726,7 +726,7 @@ async function main() {
     await page.getByRole("heading", { name: "Karting Gent" }).waitFor();
     const t = await page.locator("body").innerText();
     ok("…the company page has no edit buttons, and no tabs for contracts or money", (await page.getByRole("button", { name: "Aanpassen" }).count()) === 0 && (await page.getByRole("tab", { name: /Contracten/ }).count()) === 0 && (await page.getByRole("tab", { name: "Financiën" }).count()) === 0 && !/Nieuw contract/.test(t));
-    ok("…and the menu has no Contracten / Financiën", !/Contracten|Financiën/.test(await page.locator("aside").first().innerText()));
+    ok("…and the menu and the tabs have no Contracten / Financiën", !/Contracten|Financiën/.test(await page.locator("aside").first().innerText()) && (await page.getByRole("navigation", { name: /Onderdelen van/ }).count()) === 0);
     await page.goto(`${h.BASE}/admin/contracts`, { waitUntil: "domcontentloaded" });
     await page.getByText("No access").waitFor();
     await ctx.close();
@@ -736,7 +736,7 @@ async function main() {
     await p2.goto(`${h.BASE}/admin/finance`, { waitUntil: "domcontentloaded" });
     await p2.getByRole("heading", { name: "Financiën" }).waitFor();
     ok("someone with only finance rights sees the finance overview", /Openstaand per bedrijf/.test(await p2.locator("body").innerText()));
-    ok("…and the menu shows Financiën only", /Financiën/.test(await p2.locator("aside").first().innerText()) && !/Bedrijven & Partners/.test(await p2.locator("aside").first().innerText()));
+    ok("…and the menu offers the Bedrijven section with nothing but Financiën in it", /Bedrijven/.test(await p2.locator("aside").first().innerText()) && !/Bedrijven & Partners|Contracten/.test(await p2.locator("aside").first().innerText()) && (await p2.getByRole("navigation", { name: /Onderdelen van/ }).count()) === 0);
     await ctx2.close();
   }
 
@@ -747,13 +747,19 @@ async function main() {
     const phone = label === "phone";
     if (!phone) {
       // (the first pass starts without any back-up; the phone pass comes after it and finds one already there)
+      // (letting a team member in earlier made a safety back-up on purpose: clear those, so the "no back-up yet" warning can be seen)
+      h.sql("DELETE FROM backup_parts");
+      h.sql("DELETE FROM backup_snapshots");
       await page.goto(`${h.BASE}/admin`, { waitUntil: "domcontentloaded" });
       await page.getByRole("status").filter({ hasText: "Er is nog geen back-up gemaakt." }).waitFor();
       ok(`(${label}) before the first back-up every admin page shows a warning bar, with a link to Back-ups`, (await page.getByRole("link", { name: "Naar de back-ups" }).count()) === 1);
       const side = (await page.locator("aside").first().innerText()).replace(/\s+/g, " ");
-      const heads = ["DASHBOARD", "ACTIVITEITEN", "BEDRIJVEN", "BESTANDEN", "DATABASE", "SYSTEEM"].map((x) => side.indexOf(x));
-      ok(`(${label}) the menu has six sections, in this order: Dashboard, Activiteiten, Bedrijven, Bestanden, Database, Systeem`, heads.every((x, i) => x >= 0 && (i === 0 || x > heads[i - 1])), heads);
-      ok(`(${label}) every page is still in the menu (nothing was lost)`, ["Users", "Groups", "Activities", "Swipe Manager", "Outreach", "Databasebeheer", "Bedrijven & Partners", "Contracten", "Financiën", "Bestanden", "Project files (code)", "Back-ups", "Systeeminformatie", "Audit log", "Credential vault", "Settings", "Analytics", "Reports", "Support", "File access"].every((x) => side.includes(x)));
+      const heads = ["WERK", "MENSEN", "CIJFERS EN SYSTEEM"].map((x) => side.indexOf(x));
+      ok(`(${label}) the menu has three groups, in this order: Werk, Mensen, Cijfers en systeem`, heads.every((x, i) => x >= 0 && (i === 0 || x > heads[i - 1])), heads);
+      const sections = ["Home", "Aanmeldingen", "Activiteiten", "Events en aanbieders", "Bedrijven", "Bestanden", "Support", "Gebruikers", "Team en beveiliging", "Cijfers", "Gegevens en back-ups", "Systeem"];
+      ok(`(${label}) the menu is short: Home and eleven sections, not thirty pages`, sections.every((x) => side.includes(x)) && (await page.locator("aside").first().getByRole("link").count()) <= 17, (await page.locator("aside").first().getByRole("link").count()));
+      const homeText = await page.locator("[data-home-sections]").innerText();
+      ok(`(${label}) every page is still reachable: the Home buttons show them all as tabs (nothing was lost)`, ["Users", "Groups", "Activities", "Swipe Manager", "Outreach", "Databasebeheer", "Bedrijven & Partners", "Contracten", "Financiën", "Bestanden", "Project files (code)", "Back-ups", "Systeeminformatie", "Audit log", "Credential vault", "Settings", "Analytics", "Funnel & retention", "Dashboard", "Reports", "Support", "File access", "Aanmeldingen", "Live events", "Providers", "Categories", "Data quality", "Catalogus-kwaliteit", "System health", "Errors", "Feature flags", "Team / Developers"].every((x) => homeText.includes(x)), homeText.length);
       await page.getByRole("link", { name: "Naar de back-ups" }).click();
       await page.getByRole("heading", { name: "Back-ups", exact: true }).waitFor();
       await page.getByText("Er is nog geen back-up gemaakt.").first().waitFor();

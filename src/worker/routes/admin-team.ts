@@ -34,6 +34,10 @@ import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
 import { rateLimit } from "../lib/ratelimit";
 import { audit } from "../lib/audit";
 import { canGrant } from "../lib/admin-rbac";
+import { afterResponse } from "../lib/background";
+import { ensureSafetySnapshot } from "../lib/backup";
+import { SAFETY_MAX_AGE } from "../lib/backup-policy";
+
 import {
   createInvite,
   makeDeveloper,
@@ -259,6 +263,7 @@ app.post("/developers", async (c) => {
   if (isDelegatedRole(user.role)) {
     throw conflict("That person is already on the team. The owner can change their role under Users.");
   }
+  afterResponse(c, ensureSafetySnapshot(c.env, { actorId: a.id, note: "Veiligheids-back-up: iemand kreeg toegang tot het beheerpaneel", maxAgeSeconds: SAFETY_MAX_AGE }));
   await makeDeveloper(c.env, user.id, perms, a.id, body.role);
   await audit(c, {
     action: "team.developer_added",

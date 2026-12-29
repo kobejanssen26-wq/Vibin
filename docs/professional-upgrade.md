@@ -289,3 +289,12 @@ Het adres `/` geeft status 200 (advertentieplatforms keuren dat goed); andere ad
 De aanmeldingen staan in **Admin → Aanmeldingen** (alleen de eigenaar): cijfers, per advertentie het aantal bezoeken en aanmeldingen, een **linkmaker** voor je advertenties, CSV-download, "Zet in Bedrijven & Partners" bij een bedrijf,
 en alles wissen na de lancering. Er worden geen cookies gezet en geen IP-adressen bewaard. Alles staat uitgelegd in `docs/landing-page.md`.
 Nieuwe tabellen: `signups` en `landing_daily` (migratie `0022_signups.sql`, alleen toevoegingen; `deploy.bat` voert die zelf uit). Tests: `tests/landing-api.mjs` en `tests/landing-ui.mjs`.
+
+## 17. Beheerpaneel: Home, een kort menu met tabbladen, en teamleden (december 2026)
+
+- **Home** (`/admin`): grote knoppen per onderdeel, met een zin over wat erin zit en de pagina's als kleine labels. Boven de knoppen (alleen voor de eigenaar): vier getallen (wachtlijst, bedrijven om te bekijken, gebruikers, laatste back-up) en "Dit heeft aandacht nodig". Een teamlid ziet alleen de knoppen van wat hij mag.
+- **Kort menu**: Home en elf onderdelen in drie groepen (Werk · Mensen · Cijfers en systeem), niet meer dertig pagina's. De pagina's van een onderdeel staan als **tabbladen** bovenaan (Activiteiten: Activities, Categories, Swipe Manager, Data quality, Catalogus-kwaliteit; Bedrijven: Bedrijven & Partners, Contracten, Financiën, Outreach; enzovoort). Alle pagina's hebben hun eigen adres behouden; er is niets weggehaald. Het oude Dashboard is nu het eerste tabblad van **Cijfers** (`/admin/dashboard`). Het menu staat in één bestand: `src/client/admin/nav.ts`.
+- **Aanmeldingen** toont eerst de lijst met mensen, daaronder de welkomstmail en de cijfers.
+- **Team en beveiliging**: wat alleen de eigenaar kan, **Pauzeer / Hervat** per teamlid, een veiligheids-back-up voordat iemand toegang krijgt of een lijst wordt gewist. Zie `docs/team-access.md`.
+- Tests: `tests/admin-home-ui.mjs` (Home, menu, tabbladen, telefoon, Team-pagina, Aanmeldingen) en `tests/team-security.mjs`.
+

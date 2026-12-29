@@ -284,65 +284,6 @@ export function Signups() {
         <StatTile label="Aanmeldingen per bezoek" value={s ? pct(users30, s.views.total) : "—"} hint="wachtlijst, laatste 30 dagen" />
       </div>
 
-      <MailPanel info={mail.data ?? null} onChange={refresh} onNotice={setNotice} />
-
-      <div className="mb-3 grid gap-3 lg:grid-cols-[1fr_1.2fr]">
-        <Panel title="Laatste 30 dagen" subtitle="Nieuwe mensen op de wachtlijst per dag">
-          {stats.loading && !s ? (
-            <Loading />
-          ) : (
-            <>
-              <MiniBars data={days.map((d) => d.users)} height={64} color="#3155ff" />
-              <p className="mt-2 flex justify-between text-[11px] text-slate-400">
-                <span>{days[0]!.day}</span>
-                <span>
-                  {fmtNum(days.reduce((n, d) => n + d.users, 0))} in totaal · vandaag {fmtNum(days[days.length - 1]!.users)}
-                </span>
-              </p>
-            </>
-          )}
-        </Panel>
-        <LinkMaker />
-      </div>
-
-      <Panel
-        title="Waar komen ze vandaan?"
-        subtitle="Per advertentie of link, laatste 30 dagen. Bezoeken tellen alleen mensen, geen robots of linkvoorbeelden, en slaan geen persoon of cookie op."
-        className="mb-3"
-        bodyClassName="p-0"
-      >
-        {s && s.sources.length === 0 ? (
-          <p className="p-4 text-[13px] text-slate-500">
-            Nog geen gegevens. Gebruik hierboven de linkmaker voor je advertenties: dan zie je hier welke advertentie hoeveel bezoekers en aanmeldingen oplevert.
-          </p>
-        ) : (
-          <Table>
-            <thead>
-              <tr>
-                <Th>Bron</Th>
-                <Th>Campagne</Th>
-                <Th className="text-right">Bezoeken</Th>
-                <Th className="text-right">Wachtlijst</Th>
-                <Th className="text-right">Bedrijven</Th>
-                <Th className="text-right">Per bezoek</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {(s?.sources ?? []).map((r, i) => (
-                <Tr key={`${r.source}|${r.campaign}|${i}`}>
-                  <Td>{r.source || <span className="text-slate-400">direct / onbekend</span>}</Td>
-                  <Td>{r.campaign || <span className="text-slate-400">—</span>}</Td>
-                  <Td className="text-right tabular-nums">{fmtNum(r.views)}</Td>
-                  <Td className="text-right tabular-nums">{fmtNum(r.users)}</Td>
-                  <Td className="text-right tabular-nums">{fmtNum(r.businesses)}</Td>
-                  <Td className="text-right tabular-nums">{r.views > 0 ? pct(r.users + r.businesses, r.views) : "—"}</Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-      </Panel>
-
       <div className="mb-2 flex flex-wrap items-center gap-2" role="tablist" aria-label="Soort aanmelding">
         {(
           [
@@ -434,7 +375,7 @@ export function Signups() {
           <Loading />
         ) : rows.length === 0 ? (
           <p className="p-6 text-center text-[13px] text-slate-500">
-            {q || status ? "Niets gevonden met deze filters." : tab === "user" ? "Nog niemand op de wachtlijst. Zodra iemand zich aanmeldt op de beginpagina, zie je dat hier." : "Nog geen bedrijven die contact zochten."}
+            {q || status || mailFilter ? "Niets gevonden met deze filters." : tab === "user" ? "Nog niemand op de wachtlijst. Zodra iemand zich aanmeldt op de beginpagina, zie je dat hier." : "Nog geen bedrijven die contact zochten."}
           </p>
         ) : tab === "user" ? (
           <Table>
@@ -516,6 +457,67 @@ export function Signups() {
           </ul>
         )}
         {total > PAGE && <Pager page={page} pageCount={Math.max(1, Math.ceil(total / PAGE))} total={total} onPage={setPage} />}
+      </Panel>
+
+      <h2 className="mb-2 mt-6 text-[13px] font-semibold uppercase tracking-wide text-slate-500">Meer: de welkomstmail en de cijfers</h2>
+
+      <MailPanel info={mail.data ?? null} onChange={refresh} onNotice={setNotice} />
+
+      <div className="mb-3 grid gap-3 lg:grid-cols-[1fr_1.2fr]">
+        <Panel title="Laatste 30 dagen" subtitle="Nieuwe mensen op de wachtlijst per dag">
+          {stats.loading && !s ? (
+            <Loading />
+          ) : (
+            <>
+              <MiniBars data={days.map((d) => d.users)} height={64} color="#3155ff" />
+              <p className="mt-2 flex justify-between text-[11px] text-slate-400">
+                <span>{days[0]!.day}</span>
+                <span>
+                  {fmtNum(days.reduce((n, d) => n + d.users, 0))} in totaal · vandaag {fmtNum(days[days.length - 1]!.users)}
+                </span>
+              </p>
+            </>
+          )}
+        </Panel>
+        <LinkMaker />
+      </div>
+
+      <Panel
+        title="Waar komen ze vandaan?"
+        subtitle="Per advertentie of link, laatste 30 dagen. Bezoeken tellen alleen mensen, geen robots of linkvoorbeelden, en slaan geen persoon of cookie op."
+        className="mb-3"
+        bodyClassName="p-0"
+      >
+        {s && s.sources.length === 0 ? (
+          <p className="p-4 text-[13px] text-slate-500">
+            Nog geen gegevens. Gebruik hierboven de linkmaker voor je advertenties: dan zie je hier welke advertentie hoeveel bezoekers en aanmeldingen oplevert.
+          </p>
+        ) : (
+          <Table>
+            <thead>
+              <tr>
+                <Th>Bron</Th>
+                <Th>Campagne</Th>
+                <Th className="text-right">Bezoeken</Th>
+                <Th className="text-right">Wachtlijst</Th>
+                <Th className="text-right">Bedrijven</Th>
+                <Th className="text-right">Per bezoek</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {(s?.sources ?? []).map((r, i) => (
+                <Tr key={`${r.source}|${r.campaign}|${i}`}>
+                  <Td>{r.source || <span className="text-slate-400">direct / onbekend</span>}</Td>
+                  <Td>{r.campaign || <span className="text-slate-400">—</span>}</Td>
+                  <Td className="text-right tabular-nums">{fmtNum(r.views)}</Td>
+                  <Td className="text-right tabular-nums">{fmtNum(r.users)}</Td>
+                  <Td className="text-right tabular-nums">{fmtNum(r.businesses)}</Td>
+                  <Td className="text-right tabular-nums">{r.views > 0 ? pct(r.users + r.businesses, r.views) : "—"}</Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
       </Panel>
 
       {removing && (

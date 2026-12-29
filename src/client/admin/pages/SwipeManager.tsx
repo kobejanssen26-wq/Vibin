@@ -538,7 +538,7 @@ export function SwipeManager() {
             </span>
           </div>
 
-          <div className="relative mx-auto h-[clamp(420px,calc(100dvh-26rem),680px)] w-full max-w-xl">
+          <div className="relative mx-auto h-[clamp(340px,calc(100dvh-29.5rem),680px)] w-full max-w-xl">
             {loading && <div className="absolute inset-0 grid place-items-center rounded-3xl bg-white ring-1 ring-slate-200"><Loading label="Activiteiten laden…" /></div>}
             {!loading && loadErr && <div className="absolute inset-0 grid place-items-center rounded-3xl bg-white p-6 ring-1 ring-slate-200"><div className="space-y-3"><ErrorNote message={loadErr} /><Btn onClick={() => setFilters((f) => ({ ...f }))}>Opnieuw proberen</Btn></div></div>}
             {!loading && !loadErr && !current && !leaving && (

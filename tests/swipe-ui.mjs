@@ -176,7 +176,7 @@ async function main() {
   await sleep(600);
   ok("toetsen in een invoerveld doen niets met de kaart (geen z/Backspace/pijl-acties)", dbq("SELECT COUNT(*) AS n FROM owner_activity_decisions")[0].n === 2, dbq("SELECT activity_id, decision FROM owner_activity_decisions"));
   await page.getByLabel("Zoeken").fill("");
-  await page.locator("body").click({ position: { x: 5, y: 5 } });
+  await page.locator("body").click({ position: { x: 700, y: 5 } });
 
   console.log("\nsleep met de muis");
   const card = front();

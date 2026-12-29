@@ -55,6 +55,10 @@ import { loadPermissions } from "../lib/admin-rbac";
 import { SETTINGS, getSetting, setSetting } from "../lib/system-settings";
 import { PREVIEW_CODE_MAX, PREVIEW_CODE_MIN, makeStoredCode } from "../lib/preview-access";
 import { pageParam } from "../lib/query";
+import { afterResponse } from "../lib/background";
+import { ensureSafetySnapshot } from "../lib/backup";
+import { SAFETY_MAX_AGE } from "../lib/backup-policy";
+
 import { likeContains } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
@@ -651,6 +655,7 @@ app.put("/users/:id/role", async (c) => {
     const next = normalizePermissions(
       body.permissions ?? (isDelegatedRole(target.role) ? before : ROLE_PRESETS[body.role]),
     );
+    afterResponse(c, ensureSafetySnapshot(c.env, { actorId: c.get("adminUserId") ?? null, note: "Veiligheids-back-up: iemand kreeg toegang tot het beheerpaneel", maxAgeSeconds: SAFETY_MAX_AGE }));
     await makeDeveloper(c.env, id, next, c.get("adminUserId")!, body.role);
     permissions = next;
   }

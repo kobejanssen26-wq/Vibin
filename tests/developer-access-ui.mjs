@@ -180,10 +180,12 @@ async function main() {
   await dp.getByRole("button", { name: "Confirm" }).click();
   await dp.getByText("Two-factor enabled").waitFor();
   await dp.getByRole("button", { name: "I've saved them" }).click();
-  await dp.getByRole("heading", { name: /Welcome, Dev UI/ }).waitFor();
+  await dp.getByRole("heading", { name: /Welkom, Dev UI/ }).waitFor();
   ok("developer lands on their own dashboard", true);
   const nav = (await dp.locator("aside").innerText()).replace(/\s+/g, " ");
-  ok("sidebar shows only permitted areas", /Project files/.test(nav) && /Activities/.test(nav) && !/Users/.test(nav) && !/Settings/.test(nav) && !/Credential vault/.test(nav) && !/Outreach/.test(nav) && !/Team \/ Developers/.test(nav) && !/Swipe/.test(nav) && !/File access/.test(nav), nav);
+  const homeTabs = await dp.locator("[data-home-sections]").innerText();
+  ok("sidebar shows only permitted areas", /Bestanden/.test(nav) && /Activiteiten/.test(nav) && !/Gebruikers/.test(nav) && !/Systeem/.test(nav) && !/Cijfers/.test(nav) && !/Gegevens en back-ups/.test(nav) && !/Aanmeldingen/.test(nav), nav);
+  ok("…and the Home buttons list only the permitted pages (no Users, Settings, Credential vault, Outreach, Team, Swipe, File access)", /Project files/.test(homeTabs) && /Activities/.test(homeTabs) && !/Users/.test(homeTabs) && !/Settings/.test(homeTabs) && !/Credential vault/.test(homeTabs) && !/Outreach/.test(homeTabs) && !/Team \/ Developers/.test(homeTabs) && !/Swipe/.test(homeTabs) && !/File access/.test(homeTabs), homeTabs);
   await dp.screenshot({ path: path.join(SHOTS, "dev-dashboard.png") });
   await dp.goto(`${BASE}/admin/users`);
   await dp.getByText("No access").waitFor();
@@ -249,7 +251,7 @@ async function main() {
   await sleep(300);
   ok("going to another folder asks before discarding", dialogs.some((d) => /niet zijn opgeslagen/i.test(d)), dialogs);
   ok("…and stays on README.md when you say no", (await op.locator(".cm-content").innerText()).includes("EDITED-BY-TEST"));
-  await op.getByRole("link", { name: "Dashboard" }).click();
+  await op.getByRole("link", { name: "Home", exact: true }).click();
   await sleep(300);
   ok("leaving the page asks too (in-app navigation)", dialogs.filter((d) => /niet zijn opgeslagen/i.test(d)).length >= 2 && op.url().endsWith("/admin/files"), { n: dialogs.length, url: op.url() });
   await op.locator(".cm-content").click();
@@ -309,8 +311,8 @@ async function main() {
   await op.goto(`${BASE}/admin/documents`);
   await op.getByRole("heading", { name: "Documents", exact: true }).waitFor();
   await folderTree(op).getByRole("button", { name: "contracts", exact: true }).waitFor();
-  const sidebar = await op.locator("aside").first().innerText();
-  ok("the sidebar has a Documents entry next to the project files (the code File Manager)", /Documents/.test(sidebar) && /Project files/.test(sidebar), sidebar);
+  const sidebar = await op.getByRole("navigation", { name: "Onderdelen van Bestanden" }).innerText();
+  ok("the Bestanden tabs have a Documents entry next to the project files (the code File Manager)", /Documents/.test(sidebar) && /Project files/.test(sidebar), sidebar);
   ok("the tree starts at the Documents folder (not the whole project)", (await folderTree(op).getByRole("button", { name: "letters", exact: true }).count()) > 0 && (await folderTree(op).getByRole("button", { name: "src", exact: true }).count()) === 0 && (await folderTree(op).getByRole("button", { name: "Documents", exact: true }).count()) === 1);
   await goFolder(op, "contracts");
   await openFromList(op, "partner.md");
@@ -350,8 +352,8 @@ async function main() {
     accessDialogs.push(d.message());
     await d.accept();
   });
-  const ownerNav = await op.locator("aside").first().innerText();
-  ok("the owner's sidebar has File access next to File Manager and Documents", /File access/.test(ownerNav), ownerNav);
+  const ownerNav = await op.getByRole("navigation", { name: "Onderdelen van Bestanden" }).innerText();
+  ok("the owner's Bestanden tabs have File access next to File Manager and Documents", /File access/.test(ownerNav) && /Documents/.test(ownerNav) && /Project files/.test(ownerNav), ownerNav);
   await op.goto(`${BASE}/admin/file-access`);
   await op.getByRole("heading", { name: "File access" }).waitFor();
   await op.getByText("Vergrendeld: alleen ik").first().waitFor();
