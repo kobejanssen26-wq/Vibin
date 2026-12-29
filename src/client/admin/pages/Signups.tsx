@@ -136,7 +136,7 @@ export function Signups() {
         }
       />
       <p className="-mt-2 mb-3 max-w-3xl text-xs text-slate-500">
-        Wie zich heeft aangemeld op de beginpagina: mensen die willen weten wanneer VIBIN live gaat, en bedrijven die contact zoeken. Alleen jij ziet dit. Een CSV-bestand opent in Excel.
+        Wie zich heeft aangemeld op de beginpagina: mensen die op de hoogte willen blijven van VIBIN, en bedrijven die contact zoeken. Alleen jij ziet dit. Een CSV-bestand opent in Excel.
       </p>
 
       {notice && (

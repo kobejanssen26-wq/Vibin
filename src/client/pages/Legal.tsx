@@ -89,8 +89,9 @@ function Privacy() {
         If you put your email address on the waiting list on our home page, we
         store it with the time, the advertisement or link that brought you (its
         campaign tags and the name of the website you came from) and the
-        version of the notice you saw. We use it only to tell you when VIBIN
-        opens, on the basis of your consent (Art. 6(1)(a)). We set no cookies
+        version of the notice you saw. We use it only to keep you informed about
+        VIBIN, for example when it opens, on the basis of your consent
+        (Art. 6(1)(a)). We set no cookies
         for this and we do not store your IP address. You can withdraw at any
         time: email privacy@vibin.be and we delete your address.
       </P>
@@ -124,8 +125,8 @@ function Privacy() {
         Data is kept while your account is active. When you delete your account,
         personal data is removed immediately; group content you created may be
         retained in anonymised form so other members’ plans stay intact.
-        Waiting-list addresses are kept until we have told you that VIBIN is
-        open, or until you ask us to delete them.
+        Waiting-list addresses are kept until VIBIN has opened and we have told
+        you, or until you ask us to delete them.
       </P>
       <H>Contact</H>
       <P>privacy@vibin.be</P>

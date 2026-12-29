@@ -102,7 +102,7 @@ async function adminCall(method, p, body) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** The public landing page ("binnenkort"): the home address answers 200 with it, so an advertisement or a shared link lands on a working page. */
-const isLanding = (r) => r.status === 200 && r.text.includes("Binnenkort beschikbaar") && r.text.includes('action="/api/waitlist"');
+const isLanding = (r) => r.status === 200 && r.text.includes('data-page="landing"') && r.text.includes('action="/api/waitlist"');
 const CACHE_WAIT = 16_000; // the worker caches maintenance settings for 15 s
 
 let server;
@@ -176,9 +176,9 @@ async function main() {
 
   console.log("\n[C] with the pass cookie");
   r = await req("GET", "/", { cookie: pass1 });
-  ok("page opens the real app (200, not coming-soon)", r.status === 200 && !r.text.includes("Binnenkort beschikbaar"), r.status);
+  ok("page opens the real app (200, not coming-soon)", r.status === 200 && !r.text.includes('data-page="landing"'), r.status);
   r = await req("GET", "/groups/abc", { cookie: pass1 });
-  ok("deep link opens the app too", r.status === 200 && !r.text.includes("Binnenkort beschikbaar"), r.status);
+  ok("deep link opens the app too", r.status === 200 && !r.text.includes('data-page="landing"'), r.status);
   r = await req("GET", "/api/status", { cookie: pass1 });
   ok("status: maintenance false, preview true", r.data?.maintenance === false && r.data?.preview === true, r.data);
   r = await req("GET", "/api/categories", { cookie: pass1 });
@@ -241,7 +241,7 @@ async function main() {
   ok("the code the owner set opens the site", r.status === 200 && /vibin_preview=/.test(r.setCookie), r.status);
   const pass3 = r.setCookie.split(";")[0];
   r = await req("GET", "/", { cookie: pass3 });
-  ok("…and the page loads with that pass", r.status === 200 && !r.text.includes("Binnenkort beschikbaar"), r.status);
+  ok("…and the page loads with that pass", r.status === 200 && !r.text.includes('data-page="landing"'), r.status);
   r = await adminCall("PUT", "/api/admin/cc/settings", { key: "preview_access_code", value: "" });
   ok("owner clears the code", r.status === 200, r);
   r = await adminCall("GET", "/api/admin/cc/settings");

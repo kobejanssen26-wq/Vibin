@@ -38,7 +38,7 @@ async function main() {
   const owner = await h.ownerSetup();
   await owner.call("PUT", `${CC}/settings`, { key: "maintenance_mode", value: "1" });
   let probe = await fetch(BASE + "/");
-  for (let i = 0; i < 25 && !(await probe.text()).includes("Binnenkort beschikbaar"); i++) {
+  for (let i = 0; i < 25 && !(await probe.text()).includes('data-page="landing"'); i++) {
     await h.sleep(1000);
     probe = await fetch(BASE + "/");
   }
@@ -48,27 +48,27 @@ async function main() {
     console.log(`\n[1] The page on a ${label}`);
     const { ctx, page, errors } = await open(browser, { width, height, mobile });
     await page.goto(`${BASE}/?utm_source=instagram&utm_medium=advertentie&utm_campaign=lancering`, { waitUntil: "networkidle" });
-    await page.waitForTimeout(900);
-    ok(`${label}: the headline and the sign-up are on screen at once, without scrolling`, await (async () => {
+    ok(`${label}: the headline and the e-mail field are on screen at once, without scrolling`, await (async () => {
       const h1 = await page.locator("h1").boundingBox();
-      const btn = await page.getByRole("button", { name: "Zet me op de lijst" }).first().boundingBox();
+      const btn = await page.getByRole("button", { name: "Blijf op de hoogte" }).boundingBox();
       return !!h1 && !!btn && h1.y >= 0 && btn.y + btn.height <= height;
     })());
-    ok(`${label}: one h1, language is Dutch, title mentions VIBIN`, (await page.locator("h1").count()) === 1 && (await page.locator("html").getAttribute("lang")) === "nl" && /VIBIN/.test(await page.title()));
+    ok(`${label}: one h1 that says where things stand, language is Dutch, title mentions VIBIN`, (await page.locator("h1").count()) === 1 && (await page.locator("h1").innerText()) === "VIBIN is nog in de maak." && (await page.locator("html").getAttribute("lang")) === "nl" && /VIBIN/.test(await page.title()));
     ok(`${label}: no sideways scrolling`, (await sideways(page)) <= 0, await sideways(page));
     ok(`${label}: no script errors, blocked requests or policy violations`, errors.length === 0, errors.slice(0, 4));
-    ok(`${label}: the text is readable (body text at least 15 px)`, (await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".lede")).fontSize))) >= 15);
+    ok(`${label}: the text is readable (at least 16 px)`, (await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".lede")).fontSize))) >= 16);
+    ok(`${label}: it is short (no more than two screens of text and no pictures but the logo)`, (await page.evaluate(() => document.documentElement.scrollHeight)) <= (mobile ? 2000 : 1500) && (await page.locator("img").count()) === 0 && (await page.locator("svg").count()) === 1, await page.evaluate(() => document.documentElement.scrollHeight));
     await page.screenshot({ path: path.join(SHOTS, `landing-${label}-boven.png`) });
     await page.screenshot({ path: path.join(SHOTS, `landing-${label}-volledig.png`), fullPage: true });
-    const tapTargets = await page.evaluate(() => [...document.querySelectorAll("button, a.btn, .field input, .nav a, summary")].filter((e) => e.offsetParent).map((e) => [e.textContent.trim().slice(0, 20), Math.round(e.getBoundingClientRect().height)]));
-    ok(`${label}: buttons and fields are big enough to tap (44 px)`, tapTargets.every(([, hgt]) => hgt >= 40), tapTargets.filter(([, hgt]) => hgt < 40));
+    const tapTargets = await page.evaluate(() => [...document.querySelectorAll("button, input:not([type=hidden]):not([tabindex='-1']), textarea, summary, a.to-biz, a.brand")].filter((e) => e.offsetParent).map((e) => [(e.textContent || e.name || "").trim().slice(0, 20), Math.round(e.getBoundingClientRect().height)]));
+    ok(`${label}: buttons and fields are big enough to tap (40 px)`, tapTargets.every(([, hgt]) => hgt >= 40), tapTargets.filter(([, hgt]) => hgt < 40));
 
-    console.log(`\n[2] Signing up as a person (${label})`);
-    const emailField = page.getByRole("textbox", { name: /Zet je op de lijst/ }).first();
+    console.log(`\n[2] Staying informed: a person puts their address in (${label})`);
+    const emailField = page.getByRole("textbox", { name: "Je e-mailadres", exact: true });
     const countBefore = Number((await h.rows("SELECT count(*) AS n FROM signups"))[0].n);
     await emailField.fill("jan@");
-    await page.getByRole("button", { name: "Zet me op de lijst" }).first().click();
-    ok(`${label}: a wrong address gets a clear message and is not sent`, /lijkt niet te kloppen/.test(await page.locator("#email-hero-msg").innerText()) && (await page.locator("#email-hero-msg").getAttribute("role")) === "alert");
+    await page.getByRole("button", { name: "Blijf op de hoogte" }).click();
+    ok(`${label}: a wrong address gets a clear message and is not sent`, /lijkt niet te kloppen/.test(await page.locator("#email-msg").innerText()) && (await page.locator("#email-msg").getAttribute("role")) === "alert");
     ok(`${label}: nothing was stored`, Number((await h.rows("SELECT count(*) AS n FROM signups"))[0].n) === countBefore);
     await emailField.fill(`${label}@gmial.com`);
     await emailField.blur();
@@ -76,13 +76,13 @@ async function main() {
     ok(`${label}: a typo in a well-known domain is caught, with a one-tap fix`, await hint.isVisible());
     await hint.click();
     ok(`${label}: the fix is applied`, (await emailField.inputValue()) === `${label}@gmail.com`);
-    await page.getByRole("button", { name: "Zet me op de lijst" }).first().click();
+    await page.getByRole("button", { name: "Blijf op de hoogte" }).click();
     await page.locator("#aanmelden .ok").waitFor({ timeout: 8000 });
-    ok(`${label}: a thank-you replaces the form, announced to screen readers and focused`, (await page.locator("#aanmelden .ok").getAttribute("role")) === "status" && (await page.evaluate(() => document.activeElement?.classList.contains("ok"))));
-    ok(`${label}: it offers to share through WhatsApp with a tagged link`, (await page.getByRole("link", { name: "Deel via WhatsApp" }).getAttribute("href")).includes("utm_source%3Ddelen"));
+    ok(`${label}: a plain thank-you replaces the field, announced to screen readers and focused`, /Bedankt\./.test(await page.locator("#aanmelden .ok").innerText()) && (await page.locator("#aanmelden .ok").getAttribute("role")) === "status" && (await page.evaluate(() => document.activeElement?.classList.contains("ok"))));
+    ok(`${label}: and nothing else is offered (no share buttons, no extra promises)`, (await page.locator("#aanmelden a, #aanmelden button").count()) === 0);
     await page.screenshot({ path: path.join(SHOTS, `landing-${label}-aangemeld.png`) });
     const row = (await h.rows(`SELECT * FROM signups WHERE email = '${label}@gmail.com'`))[0];
-    ok(`${label}: stored with the advertisement from the address bar`, row?.kind === "user" && row.utm_source === "instagram" && row.utm_medium === "advertentie" && row.utm_campaign === "lancering", row);
+    ok(`${label}: stored with the advertisement from the address bar and the version of the notice`, row?.kind === "user" && row.utm_source === "instagram" && row.utm_medium === "advertentie" && row.utm_campaign === "lancering" && row.consent_version === "landing-2026-12-v2", row);
     ok(`${label}: the address bar is cleaned up (a reload shows the form again)`, !/aangemeld/.test(page.url()));
 
     console.log(`\n[3] A company writes in (${label})`);
@@ -96,17 +96,11 @@ async function main() {
     await page.locator("#biz-message").fill("Wij hebben 12 banen en zoeken groepen op weekdagen.");
     await page.getByRole("button", { name: "Neem contact met me op" }).click();
     await page.locator("#zakelijk .ok").waitFor({ timeout: 8000 });
-    ok(`${label}: a thank-you replaces the company form`, /Bedankt voor je bericht/.test(await page.locator("#zakelijk .ok").innerText()));
+    ok(`${label}: a plain thank-you replaces the company form`, /We hebben je bericht ontvangen/.test(await page.locator("#zakelijk .ok").innerText()));
     const biz = (await h.rows("SELECT * FROM signups WHERE kind = 'business' AND email = 'info@bowling-destrike.be'"))[0];
     ok(`${label}: stored with company, contact, website and message`, biz?.company === "Bowling De Strike" && biz.name === "Piet Janssens" && biz.website === "https://www.bowling-destrike.be/" && /12 banen/.test(biz.message), biz);
     await page.screenshot({ path: path.join(SHOTS, `landing-${label}-bedrijf.png`) });
-
-    console.log(`\n[4] The rest of the page (${label})`);
-    const faq = page.locator("details", { hasText: "Wat doen jullie met mijn e-mailadres?" }).first();
-    await faq.locator("summary").click();
-    ok(`${label}: a question opens and shows the privacy answer with a link`, await faq.locator("a[href='/privacy']").isVisible());
-    ok(`${label}: no sideways scrolling after all this`, (await sideways(page)) <= 0);
-    ok(`${label}: still no script errors`, errors.length === 0, errors.slice(0, 4));
+    ok(`${label}: no sideways scrolling after all this, and still no script errors`, (await sideways(page)) <= 0 && errors.length === 0, errors.slice(0, 4));
     await ctx.close();
   }
 
@@ -116,21 +110,18 @@ async function main() {
     for (const w of [320, 360, 390, 430, 600, 768, 900, 1024, 1280, 1920]) {
       await page.setViewportSize({ width: w, height: 800 });
       await page.goto(BASE + "/", { waitUntil: "load" });
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(150);
       const over = await sideways(page);
-      const device = await page.locator(".device").boundingBox();
-      const toast = await page.locator(".toast").boundingBox();
-      const inside = (b) => !!b && b.x >= -1 && b.x + b.width <= w + 1;
       // the page hides sideways overflow (so it cannot scroll), which would also hide a button cut off at the edge: look at every box
       const cut = await page.evaluate(() => {
         const W = window.innerWidth;
         return [...document.querySelectorAll("body *")]
-          .filter((el) => !el.closest(".stage") && !el.closest("svg") && !el.closest(".hp") && !el.closest("template"))
+          .filter((el) => !el.closest("svg") && !el.closest(".hp") && !el.closest("template"))
           .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > W + 0.5 || r.left < -0.5); })
           .slice(0, 5)
           .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0]}`);
       });
-      ok(`${w} px: nothing sticks out or is cut off at the edge, the phone picture and its match badge stay on screen`, over <= 0 && cut.length === 0 && inside(device) && inside(toast), { over, cut, device, toast });
+      ok(`${w} px: nothing sticks out or is cut off at the edge`, over <= 0 && cut.length === 0, { over, cut });
       if ([320, 768, 1920].includes(w)) await page.screenshot({ path: path.join(SHOTS, `landing-breedte-${w}.png`) });
     }
     ok("no errors at any width", errors.length === 0, errors.slice(0, 3));
@@ -141,41 +132,42 @@ async function main() {
   {
     const { ctx, page, errors } = await open(browser, { width: 1280, height: 800, js: false });
     await page.goto(`${BASE}/?utm_source=tiktok&utm_campaign=zomer`, { waitUntil: "load" });
-    await page.getByRole("textbox", { name: /Zet je op de lijst/ }).first().fill("zonder.js@example.com");
-    await Promise.all([page.waitForURL(/aangemeld=ok/), page.getByRole("button", { name: "Zet me op de lijst" }).first().click()]);
-    ok("a plain form post works and comes back to a thank-you", /Top, je staat op de lijst/.test(await page.locator("body").innerText()) && /soort=gebruiker/.test(page.url()));
+    await page.getByRole("textbox", { name: "Je e-mailadres", exact: true }).fill("zonder.js@example.com");
+    await Promise.all([page.waitForURL(/aangemeld=ok/), page.getByRole("button", { name: "Blijf op de hoogte" }).click()]);
+    ok("a plain form post works and comes back to a thank-you", /We laten je weten wanneer er iets te zien is/.test(await page.locator("body").innerText()) && /soort=gebruiker/.test(page.url()));
     const row = (await h.rows("SELECT * FROM signups WHERE email = 'zonder.js@example.com'"))[0];
     ok("…with the advertisement carried in hidden fields", row?.utm_source === "tiktok" && row.utm_campaign === "zomer", row);
     await page.goto(BASE + "/", { waitUntil: "load" });
-    await page.getByRole("textbox", { name: /Zet je op de lijst/ }).first().fill("geen-adres");
-    await Promise.all([page.waitForURL(/aangemeld=fout/), page.getByRole("button", { name: "Zet me op de lijst" }).first().click()]);
-    ok("a mistake comes back with a message next to the form", /lijkt niet te kloppen/.test(await page.locator("#aanmelden").innerText()) && !(await page.locator("#email-hero").count() === 0));
+    await page.getByRole("textbox", { name: "Je e-mailadres", exact: true }).fill("geen-adres");
+    await Promise.all([page.waitForURL(/aangemeld=fout/), page.getByRole("button", { name: "Blijf op de hoogte" }).click()]);
+    ok("a mistake comes back with a message next to the field", /lijkt niet te kloppen/.test(await page.locator("#aanmelden").innerText()) && (await page.locator("#email").count()) === 1);
     await page.goto(BASE + "/", { waitUntil: "load" });
     await page.locator("#biz-company").fill("Zonder JS BV");
     await page.locator("#biz-email").fill("zonder-js@bedrijf.be");
     await Promise.all([page.waitForURL(/aangemeld=ok.*soort=bedrijf/), page.getByRole("button", { name: "Neem contact met me op" }).click()]);
-    ok("a company can write in without JavaScript too", /Bedankt voor je bericht/.test(await page.locator("#zakelijk").innerText()));
+    ok("a company can write in without JavaScript too", /We hebben je bericht ontvangen/.test(await page.locator("#zakelijk").innerText()));
     ok("no errors", errors.length === 0, errors.slice(0, 3));
     await ctx.close();
   }
 
-  console.log("\n[7] Keyboard and reduced motion");
+  console.log("\n[7] Keyboard, structure and no movement");
   {
-    const { ctx, page } = await open(browser, { width: 1280, height: 800, reduced: true });
+    const { ctx, page } = await open(browser, { width: 1280, height: 800 });
     await page.goto(BASE + "/", { waitUntil: "load" });
     await page.keyboard.press("Tab");
     ok("the first Tab offers to skip to the content", (await page.evaluate(() => document.activeElement?.textContent)) === "Naar de inhoud");
     await page.keyboard.press("Enter");
-    await page.getByRole("textbox", { name: /Zet je op de lijst/ }).first().fill("toets@example.com");
+    const names = await page.evaluate(() => [...document.querySelectorAll("input:not([type=hidden]):not([tabindex='-1']), textarea")].filter((e) => e.offsetParent).map((e) => !!(e.labels?.length || e.getAttribute("aria-label"))));
+    ok("every visible field has a label", names.length >= 6 && names.every(Boolean), names);
+    const levels = await page.evaluate(() => [...document.querySelectorAll("h1,h2,h3,h4")].map((e) => Number(e.tagName[1])));
+    ok("there is one h1 and one h2 (no cards, no feature headings)", levels.join("") === "12", levels.join(""));
+    ok("the page has one banner, one main and one footer, and every section is inside main", (await page.getByRole("banner").count()) === 1 && (await page.getByRole("main").count()) === 1 && (await page.getByRole("contentinfo").count()) === 1 && (await page.evaluate(() => document.querySelectorAll("body > section").length)) === 0);
+    ok("nothing moves (no animations, no transitions)", await page.evaluate(() => document.getAnimations().length === 0 && ["h1", ".lede", ".btn", "input"].every((s) => { const st = getComputedStyle(document.querySelector(s)); return st.animationName === "none" && st.transitionDuration === "0s"; })));
+    ok("no gradients, shadows or blur anywhere on the page", await page.evaluate(() => [...document.querySelectorAll("body *")].every((el) => { const st = getComputedStyle(el); return !/gradient/.test(st.backgroundImage) && st.boxShadow === "none" && st.filter === "none" && st.backdropFilter === "none"; })));
+    await page.getByRole("textbox", { name: "Je e-mailadres", exact: true }).fill("toets@example.com");
     await page.keyboard.press("Enter");
     await page.locator("#aanmelden .ok").waitFor({ timeout: 8000 });
     ok("Enter in the e-mail field signs up", (await h.rows("SELECT count(*) AS n FROM signups WHERE email = 'toets@example.com'"))[0].n == 1);
-    ok("with reduced motion nothing moves", await page.evaluate(() => [".rise", ".c1", ".toast", ".live"].every((s) => { const el = document.querySelector(s); return !el || getComputedStyle(el).animationName === "none"; })));
-    ok("the page has one banner, one main and one footer, and every section is inside main", (await page.getByRole("banner").count()) === 1 && (await page.getByRole("main").count()) === 1 && (await page.getByRole("contentinfo").count()) === 1 && (await page.evaluate(() => document.querySelectorAll("body > section").length)) === 0);
-    const names = await page.evaluate(() => [...document.querySelectorAll("input:not([type=hidden]):not([tabindex='-1']), textarea")].filter((e) => e.offsetParent).map((e) => !!(e.labels?.length || e.getAttribute("aria-label"))));
-    ok("every visible field has a label", names.length >= 7 && names.every(Boolean), names);
-    const levels = await page.evaluate(() => [...document.querySelectorAll("h1,h2,h3")].map((e) => Number(e.tagName[1])));
-    ok("the headings go in order (no level skipped)", levels.every((l, i) => i === 0 || l <= levels[i - 1] + 1), levels.join(""));
     await ctx.close();
   }
 
@@ -186,18 +178,19 @@ async function main() {
     await Promise.all([page.waitForURL(/\/privacy$/), page.locator("footer a[href='/privacy']").click()]);
     await page.locator("#root").getByText(/privacy/i).first().waitFor({ timeout: 10000 });
     ok("the privacy statement opens while the site is switched off", /privacy/i.test(await page.locator("#root").innerText()) && !(await page.locator("#root").innerText()).includes("Back shortly"));
+    ok("…and it covers the wait list and company enquiries", /Waiting list and business enquiries/.test(await page.locator("#root").innerText()));
     // the app reloads itself once when its service worker takes over (first visit): let that settle before looking at the page
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(1500);
     await page.screenshot({ path: path.join(SHOTS, "landing-privacy.png"), timeout: 15000 }).catch(() => {});
     await page.locator("a[href='/']").first().click();
-    await page.locator("h1", { hasText: "Eindelijk een plan" }).waitFor({ timeout: 10000 });
+    await page.locator("h1", { hasText: "in de maak" }).waitFor({ timeout: 10000 });
     ok("the way back from the privacy statement leads to the landing page", true);
     await page.goto(BASE + "/terms", { waitUntil: "networkidle" });
     await page.locator("#root").getByText(/terms|voorwaarden/i).first().waitFor({ timeout: 10000 });
     ok("the terms open as well", true);
     await page.goto(BASE + "/groups/abc", { waitUntil: "load" });
-    ok("any other address shows the landing page", await page.locator("h1", { hasText: "Eindelijk een plan" }).isVisible());
+    ok("any other address shows the landing page", await page.locator("h1", { hasText: "in de maak" }).isVisible());
     ok("no errors", errors.filter((e) => !/503/.test(e)).length === 0, errors.slice(0, 3));
     await ctx.close();
   }

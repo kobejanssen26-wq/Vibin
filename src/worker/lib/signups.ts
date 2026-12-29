@@ -19,7 +19,7 @@ export const SIGNUP_KINDS = ["user", "business"] as const;
 export type SignupKind = (typeof SIGNUP_KINDS)[number];
 
 /** The notice shown next to the form. Bump it whenever that text changes: each sign-up keeps the version its owner saw. */
-export const CONSENT_VERSION = "landing-2026-12-v1";
+export const CONSENT_VERSION = "landing-2026-12-v2";
 
 /** Below this many people the count is not shown on the page: a small number does not persuade anyone. */
 export const SOCIAL_PROOF_MIN = 25;

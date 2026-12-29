@@ -11,6 +11,8 @@ import { createHarness, CC } from "./helpers/harness.mjs";
 
 const h = createHarness({ port: Number(process.env.PORT ?? 8890) });
 const { ok, BASE } = h;
+/** The landing page marks itself; the app (index.html) never does. */
+const isLandingHtml = (text) => text.includes('data-page="landing"');
 const PHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 
 /** A plain request that does NOT follow redirects (a form post answers with one). */
@@ -38,13 +40,14 @@ async function main() {
   /* The Worker keeps the maintenance switch in memory for up to 15 s: wait until the new page shows. */
   await owner.call("PUT", `${CC}/settings`, { key: "maintenance_mode", value: "1" });
   let home = await raw("GET", "/");
-  for (let i = 0; i < 25 && !home.text.includes("Binnenkort beschikbaar"); i++) {
+  for (let i = 0; i < 25 && !isLandingHtml(home.text); i++) {
     await h.sleep(1000);
     home = await raw("GET", "/");
   }
 
   console.log("\n[1] What a visitor gets while the site is in binnenkort mode");
   ok("the home page answers 200 (so an advertisement or a shared link lands on a working page)", home.status === 200, home.status);
+  ok("…a small page that says where things stand and nothing more about the product", Buffer.byteLength(home.text) < 16000 && home.text.includes("VIBIN is nog in de maak.") && !/swipe|match|catalogus/i.test(home.text.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "")));
   ok("…as an HTML page, never stored by a cache", /text\/html/.test(home.headers.get("content-type") ?? "") && /no-store/.test(home.headers.get("cache-control") ?? ""));
   ok("…with the sign-up form, the company form and the privacy link", home.text.includes('action="/api/waitlist"') && home.text.includes('data-signup="business"') && home.text.includes('href="/privacy"'));
   ok("…and the page policy: scripts only from our own site, no framing, no sniffing", /script-src 'self'/.test(home.headers.get("content-security-policy") ?? "") && /frame-ancestors 'none'/.test(home.headers.get("content-security-policy") ?? "") && home.headers.get("x-content-type-options") === "nosniff");
@@ -58,9 +61,9 @@ async function main() {
   r = await raw("HEAD", "/");
   ok("a HEAD request (what a link checker sends) answers 200 too", r.status === 200, r.status);
   r = await raw("GET", "/groups/abc");
-  ok("any other address shows the page with status 503, 'try later' and noindex", r.status === 503 && r.headers.get("retry-after") === "3600" && /noindex,nofollow/.test(r.text) && r.text.includes("Binnenkort beschikbaar"), r.status);
+  ok("any other address shows the page with status 503, 'try later' and noindex", r.status === 503 && r.headers.get("retry-after") === "3600" && /noindex,nofollow/.test(r.text) && isLandingHtml(r.text), r.status);
   r = await raw("GET", "/privacy");
-  ok("the privacy statement opens (the app itself, not the landing page)", r.status === 200 && r.text.includes('id="root"') && !r.text.includes("Binnenkort beschikbaar"), r.status);
+  ok("the privacy statement opens (the app itself, not the landing page)", r.status === 200 && r.text.includes('id="root"') && !isLandingHtml(r.text), r.status);
   r = await raw("GET", "/terms");
   ok("…and so do the terms", r.status === 200 && r.text.includes('id="root"'), r.status);
   r = await raw("GET", "/og.png");
@@ -68,7 +71,7 @@ async function main() {
   r = await raw("GET", "/favicon.svg");
   ok("…and so are the icons", r.status === 200 && /svg/.test(r.headers.get("content-type") ?? ""));
   r = await raw("GET", "/starter-files/brand/vibin-mark.svg");
-  ok("what must stay private still does (the start files)", r.status === 404 || (r.status === 503 && r.text.includes("Binnenkort")), r.status);
+  ok("what must stay private still does (the start files)", r.status === 404 || (r.status === 503 && isLandingHtml(r.text)), r.status);
   r = await raw("GET", "/api/categories");
   ok("the normal API is still switched off for visitors (503)", r.status === 503, r.status);
   r = await raw("GET", "/api/status");
@@ -140,7 +143,7 @@ async function main() {
   r = await form({ kind: "user", email: "wrong" });
   ok("a wrong address comes back to the form with a message", r.status === 303 && r.location === "/?aangemeld=fout&soort=gebruiker&veld=email#aanmelden", r.location);
   r = await raw("GET", "/?aangemeld=ok&soort=gebruiker");
-  ok("after success the page shows a thank-you and a way to share", r.text.includes("Top, je staat op de lijst!") && r.text.includes("https://wa.me/?text="));
+  ok("after success the page shows a plain thank-you instead of the form", r.text.includes("We laten je weten wanneer er iets te zien is.") && !r.text.includes('id="email"'));
   r = await raw("GET", "/?aangemeld=fout&soort=gebruiker&veld=email");
   ok("after a mistake the page says what to fix", r.text.includes("Dat e-mailadres lijkt niet te kloppen"));
   r = await form({ kind: "business", email: "info@escaperoom.be", company: "Escape Room Gent", name: "An Peeters", website: "escaperoom.be", message: "Wij hebben 3 kamers voor 2 tot 8 personen." });
@@ -278,11 +281,11 @@ async function main() {
   console.log("\n[11] When the site is open again");
   await owner.call("PUT", `${CC}/settings`, { key: "maintenance_mode", value: "0" });
   let open = await raw("GET", "/");
-  for (let i = 0; i < 25 && open.text.includes("Binnenkort beschikbaar"); i++) {
+  for (let i = 0; i < 25 && isLandingHtml(open.text); i++) {
     await h.sleep(1000);
     open = await raw("GET", "/");
   }
-  ok("the landing page makes way for the app", open.status === 200 && open.text.includes('id="root"') && !open.text.includes("Binnenkort beschikbaar"), open.status);
+  ok("the landing page makes way for the app", open.status === 200 && open.text.includes('id="root"') && !isLandingHtml(open.text), open.status);
   r = await post({ kind: "user", email: "later@example.com" });
   ok("the sign-up route keeps working (200)", r.status === 200, r.status);
 }

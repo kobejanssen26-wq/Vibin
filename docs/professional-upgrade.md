@@ -282,8 +282,9 @@ Hoe het werkt: de bestanden reizen mee in de build (`dist/starter-files/`, een m
 
 ## 16. De beginpagina voor advertenties (binnenkort-scherm)
 
-Het scherm dat bezoekers zien zolang de site in binnenkort-modus staat, is vervangen door een echte beginpagina: een belofte met meteen een **e-mailveld voor de wachtlijst**, uitleg in drie stappen, de sterke punten van VIBIN,
-een **formulier voor bedrijven** en veelgestelde vragen. Het adres `/` geeft nu status 200 (advertentieplatforms keuren dat goed en een gedeelde link krijgt een voorbeeldafbeelding); andere adressen blijven 503.
-Privacyverklaring en voorwaarden blijven leesbaar. De aanmeldingen staan in **Admin → Aanmeldingen** (alleen de eigenaar): cijfers, per advertentie het aantal bezoeken en aanmeldingen, een **linkmaker** voor je advertenties,
-CSV-download, en bij een bedrijf de knop "Zet in Bedrijven & Partners". Er worden geen cookies gezet en geen IP-adressen bewaard. Alles staat uitgelegd in `docs/landing-page.md`.
+Het scherm dat bezoekers zien zolang de site in binnenkort-modus staat, is een kleine, eerlijke beginpagina: "VIBIN is nog in de maak", één zin over de stand van zaken, een **e-mailveld om op de hoogte te blijven**
+en een klein formulier voor bedrijven. Bewust zonder uitleg over wat VIBIN is (de richting kan nog veranderen) en zonder de kenmerken waaraan je een "AI-gemaakte" site herkent (verlopen, kaartjes, verzonnen productplaatje, stockzinnen).
+Het adres `/` geeft status 200 (advertentieplatforms keuren dat goed); andere adressen blijven 503. Privacyverklaring en voorwaarden blijven leesbaar.
+De aanmeldingen staan in **Admin → Aanmeldingen** (alleen de eigenaar): cijfers, per advertentie het aantal bezoeken en aanmeldingen, een **linkmaker** voor je advertenties, CSV-download, "Zet in Bedrijven & Partners" bij een bedrijf,
+en alles wissen na de lancering. Er worden geen cookies gezet en geen IP-adressen bewaard. Alles staat uitgelegd in `docs/landing-page.md`.
 Nieuwe tabellen: `signups` en `landing_daily` (migratie `0022_signups.sql`, alleen toevoegingen; `deploy.bat` voert die zelf uit). Tests: `tests/landing-api.mjs` en `tests/landing-ui.mjs`.

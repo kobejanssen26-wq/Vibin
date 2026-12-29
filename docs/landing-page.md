@@ -1,25 +1,37 @@
 # De beginpagina (het "binnenkort"-scherm)
 
 Zolang de site in **binnenkort-modus** staat (Admin → Settings), ziet iedereen die op vibin.be komt deze pagina in plaats van de app.
-Sinds december 2026 is dat geen kaal "coming soon"-scherm meer, maar een echte pagina om advertenties naartoe te sturen.
 
-## Wat een bezoeker ziet
+## Wat erop staat
 
-- **Bovenaan:** de belofte ("Eindelijk een plan waar iedereen zin in heeft"), een uitleg in twee zinnen en meteen het **e-mailveld** om je op de lijst te zetten.
-  Op een telefoon staat dat veld zonder scrollen in beeld. Rechts (of eronder op een telefoon) een voorbeeld van hoe VIBIN eruitziet, getekend met HTML en CSS.
-- **Zo werkt het** (drie stappen en de soorten activiteiten), **waarom groepen erbij blijven** (de drie sterke punten van VIBIN), **de eerste steden**.
-- **Voor bedrijven en organisatoren:** een kort formulier (bedrijf, naam, e-mail, website, wat je aanbiedt). Zo kunnen bedrijven die je advertentie zien contact zoeken.
-- **Veelgestelde vragen**, een tweede aanmeldveld onderaan, en een voettekst met privacy, voorwaarden en contact.
-- De **toegangscode** voor je team zit onderaan in de voettekst ("Heb je een toegangscode?"): bezoekers merken er niets van.
-- Heb je bij Settings een eigen bericht ingevuld voor de binnenkort-modus, dan staat dat in een balkje bovenaan. Het standaardbericht wordt niet getoond.
+Bewust heel weinig. VIBIN zit in een beginfase en kan nog van richting veranderen, dus de pagina legt **niet uit wat VIBIN is** en belooft niets over het product.
 
-**Wat de computer doet:** het adres `/` geeft een gewone, werkende pagina (status 200), dus advertentieplatforms keuren hem goed en een gedeelde link krijgt
-een voorbeeldafbeelding. Elk ander adres (bv. `/groups/abc`) toont dezelfde pagina met status 503 en "niet indexeren". De privacyverklaring (`/privacy`) en de voorwaarden
-(`/terms`) blijven gewoon leesbaar, want het aanmeldveld verwijst ernaar.
+- De kop "VIBIN is nog in de maak." en één eerlijke zin: "We zijn bezig om van een idee een concept te maken."
+- Een e-mailveld met de knop **Blijf op de hoogte**.
+- Een klein formulier voor bedrijven en organisatoren ("Ben je een bedrijf of organisator?").
+- De voettekst met privacy, voorwaarden, contact, en onderaan de **toegangscode** voor je team ("Heb je een toegangscode?"). Bezoekers merken die niet.
+- Heb je bij Settings een eigen bericht ingevuld voor de binnenkort-modus, dan staat dat in een kader bovenaan. Het standaardbericht wordt niet getoond.
 
-> Na het aan- of uitzetten van de binnenkort-modus duurt het **hooguit 15 seconden** voor de pagina verschijnt of de echte app het overneemt.
+Het adres `/` geeft een gewone, werkende pagina (status 200): advertentieplatforms keuren dat goed en een gedeelde link krijgt een voorbeeldafbeelding. Elk ander adres (bv. `/groups/abc`) toont dezelfde pagina met status 503 en
+"niet indexeren". De privacyverklaring (`/privacy`) en de voorwaarden (`/terms`) blijven leesbaar. Na het aan- of uitzetten van de binnenkort-modus duurt het hooguit 15 seconden voor de pagina verschijnt of de echte app het overneemt.
 
-> **Zelf bekijken:** ben je ingelogd als beheerder (Admin), dan zie je op vibin.be altijd de echte site, nooit deze pagina. Open vibin.be daarom in een **privévenster** (of een andere browser) om te zien wat bezoekers zien.
+> **Zelf bekijken:** ben je ingelogd als beheerder (Admin), dan zie je op vibin.be altijd de echte site, nooit deze pagina. Open vibin.be daarom in een **privévenster** (of een andere browser).
+
+**De tekst veranderen** kan alleen in de code (`src/worker/lib/landing-page.ts`): vraag het aan Claude. Voor een tijdelijk bericht (bv. "We zijn terug op 1 maart") gebruik je Admin → Settings.
+
+## Waarom hij er niet "AI-gemaakt" uitziet
+
+Onderzoek (december 2026, o.a. [21st.dev](https://21st.dev/blog/website-not-look-ai-generated), [925 Studios](https://www.925studios.co/blog/ai-slop-design-tells),
+[Dynatrace style guide](https://styleguide.dynatrace.com/docs/best-practices/remove-ai-writing-patterns-from-content), [Kosta Canatselis](https://world.hey.com/kostac/spot-the-slop-a-ui-designer-s-guide-to-fixing-ai-defaults-4c448c9c))
+noemt steeds dezelfde kenmerken. Ze komen uit de standaardkeuzes van AI-hulpmiddelen en sjablonen:
+
+- **Ontwerp:** paars-blauwe verlopen en gloed, drie gelijke afgeronde kaartjes met pictogrammetjes, overal hetzelfde standaardlettertype, alles even afgerond en even groot, een verzonnen
+  productplaatje, overal dezelfde fade-in, en de standaardopbouw kop, drie voordelen, stappen, oproep.
+- **Tekst:** een kop die bij elk bedrijf zou passen ("Eindelijk een ... waar ..."), dure woorden, opsommingen van drie, gedachtestreepjes, beloftes zonder bewijs, een algemene knop ("Aan de slag").
+
+De pagina heeft daarom: één smalle kolom links uitgelijnd, platte kleuren (alleen de merkkleuren), geen verloop, schaduw, gloed, kaartjes, pictogrammen of beweging, geen telefoonplaatje,
+een kop die alleen over VIBIN kan gaan, knoppen die zeggen wat ze doen ("Blijf op de hoogte", "Neem contact met me op"), en geen beloftes die niet kloppen als VIBIN verandert.
+`src/worker/lib/landing-page.test.ts` bewaakt dat: de test faalt zodra zulke dingen terugkomen.
 
 ## Aanmelden: wat wordt bewaard
 
@@ -31,72 +43,59 @@ Per aanmelding (Admin → **Aanmeldingen**):
 | Wanneer | 29 dec. 2026, 13:53 |
 | Via welke advertentie of link (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`) | `instagram`, `lancering` |
 | Van welke site de bezoeker kwam (alleen de naam, nooit het hele adres) | `l.instagram.com` |
-| Welke versie van de melding naast het formulier stond | `landing-2026-12-v1` |
+| Welke versie van de melding naast het formulier stond | `landing-2026-12-v2` |
 
-Niet bewaard: IP-adres, toestel, cookies. Het aanmeldformulier zet **geen** cookies.
-Een bedrijf geeft daarnaast zelf op: bedrijfsnaam, naam, website en een bericht.
+Niet bewaard: IP-adres, toestel, cookies. Het formulier zet **geen** cookies. Een bedrijf geeft daarnaast zelf op: bedrijfsnaam, naam, website en een bericht.
+Verander je de tekst naast het formulier, verhoog dan `CONSENT_VERSION` in `src/worker/lib/signups.ts`.
 
 Regels van de aanmeldroute (`POST /api/waitlist`):
 
 - Hetzelfde e-mailadres twee keer geeft geen dubbele rij, en het antwoord is identiek: niemand kan zo nagaan wie er op de lijst staat.
 - Een verborgen veld vangt robots: zij krijgen een "gelukt", maar er wordt niets bewaard.
-- Vanaf één toestel mogen er **6 aanmeldpogingen per 10 minuten**; als er in één uur meer dan **1.500** aanmeldingen binnenkomen, wordt de rest geweigerd (dat zijn geen mensen).
-- Wordt de lijst ooit vol met onzin (spam van robots), dan kan er een controle van Cloudflare (Turnstile) voor het formulier bij. Nu zorgen het verborgen veld en de limieten ervoor dat het zelden meer dan een nuisance wordt.
-- Een bedrijf dat nog eens schrijft krijgt zijn nieuwe bericht **bij** het oude gezet en staat weer op "Nieuw"; er gaat niets verloren en er komt geen dubbele rij.
-- Er wordt **geen** bevestigingsmail gestuurd. De tekst naast het formulier belooft alleen "we laten het je weten als VIBIN live gaat".
-- Een bedrijf dat schrijft geeft jou wel een mail (naar `SUPPORT_EMAIL`, anders `EMAIL_FROM`, anders hello@vibin.be), zodra e-mail op de site is ingesteld. Anders zie je het in Admin → Aanmeldingen.
-- Tekst die bezoekers typen wordt altijd schoongemaakt (onzichtbare tekens weg, lengte beperkt) voordat hij wordt bewaard, getoond of in een CSV-bestand gezet.
-  In een CSV-bestand krijgt tekst die met `=`, `+`, `-` of `@` begint een apostrof ervoor, zodat Excel hem nooit als formule uitvoert.
+- Vanaf één toestel mogen er **6 pogingen per 10 minuten**; komen er in één uur meer dan **1.500** aanmeldingen binnen, dan wordt de rest geweigerd (dat zijn geen mensen).
+- Een bedrijf dat nog eens schrijft krijgt zijn nieuwe bericht **bij** het oude gezet en staat weer op "Nieuw".
+- Er wordt **geen** bevestigingsmail gestuurd. Een bedrijf dat schrijft geeft jou wel een mail (naar `SUPPORT_EMAIL`, anders `EMAIL_FROM`, anders hello@vibin.be), zodra e-mail op de site is ingesteld.
+- Tekst die bezoekers typen wordt altijd schoongemaakt (onzichtbare tekens weg, lengte beperkt). In een CSV-bestand krijgt tekst die met `=`, `+`, `-` of `@` begint een apostrof ervoor, zodat Excel hem nooit als formule uitvoert.
+- Wordt de lijst ooit vol met onzin (spam), dan kan er een controle van Cloudflare (Turnstile) voor het formulier bij.
 
 ## Wat jij ermee doet (Admin → Aanmeldingen)
 
-- **Cijfers:** hoeveel mensen op de lijst staan (vandaag, deze week), hoeveel bedrijven er schreven, hoeveel bezoeken de pagina kreeg en welk deel zich aanmeldde.
-- **Waar komen ze vandaan?** Per advertentie: bezoeken, aanmeldingen en het deel dat zich aanmeldt. Zo zie je welke advertentie werkt en welke geld kost zonder iets op te leveren.
-- **Link voor je advertentie:** kies het platform en geef de campagne een naam. Je krijgt een link die je in je advertentie plakt, bv.
-  `https://vibin.be/?utm_source=instagram&utm_medium=advertentie&utm_campaign=lancering`. Gebruik **voor elke advertentie een eigen campagnenaam**.
-- **Wachtlijst en Bedrijven** als twee tabbladen, met zoeken. Bij een bedrijf kun je **"Zet in Bedrijven & Partners"** kiezen: er wordt een bedrijf (status *prospect*) aangemaakt met het
-  bericht in de notities en een contactpersoon, en de aanvraag staat daarna op "Afgehandeld". Je kunt ook gewoon "Markeer als afgehandeld" kiezen of de aanvraag verwijderen.
-- **Downloaden (CSV):** de wachtlijst of de bedrijven als bestand dat in Excel opent. Elke download staat in het logboek.
-- **Alles wissen…** (per tabblad): wist de hele wachtlijst of alle aanvragen van bedrijven, nadat je het woord WISSEN hebt getypt. Handig na de lancering (de lijst hoeft niet langer bewaard te worden) of als de lijst vol onzin staat. Download eerst de CSV als je de lijst nog nodig hebt.
-- **Verwijderen:** vraagt iemand om zijn of haar gegevens te wissen (privacy@vibin.be), verwijder dan de rij hier. Dat is definitief en komt in het logboek, zonder het e-mailadres.
+Alleen de **eigenaar** ziet deze pagina.
 
-Alleen de **eigenaar** ziet deze pagina en kan deze gegevens ophalen. Ook beheerders en developers met veel rechten komen er niet bij.
+- **Cijfers:** hoeveel mensen op de lijst staan, hoeveel bedrijven schreven, hoeveel bezoeken de pagina kreeg en welk deel zich aanmeldde. Per advertentie: bezoeken, aanmeldingen en het deel dat zich aanmeldt.
+- **Link voor je advertentie:** kies het platform en geef de campagne een naam. Je krijgt een link zoals `https://vibin.be/?utm_source=instagram&utm_medium=advertentie&utm_campaign=lancering`. Gebruik **voor elke advertentie een eigen campagnenaam**.
+- **Wachtlijst en Bedrijven** als twee tabbladen, met zoeken. Bij een bedrijf kun je **"Zet in Bedrijven & Partners"** kiezen (status *prospect*, bericht in de notities, contactpersoon erbij), "Markeer als afgehandeld" of verwijderen.
+- **Downloaden (CSV)** voor Excel, **Verwijderen** per persoon, en **Alles wissen…** per tabblad (typ het woord WISSEN). Alles staat in het logboek, nooit met e-mailadressen.
 
-## Mailen naar de lijst
-
-VIBIN verstuurt zelf **geen** mails naar de wachtlijst. Wil je de lijst mailen (bv. bij de lancering), download dan de CSV en gebruik daarvoor een mailprogramma
-met een uitschrijflink (bv. Mailchimp, Brevo). Daarbij gelden de gewone regels: alleen mailen over wat er beloofd is (de lancering), elke mail met een uitschrijflink,
-en wie zich uitschrijft of laat verwijderen, haal je ook bij je mailprogramma weg.
+De lijst mail je zelf (bv. bij de lancering) met een mailprogramma met uitschrijflink, bv. Mailchimp of Brevo. VIBIN stuurt zelf geen mails naar de lijst.
+Bewaar de lijst niet langer dan nodig: na de lancering en je bericht wis je hem met **Alles wissen…**.
 
 ## Advertenties: wat wel en niet gemeten wordt
 
-- Gemeten wordt met **tellers op de server**: per dag en per advertentie hoeveel mensen de pagina openden. Geen cookies, geen persoon.
-  Robots, linkvoorbeelden (WhatsApp, Facebook) en controleprogramma's tellen niet mee. Je eigen bezoeken wel (je bent ook een mens): open de pagina dus niet tientallen keren via de link van je advertentie.
-- Er zit **geen** Facebook-pixel of Google-tag in de pagina. De privacyverklaring zegt dat VIBIN geen advertentietrackers van derden gebruikt, en met zo'n pixel hoort er een
-  cookiebanner bij. Wil je dat later toch (bv. om advertenties automatisch te optimaliseren op aanmeldingen), dan is dat een aparte stap: eerst de privacyverklaring aanpassen en een toestemmingsbanner toevoegen.
-- Iedereen kan zelf tags in een adres verzinnen (`?utm_campaign=…`). Per dag worden daarom hooguit **200 verschillende advertenties** apart bijgehouden; de rest telt samen als "(overig)".
-- "Aanmeldingen per bezoek" kan ontbreken (een streepje) als er meer aanmeldingen dan bezoeken zijn, bv. bij de allereerste dag nadat de teller is aangezet.
+- Gemeten wordt met **tellers op de server**: per dag en per advertentie hoeveel mensen de pagina openden. Geen cookies, geen persoon. Robots, linkvoorbeelden (WhatsApp, Facebook) en controleprogramma's tellen niet mee.
+  Je eigen bezoeken wel: open de pagina dus niet tientallen keren via de link van je advertentie.
+- Er zit **geen** Facebook-pixel of Google-tag in de pagina. De privacyverklaring zegt dat VIBIN geen advertentietrackers van derden gebruikt, en met zo'n pixel hoort er een cookiebanner bij.
+- Iedereen kan zelf tags in een adres verzinnen (`?utm_campaign=...`). Per dag worden daarom hooguit **200 verschillende advertenties** apart bijgehouden; de rest telt samen als "(overig)".
+- Cloudflare probeert soms een eigen meetscript in de pagina te zetten. De beveiligingsregels van de site blokkeren dat (dat was altijd al zo).
 
-## Wat als de aanmeldtabel er nog niet is?
+## Als de aanmeldtabel er nog niet is
 
-De pagina zelf werkt altijd. De aanmeldingen komen in twee nieuwe tabellen (`signups`, `landing_daily`, migratie `0022_signups.sql`). `deploy.bat` voert die migratie automatisch uit vóór hij de site online zet.
-Staat de nieuwe versie online zonder dat de migratie is uitgevoerd, dan zegt het formulier vriendelijk dat er iets misging, en Admin → Aanmeldingen zegt dat de tabel nog ontbreekt.
+De pagina zelf werkt altijd. De aanmeldingen komen in twee tabellen (`signups`, `landing_daily`, migratie `0022_signups.sql`); `deploy.bat` voert die migratie uit vóór hij de site online zet.
 
 ## Als je live gaat
 
-Zet je de binnenkort-modus uit (Admin → Settings), dan neemt de echte app het over. De lijst blijft bewaard (Admin → Aanmeldingen) zolang jij hem niet verwijdert, en de aanmeldroute blijft werken.
-Bewaar de lijst niet langer dan nodig: na de lancering en het versturen van je bericht wis je de wachtlijst met **Alles wissen…**. De privacyverklaring belooft dat adressen bewaard worden tot je laat weten dat VIBIN open is, of tot iemand vraagt ze te verwijderen.
+Zet je de binnenkort-modus uit (Admin → Settings), dan neemt de echte app het over. De lijst blijft bewaard zolang jij hem niet wist, en de aanmeldroute blijft werken.
 
 ## Cloudflare-limieten (belangrijk bij veel advertenties)
 
-Het gratis Cloudflare-plan staat 100.000 verzoeken per dag toe. Eén bezoek aan de beginpagina kost ongeveer 3 tot 5 verzoeken (pagina, script, pictogrammen), dus ruim **20.000 bezoekers per dag** passen erin.
-Verwacht je meer, neem dan het betaalde plan van Cloudflare (ongeveer 5 dollar per maand).
+Het gratis Cloudflare-plan staat 100.000 verzoeken per dag toe. Eén bezoek aan de pagina kost ongeveer 3 verzoeken (pagina, script, pictogram), dus ruim **30.000 bezoekers per dag** passen erin.
+Verwacht je meer, neem dan het betaalde plan (ongeveer 5 dollar per maand).
 
 ## Voor ontwikkelaars
 
 | Wat | Waar |
 |---|---|
-| De pagina (HTML, CSS en het kleine script) | `src/worker/lib/landing-page.ts` (alle tekst staat daar; hij is Nederlands) |
+| De pagina (HTML, CSS en het kleine script) | `src/worker/lib/landing-page.ts` |
 | Aanmelden: opschonen, bewaren, cijfers, CSV | `src/worker/lib/signups.ts` |
 | De openbare aanmeldroute | `src/worker/routes/waitlist.ts` (`POST /api/waitlist`: JSON van het script, of een gewoon formulier zonder JavaScript) |
 | De beheerroute (alleen eigenaar) | `src/worker/routes/admin-signups.ts` (`/api/admin/cc/signups`) |
@@ -104,8 +103,7 @@ Verwacht je meer, neem dan het betaalde plan van Cloudflare (ongeveer 5 dollar p
 | Waarom `/` status 200 geeft en de rest 503 | `landingResponse` en `app.all("*")` in `src/worker/index.ts` |
 | Tabellen | `src/worker/db/schema.ts` (`signups`, `landing_daily`), `migrations/0022_signups.sql` |
 
-Het script (`LANDING_JS`) staat in een eigen bestand op `/landing-<vingerafdruk>.js`, want de beveiligingsregels van de site (`script-src 'self'`) staan geen inline script toe.
-De vingerafdruk verandert mee met de inhoud, dus niemand houdt een oud script vast. De pagina laadt niets van andere sites (alleen de deellink naar WhatsApp).
+Het script (`LANDING_JS`) staat in een eigen bestand op `/landing-<vingerafdruk>.js`, want de beveiligingsregels van de site (`script-src 'self'`) staan geen inline script toe. De pagina laadt niets van andere sites.
 
-**Tests:** `src/worker/lib/signups.test.ts` en `landing-page.test.ts` (opschonen, escaping, geen inline script), `tests/landing-api.mjs` (de hele keten met aanvalspogingen, rechten, export, tellers) en
+**Tests:** `src/worker/lib/signups.test.ts` en `landing-page.test.ts` (opschonen, escaping, kleine pagina, geen "AI-kenmerken"), `tests/landing-api.mjs` (de hele keten met aanvalspogingen, rechten, export, tellers) en
 `tests/landing-ui.mjs` (browser: computer en telefoon vanaf 320 px, zonder JavaScript, toetsenbord, bedrijfsformulier, de beheerpagina).

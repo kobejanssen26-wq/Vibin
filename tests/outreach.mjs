@@ -502,7 +502,7 @@ async function main() {
   await new Promise((res) => setTimeout(res, 16_000)); // the worker caches the flag for 15 s
   const home = await fetch(BASE + "/");
   const homeHtml = await home.text();
-  ok("coming soon: visitors get the landing page (200)", home.status === 200 && /Binnenkort beschikbaar/.test(homeHtml), home.status);
+  ok("coming soon: visitors get the landing page (200)", home.status === 200 && /data-page="landing"/.test(homeHtml), home.status);
   const deep = await fetch(BASE + "/groups/abc");
   ok("coming soon: deep links are gated too", deep.status === 503);
   const adm = await fetch(BASE + "/admin");
