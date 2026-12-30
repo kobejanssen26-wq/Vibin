@@ -55,6 +55,8 @@ Alles staat in `scripts/catalogue/`; de uitkomst in `data/catalogue/2026-12/`.
 
 De SQL wordt toegepast met `npx wrangler d1 execute vibin-db --remote --file=data/catalogue/2026-12/sql/0N_….sql`, in volgorde, **na** migratie `0027` (die maakt `catalogue_cleanup_backup` aan; `deploy.bat` doet dat). Het raakt productiegegevens: vraag dus eerst, en noteer het bookmark.
 
+**Stand van zaken (30 december 2026).** De migraties tot en met `0027` staan al in de echte database. De opruiming zelf is **nog niet** toegepast (`catalogue_cleanup_backup` is leeg; 1.014 activiteiten actief, de gegevens zijn nog precies zoals bij het plan: zelfde aantallen en zelfde laatste wijziging). Het herstelpunt vlak ervoor: `0000255e-00000000-00005151-7a755fbab95bedafe3281b1da1253818` (`npx wrangler d1 time-travel restore vibin-db --bookmark=…` zet de héle database terug naar dat moment; `revert.sql` zet alleen de activiteiten terug en laat al het andere ongemoeid). Zolang de opruiming niet is toegepast, toont de nieuwe code (eigen foto verplicht) maar 153 activiteiten; de site staat nog in "binnenkort"-stand, dus niemand merkt dat. Daarna `deploy.bat` op de computer van de eigenaar.
+
 ## Daarna bijhouden
 
 - Een nieuwe activiteit in het beheer (of via CSV-import) wordt pas getoond als hij een eigen foto heeft (`image_is_generic = 0`). De kwaliteitsregels van `activity-quality.ts` blijven gelden.
