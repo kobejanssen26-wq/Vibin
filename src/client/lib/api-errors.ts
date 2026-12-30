@@ -11,6 +11,13 @@ import { getActiveLang } from "./i18n";
 const NL: Record<string, string> = {
   "You need to sign in.": "Je moet inloggen.",
   "This browser is already used by another guest.": "Deze browser wordt al door een andere gast gebruikt.",
+  "Pick a deadline that is still to come, at most two months ahead.": "Kies een deadline die nog moet komen, hoogstens twee maanden vooruit.",
+  "This group swipes without rounds.": "Deze groep swipet zonder rondes.",
+  "That's enough rounds for one group.": "Dat zijn genoeg rondes voor één groep.",
+  "There are no more activities with these filters.": "Er zijn geen activiteiten meer met deze filters.",
+  "This browser's notification service isn't supported.": "De meldingsdienst van deze browser wordt niet ondersteund.",
+  "You can only answer this in the two weeks after the plan.": "Je kunt dit alleen in de twee weken na het plan beantwoorden.",
+  "You already answered this.": "Je hebt dit al beantwoord.",
   "Make an account to do this.": "Maak een account om dit te doen.",
   "You're already signed in.": "Je bent al ingelogd.",
   "Fill in your first name.": "Vul je voornaam in.",

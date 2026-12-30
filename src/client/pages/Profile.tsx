@@ -5,6 +5,7 @@ import { api, ApiRequestError } from "../lib/api";
 import { Avatar, Button, Field, Modal, SectionHead } from "../components/ui";
 import { PageHeader } from "../components/PageHeader";
 import { downloadMyData } from "../lib/export-data";
+import { NotifyBox } from "../components/NotifyBox";
 import { LANGUAGES, useLang, type Key } from "../lib/i18n";
 import type { Me } from "@shared/types";
 
@@ -194,6 +195,11 @@ export function Profile() {
             </label>
           ))}
         </div>
+      </section>
+
+      <section>
+        <SectionHead label={t("notify.title")} />
+        <NotifyBox />
       </section>
 
       <section>

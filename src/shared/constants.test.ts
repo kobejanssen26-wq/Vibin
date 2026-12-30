@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ACTIVITY_CATEGORIES, RETIRED_CATEGORY_IDS, SUBCATEGORIES, SUBCATEGORY_ICON, YOUNGEST_AGE_OPTIONS } from "./constants";
+import { ACTIVITY_CATEGORIES, RETIRED_CATEGORY_IDS, SUBCATEGORIES, SUBCATEGORY_ICON, YOUNGEST_AGE_OPTIONS , nearThreshold } from "./constants";
 
 /** The catalogue taxonomy lives in scripts/catalogue/taxonomy.py (the clean-up reads it); the app has its own copy. They must say the same. */
 function taxonomy(): Record<string, { category: string; icon: string }> {
@@ -49,5 +49,11 @@ describe("who's coming", () => {
   it("offers ascending ages, and every age a place can ask for fits one of them", () => {
     expect([...YOUNGEST_AGE_OPTIONS]).toEqual([...YOUNGEST_AGE_OPTIONS].sort((a, b) => a - b));
     expect(YOUNGEST_AGE_OPTIONS.at(-1)).toBe(18);
+  });
+});
+
+describe("almost a match", () => {
+  it("needs ceil(0.6 × members), never for two", () => {
+    expect([2, 3, 4, 5, 6, 8, 10].map(nearThreshold)).toEqual([null, 2, 3, 3, 4, 5, 6]);
   });
 });

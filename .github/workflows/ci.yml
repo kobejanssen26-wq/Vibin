@@ -42,6 +42,7 @@ jobs:
           APP_URL=http://localhost:8787
           ENCRYPTION_KEY=dGVzdC1jaS0zMi1ieXRlLWtleS1kby1ub3Qtc2hpcCE=
           OWNER_RECOVERY_SECRET=ci-only-owner-recovery-secret
+          OUTBOX_ANY_HOUR=1
           EOF
           npx wrangler d1 migrations apply vibin-db --local
           # Chunked on purpose: loading the whole seed as ONE file (thousands of statements) crashes the
@@ -51,7 +52,7 @@ jobs:
           # Give the one venue the "smart time availability" test uses its real hours (Mo-Sa 13:00-01:00, Su 13:00-00:00),
           # and a stand-in photo: users only see places with a photo of their own (lib/visibility.ts), so without one those checks are skipped.
           npx wrangler d1 execute vibin-db --local --command "UPDATE activities SET opening_hours = '{\"Mon\":\"13:00-01:00\",\"Tue\":\"13:00-01:00\",\"Wed\":\"13:00-01:00\",\"Thu\":\"13:00-01:00\",\"Fri\":\"13:00-01:00\",\"Sat\":\"13:00-01:00\",\"Sun\":\"13:00-00:00\"}', image_url = COALESCE(NULLIF(image_url, ''), '/og.png'), image_is_generic = 0 WHERE title = 'Bowling Leuven'"
-          npx wrangler dev --port 8787 --local &
+          npx wrangler dev --port 8787 --local --test-scheduled &
           for i in $(seq 1 40); do
             curl -sf http://127.0.0.1:8787/api/health && break
             sleep 2
@@ -63,6 +64,8 @@ jobs:
           BASE=http://127.0.0.1:8787 node tests/admin-security.mjs
           BASE=http://127.0.0.1:8787 node tests/integration.mjs
           BASE=http://127.0.0.1:8787 node tests/guests.mjs
+          BASE=http://127.0.0.1:8787 node tests/rounds.mjs
+          BASE=http://127.0.0.1:8787 node tests/reviews.mjs
 
       # Roles, invitations, authenticator enrolment (a password alone must never replace a confirmed
       # one), permission gate and the File Manager (edits only ever go to a review branch). Boots its

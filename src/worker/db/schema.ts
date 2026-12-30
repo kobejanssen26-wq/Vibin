@@ -57,6 +57,8 @@ export const users = sqliteTable(
     /** Set when a guest made an account: when, and from where ("web" / "app"). */
     convertedAt: integer("converted_at"),
     convertedVia: text("converted_via"),
+    /** Language they last used, for messages we send. */
+    lang: text("lang"),
     createdAt: integer("created_at").notNull().default(now),
     updatedAt: integer("updated_at").notNull().default(now),
   },
@@ -244,6 +246,15 @@ export const groupSettings = sqliteTable("group_settings", {
     .notNull()
     .default("unknown"),
   timeSpecific: text("time_specific"), // "HH:MM"
+  /** Cards per person per round (20 / 30 / 40). null = a group from before rounds: the stack never ends. */
+  roundSize: integer("round_size"),
+  rounds: integer("rounds").notNull().default(1),
+  /** When voting should be done (optional). */
+  deadlineAt: integer("deadline_at"),
+  /** After the deadline without a match: the card with the most yes votes wins (otherwise: a final with the 3 closest). */
+  majorityWins: integer("majority_wins").notNull().default(0),
+  /** When the deadline was handled (final opened / winner picked). */
+  finaleAt: integer("finale_at"),
   /** "We are N people": no match until this many members count. null = not set. */
   expectedMembers: integer("expected_members"),
   /** Bumped on every settings save. Votes are stamped with the generation
@@ -2326,5 +2337,89 @@ export const catalogueCleanupBackup = sqliteTable(
   },
   (t) => ({
     pk: primaryKey({ columns: [t.activityId, t.batch] }),
+  }),
+);
+
+/**
+ * Messages to send by e-mail or web push (match, near-match, deadline, plan, the day after). Also the record of what was sent.
+ * `dedupeKey` is unique, so the same reminder can never go out twice.
+ */
+export const outbox = sqliteTable(
+  "outbox",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    groupId: text("group_id").references(() => groups.id, { onDelete: "cascade" }),
+    channel: text("channel", { enum: ["mail", "push"] }).notNull(),
+    kind: text("kind", { enum: ["match", "near", "deadline", "plan", "after"] }).notNull(),
+    dedupeKey: text("dedupe_key").notNull(),
+    data: text("data").notNull().default("{}"),
+    /** not useful any more after this moment */
+    expiresAt: integer("expires_at"),
+    claimedAt: integer("claimed_at"),
+    sentAt: integer("sent_at"),
+    skippedAt: integer("skipped_at"),
+    skipReason: text("skip_reason"),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({
+    dedupeUnq: uniqueIndex("outbox_dedupe_unq").on(t.dedupeKey),
+    openIdx: index("outbox_open_idx").on(t.sentAt, t.skippedAt),
+    userIdx: index("outbox_user_idx").on(t.userId, t.sentAt),
+    groupIdx: index("outbox_group_idx").on(t.groupId),
+  }),
+);
+
+/** Browsers that asked for notifications (Web Push). */
+export const webPushSubs = sqliteTable(
+  "web_push_subs",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({
+    endpointUnq: uniqueIndex("web_push_subs_endpoint_unq").on(t.endpoint),
+    userIdx: index("web_push_subs_user_idx").on(t.userId),
+  }),
+);
+
+/** "Did you go?" the morning after a plan: one answer per person per plan. Only groups with a plan for an activity can judge it. */
+export const reviews = sqliteTable(
+  "reviews",
+  {
+    id: text("id").primaryKey(),
+    planId: text("plan_id")
+      .notNull()
+      .references(() => plans.id, { onDelete: "cascade" }),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    activityId: text("activity_id")
+      .notNull()
+      .references(() => activities.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    outcome: text("outcome", { enum: ["yes", "no", "moved"] }).notNull(),
+    thumb: text("thumb", { enum: ["up", "down"] }),
+    labels: text("labels").notNull().default("[]"),
+    comment: text("comment"),
+    /** the owner hid the sentence */
+    hidden: integer("hidden").notNull().default(0),
+    via: text("via"),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({
+    oneUnq: uniqueIndex("reviews_plan_user_unq").on(t.planId, t.userId),
+    activityIdx: index("reviews_activity_idx").on(t.activityId),
+    groupIdx: index("reviews_group_idx").on(t.groupId),
   }),
 );

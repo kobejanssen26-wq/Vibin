@@ -45,6 +45,13 @@ const RULES: [RegExp, Key, string[]][] = [
   [/^We removed one of your chat messages$/, "srv.n.messageRemovedTitle", []],
   [/^It was reported for (.+?): "([\s\S]*)"\. It breaks our rules \(vibin\.be\/terms\)\. A person made this decision\. Disagree\? Email (\S+) within 6 months, or go to court\.$/, "srv.n.messageRemovedBody", ["why", "excerpt", "mail"]],
   [/^Message removed by VIBIN$/, "srv.messageRemoved", []],
+  [/^Time is up: the activity with the most yes votes wins\.$/, "srv.timeMajority", []],
+  [/^Time is up: here is the final with the closest activities\.$/, "srv.timeFinale", []],
+  [/^The final for (.+)$/, "srv.n.finaleTitle", ["name"]],
+  [/^How was (.+)\?$/, "srv.n.howWasIt", ["title"]],
+  [/^Choose from the closest activities\.$/, "srv.n.finaleBody", []],
+  [/^2 hours left to swipe for (.+)$/, "srv.n.hoursLeft", ["name"]],
+  [/^One day left to swipe for (.+)$/, "srv.n.dayLeft", ["name"]],
 ];
 
 /** The reason words in a removal notice (moderation.ts, WHY). */

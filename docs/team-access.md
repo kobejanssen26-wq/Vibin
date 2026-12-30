@@ -39,6 +39,10 @@ Alleen jij ziet deze pagina. Ze toont, **per persoon**, alles wat iemand in het 
 
 Als een getal een mijlpaal haalt (bv. 100 mensen op de wachtlijst, 1.000 bezoeken, het eerste bedrijf), krijgt **iedereen die in het beheer werkt** (jij, beheerders en developers) één keer een klein feestje met confetti op Home. Wie er niet was, ziet het later onder *Behaalde mijlpalen*. Alleen het feit dat het gehaald is wordt gedeeld, **nooit het getal van vandaag**: de cijfers blijven van jou. Welke getallen meetellen en bij welke waarden staat in **Settings → Mijlpalen** (alleen jij); een lege lijst zet een mijlpaal uit. Wat al gehaald was toen je een lijst veranderde of toen de functie begon, krijgt geen feestje (het staat wel in de lijst).
 
+## De taal van het beheer
+
+Onderaan het menu staat een taalkeuze (Nederlands of English); de keuze wordt in je browser bewaard. **Nu vertaald**: het menu en de knoppen op Home, de teamlijst (rechten, pauzeren), Teamactiviteit, de mijlpalen en de knoppen Sluiten/Annuleren. **Nog niet**: de oudere pagina's (Aanmeldingen, Back-ups, Bestanden, Contracten, Systeeminformatie, …): die blijven Nederlands, ook als je English kiest, en daarom staat het beheer standaard op Nederlands. Een tekst vertalen: in de code `t("English text")` en de Nederlandse tekst in `src/client/admin/i18n-nl.ts`; zijn alle pagina's zo gemaakt, zet dan `DEFAULT_ADMIN_LANG` in `src/client/admin/i18n.tsx` op `"en"`. De app voor gebruikers, de beginpagina en alle mails zijn standaard Engels met Nederlands, Frans en Duits erbij.
+
 ## Wat er automatisch gebeurt
 
 - **Elke dag een back-up** (versleuteld, 7 dagen bewaard plus een per week). Staat er geen verse, dan zie je bovenaan elke pagina een gele balk.

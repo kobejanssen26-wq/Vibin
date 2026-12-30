@@ -13,6 +13,10 @@ import { withSession, requireAuth } from "./middleware/auth";
 import { guestGate } from "./middleware/guest";
 import { guestRoutes, publicGuestRoutes } from "./routes/guest";
 import { anonymizeStaleGuests } from "./lib/guests";
+import { flushOutbox, takePending } from "./lib/outbox";
+import { deadlineTick } from "./lib/deadline-run";
+import { rememberLanguage } from "./middleware/language";
+import notifyOptoutRoutes from "./routes/notify-optout";
 import { withAdminSession, requireStaff, ccPermissionGate, traceChanges } from "./middleware/admin";
 import { canonicalOrigin, noStoreByDefault, requestLimits, sameOriginWrites, securityHeaders } from "./middleware/web-hardening";
 import { resolveAdminSession } from "./lib/admin-session";
@@ -71,6 +75,9 @@ import goRoutes from "./routes/go";
 import contactRoutes from "./routes/contact";
 import waitlistRoutes from "./routes/waitlist";
 import adminGuestRoutes from "./routes/admin-guests";
+import adminReviewRoutes from "./routes/admin-reviews";
+import reviewRoutes from "./routes/reviews";
+import { reviewTick } from "./lib/reviews";
 import adminSignupsRoutes from "./routes/admin-signups";
 import { DEFAULT_NOTICE, LANDING_JS, LANDING_JS_PATH, parseFlash, renderLanding } from "./lib/landing-page";
 import { attributionFrom, isProbablyBot, recordLandingView, refHost, userSignupCount } from "./lib/signups";
@@ -97,6 +104,7 @@ api.use("*", async (c, next) => {
       "x-vibin-csrf",
       "x-vibin-admin-csrf",
       "x-vibin-client",
+      "x-vibin-lang",
     ],
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     maxAge: 600,
@@ -108,6 +116,11 @@ api.use("*", sameOriginWrites);
 api.use("*", requestLimits);
 api.use("*", noStoreByDefault);
 api.use("*", withSession);
+// what a request queued for e-mail / web push goes out right after it has been answered
+api.use("*", async (c, next) => {
+  await next();
+  if (takePending()) c.executionCtx.waitUntil(flushOutbox(c.env).catch((e) => console.error("outbox failed", e)));
+});
 
 // Liveness probe only — no environment details.
 api.get("/health", (c) => c.json({ ok: true }));
@@ -276,6 +289,7 @@ commandCenter.route("/backups", adminBackupsRoutes); // back-ups: make, check, d
 commandCenter.route("/finance", adminFinanceRoutes); // financial administration per company: invoices, payments, credit notes (finance.read / finance.write)
 commandCenter.route("/contracts", adminContractsRoutes); // contract creator: versions, PDF/Word, status flow (contracts.read / contracts.write, owner approves)
 commandCenter.route("/partners", adminPartnersRoutes); // companies & contact persons (partners.read / partners.write)
+commandCenter.route("/", adminReviewRoutes); // "How was it?": answers, hide a sentence, CSV (owner only)
 commandCenter.route("/", adminGuestRoutes); // guests + where people come from: numbers and CSV export (owner only)
 commandCenter.route("/signups", adminSignupsRoutes); // sign-ups from the landing page: people on the list + companies that wrote in (owner only)
 commandCenter.route("/database", adminDatabaseRoutes); // Databasebeheer: browse, edit allowed columns, Excel export/import with undo (owner only: unlisted path)
@@ -291,7 +305,9 @@ api.route("/admin/cc", commandCenter);
 const authed = new Hono<Ctx>();
 authed.use("*", requireAuth);
 authed.use("*", guestGate); // guests: only what middleware/guest.ts lists
+authed.use("*", rememberLanguage);
 authed.route("/guest", guestRoutes);
+authed.route("/", reviewRoutes); // /groups/:id/reviews, /plans/:id/review, /activities/:id/rating
 authed.route("/invites", inviteRoutes);
 authed.route("/me", meRoutes);
 authed.route("/groups", groupRoutes);
@@ -343,6 +359,7 @@ app.use("*", securityHeaders);
 app.route("/api", api);
 // Public opt-out page for outreach mail (HMAC-signed link, no session).
 app.route("/answers", signupAnswersRoutes); // "two quick questions" link of the welcome mail
+app.route("/optout/n", notifyOptoutRoutes); // "stop these e-mails" link of a notification mail
 app.route("/optout/s", signupOptoutRoutes); // "remove me" link of the sign-up welcome mail (a two-segment path, so it never meets /optout/:token below)
 app.route("/optout", outreachPublicRoutes);
 
@@ -499,6 +516,15 @@ export default {
       runRetentionTick(env).catch((e) => {
         console.error("retention tick failed", e);
       }),
+    );
+    // deadline reminders and finals, then everything waiting to be sent (also what the night held back)
+    ctx.waitUntil(
+      deadlineTick(createDb(env), env)
+        .then(() => reviewTick(createDb(env)))
+        .then(() => flushOutbox(env))
+        .catch((e) => {
+          console.error("deadline / outbox tick failed", e);
+        }),
     );
     // guests nobody has seen for 30 days lose their name and address (their votes stay)
     ctx.waitUntil(

@@ -78,6 +78,14 @@ export interface GroupDTO {
   activeMemberCount: number;
   settings: GroupSettingsDTO | null;
   members: GroupMemberDTO[];
+  /** cards per person in the current round(s); null = a group without rounds */
+  roundSize?: number | null;
+  /** cards per round as chosen by the organiser */
+  roundStep?: number | null;
+  deadlineAt?: number | null;
+  majorityWins?: boolean;
+  /** the deadline passed without a match: the final is open */
+  finale?: boolean;
   /** members that count for a match right now */
   countingCount?: number;
   /** "we are with N": no match before this many count */
@@ -275,6 +283,8 @@ export interface SwipeStateDTO {
   hasMore: boolean;
   /** how many cards this user has already voted on (for a dynamic progress label) */
   swipedByYou: number;
+  /** cards in this round; null = a group without rounds */
+  roundSize?: number | null;
   /** the filters this deck was built from — shown as chips, editable mid-swipe */
   filters: GroupSettingsDTO | null;
   /** whether this member may change the group's filters (creator only) */
@@ -374,4 +384,11 @@ export interface ApiError {
   error: string;
   message: string;
   details?: unknown;
+}
+
+/** "How was it?" for one group. */
+export interface GroupReviewsDTO {
+  /** plans still waiting for my answer */
+  ask: { planId: string; title: string; startsAt: number }[];
+  past: { planId: string; title: string; up: number; down: number; comments: { name: string; text: string }[] }[];
 }

@@ -61,3 +61,35 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("message", (e) => {
   if (e.data === "skipWaiting") self.skipWaiting();
 });
+
+/* Notifications (web push). The message is { title, body, url, tag }. */
+self.addEventListener("push", (e) => {
+  let m = {};
+  try {
+    m = e.data ? e.data.json() : {};
+  } catch {
+    /* an unreadable message still shows something */
+  }
+  e.waitUntil(self.registration.showNotification(m.title || "VIBIN", { body: m.body || "", tag: m.tag, icon: "/icons/icon-192.png", data: { url: m.url || "/app" } }));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const path = (e.notification.data && e.notification.data.url) || "/app";
+  // only ever a page of this site
+  const url = new URL(path, self.location.origin);
+  if (url.origin !== self.location.origin) return;
+  e.waitUntil(
+    (async () => {
+      const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const c of open) {
+        if ("focus" in c) {
+          await c.focus();
+          if ("navigate" in c) await c.navigate(url.href).catch(() => {});
+          return;
+        }
+      }
+      await self.clients.openWindow(url.href);
+    })(),
+  );
+});
