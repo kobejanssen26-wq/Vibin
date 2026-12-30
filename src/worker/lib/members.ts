@@ -7,6 +7,7 @@ import type { DB } from "../db/client";
 import type { Env, Vars } from "../env";
 import { activityVotes, groupActivityPool, groupMembers, groupSettings } from "../db/schema";
 import { roundLimit } from "./rounds";
+import { awardPoints } from "./points";
 import { CLIENT_HEADER, CLIENT_MOBILE, GUEST_MIN_SWIPES, LIMITS, type MemberChannel } from "@shared/constants";
 import { recomputeMatches } from "./engine-run";
 import { track } from "./analytics";
@@ -67,6 +68,8 @@ export async function afterSwipe(c: Ctx, db: DB, groupId: string, userId: string
   const props = { via };
   if (row.firstSwipeAt == null) track(c, "first_swipe", { userId, groupId, props, dedupeKey: `first_swipe:${groupId}:${userId}` });
   if (finished) track(c, "round_finished", { userId, groupId, props, dedupeKey: `round_finished:${groupId}:${userId}` });
+  // done before the deadline: a few points (once per round; a failure never breaks the swipe)
+  if (finished && settings?.deadlineAt && now < settings.deadlineAt) await awardPoints(c.env, userId, "vote_on_time", `${groupId}:${settings.rounds}`, now).catch(() => 0);
   let newMatch = null;
   if (startsCounting) {
     track(c, "guest_counted", { userId, groupId, dedupeKey: `guest_counted:${groupId}:${userId}` });
