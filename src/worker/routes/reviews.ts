@@ -14,6 +14,8 @@ import { rateLimit } from "../lib/ratelimit";
 import { track } from "../lib/analytics";
 import { channelOf } from "../lib/members";
 import { activityRating, isOpenForReview, wasThere } from "../lib/reviews";
+import { awardPoints } from "../lib/points";
+import { confirmVisit } from "../lib/visits";
 import { REVIEW_LABELS } from "@shared/constants";
 import type { GroupReviewsDTO } from "@shared/types";
 
@@ -100,7 +102,18 @@ app.post("/plans/:planId/review", async (c) => {
     activityId: plan.activityId,
     props: { outcome: body.outcome, thumb: body.thumb ?? "", via: channelOf(c) },
   });
-  return c.json({ ok: true }, 201);
+  // points: for the answer itself, and for the visit once a second member also went. Never a reason to lose the answer.
+  let earned = 0;
+  if (went) {
+    try {
+      const visit = await confirmVisit(c.env, { id: plan.id, groupId: plan.groupId }, uid(c));
+      if (visit.counts) track(c, "visit_confirmed", { userId: uid(c), groupId: plan.groupId, activityId: plan.activityId, dedupeKey: `visit:${plan.id}` });
+      earned = visit.earned + (await awardPoints(c.env, uid(c), "review", plan.id));
+    } catch (e) {
+      console.error("review points", e);
+    }
+  }
+  return c.json({ ok: true, earned }, 201);
 });
 
 app.get("/activities/:id/rating", async (c) => c.json({ rating: await activityRating(createDb(c.env), c.req.param("id")) }));

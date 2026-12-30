@@ -6,8 +6,8 @@
 /** What earns points. The amounts can be changed by the owner in the admin; these are the starting values. */
 export const POINT_KINDS = ["visit", "deal", "review", "vote_on_time"] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
-/** What a person can earn today (shown on the points page). "review" joins this list once reviews exist. */
-export const EARNABLE_KINDS: PointKind[] = ["visit", "deal", "vote_on_time"];
+/** What a person can earn today (shown on the points page). */
+export const EARNABLE_KINDS: PointKind[] = ["visit", "deal", "review", "vote_on_time"];
 export const DEFAULT_POINT_RULES: Record<PointKind, number> = { visit: 30, deal: 50, review: 10, vote_on_time: 5 };
 export type PointRules = Record<PointKind, number>;
 
@@ -32,7 +32,6 @@ export const DEAL_CODE_HOURS = 12;
 export const REWARD_CODE_DAYS = 30;
 /** This many members have to say "we went" before the visit counts. */
 export const VISIT_CONFIRMATIONS = 2;
-export const VISIT_WINDOW_DAYS = 14;
 export const MAX_DRIVER_SEATS = 8;
 
 /** Codes are 8 characters from an alphabet without look-alikes, shown as XXXX-XXXX. */
@@ -87,20 +86,11 @@ export interface PlanRolesDTO {
   drivers: (PlanPerson & { seats: number; riders: PlanPerson[] })[];
 }
 
-export interface PlanVisitDTO {
-  /** The plan's day has passed (and not too long ago): members can say "we went". */
-  open: boolean;
-  confirmedByMe: boolean;
-  count: number;
-  needed: number;
-}
-
 export interface PlanExtrasDTO {
   me: string;
   inviteCode: string | null;
   deals: PlanDealDTO[];
   roles: PlanRolesDTO;
-  visit: PlanVisitDTO;
 }
 
 export type WeatherIcon = "sun" | "partly" | "cloud" | "fog" | "rain" | "snow" | "thunder";

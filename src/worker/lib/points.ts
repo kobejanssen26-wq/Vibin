@@ -30,8 +30,8 @@ export async function savePointRules(env: Env, rules: PointRules, by: string | n
   await setSetting(env, SETTINGS.pointsRules, JSON.stringify(rules), by);
 }
 
-/** A visit or a confirmed deal counts once a day at most. */
-const ONCE_A_DAY: ReadonlySet<PointKind> = new Set<PointKind>(["visit", "deal"]);
+/** A visit, a confirmed deal and a review count once a day at most. */
+const ONCE_A_DAY: ReadonlySet<PointKind> = new Set<PointKind>(["visit", "deal", "review"]);
 
 /**
  * Give someone the points for one thing. Returns what was actually added (0 when they already had them, the daily limit is

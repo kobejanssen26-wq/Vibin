@@ -26,7 +26,6 @@ const ALLOWED: [string, RegExp][] = (
     // on the plan page: the group's deal and code, "we went", who books and drives, the weather and the rainy-day choice
     ["GET", `/plans/${ID}/(extras|weather)`],
     ["POST", `/plans/${ID}/deals/${ID}/code`],
-    ["POST", `/plans/${ID}/visit`],
     ["(PUT|DELETE)", `/plans/${ID}/roles/(book|drive|ride)`],
     ["PUT", `/plans/${ID}/(booked|swap-choice)`],
     ["GET", `/groups/${ID}/date-weather`],

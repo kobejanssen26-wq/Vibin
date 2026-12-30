@@ -46,6 +46,6 @@ export const CODE_STATE: Record<CodeStatus, State> = {
 export const KIND_LABEL: Record<string, string> = {
   visit: "Uitstap bevestigd",
   deal: "Deal gebruikt",
-  review: "Beoordeling (komt later)",
+  review: "Hoe was het? beantwoord",
   vote_on_time: "Op tijd klaar met swipen",
 };

@@ -180,18 +180,23 @@ async function main() {
   const chat = (await sam("GET", `/groups/${g.id}/messages`)).data.messages.map((m) => m.body).join(" | ");
   ok("the group chat says it was confirmed", chat.includes('Your deal "Gratis nacho\'s vanaf 4 personen" was confirmed.'), chat);
 
-  console.log('\n[4] "We went"');
-  r = await kim("POST", "/plans/p_bowl/visit");
-  ok("one member is not enough", r.status === 200 && r.data.earned === 0 && r.data.visit.count === 1, r.data);
-  r = await sam("POST", "/plans/p_bowl/visit");
-  ok("the second confirms the visit and gets 30 points", r.data.earned === 30 && r.data.visit.count === 2, r.data);
-  ok("…the first one got them too", (await balanceOf(kim)).balance === 80);
-  r = await sam("POST", "/plans/p_bowl/visit");
-  ok("saying it again changes nothing", r.data.earned === 0 && (await balanceOf(sam)).balance === 80);
-  planFor(g.id, "p_hall", "a_hall", now - 7200);
-  await sam("POST", "/plans/p_hall/visit");
-  await kim("POST", "/plans/p_hall/visit");
-  ok("a second visit the same day earns nothing extra", (await balanceOf(sam)).balance === 80, await balanceOf(sam));
+  console.log('\n[4] "We went": answered once, in "How was it?"');
+  // the question opens the day after the plan, for whoever was in the group by then
+  h.sql(`UPDATE group_members SET joined_at = unixepoch() - 10 * 86400 WHERE group_id = ${q(g.id)}`);
+  h.sql(`UPDATE plans SET starts_at = unixepoch() - 2 * 86400 WHERE id = 'p_bowl'`);
+  const went = (api, planId) => api("POST", `/plans/${planId}/review`, { outcome: "yes", thumb: "up" });
+  r = await went(kim, "p_bowl");
+  ok("the first answer earns points for answering (10), the visit does not count yet", r.status === 201 && r.data.earned === 10 && (await balanceOf(kim)).balance === 60, r.data);
+  r = await went(sam, "p_bowl");
+  ok("the second one confirms the visit: 30 more", r.status === 201 && r.data.earned === 40 && (await balanceOf(sam)).balance === 90, r.data);
+  ok("…the first one got the visit points too", (await balanceOf(kim)).balance === 90, await balanceOf(kim));
+  ok("answering twice is refused", (await went(sam, "p_bowl")).status === 409 && (await balanceOf(sam)).balance === 90);
+  planFor(g.id, "p_hall", "a_hall", now - 2 * 86400);
+  r = await lee("POST", "/plans/p_hall/review", { outcome: "no" });
+  ok('"we did not go" earns nothing and is no visit', r.status === 201 && r.data.earned === 0 && h.rows("SELECT COUNT(*) AS n FROM plan_visits WHERE plan_id = 'p_hall'")[0].n === 0, r.data);
+  await went(sam, "p_hall");
+  await went(kim, "p_hall");
+  ok("a second visit and answer the same day earn nothing extra", (await balanceOf(sam)).balance === 90, await balanceOf(sam));
 
   console.log("\n[5] Rewards");
   r = await owner.call("POST", `${CC}/deals/rewards`, { companyId: "co1", title: "Gratis drankje", description: "Aan de bar.", cost: 60, stock: 1, perUser: 1, active: true });
@@ -199,18 +204,18 @@ async function main() {
   ok("the owner adds a reward", r.status === 200 && !!rewardId, r.text.slice(0, 200));
   r = await sam("POST", `/points/rewards/${rewardId}/redeem`);
   const samCode = r.data?.code;
-  ok("Sam takes it: points come off and there is a code", r.status === 200 && r.data.points.balance === 20 && samCode.code.length === 8, r.data);
-  ok("…and the level does not drop", r.data.points.level === "goer" && r.data.points.earned === 80, r.data.points);
+  ok("Sam takes it: points come off and there is a code", r.status === 200 && r.data.points.balance === 30 && samCode.code.length === 8, r.data);
+  ok("…and the level does not drop", r.data.points.level === "goer" && r.data.points.earned === 90, r.data.points);
   ok("Kim: sold out", (await kim("POST", `/points/rewards/${rewardId}/redeem`)).status === 409);
   ok("Sam cannot take it twice", (await sam("POST", `/points/rewards/${rewardId}/redeem`)).status === 409);
   r = await sam("POST", `/points/codes/${samCode.id}/cancel`);
-  ok("Sam cancels: points back", r.status === 200 && r.data.points.balance === 80, r.data);
+  ok("Sam cancels: points back", r.status === 200 && r.data.points.balance === 90, r.data);
   ok("…only once", (await sam("POST", `/points/codes/${samCode.id}/cancel`)).status === 404);
   r = await noor("POST", `/points/rewards/${rewardId}/redeem`);
   ok("not enough points is refused and takes nothing", r.status === 409 && (await balanceOf(noor)).balance === 50, r.data);
   r = await kim("POST", `/points/rewards/${rewardId}/redeem`);
   const kimCode = r.data?.code;
-  ok("now Kim can", r.status === 200 && r.data.points.balance === 20, r.data);
+  ok("now Kim can", r.status === 200 && r.data.points.balance === 30, r.data);
   ok("…somebody else cannot cancel it", (await sam("POST", `/points/codes/${kimCode.id}/cancel`)).status === 404);
   h.sql(`UPDATE profiles SET display_name = 'Kim Peeters' WHERE user_id = ${q(kim.id)}`);
   r = await bar("POST", "/zaak/check", { code: kimCode.code });
@@ -221,7 +226,7 @@ async function main() {
   h.sql(`UPDATE redemptions SET status = 'open', confirmed_at = NULL, expires_at = unixepoch() - 10 WHERE id = ${q(kimCode.id)}`);
   r = await bar("POST", "/zaak/confirm", { code: kimCode.code, people: 1 });
   ok("an expired code is refused", r.status === 409, r.data);
-  ok("…and the points come back", (await balanceOf(kim)).balance === 80);
+  ok("…and the points come back", (await balanceOf(kim)).balance === 90);
 
   console.log("\n[6] Who books, who drives");
   r = await sam("PUT", "/plans/p_hall/roles/book");

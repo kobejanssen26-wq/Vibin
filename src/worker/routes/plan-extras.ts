@@ -7,12 +7,9 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 import {
   MAX_DRIVER_SEATS,
-  VISIT_CONFIRMATIONS,
-  VISIT_WINDOW_DAYS,
   type PlanDealDTO,
   type PlanExtrasDTO,
   type PlanRolesDTO,
-  type PlanVisitDTO,
   type PlanWeatherDTO,
   type RainAlternative,
   type WeatherDTO,
@@ -182,38 +179,17 @@ async function planRoles(env: Env, plan: PlanRow): Promise<PlanRolesDTO> {
 /*  "We went"                                                                 */
 /* -------------------------------------------------------------------------- */
 
-const visitOpen = (startsAt: number | null, now = nowSec()) => startsAt != null && now >= startsAt && now <= startsAt + VISIT_WINDOW_DAYS * 86400;
-
-async function visitState(env: Env, plan: PlanRow, userId: string): Promise<PlanVisitDTO> {
-  const rows = (
-    await env.DB.prepare(
-      `SELECT v.user_id FROM plan_visits v
-         JOIN group_members m ON m.group_id = ?2 AND m.user_id = v.user_id AND m.status IN ('active','inactive')
-        WHERE v.plan_id = ?1`,
-    )
-      .bind(plan.id, plan.group_id)
-      .all<{ user_id: string }>()
-  ).results;
-  return {
-    open: visitOpen(plan.starts_at),
-    confirmedByMe: rows.some((r) => r.user_id === userId),
-    count: rows.length,
-    needed: VISIT_CONFIRMATIONS,
-  };
-}
-
 app.get("/plans/:planId/extras", async (c) => {
   const plan = await planFor(c, c.req.param("planId"));
   const env = c.env;
-  const [deals, roles, visit, invite] = await Promise.all([
+  const [deals, roles, invite] = await Promise.all([
     planDeals(env, plan),
     planRoles(env, plan),
-    visitState(env, plan, uid(c)),
     // a guest can't invite others (the same rule as on the group page)
     c.get("isGuest") ? null : env.DB.prepare("SELECT code FROM group_invites WHERE group_id = ?1 AND revoked_at IS NULL LIMIT 1").bind(plan.group_id).first<{ code: string }>(),
   ]);
   for (const d of deals) track(c, "deal_viewed", { userId: uid(c), groupId: plan.group_id, activityId: plan.activity_id, props: { dealId: d.id }, dedupeKey: `deal_view:${d.id}:${uid(c)}:${plan.id}` });
-  const body: PlanExtrasDTO = { me: uid(c), inviteCode: invite?.code ?? null, deals, roles, visit };
+  const body: PlanExtrasDTO = { me: uid(c), inviteCode: invite?.code ?? null, deals, roles };
   return c.json(body);
 });
 
@@ -229,23 +205,6 @@ app.post("/plans/:planId/deals/:dealId/code", async (c) => {
   });
   track(c, "deal_code_created", { userId: uid(c), groupId: plan.group_id, activityId: plan.activity_id, props: { dealId: row.deal_id ?? "" }, dedupeKey: `deal_code:${row.id}` });
   return c.json({ code: codeDTO(row) });
-});
-
-app.post("/plans/:planId/visit", async (c) => {
-  const plan = await planFor(c, c.req.param("planId"), true);
-  if (!visitOpen(plan.starts_at)) throw conflict("You can confirm a visit from the start of the plan, for two weeks.");
-  await c.env.DB.prepare("INSERT OR IGNORE INTO plan_visits (plan_id, user_id) VALUES (?1, ?2)").bind(plan.id, uid(c)).run();
-  const state = await visitState(c.env, plan, uid(c));
-  let earned = 0;
-  if (state.count >= state.needed) {
-    const who = (await c.env.DB.prepare("SELECT user_id FROM plan_visits WHERE plan_id = ?1").bind(plan.id).all<{ user_id: string }>()).results;
-    for (const v of who) {
-      const got = await awardPoints(c.env, v.user_id, "visit", plan.id);
-      if (v.user_id === uid(c)) earned = got;
-    }
-    track(c, "visit_confirmed", { userId: uid(c), groupId: plan.group_id, activityId: plan.activity_id, dedupeKey: `visit:${plan.id}` });
-  }
-  return c.json({ visit: state, earned });
 });
 
 /* ------------------------------ who does what ----------------------------- */

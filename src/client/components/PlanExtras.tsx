@@ -7,7 +7,6 @@ import { api, ApiRequestError } from "../lib/api";
 import { useLang } from "../lib/i18n";
 import { formatDay, formatTime } from "../lib/format";
 import { track } from "../lib/track";
-import { useAuth } from "../lib/auth";
 import { Button } from "./ui";
 import { InviteBox } from "./InviteBox";
 import { SafeImage } from "./SafeImage";
@@ -48,7 +47,6 @@ export function PlanExtras({ plan, onPlanChanged }: { plan: PlanDTO; onPlanChang
           }}
         />
       )}
-      {extras?.visit.open && <Visit planId={plan.id} visit={extras.visit} onChange={(visit) => setExtras({ ...extras, visit })} />}
     </>
   );
 }
@@ -323,51 +321,6 @@ function Roles({ planId, me, roles, onChange }: { planId: string; me: string; ro
           {err && <p role="alert" className="text-danger-600">{err}</p>}
         </div>
       )}
-    </section>
-  );
-}
-
-/* ------------------------------ did you go? ------------------------------ */
-
-function Visit({ planId, visit, onChange }: { planId: string; visit: PlanExtrasDTO["visit"]; onChange: (v: PlanExtrasDTO["visit"]) => void }) {
-  const { t } = useLang();
-  const guest = !!useAuth().user?.isGuest;
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [earned, setEarned] = useState(0);
-  const confirmed = visit.count >= visit.needed;
-
-  const yes = async () => {
-    setBusy(true);
-    setErr(null);
-    try {
-      const r = await api<{ visit: PlanExtrasDTO["visit"]; earned: number }>(`/plans/${planId}/visit`, { method: "POST" });
-      setEarned(r.earned);
-      onChange(r.visit);
-    } catch (e) {
-      setErr(errorText(e, t("extras.error")));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <section className="card p-4" aria-label={t("visit.title")}>
-      <p className="text-sm font-bold">{t("visit.title")}</p>
-      {visit.confirmedByMe ? (
-        <p className="mt-1 text-sm text-navy-500">
-          {earned > 0 ? t("visit.earned", { n: earned }) : confirmed ? t("visit.confirmed") : t("visit.waiting")}
-          {guest && <span className="block text-xs text-navy-400">{t("visit.guestHint")}</span>}
-        </p>
-      ) : (
-        <>
-          <p className="mt-1 text-xs text-navy-400">{t("visit.hint")}</p>
-          <Button variant="dark" className="mt-3 w-full" onClick={yes} disabled={busy}>
-            {t("visit.yes")}
-          </Button>
-        </>
-      )}
-      {err && <p role="alert" className="mt-2 text-sm text-danger-600">{err}</p>}
     </section>
   );
 }

@@ -100,7 +100,6 @@ const NL: Record<string, string> = {
   "You already took this reward.": "Je hebt deze beloning al genomen.",
   "This reward is sold out.": "Deze beloning is op.",
   "You don't have enough points yet.": "Je hebt nog niet genoeg punten.",
-  "You can confirm a visit from the start of the plan, for two weeks.": "Je kunt je bezoek bevestigen vanaf het begin van het plan, twee weken lang.",
   "Somebody else is already booking.": "Iemand anders boekt al.",
   "Only the person who is booking can tick this.": "Alleen wie boekt kan dit aanvinken.",
   "More people are already riding with you.": "Er rijden al meer mensen met je mee.",

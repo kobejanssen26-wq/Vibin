@@ -376,7 +376,7 @@ export function PointsTab({ data, reload }: TabProps) {
             {message && <span className={`text-xs ${message.ok ? "text-emerald-700" : "text-rose-700"}`}>{message.text}</span>}
           </div>
         )}
-        <p className="mt-3 text-xs text-slate-500">Een uitstap en een deal tellen hoogstens één keer per dag. 0 = die actie geeft geen punten.</p>
+        <p className="mt-3 text-xs text-slate-500">Een uitstap, een deal en een beoordeling tellen hoogstens één keer per dag. 0 = die actie geeft geen punten.</p>
       </Panel>
       <Panel title="Niveaus" subtitle="Op basis van alles wat iemand ooit verdiende. Punten uitgeven verlaagt het niveau niet.">
         <ul className="divide-y divide-slate-100 text-[13px]">
