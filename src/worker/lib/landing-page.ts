@@ -270,7 +270,7 @@ ${businessBox(o, c)}
 <input name="code" type="password" placeholder="${tx(c.accessPlaceholder)}" aria-label="${tx(c.accessPlaceholder)}" autocomplete="off" autocapitalize="off" required maxlength="128"${o.gate ? " autofocus" : ""}>
 <button class="btn" type="submit">${tx(c.accessButton)}</button>
 </form>${gateNote ? `<p class="err" role="alert">${tx(gateNote)}</p>` : ""}</details>
-<p class="copy">© ${o.year} VIBIN · <a href="/admin">Admin</a></p>
+<p class="copy">© ${o.year} VIBIN</p>
 </footer>
 </div>
 <template id="tpl-user-ok">${successUser(c, { origin: o.origin, lang: o.lang, token: "", answered: false })}</template>
