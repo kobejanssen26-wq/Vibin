@@ -33,6 +33,7 @@ const KIND_TO_PREF: Record<string, string> = {
   plan_confirmed: "dateMatch",
   deadline_reminder: "n_deadline",
   finale: "n_deadline",
+  how_was_it: "n_after",
   message: "messages",
 };
 

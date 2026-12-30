@@ -108,6 +108,14 @@ function Privacy() {
         weather is the forecast for the place of your plan: our server asks MET
         Norway with that location only, never anything about you.
       </P>
+      <H>&ldquo;How was it?&rdquo;</H>
+      <P>
+        After a planned activity we may ask whether you went and what you
+        thought: a thumb, a few labels and, if you like, one sentence that your
+        group can read. We publish only counts such as &ldquo;8 of 9 groups liked
+        this&rdquo;, from five groups on, never names or sentences. Only groups
+        that made a plan for an activity can judge it.
+      </P>
       <H>How people use VIBIN</H>
       <P>
         To improve VIBIN we record what happens in the product: that an invite

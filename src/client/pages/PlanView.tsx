@@ -13,6 +13,8 @@ import { PageHeader } from "../components/PageHeader";
 import { PlanExtras } from "../components/PlanExtras";
 import { ReportButton } from "../components/ReportButton";
 import { useAuth } from "../lib/auth";
+import { ActivityRating } from "../components/ActivityRating";
+import { HowWasIt } from "../components/HowWasIt";
 import { SafeImage } from "../components/SafeImage";
 import {
   IconCalendar,
@@ -222,12 +224,16 @@ export function PlanView() {
         </Link>
       </div>
 
+      <ActivityRating activityId={a.id} />
+
       <p className="rounded-2xl bg-paper-soft px-4 py-3 text-xs text-navy-400">
         {localizeNote(a.availabilityNote)}
         {a.lastVerifiedAt && (
           <> {t("plan.lastChecked", { date: formatDay(a.lastVerifiedAt) })}</>
         )}
       </p>
+
+      <HowWasIt groupId={plan.groupId} />
 
       {!guest && <div className="text-center">
         <ReportButton

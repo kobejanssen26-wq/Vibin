@@ -2390,3 +2390,36 @@ export const webPushSubs = sqliteTable(
     userIdx: index("web_push_subs_user_idx").on(t.userId),
   }),
 );
+
+/** "Did you go?" the morning after a plan: one answer per person per plan. Only groups with a plan for an activity can judge it. */
+export const reviews = sqliteTable(
+  "reviews",
+  {
+    id: text("id").primaryKey(),
+    planId: text("plan_id")
+      .notNull()
+      .references(() => plans.id, { onDelete: "cascade" }),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    activityId: text("activity_id")
+      .notNull()
+      .references(() => activities.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    outcome: text("outcome", { enum: ["yes", "no", "moved"] }).notNull(),
+    thumb: text("thumb", { enum: ["up", "down"] }),
+    labels: text("labels").notNull().default("[]"),
+    comment: text("comment"),
+    /** the owner hid the sentence */
+    hidden: integer("hidden").notNull().default(0),
+    via: text("via"),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({
+    oneUnq: uniqueIndex("reviews_plan_user_unq").on(t.planId, t.userId),
+    activityIdx: index("reviews_activity_idx").on(t.activityId),
+    groupIdx: index("reviews_group_idx").on(t.groupId),
+  }),
+);

@@ -107,6 +107,7 @@ export const HUBS: NavHub[] = [
       { to: "/admin/users", label: "Users", need: "owner" },
       { to: "/admin/groups", label: "Groups", need: "owner" },
       { to: "/admin/guests", label: "Guests & origin", need: "owner" },
+      { to: "/admin/reviews", label: "How was it", need: "owner" },
     ],
   },
   {

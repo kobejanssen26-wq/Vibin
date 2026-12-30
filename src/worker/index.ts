@@ -80,6 +80,9 @@ import venueRoutes from "./routes/venue";
 import { runRainWarningTick } from "./lib/rain-warning";
 import adminDealsRoutes from "./routes/admin-deals";
 import adminGuestRoutes from "./routes/admin-guests";
+import adminReviewRoutes from "./routes/admin-reviews";
+import reviewRoutes from "./routes/reviews";
+import { reviewTick } from "./lib/reviews";
 import adminSignupsRoutes from "./routes/admin-signups";
 import { DEFAULT_NOTICE, LANDING_JS, LANDING_JS_PATH, parseFlash, renderLanding } from "./lib/landing-page";
 import { attributionFrom, isProbablyBot, recordLandingView, refHost, userSignupCount } from "./lib/signups";
@@ -295,6 +298,7 @@ commandCenter.route("/finance", adminFinanceRoutes); // financial administration
 commandCenter.route("/contracts", adminContractsRoutes); // contract creator: versions, PDF/Word, status flow (contracts.read / contracts.write, owner approves)
 commandCenter.route("/partners", adminPartnersRoutes); // companies & contact persons (partners.read / partners.write)
 commandCenter.route("/deals", adminDealsRoutes); // group deals, rewards, company confirm links and point amounts (partners.*)
+commandCenter.route("/", adminReviewRoutes); // "How was it?": answers, hide a sentence, CSV (owner only)
 commandCenter.route("/", adminGuestRoutes); // guests + where people come from: numbers and CSV export (owner only)
 commandCenter.route("/signups", adminSignupsRoutes); // sign-ups from the landing page: people on the list + companies that wrote in (owner only)
 commandCenter.route("/database", adminDatabaseRoutes); // Databasebeheer: browse, edit allowed columns, Excel export/import with undo (owner only: unlisted path)
@@ -312,6 +316,7 @@ authed.use("*", requireAuth);
 authed.use("*", guestGate); // guests: only what middleware/guest.ts lists
 authed.use("*", rememberLanguage);
 authed.route("/guest", guestRoutes);
+authed.route("/", reviewRoutes); // /groups/:id/reviews, /plans/:id/review, /activities/:id/rating
 authed.route("/invites", inviteRoutes);
 authed.route("/me", meRoutes);
 authed.route("/groups", groupRoutes);
@@ -528,6 +533,7 @@ export default {
     // deadline reminders and finals, then everything waiting to be sent (also what the night held back)
     ctx.waitUntil(
       deadlineTick(createDb(env), env)
+        .then(() => reviewTick(createDb(env)))
         .then(() => flushOutbox(env))
         .catch((e) => {
           console.error("deadline / outbox tick failed", e);
