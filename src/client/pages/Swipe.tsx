@@ -464,6 +464,9 @@ export function Swipe() {
               <IconHeart size={24} />
             </CircleBtn>
           </div>
+          {(meta.currentProgress?.total ?? 0) > 2 && meta.swipedByYou < 3 && (
+            <p className="mt-2 shrink-0 text-center text-xs text-navy-400">{t("near.body")}</p>
+          )}
           <p className="swipe-count mt-2 shrink-0 text-center text-xs text-navy-400">
             {!meta.roundSize && meta.swipedByYou > 0 && t("swipe.swipedCount", { n: meta.swipedByYou })}
             {meta.roundSize

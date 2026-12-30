@@ -131,7 +131,7 @@ export function GroupHome() {
 
           <RoundCard group={group} onDone={refetch} />
 
-          {group.status === "swiping" && <NearBlock groupId={id} onChange={() => { void refetch(); void matches.refetch(); }} />}
+          {group.status !== "configuring" && group.status !== "archived" && <NearBlock groupId={id} onChange={() => { void refetch(); void matches.refetch(); }} />}
 
           {group.isCreator && group.status !== "archived" && <ExpectedStepper group={group} onDone={refetch} />}
 

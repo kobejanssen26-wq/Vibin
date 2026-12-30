@@ -60,7 +60,9 @@ export type EventName =
   | "reward_redeemed"
   | "visit_confirmed"
   | "plan_booked"
-  | "plan_b_chosen";
+  | "plan_b_chosen"
+  | "near_match"
+  | "ok_after_all";
 
 export interface TrackOpts {
   userId?: string | null;

@@ -28,7 +28,7 @@ import { rebuildPoolTail, contextForGroup, extendPool, trimPool } from "./votes"
 import { DEFAULT_ROUND_SIZE, ROUND_SIZES, roundLimit } from "../lib/rounds";
 import { resolveDeadline } from "../lib/deadline";
 import { closeDeadline } from "../lib/deadline-run";
-import { cardTallies } from "../lib/near";
+import { cardTallies, isNear } from "../lib/near";
 import { activityVoteProgress } from "../engine/match";
 import { activePlanDTO } from "../lib/plan-view";
 import {
@@ -38,6 +38,7 @@ import {
   TIME_BANDS,
   ACTIVITY_CATEGORIES,
   LIMITS,
+  NEAR_MAX,
   YOUNGEST_AGE_OPTIONS,
 } from "@shared/constants";
 import { resolvePlace } from "../lib/be-places";
@@ -268,15 +269,19 @@ app.post("/:id/round/more", async (c) => {
 });
 
 /* ------------------------- almost a match ----------------------------- */
-/** After the deadline without a match: the three closest cards. Names only once you voted on that card yourself. */
+/**
+ * "Almost!": cards most (not all) want, at most 5. After the deadline without a match it is the final: the three closest.
+ * Who said yes is only named once you voted on that card yourself; who said no is never named.
+ */
 app.get("/:id/near", async (c) => {
   const db = createDb(c.env);
   const groupId = c.req.param("id");
   const { group } = await requireGroupMember(db, groupId, uid(c));
   const settings = await db.query.groupSettings.findFirst({ where: eq(groupSettings.groupId, groupId) });
   const finale = settings?.finaleAt != null && group.status === "swiping";
-  if (!finale) return c.json({ finale: false, cards: [] });
-  const top = (await cardTallies(db, groupId)).slice(0, 3);
+  if (group.status === "configuring" || group.status === "archived") return c.json({ finale: false, cards: [] });
+  const all = await cardTallies(db, groupId);
+  const top = finale ? all.slice(0, 3) : all.filter(isNear).slice(0, NEAR_MAX);
   const mine = new Map(
     (await db.select({ a: activityVotes.activityId, v: activityVotes.value }).from(activityVotes).where(and(eq(activityVotes.groupId, groupId), eq(activityVotes.userId, uid(c))))).map((r) => [r.a, r.v]),
   );

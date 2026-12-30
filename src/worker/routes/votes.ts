@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Env, Vars } from "../env";
@@ -36,7 +36,8 @@ import { afterSwipe, channelOf, swipeCount, touchMember } from "../lib/members";
 import { settingsToDTO } from "../lib/group-view";
 import { toActivityDTO } from "../lib/dto";
 import { userVisible } from "../lib/visibility";
-import { LIMITS } from "@shared/constants";
+import { LIMITS, nearThreshold } from "@shared/constants";
+import { enqueue } from "../lib/outbox";
 import { roundLimit } from "../lib/rounds";
 import type { DB } from "../db/client";
 import type { SwipeCardDTO, SwipeStateDTO } from "@shared/types";
@@ -415,6 +416,14 @@ app.post("/:id/swipe", async (c) => {
   });
   const filterGeneration = settings?.filterGeneration ?? 0;
 
+  const before = await db.query.activityVotes.findFirst({
+    where: and(eq(activityVotes.groupId, groupId), eq(activityVotes.activityId, body.activityId), eq(activityVotes.userId, uid(c))),
+    columns: { value: true },
+  });
+  if (before?.value === "nope" && body.value !== "nope") {
+    track(c, "ok_after_all", { userId: uid(c), groupId, activityId: body.activityId, props: { via: channelOf(c) } });
+  }
+
   const now = Math.floor(Date.now() / 1000);
   await db
     .insert(activityVotes)
@@ -470,6 +479,9 @@ app.post("/:id/swipe", async (c) => {
         eq(activityVotes.activityId, body.activityId),
       ),
     );
+  if (!newMatch && !already && body.value !== "nope") {
+    await tellAlmost(c, db, groupId, body.activityId, activeIds, cardVotes);
+  }
   const progress = activityVoteProgress(activeIds, cardVotes);
 
   return c.json({
@@ -479,6 +491,34 @@ app.post("/:id/swipe", async (c) => {
     swiped: await swipeCount(db, groupId, uid(c)),
   });
 });
+
+/**
+ * A card just became (or stays) "almost a match": one message per card, at most one a day per person (see lib/outbox.ts).
+ * Never to whoever said no, so nobody is ever told they are the one holding it back.
+ */
+async function tellAlmost(
+  c: Context<Ctx>,
+  db: DB,
+  groupId: string,
+  activityId: string,
+  counting: string[],
+  votes: { userId: string; value: string }[],
+) {
+  const relevant = votes.filter((v) => counting.includes(v.userId));
+  const yes = relevant.filter((v) => v.value !== "nope").length;
+  const need = nearThreshold(counting.length);
+  if (need == null || yes < need || yes >= counting.length) return;
+  const said = new Set(relevant.filter((v) => v.value === "nope").map((v) => v.userId));
+  const activity = await db.query.activities.findFirst({ where: eq(activities.id, activityId), columns: { title: true } });
+  track(c, "near_match", { groupId, activityId, props: { yes, total: counting.length }, dedupeKey: `near:${groupId}:${activityId}` });
+  await enqueue(db, {
+    userIds: counting.filter((id) => !said.has(id) && id !== uid(c)),
+    groupId,
+    kind: "near",
+    key: `near:${groupId}:${activityId}`,
+    data: { title: activity?.title, yes, total: counting.length },
+  });
+}
 
 /* ------------------------------- undo ------------------------------- */
 app.post("/:id/swipe/undo", async (c) => {

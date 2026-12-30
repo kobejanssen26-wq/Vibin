@@ -6,6 +6,7 @@ import type { DB } from "../db/client";
 import { activities, activityVotes, groupActivityPool, matches } from "../db/schema";
 import { activeMemberIds } from "./access";
 import { userVisible } from "./visibility";
+import { nearThreshold } from "@shared/constants";
 
 export interface NearCard {
   activityId: string;
@@ -15,6 +16,12 @@ export interface NearCard {
   total: number;
   supers: number;
   sort: number;
+}
+
+/** "Almost": enough yes, but not everyone. */
+export function isNear(c: NearCard): boolean {
+  const need = nearThreshold(c.total);
+  return need != null && c.yes.length >= need && c.yes.length < c.total;
 }
 
 /** Every unmatched card with at least one yes, best first. */

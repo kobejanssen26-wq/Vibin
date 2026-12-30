@@ -133,8 +133,9 @@ function Privacy() {
       <H>How votes are used</H>
       <P>
         Your individual activity votes are used only to compute the group
-        result. VIBIN shows the collective outcome to the group. It does not
-        reveal who voted “no”.
+        result. VIBIN never shows who voted “no”. When most of a group of three
+        or more want an activity, the group sees how many and, once you have
+        voted on it yourself, who said yes: friends can then work out your vote.
       </P>
       <H>Legal basis (GDPR)</H>
       <P>

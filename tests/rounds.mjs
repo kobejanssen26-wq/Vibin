@@ -22,13 +22,14 @@ function ok(name, cond, extra) {
 function sql(command) {
   const win = process.platform === "win32";
   const out = execFileSync(win ? "npx.cmd" : "npx", ["wrangler", "d1", "execute", "vibin-db", "--local", "--json", "--command", command], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], shell: win });
-  return JSON.parse(out.slice(out.indexOf("[")))[0].results;
+  // `wrangler d1 execute --json` prints SQL NULL as the text "null": turn it back
+  return JSON.parse(out.slice(out.indexOf("[")))[0].results.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v === "null" ? null : v])));
 }
 
 function client() {
   const jar = new Map();
   const call = async (method, path, body) => {
-    const h = { "content-type": "application/json", "x-vibin-lang": "nl" };
+    const h = { "content-type": "application/json", "x-vibin-lang": "nl", connection: "close" };
     if (jar.size) h.cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
     if (method !== "GET") h["x-vibin-csrf"] = jar.get("vibin_csrf") ?? "";
     const res = await fetch(`${BASE}/api${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -177,6 +178,34 @@ async function run() {
   ok("not when switched off", sent(g6.id, ben.id, "match")[0]?.skip_reason === "switched off", sent(g6.id, ben.id, "match"));
   ok("not to the person who just made it", sent(g6.id, sam.id, "match").length === 0);
   ok("a bad unsubscribe link does nothing", (await fetch(`${BASE}/optout/n/nm:x:match.abc`)).status === 400);
+
+  // almost a match: 3 of 4 = yes, 2 of 4 = not; names only after your own vote; never a message to whoever said no
+  const lea = await account("Lea");
+  const mo = await account("Mo");
+  const nik = await account("Nik");
+  const g7 = await group(sam, [lea, mo, nik], 20);
+  const d7 = (await state(sam, g7.id)).queue.map((c) => c.activity.id);
+  await vote(sam, g7.id, d7[0]);
+  await vote(lea, g7.id, d7[0]);
+  await vote(sam, g7.id, d7[1]);
+  await vote(lea, g7.id, d7[1]);
+  await vote(nik, g7.id, d7[0], "nope");
+  ok("2 of 4 is not 'almost'", (await sam("GET", `/groups/${g7.id}/near`)).json.cards.length === 0);
+  await vote(mo, g7.id, d7[0]);
+  await sleep(2500);
+  const forMo = (await mo("GET", `/groups/${g7.id}/near`)).json;
+  ok("3 of 4 is 'almost', not a final", forMo.finale === false && forMo.cards.length === 1 && forMo.cards[0].yes === 3 && forMo.cards[0].total === 4, forMo);
+  ok("names of the yes voters after your own vote", forMo.cards[0].names?.length === 3);
+  ok("an 'almost' message to the others", sent(g7.id, lea.id, "near").length === 1 && sent(g7.id, sam.id, "near").length === 1);
+  ok("never to who said no", sent(g7.id, nik.id, "near").length === 0 && sent(g7.id, nik.id, "near", "push").length === 0);
+  await vote(mo, g7.id, d7[1]);
+  await sleep(2500);
+  ok("at most one 'almost' mail a day", sent(g7.id, lea.id, "near").filter((r) => r.sent_at).length === 1, sent(g7.id, lea.id, "near"));
+  ok("'OK after all' makes it a match", (await vote(nik, g7.id, d7[0])).json.newMatch != null);
+  ok("and it leaves the 'almost' list", !(await sam("GET", `/groups/${g7.id}/near`)).json.cards.some((c) => c.activityId === d7[0]));
+  const g8 = await group(sam, [lea], 20);
+  await vote(sam, g8.id, (await state(sam, g8.id)).queue[0].activity.id);
+  ok("two people never get 'almost'", (await lea("GET", `/groups/${g8.id}/near`)).json.cards.length === 0);
 
   // web push subscriptions
   const key = (await kim("GET", "/me/push-key")).json.publicKey;
