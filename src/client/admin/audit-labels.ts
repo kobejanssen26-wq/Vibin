@@ -1,5 +1,17 @@
 /** What an entry in the audit log means, in plain Dutch. Actions that are not listed just show their code. */
 export const AUDIT_LABELS: Record<string, string> = {
+  "deal.create": "Groepsdeal toegevoegd",
+  "deal.update": "Groepsdeal aangepast",
+  "deal.delete": "Groepsdeal verwijderd",
+  "reward.create": "Beloning toegevoegd",
+  "reward.update": "Beloning aangepast",
+  "reward.delete": "Beloning verwijderd",
+  "venue.link": "Nieuwe geheime link voor een zaak gemaakt",
+  "venue.revoke": "Link van een zaak ingetrokken",
+  "redemption.confirm": "Code met de hand bevestigd",
+  "redemption.cancel": "Code geannuleerd",
+  "points.rules": "Aantal punten per actie aangepast",
+  "deals.export": "Lijst met codes gedownload (CSV)",
   "partner.create": "Bedrijf toegevoegd",
   "partner.update": "Gegevens van een bedrijf aangepast",
   "partner.archive": "Bedrijf gearchiveerd",

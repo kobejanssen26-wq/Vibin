@@ -11,6 +11,7 @@ import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
 import { trackNow } from "../lib/analytics";
 import { confirmCode, countsSql, liveSql, statusOf, tokenHash, type RedemptionRow } from "../lib/codes";
+import { startOfBrusselsMonth } from "../lib/deadline";
 import { AppError, notFound } from "../lib/errors";
 import { systemMessage } from "../lib/notify";
 import { clientIp, rateLimit } from "../lib/ratelimit";
@@ -72,7 +73,7 @@ app.post("/logout", (c) => {
 app.get("/me", async (c) => {
   const venue = await requireVenue(c);
   const now = nowSec();
-  const monthStart = Math.floor(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1) / 1000);
+  const monthStart = startOfBrusselsMonth(Math.floor(Date.now() / 1000));
   const [deals, rewards, recent, month] = await c.env.DB.batch([
     c.env.DB.prepare(
       `SELECT d.id, d.title, d.min_people, a.title AS activity_title FROM deals d JOIN activities a ON a.id = d.activity_id

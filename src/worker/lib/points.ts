@@ -4,7 +4,7 @@
  */
 import { DEFAULT_POINT_RULES, POINT_KINDS, type PointKind, type PointRules } from "@shared/rewards";
 import type { Env } from "../env";
-import { brusselsParts, wallClockToEpoch } from "./dates";
+import { startOfBrusselsDay } from "./deadline";
 import { newId } from "./id";
 import { getSetting, setSetting, SETTINGS } from "./system-settings";
 
@@ -30,11 +30,6 @@ export async function savePointRules(env: Env, rules: PointRules, by: string | n
   await setSetting(env, SETTINGS.pointsRules, JSON.stringify(rules), by);
 }
 
-export function brusselsDayStart(at: number): number {
-  const p = brusselsParts(at);
-  return wallClockToEpoch(p.year, p.month, p.day, 0, 0);
-}
-
 /** A visit or a confirmed deal counts once a day at most. */
 const ONCE_A_DAY: ReadonlySet<PointKind> = new Set<PointKind>(["visit", "deal"]);
 
@@ -50,7 +45,7 @@ export async function awardPoints(env: Env, userId: string, kind: PointKind, ref
     ? "WHERE NOT EXISTS (SELECT 1 FROM points_ledger WHERE user_id = ?2 AND kind = ?3 AND created_at >= ?7)"
     : "WHERE true";
   const binds: (string | number)[] = [newId(), userId, kind, points, refId, at];
-  if (daily) binds.push(brusselsDayStart(at));
+  if (daily) binds.push(startOfBrusselsDay(at));
   const res = await env.DB.prepare(
     `INSERT INTO points_ledger (id, user_id, kind, points, ref_id, created_at)
      SELECT ?1, ?2, ?3, ?4, ?5, ?6 ${guard}

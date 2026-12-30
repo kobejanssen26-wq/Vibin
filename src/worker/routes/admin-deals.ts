@@ -17,6 +17,7 @@ import {
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
 import { audit } from "../lib/audit";
+import { brusselsMonth } from "../lib/deadline";
 import { confirmCode, countsSql, newVenueToken, redemptionById, statusOf, tokenHash, type RedemptionRow } from "../lib/codes";
 import { toCsvLine } from "../lib/csv";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
@@ -160,6 +161,21 @@ app.get("/pickers", async (c) => {
   return c.json({ activities: activities!.results, companies: companies!.results });
 });
 
+/** What to bill: confirmed deals per company per month (Belgian time), newest month first. */
+function monthly(rows: { confirmed_at: number; company_id: string | null; company_name: string | null; people: number | null; fee_cents: number | null }[]): AdminDealsStats["perMonth"] {
+  const out = new Map<string, AdminDealsStats["perMonth"][number]>();
+  for (const r of rows) {
+    const month = brusselsMonth(r.confirmed_at);
+    const key = `${month}:${r.company_id ?? ""}`;
+    const sum = out.get(key) ?? { month, companyId: r.company_id, companyName: r.company_name, groups: 0, people: 0, billedCents: 0 };
+    sum.groups++;
+    sum.people += r.people ?? 0;
+    sum.billedCents += r.fee_cents ?? 0;
+    out.set(key, sum);
+  }
+  return [...out.values()].sort((a, b) => b.month.localeCompare(a.month) || b.billedCents - a.billedCents);
+}
+
 app.get("/stats", async (c) => {
   const env = c.env;
   const one = async (sql: string) => (await env.DB.prepare(sql).first<{ n: number }>())?.n ?? 0;
@@ -185,12 +201,11 @@ app.get("/stats", async (c) => {
     one("SELECT COUNT(*) AS n FROM analytics_events WHERE name = 'plan_b_chosen'"),
     one("SELECT COUNT(*) AS n FROM analytics_events WHERE name = 'deal_invite_clicked'"),
     env.DB.prepare(
-      `SELECT strftime('%Y-%m', r.confirmed_at, 'unixepoch') AS month, r.company_id, p.name AS company_name,
-              COUNT(*) AS groups, COALESCE(SUM(r.people), 0) AS people, COALESCE(SUM(r.fee_cents), 0) AS billed
+      `SELECT r.confirmed_at, r.company_id, p.name AS company_name, r.people, r.fee_cents
          FROM redemptions r LEFT JOIN partner_companies p ON p.id = r.company_id
-        WHERE r.kind = 'deal' AND r.status = 'confirmed'
-        GROUP BY month, r.company_id ORDER BY month DESC, billed DESC LIMIT 200`,
-    ).all<{ month: string; company_id: string | null; company_name: string | null; groups: number; people: number; billed: number }>(),
+        WHERE r.kind = 'deal' AND r.status = 'confirmed' AND r.confirmed_at >= unixepoch() - 400 * 86400
+        ORDER BY r.confirmed_at DESC LIMIT 20000`,
+    ).all<{ confirmed_at: number; company_id: string | null; company_name: string | null; people: number | null; fee_cents: number | null }>(),
   ]);
   const body: AdminDealsStats = {
     points: { earned: byKind.results.reduce((sum, r) => sum + r.points, 0), spent, byKind: byKind.results },
@@ -205,14 +220,7 @@ app.get("/stats", async (c) => {
     riders,
     rainSwaps: swaps,
     invitesFromDeals: invites,
-    perMonth: perMonth.results.map((m) => ({
-      month: m.month,
-      companyId: m.company_id,
-      companyName: m.company_name,
-      groups: m.groups,
-      people: m.people,
-      billedCents: m.billed,
-    })),
+    perMonth: monthly(perMonth.results),
   };
   return c.json(body);
 });

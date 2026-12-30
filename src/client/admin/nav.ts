@@ -67,6 +67,7 @@ export const HUBS: NavHub[] = [
     blurb: "Companies and partners, their contracts and the finances.",
     tabs: [
       { to: "/admin/partners", label: "Companies & Partners", need: "partners.read" },
+      { to: "/admin/deals", label: "Deals & points", need: "partners.read" },
       { to: "/admin/contracts", label: "Contracts", need: "contracts.read" },
       { to: "/admin/finance", label: "Finance", need: "finance.read" },
       { to: "/admin/outreach", label: "Outreach", need: "owner" },
