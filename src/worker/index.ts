@@ -73,6 +73,8 @@ import goRoutes from "./routes/go";
 import contactRoutes from "./routes/contact";
 import waitlistRoutes from "./routes/waitlist";
 import venueRoutes from "./routes/venue";
+import { runRainWarningTick } from "./lib/rain-warning";
+import adminDealsRoutes from "./routes/admin-deals";
 import adminGuestRoutes from "./routes/admin-guests";
 import adminSignupsRoutes from "./routes/admin-signups";
 import { DEFAULT_NOTICE, LANDING_JS, LANDING_JS_PATH, parseFlash, renderLanding } from "./lib/landing-page";
@@ -282,6 +284,7 @@ commandCenter.route("/backups", adminBackupsRoutes); // back-ups: make, check, d
 commandCenter.route("/finance", adminFinanceRoutes); // financial administration per company: invoices, payments, credit notes (finance.read / finance.write)
 commandCenter.route("/contracts", adminContractsRoutes); // contract creator: versions, PDF/Word, status flow (contracts.read / contracts.write, owner approves)
 commandCenter.route("/partners", adminPartnersRoutes); // companies & contact persons (partners.read / partners.write)
+commandCenter.route("/deals", adminDealsRoutes); // group deals, rewards, company confirm links and point amounts (partners.*)
 commandCenter.route("/", adminGuestRoutes); // guests + where people come from: numbers and CSV export (owner only)
 commandCenter.route("/signups", adminSignupsRoutes); // sign-ups from the landing page: people on the list + companies that wrote in (owner only)
 commandCenter.route("/database", adminDatabaseRoutes); // Databasebeheer: browse, edit allowed columns, Excel export/import with undo (owner only: unlisted path)
@@ -501,6 +504,12 @@ export default {
     ctx.waitUntil(
       runWelcomeTick(env).catch((e) => {
         console.error("welcome mail tick failed", e);
+      }),
+    );
+    // the evening before an outdoor plan with rain in the forecast: one message to the group
+    ctx.waitUntil(
+      runRainWarningTick(env).catch((e) => {
+        console.error("rain warning tick failed", e);
       }),
     );
     // guests nobody has seen for 30 days lose their name and address (their votes stay)

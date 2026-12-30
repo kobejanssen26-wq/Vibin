@@ -31,6 +31,8 @@ export const UNDO_TABLES = {
   activity_categories: { key: "id", skip: ["id"] },
   signups: { key: "id", only: ["status", "handled_at"] },
   partner_companies: { key: "id", touch: "updated_at", skip: ["id", "created_at", "updated_at", "created_by"] },
+  deals: { key: "id", touch: "updated_at", skip: ["id", "created_at", "updated_at", "created_by"] },
+  rewards: { key: "id", touch: "updated_at", skip: ["id", "created_at", "updated_at", "created_by"] },
   developer_access: { key: "user_id", touch: "updated_at", only: ["permissions"] },
 } as const satisfies Record<string, TableRule>;
 export type UndoTable = keyof typeof UNDO_TABLES;

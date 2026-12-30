@@ -180,3 +180,99 @@ export interface VenueHomeDTO {
   monthGroups: number;
   monthPeople: number;
 }
+
+/* -------------------------------- admin ------------------------------- */
+
+export interface AdminDeal {
+  id: string;
+  companyId: string;
+  companyName: string;
+  activityId: string;
+  activityTitle: string;
+  activityCity: string | null;
+  title: string;
+  conditions: string;
+  minPeople: number;
+  startsAt: number | null;
+  endsAt: number | null;
+  maxRedemptions: number | null;
+  feeCents: number | null;
+  feeBasis: "group" | "person";
+  sponsored: boolean;
+  active: boolean;
+  createdAt: number;
+  /** Figures since the deal was made. */
+  seenByPeople: number;
+  matchedGroups: number;
+  invites: number;
+  codes: number;
+  confirmed: number;
+  people: number;
+  billedCents: number;
+}
+
+export interface AdminReward {
+  id: string;
+  companyId: string | null;
+  companyName: string | null;
+  title: string;
+  description: string;
+  cost: number;
+  stock: number | null;
+  perUser: number;
+  startsAt: number | null;
+  endsAt: number | null;
+  active: boolean;
+  createdAt: number;
+  taken: number;
+  used: number;
+}
+
+export interface AdminVenue {
+  companyId: string;
+  companyName: string;
+  linkCreatedAt: number | null;
+  linkLastUsedAt: number | null;
+}
+
+export interface AdminDealsOverview {
+  deals: AdminDeal[];
+  rewards: AdminReward[];
+  venues: AdminVenue[];
+  rules: PointRules;
+  can: { write: boolean; rules: boolean };
+}
+
+export interface AdminDealsStats {
+  points: { earned: number; spent: number; byKind: { kind: string; points: number; times: number }[] };
+  visits: number;
+  dealsUsed: number;
+  dealPeople: number;
+  billedCents: number;
+  rewardsTaken: number;
+  plansWithBooker: number;
+  plansBooked: number;
+  drivers: number;
+  riders: number;
+  rainSwaps: number;
+  invitesFromDeals: number;
+  perMonth: { month: string; companyId: string | null; companyName: string | null; groups: number; people: number; billedCents: number }[];
+}
+
+export interface AdminRedemption {
+  id: string;
+  kind: "deal" | "reward";
+  title: string;
+  companyName: string | null;
+  code: string;
+  status: CodeStatus;
+  groupName: string | null;
+  groupSize: number | null;
+  people: number | null;
+  personName: string | null;
+  channel: "web" | "app";
+  billedCents: number | null;
+  createdAt: number;
+  confirmedAt: number | null;
+  confirmedVia: "venue" | "admin" | null;
+}

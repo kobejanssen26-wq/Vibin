@@ -17,6 +17,7 @@ import {
   pushTokens,
   users,
 } from "../db/schema";
+import { planRoles, planSwapVotes, planVisits, pointsLedger, redemptions } from "../db/schema-rewards";
 import { emailSchema, parseBody, passwordSchema } from "../lib/validate";
 import { loadMe } from "../lib/me";
 import { planRowToDTO } from "../lib/plan-view";
@@ -232,7 +233,7 @@ app.get("/plans", async (c) => {
 app.get("/export", async (c) => {
   const db = createDb(c.env);
   const userId = uid(c);
-  const [user, profile, memberships, votes, dVotes, msgs] = await Promise.all([
+  const [user, profile, memberships, votes, dVotes, msgs, points, codes, roles, visits, swaps] = await Promise.all([
     db.query.users.findFirst({
       where: eq(users.id, userId),
       columns: { passwordHash: false },
@@ -242,6 +243,11 @@ app.get("/export", async (c) => {
     db.select().from(activityVotes).where(eq(activityVotes.userId, userId)),
     db.select().from(dateVotes).where(eq(dateVotes.userId, userId)),
     db.select().from(messages).where(eq(messages.userId, userId)),
+    db.select().from(pointsLedger).where(eq(pointsLedger.userId, userId)),
+    db.select().from(redemptions).where(eq(redemptions.userId, userId)),
+    db.select().from(planRoles).where(eq(planRoles.userId, userId)),
+    db.select().from(planVisits).where(eq(planVisits.userId, userId)),
+    db.select().from(planSwapVotes).where(eq(planSwapVotes.userId, userId)),
   ]);
   return c.json({
     exportedAt: new Date().toISOString(),
@@ -251,6 +257,11 @@ app.get("/export", async (c) => {
     activityVotes: votes,
     dateVotes: dVotes,
     messages: msgs,
+    points,
+    codes,
+    planRoles: roles,
+    planVisits: visits,
+    rainChoices: swaps,
   });
 });
 

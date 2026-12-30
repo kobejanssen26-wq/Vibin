@@ -404,6 +404,27 @@ async function weatherState(env: Env, plan: PlanRow, userId: string): Promise<Pl
   return out;
 }
 
+/** The forecast next to each date option while the group picks a date. */
+app.get("/groups/:id/date-weather", async (c) => {
+  const groupId = c.req.param("id");
+  await requireGroupMember(createDb(c.env), groupId, uid(c));
+  const match = await c.env.DB.prepare(
+    `SELECT m.id, a.lat, a.lng, a.duration_min FROM matches m JOIN activities a ON a.id = m.activity_id
+      WHERE m.group_id = ?1 AND m.status IN ('activity_matched','complete') ORDER BY m.matched_at DESC LIMIT 1`,
+  )
+    .bind(groupId)
+    .first<{ id: string; lat: number | null; lng: number | null; duration_min: number | null }>();
+  const weather: Record<string, WeatherDTO> = {};
+  if (match && match.lat != null && match.lng != null) {
+    const options = (await c.env.DB.prepare("SELECT id, starts_at FROM date_options WHERE match_id = ?1 LIMIT 30").bind(match.id).all<{ id: string; starts_at: number }>()).results;
+    if (options.length) {
+      const slots = await forecastAt(c.env, match.lat, match.lng);
+      for (const o of options) weather[o.id] = summarise(slots, o.starts_at, match.duration_min);
+    }
+  }
+  return c.json({ weather });
+});
+
 app.get("/plans/:planId/weather", async (c) => {
   const plan = await planFor(c, c.req.param("planId"));
   return c.json(await weatherState(c.env, plan, uid(c)));
