@@ -9,6 +9,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Users } from "./pages/Users";
 import { UserDetail } from "./pages/UserDetail";
 import { Groups } from "./pages/Groups";
+import { Guests } from "./pages/Guests";
 import { GroupDetail } from "./pages/GroupDetail";
 import { Activities } from "./pages/Activities";
 import { ActivityDetail } from "./pages/ActivityDetail";
@@ -96,6 +97,7 @@ function AdminRoutes() {
         <Route path="/users" element={<Guard need="owner"><Users /></Guard>} />
         <Route path="/users/:id" element={<Guard need="owner"><UserDetail /></Guard>} />
         <Route path="/groups" element={<Guard need="owner"><Groups /></Guard>} />
+        <Route path="/guests" element={<Guard need="owner"><Guests /></Guard>} />
         <Route path="/groups/:id" element={<Guard need="owner"><GroupDetail /></Guard>} />
         <Route path="/activities" element={<Guard need="catalogue"><Activities /></Guard>} />
         <Route path="/activities/:id" element={<Guard need="catalogue"><ActivityDetail /></Guard>} />

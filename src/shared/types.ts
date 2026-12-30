@@ -21,6 +21,8 @@ export interface PublicUser {
 }
 
 export interface Me extends PublicUser {
+  /** signed in through an invite link with only a first name */
+  isGuest?: boolean;
   email: string;
   emailVerified: boolean;
   role: "user" | "admin" | "developer" | "owner";
@@ -34,6 +36,18 @@ export interface GroupMemberDTO extends PublicUser {
   status: "active" | "inactive" | "removed" | "left";
   joinedAt: number;
   isYou: boolean;
+  isGuest?: boolean;
+  /** cards swiped so far */
+  swiped?: number;
+  /** counts for "everyone agrees" (a guest only after a few swipes) */
+  counts?: boolean;
+  /** finished the round */
+  done?: boolean;
+  /** set when another member has the same first name: a colour of their own */
+  tone?: number;
+  /** organiser only: how they came in / what they use; null = unknown (before this was recorded) */
+  joinedVia?: string | null;
+  lastVia?: string | null;
 }
 
 export interface GroupSettingsDTO {
@@ -64,6 +78,10 @@ export interface GroupDTO {
   activeMemberCount: number;
   settings: GroupSettingsDTO | null;
   members: GroupMemberDTO[];
+  /** members that count for a match right now */
+  countingCount?: number;
+  /** "we are with N": no match before this many count */
+  expectedMembers?: number | null;
   inviteCode: string | null;
   inviteUrl: string | null;
 }

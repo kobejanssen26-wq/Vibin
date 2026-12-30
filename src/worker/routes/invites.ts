@@ -10,13 +10,14 @@ import { systemMessage, notifyGroup } from "../lib/notify";
 import { track } from "../lib/analytics";
 import { LIMITS } from "@shared/constants";
 import { clientIp, rateLimit } from "../lib/ratelimit";
+import { channelOf } from "../lib/members";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
 
 const uid = (c: { get: (k: "userId") => string | null }) => c.get("userId")!;
 
-async function loadInvite(db: ReturnType<typeof createDb>, code: string) {
+export async function loadInvite(db: ReturnType<typeof createDb>, code: string) {
   const invite = await db.query.groupInvites.findFirst({
     where: eq(groupInvites.code, code.toUpperCase()),
   });
@@ -114,7 +115,7 @@ app.post("/:code/join", async (c) => {
   if (existing) {
     await db
       .update(groupMembers)
-      .set({ status: "active", joinedAt: now })
+      .set({ status: "active", joinedAt: now, lastVia: channelOf(c), lastActiveAt: now })
       .where(
         and(
           eq(groupMembers.groupId, group.id),
@@ -129,6 +130,9 @@ app.post("/:code/join", async (c) => {
       role: "member",
       status: "active",
       joinedAt: now,
+      joinedVia: channelOf(c),
+      lastVia: channelOf(c),
+      lastActiveAt: now,
     });
   }
   await db
@@ -150,7 +154,7 @@ app.post("/:code/join", async (c) => {
   track(c, "group_joined", {
     userId,
     groupId: group.id,
-    props: { rejoin: !!existing },
+    props: { rejoin: !!existing, via: channelOf(c) },
     dedupeKey: `group_joined:${group.id}:${userId}`,
   });
 

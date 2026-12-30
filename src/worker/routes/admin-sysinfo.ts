@@ -28,6 +28,7 @@ export const TABLE_NOTES: Record<string, string> = {
   // accounts and people
   users: "Accounts (e-mail, naam, rol). Wachtwoorden staan hier alleen als onleesbare hash.",
   profiles: "Profielgegevens van gebruikers (leeftijd, locatie, bio)",
+  guest_tokens: "Persoonlijke links van gasten (alleen als onleesbare controlecode)",
   email_tokens: "Eenmalige koppelingen voor e-mailbevestiging en wachtwoord vergeten",
   notification_prefs: "Welke meldingen iemand wil ontvangen",
   push_tokens: "Telefoons die pushmeldingen mogen krijgen (mobiele app)",

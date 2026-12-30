@@ -13,6 +13,7 @@ import { track } from "../lib/analytics";
 import { dateMatchStateDTO } from "../lib/match-view";
 import { formatWhen } from "../lib/dates";
 import { systemMessage } from "../lib/notify";
+import { channelOf, touchMember } from "../lib/members";
 import { isOpenAt, localDayKey, parseDisplayHours } from "../lib/opening-hours";
 
 type Ctx = { Bindings: Env; Variables: Vars };
@@ -79,18 +80,20 @@ app.post("/:id/date-match/vote", async (c) => {
       matchId: option.matchId,
       userId: uid(c),
       value: body.value,
+      via: channelOf(c),
       createdAt: now,
       updatedAt: now,
     })
     .onConflictDoUpdate({
       target: [dateVotes.dateOptionId, dateVotes.userId],
-      set: { value: body.value, updatedAt: now },
+      set: { value: body.value, updatedAt: now, via: channelOf(c) },
     });
+  await touchMember(db, groupId, uid(c), channelOf(c));
 
   track(c, "date_vote_cast", {
     userId: uid(c),
     groupId: c.req.param("id"),
-    props: { value: body.value },
+    props: { value: body.value, via: channelOf(c) },
     dedupeKey: `date_vote:${body.optionId}:${uid(c)}`,
   });
 
