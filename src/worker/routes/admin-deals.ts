@@ -170,7 +170,8 @@ app.get("/stats", async (c) => {
       times: number;
     }>(),
     one("SELECT -COALESCE(SUM(points), 0) AS n FROM points_ledger WHERE kind IN ('reward','refund')"),
-    one("SELECT COUNT(*) AS n FROM (SELECT plan_id FROM plan_visits GROUP BY plan_id HAVING COUNT(*) >= 2)"),
+    // counted from the statistics, so it does not shrink when somebody deletes their account
+    one("SELECT COUNT(*) AS n FROM analytics_events WHERE name = 'visit_confirmed'"),
     env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(people), 0) AS people, COALESCE(SUM(fee_cents), 0) AS billed FROM redemptions WHERE kind = 'deal' AND status = 'confirmed'").first<{
       n: number;
       people: number;
