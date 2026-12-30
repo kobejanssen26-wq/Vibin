@@ -86,7 +86,11 @@ export function ExpectedStepper({ group, onDone }: { group: GroupDTO; onDone: ()
         </div>
       </div>
       <p className="mt-2 text-xs text-navy-400">
-        {n == null ? t("crew.expectedNone") : counting >= n ? t("crew.expectedMet", { n: counting }) : t("crew.expectedHint", { n: counting, min: n })}
+        {n == null
+          ? t("crew.expectedNone")
+          : counting >= n
+            ? counting === 1 ? t("crew.expectedMetOne") : t("crew.expectedMet", { n: counting })
+            : counting === 1 ? t("crew.expectedHintOne", { min: n }) : t("crew.expectedHint", { n: counting, min: n })}
       </p>
       {err && <p className="mt-1 text-xs font-medium text-danger-600">{err}</p>}
     </div>

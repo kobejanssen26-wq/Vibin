@@ -139,7 +139,7 @@ export function GuestJoin() {
       <div>
         <p className="text-sm text-navy-500">{t("guest.invitesYou", { name: invite.inviterName })}</p>
         <h1 className="break-words text-3xl font-extrabold">{invite.groupName}</h1>
-        <p className="mt-1 text-sm text-navy-400">{t("guest.alreadyIn", { n: invite.memberCount })}</p>
+        <p className="mt-1 text-sm text-navy-400">{invite.memberCount === 1 ? t("guest.alreadyInOne") : t("guest.alreadyIn", { n: invite.memberCount })}</p>
       </div>
       {invite.alreadyMember ? (
         <Button className="w-full" onClick={() => open(invite.groupId)}>{t("joinGroup.openGroup")}</Button>
