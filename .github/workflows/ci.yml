@@ -7,7 +7,10 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Pull requests and side branches: a newer push replaces the run that is still busy. On main NEVER: a roll-out that has started must finish
+  # (cancelling it halfway could leave the database one step ahead of the code). Runs on main wait in line and only the newest one waits, so
+  # when several chats push close together the last push is what ends up live.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # Least privilege: the jobs only read the repository (the deploy job authenticates to Cloudflare with its own secrets).
 permissions:
