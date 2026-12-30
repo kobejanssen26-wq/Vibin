@@ -38,7 +38,7 @@ const isWrite = (r) => ["POST", "PUT", "PATCH", "DELETE"].includes(r.method);
 const seg = (p) => p.split("/")[4] ?? "";
 
 /** What is the owner's alone, written down here by hand (not read from the code under test). */
-const OWNER_ONLY = new Set(["milestone-rules", "team-log", "audit", "backups", "communications", "contacts", "database", "errors", "flags", "funnel", "groups", "outreach", "overview", "providers", "quality", "rank-explain", "retention", "search", "settings", "signups", "stats", "swipe", "sysinfo", "system", "users", "vault"]);
+const OWNER_ONLY = new Set(["milestone-rules", "team-log", "audit", "backups", "communications", "contacts", "database", "errors", "flags", "funnel", "groups", "guest-stats", "outreach", "overview", "providers", "quality", "rank-explain", "retention", "search", "settings", "signups", "stats", "swipe", "sysinfo", "system", "users", "vault"]);
 /** What every person who works in the admin gets, with no permission needed (and nothing else): the milestone celebrations, which carry no numbers. */
 const EVERY_STAFF = new Set(["milestones"]);
 /** What the owner may hand to a team member, one permission at a time. */
