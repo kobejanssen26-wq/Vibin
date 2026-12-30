@@ -142,7 +142,8 @@ async function codeView(env: Env, row: RedemptionRow): Promise<VenueCodeDTO> {
     groupName: row.group_name,
     groupSize: row.group_size,
     minPeople: deal?.min_people ?? null,
-    personName: person?.display_name ?? null,
+    // the first name only: the company needs no more than that (what the privacy text and this page promise)
+    personName: person?.display_name?.trim().split(/\s+/)[0] || null,
     createdAt: row.created_at,
     expiresAt: row.expires_at,
     confirmedAt: row.confirmed_at,

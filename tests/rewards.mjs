@@ -212,9 +212,11 @@ async function main() {
   const kimCode = r.data?.code;
   ok("now Kim can", r.status === 200 && r.data.points.balance === 20, r.data);
   ok("…somebody else cannot cancel it", (await sam("POST", `/points/codes/${kimCode.id}/cancel`)).status === 404);
+  h.sql(`UPDATE profiles SET display_name = 'Kim Peeters' WHERE user_id = ${q(kim.id)}`);
   r = await bar("POST", "/zaak/check", { code: kimCode.code });
-  ok("the company sees the reward and the first name", r.data.code.kind === "reward" && r.data.code.personName === "Kim", r.data);
+  ok("the company sees the reward and the first name, not the last name", r.data.code.kind === "reward" && r.data.code.personName === "Kim", r.data);
   ok("…and confirms it", (await bar("POST", "/zaak/confirm", { code: kimCode.code, people: 1 })).status === 200);
+  h.sql(`UPDATE profiles SET display_name = 'Kim' WHERE user_id = ${q(kim.id)}`);
   ok("a used code cannot be cancelled", (await kim("POST", `/points/codes/${kimCode.id}/cancel`)).status === 404);
   h.sql(`UPDATE redemptions SET status = 'open', confirmed_at = NULL, expires_at = unixepoch() - 10 WHERE id = ${q(kimCode.id)}`);
   r = await bar("POST", "/zaak/confirm", { code: kimCode.code, people: 1 });
