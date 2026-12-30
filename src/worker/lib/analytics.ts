@@ -52,6 +52,15 @@ export type EventName =
   | "deadline_passed"
   | "reminder_whatsapp"
   | "notifications_off"
+  // group deals, points, "who does what" and the rainy-day swap
+  | "deal_viewed"
+  | "deal_invite_clicked"
+  | "deal_code_created"
+  | "deal_confirmed"
+  | "reward_redeemed"
+  | "visit_confirmed"
+  | "plan_booked"
+  | "plan_b_chosen"
   | "near_match"
   | "ok_after_all"
   | "review_answered";

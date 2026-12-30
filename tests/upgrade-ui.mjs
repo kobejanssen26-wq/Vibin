@@ -726,7 +726,10 @@ async function main() {
     await page.getByRole("heading", { name: "Karting Gent" }).waitFor();
     const t = await page.locator("body").innerText();
     ok("…the company page has no edit buttons, and no tabs for contracts or money", (await page.getByRole("button", { name: "Aanpassen" }).count()) === 0 && (await page.getByRole("tab", { name: /Contracten/ }).count()) === 0 && (await page.getByRole("tab", { name: "Financiën" }).count()) === 0 && !/Nieuw contract/.test(t));
-    ok("…and the menu and the tabs have no Contracten / Financiën", !/Contracten|Financiën/.test(await page.locator("aside").first().innerText()) && (await page.getByRole("navigation", { name: /Onderdelen van/ }).count()) === 0);
+    // a reader of companies sees Bedrijven and Deals as tabs, never the contracts or the money
+    const readerTabs = page.getByRole("navigation", { name: /Onderdelen van/ });
+    const readerText = (await page.locator("aside").first().innerText()) + ((await readerTabs.count()) ? await readerTabs.innerText() : "");
+    ok("…and the menu and the tabs have no Contracten / Financiën", !/Contracten|Financiën/.test(readerText), readerText);
     await page.goto(`${h.BASE}/admin/contracts`, { waitUntil: "domcontentloaded" });
     await page.getByText("No access").waitFor();
     await ctx.close();

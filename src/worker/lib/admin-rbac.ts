@@ -56,6 +56,9 @@ const RULES: ReadonlyArray<readonly [RegExp, Need]> = [
   // may touch inside it (write, or a contract / finance folder) is checked per request in the route.
   [/^\/storage(\/|$)/, "storage.read"],
   [/^\/partners(\/|$)/, "partners.read"],
+  // Deals, rewards and the companies' confirm links belong to the company relationship; the route asks partners.write for changes
+  // and keeps the point amounts for the owner.
+  [/^\/deals(\/|$)/, "partners.read"],
   [/^\/contracts(\/|$)/, "contracts.read"],
   [/^\/finance(\/|$)/, "finance.read"],
   [/^\/team(\/|$)/, "team.manage"],

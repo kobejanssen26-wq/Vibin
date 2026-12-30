@@ -38,6 +38,7 @@ export function PrivacyDe() {
           ["Gruppen, Einstellungen, Swipes, Abstimmungen, Termine, Pläne, Chatnachrichten", "Den Dienst erbringen", "Vertrag"],
           ["Benachrichtigungen, E-Mails zu deinen Gruppen (und welche wann verschickt wurden) und die Push-Adresse deines Browsers oder Geräts", "Dich auf dem Laufenden halten: ein Match, fast ein Match, eine Frist, ein Plan, „Wie war es?“", "Vertrag; Einwilligung für Push"],
           ["„Wie war es?“ nach einem Plan: ob du dort warst, ein Daumen, einige Stichworte und, wenn du möchtest, ein Satz", "Deiner Gruppe, anderen nur als Zahl, zeigen, wie eine Aktivität war", "Vertrag und berechtigtes Interesse (6.1.b/f)"],
+          ["Deals, Punkte und Pläne: Punkte, genutzte Codes, „wir waren dort“, wer bucht, fährt und mitfährt", "Prämien, Angebote und die Organisation des Ausflugs", "Vertrag (6.1.b)"],
           ["Warteliste: E-Mail, Sprache, Zeitpunkt, über welche Werbung oder welchen Link du kamst, freiwillige Antworten", "Dich über VIBIN informieren", "Einwilligung (6.1.a)"],
           ["Geschäftsanfrage: Firma, Ansprechperson, E-Mail, Website, Nachricht", "Antworten und nachfassen", "Vorvertragliche Schritte, berechtigtes Interesse (6.1.b/f)"],
           ["Kontaktformular, Supportfragen und Meldungen von Inhalten", "Deine Frage oder Meldung bearbeiten", "Vertrag, berechtigtes Interesse, rechtliche Pflicht"],
@@ -61,6 +62,8 @@ export function PrivacyDe() {
       <UL>
         <li>Deine Gruppenmitglieder sehen deinen Namen, dein Foto, deine Nachrichten, das gemeinsame Ergebnis, wie weit du beim Swipen bist, ob du als Gast mitmachst und den Satz, den du nach einer Aktivität schreibst. Wer die Gruppe organisiert, sieht auch, ob du über den Einladungslink, die Website oder die App mitmachst.</li>
         <li>Ab fünf Gruppen sieht jede Person, die eine Aktivität ansieht, eine Zahl wie „8 von 9 Gruppen gefiel das“, nie Namen oder Sätze.</li>
+        <li>Das Unternehmen, dessen Angebot du nutzt, sieht den Namen deiner Gruppe und wie viele Personen kommen, nie eure Namen. Bei einer Prämie, die du mit Punkten holst, sieht es deinen Vornamen.</li>
+        <li>Das Wetter zu eurem Plan kommt von MET Norway: Unser Server fragt nur mit dem Ort des Plans an, nie mit Angaben über dich.</li>
         <li>Cloudflare (Hosting, Datenbank, Sicherheit), Resend (E-Mail), Expo (Push-Nachrichten in der mobilen App), der Benachrichtigungsdienst deines Browsers (Google, Apple, Mozilla oder Microsoft, nur wenn du Benachrichtigungen einschaltest; der Inhalt ist verschlüsselt) und, nur wenn der Hilfe-Assistent eingeschaltet ist, Anthropic (der Text deiner Supportfrage).</li>
         <li>Manche Aktivitätsfotos werden direkt von Wikimedia Commons, Unsplash oder der Website des Anbieters geladen. Diese Server sehen dann deine IP-Adresse.</li>
         <li>Klickst du zu einem Anbieter, verlässt du VIBIN und es gilt dessen Datenschutzerklärung. Wir geben ihm weder deinen Namen noch deine E-Mail-Adresse.</li>
@@ -77,6 +80,7 @@ export function PrivacyDe() {
         <li>Warteliste: bis VIBIN geöffnet ist und wir dir Bescheid gegeben haben, oder bis du die Löschung verlangst. Nach dem Abmelden behalten wir nur deine Adresse mit dem Vermerk „nicht mailen“.</li>
         <li>Nutzungsstatistiken: höchstens 25 Monate. Fehlerberichte und das Protokoll verschickter E-Mails und Benachrichtigungen: höchstens 12 Monate.</li>
         <li>Die Adresse, die dein Browser für Benachrichtigungen liefert: bis du sie ausschaltest oder dein Konto löschst.</li>
+        <li>Codes für Angebote und Prämien: genutzte so lange, wie die Buchführung es verlangt, höchstens 10 Jahre (ohne deinen Namen, sobald du dein Konto löschst); ungenutzte höchstens 24 Monate.</li>
         <li>Abgeschlossene Supportfragen: höchstens 24 Monate.</li>
         <li>Geschäftsanfragen und Kontaktnachrichten: so lange für die Bearbeitung nötig, höchstens 24 Monate nach dem letzten Kontakt.</li>
         <li>Kontaktdaten angeschriebener Organisationen: solange ihr Eintrag in VIBIN steht oder bis sie uns bitten aufzuhören. Nach einem Widerspruch behalten wir nur die Adresse auf einer „nicht anschreiben“-Liste.</li>
@@ -104,6 +108,7 @@ export function PrivacyDe() {
           ["vibin_csrf (Cookie)", "Schutz vor gefälschten Anfragen", "14 Tage nach deinem letzten Besuch"],
           ["vibin_preview (Cookie)", "Zugang mit einem Testcode vor dem Start", "30 Tage"],
           ["vibin_admin, vibin_admin_csrf (Cookies)", "Nur für Mitarbeitende von VIBIN", "12 Stunden"],
+          ["vibin_zaak (Cookie)", "Hält ein Partnerunternehmen auf seiner Unternehmensseite angemeldet", "180 Tage"],
           ["vibin_lang (lokaler Speicher)", "Die gewählte Sprache", "Bis du sie löschst"],
           ["vibin_save_asked_… (lokaler Speicher)", "Merkt sich, dass wir einen Gast schon gefragt haben, wie er zurückkommt", "Bis du sie löschst"],
           ["vibin-maint-reload (Sitzungsspeicher)", "Einmal neu laden nach Wartungsarbeiten", "Bis du den Tab schließt"],
@@ -144,6 +149,19 @@ export function TermsDe() {
       <P>
         Die Reihenfolge der Karten hängt von den Einstellungen der Gruppe ab (etwa Entfernung, Budget, Kategorie, Alter), von früheren Entscheidungen und
         vom Zufall. Anbieter können nicht für einen besseren Platz bezahlen. Sollte sich das je ändern, wird es deutlich als Werbung gekennzeichnet.
+      </P>
+      <P>
+        Nach einer geplanten Aktivität können Mitglieder „Wie war es?“ beantworten. Ab fünf Gruppen zeigen wir, wie vielen es gefallen hat (einer Gruppe
+        gefiel es, wenn mehr Mitglieder den Daumen hoch als runter gaben). Es zählen nur Gruppen, die es in VIBIN geplant haben und sagen, dass sie dort
+        waren; mehr prüfen wir nicht. Anbieter können nicht dafür bezahlen, das zu ändern oder zu entfernen. Wir verbergen nur Sätze, die gegen unsere
+        Regeln verstoßen; an den Zahlen ändert das nichts.
+      </P>
+      <P>
+        <strong>Angebote und Punkte.</strong> Ein Angebot oder eine Prämie kommt vom Unternehmen selbst, zu dessen Bedingungen, und kann enden oder sich
+        ändern. Das Unternehmen kann VIBIN bezahlen, wenn sein Angebot genutzt wird; das ändert nie, welche Aktivitäten du siehst oder in welcher
+        Reihenfolge. Ein Code funktioniert einmal, für die Gruppe oder Person, für die er erstellt wurde. Punkte haben keinen Geldwert, können nicht
+        ausgezahlt oder weitergegeben werden und können entfernt werden, wenn sie durch Missbrauch erlangt wurden. Prämien gibt es, solange der Vorrat
+        reicht. Angebote und Prämien betreffen nie Alkohol, Tabak oder Glücksspiel.
       </P>
 
       <H>3. Dein Konto</H>

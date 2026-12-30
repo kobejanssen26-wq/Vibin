@@ -1,5 +1,5 @@
 import { DescriptionCredit } from "../components/DescriptionCredit";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, ApiRequestError } from "../lib/api";
 import {
@@ -10,6 +10,7 @@ import {
   LoadingScreen,
 } from "../components/ui";
 import { PageHeader } from "../components/PageHeader";
+import { PlanExtras } from "../components/PlanExtras";
 import { ReportButton } from "../components/ReportButton";
 import { useAuth } from "../lib/auth";
 import { ActivityRating } from "../components/ActivityRating";
@@ -42,25 +43,27 @@ export function PlanView() {
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        if (planId) {
-          const { plan } = await api<{ plan: PlanDTO }>(`/plans/${planId}`);
-          setPlan(plan);
-        } else if (id) {
-          const { plans } = await api<{ plans: PlanDTO[] }>(
-            `/groups/${id}/plans`,
-          );
-          setPlan(plans[0] ?? null);
-        }
-      } catch (e) {
-        setErr(e instanceof ApiRequestError ? e.message : t("plan.loadError"));
-      } finally {
-        setLoading(false);
+  const load = useCallback(async () => {
+    try {
+      if (planId) {
+        const { plan } = await api<{ plan: PlanDTO }>(`/plans/${planId}`);
+        setPlan(plan);
+      } else if (id) {
+        const { plans } = await api<{ plans: PlanDTO[] }>(
+          `/groups/${id}/plans`,
+        );
+        setPlan(plans[0] ?? null);
       }
-    })();
+    } catch (e) {
+      setErr(e instanceof ApiRequestError ? e.message : t("plan.loadError"));
+    } finally {
+      setLoading(false);
+    }
   }, [id, planId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   if (loading) return <LoadingScreen />;
   if (err) return <ErrorState message={err} />;
@@ -163,6 +166,8 @@ export function PlanView() {
         <p className="mb-2 text-sm font-bold">{t("plan.everyoneGoing")}</p>
         <AvatarStack people={plan.members} size={40} max={10} />
       </div>
+
+      <PlanExtras plan={plan} onPlanChanged={() => void load()} />
 
       <div className="grid grid-cols-2 gap-2">
         {booking ? (

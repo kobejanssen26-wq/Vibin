@@ -79,7 +79,7 @@ async function main() {
     await page.getByRole("heading", { name: "Categories", exact: true }).waitFor();
     ok("another tab opens its page and moves the mark", page.url().endsWith("/admin/categories") && (await tabs.getByRole("link", { name: "Categories" }).getAttribute("aria-current")) === "page");
     await goto(page, "/admin/partners");
-    ok("a company page belongs to the Bedrijven section (four tabs for the owner)", (await page.getByRole("navigation", { name: "Onderdelen van Bedrijven" }).getByRole("link").count()) === 4);
+    ok("a company page belongs to the Bedrijven section (five tabs for the owner)", (await page.getByRole("navigation", { name: "Onderdelen van Bedrijven" }).getByRole("link").count()) === 5);
     await goto(page, "/admin/dashboard");
     await page.getByRole("heading", { name: "Dashboard", exact: true }).waitFor();
     ok("the old dashboard is a tab of Cijfers now", (await page.getByRole("navigation", { name: "Onderdelen van Cijfers" }).getByRole("link", { name: "Dashboard" }).getAttribute("aria-current")) === "page");

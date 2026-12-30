@@ -38,6 +38,7 @@ export function PrivacyFr() {
           ["Groupes, réglages, swipes, votes, dates, plans, messages du chat", "Fournir le service", "Contrat"],
           ["Notifications, e-mails sur vos groupes (et lesquels ont été envoyés quand) et l'adresse push de votre navigateur ou appareil", "Vous tenir informé : un match, presque un match, une échéance, un plan, « Alors, c'était comment ? »", "Contrat ; consentement pour le push"],
           ["« Alors, c'était comment ? » après un plan : si vous y êtes allé, un pouce, quelques étiquettes et, si vous voulez, une phrase", "Montrer à votre groupe, et aux autres uniquement sous forme de chiffres, comment était une activité", "Contrat et intérêt légitime (6.1.b/f)"],
+          ["Deals, points et plans : points, codes utilisés, « nous y sommes allés », qui réserve, conduit et se fait conduire", "Récompenses, offres et organisation de la sortie", "Contrat (6.1.b)"],
           ["Liste d'attente : e-mail, langue, moment, la publicité ou le lien qui vous a amené, vos réponses facultatives", "Vous tenir au courant de VIBIN", "Consentement (6.1.a)"],
           ["Demande professionnelle : entreprise, personne de contact, e-mail, site web, message", "Répondre et assurer le suivi", "Mesures précontractuelles, intérêt légitime (6.1.b/f)"],
           ["Formulaire de contact, questions d'assistance et signalements de contenu", "Traiter votre question ou signalement", "Contrat, intérêt légitime, obligation légale"],
@@ -62,6 +63,8 @@ export function PrivacyFr() {
       <UL>
         <li>Les membres de votre groupe voient votre nom, votre photo, vos messages, le résultat commun, où vous en êtes dans les swipes, si vous participez comme invité et la phrase que vous écrivez après une activité. L'organisateur voit aussi si vous participez via le lien d'invitation, le site ou l'application.</li>
         <li>À partir de cinq groupes, toute personne qui consulte une activité voit un chiffre comme « 8 groupes sur 9 ont aimé », jamais de noms ni de phrases.</li>
+        <li>L'entreprise dont vous utilisez l'offre voit le nom de votre groupe et le nombre de personnes, jamais vos noms. Pour une récompense prise avec vos points, elle voit votre prénom.</li>
+        <li>La météo de votre plan vient de MET Norway : notre serveur la demande uniquement pour le lieu du plan, jamais rien à votre sujet.</li>
         <li>Cloudflare (hébergement, base de données, sécurité), Resend (e-mail), Expo (notifications push dans l'application mobile), le service de notification de votre navigateur (Google, Apple, Mozilla ou Microsoft, seulement si vous activez les notifications ; le contenu est chiffré) et, seulement lorsque l'assistant d'aide est activé, Anthropic (le texte de votre question).</li>
         <li>Certaines photos d'activités se chargent directement depuis Wikimedia Commons, Unsplash ou le site du prestataire. Ces serveurs voient alors votre adresse IP.</li>
         <li>Lorsque vous cliquez vers un prestataire, vous quittez VIBIN et sa politique de confidentialité s'applique. Nous ne lui transmettons ni votre nom ni votre adresse e-mail.</li>
@@ -78,6 +81,7 @@ export function PrivacyFr() {
         <li>Liste d'attente : jusqu'à l'ouverture de VIBIN et notre annonce, ou jusqu'à votre demande de suppression. Après désinscription, nous ne gardons que votre adresse avec la mention « ne pas envoyer d'e-mail ».</li>
         <li>Statistiques d'utilisation : 25 mois au maximum. Rapports d'erreur et journal des e-mails et notifications envoyés : 12 mois au maximum.</li>
         <li>L'adresse que votre navigateur fournit pour les notifications : jusqu'à ce que vous les désactiviez ou supprimiez votre compte.</li>
+        <li>Codes d'offres et de récompenses : ceux utilisés aussi longtemps que la comptabilité l'exige, 10 ans au maximum (sans votre nom dès que vous supprimez votre compte) ; les autres 24 mois au maximum.</li>
         <li>Questions d'assistance clôturées : 24 mois au maximum.</li>
         <li>Demandes professionnelles et messages de contact : le temps du suivi, au maximum 24 mois après le dernier contact.</li>
         <li>Coordonnées des organisations contactées : tant que leur fiche figure dans VIBIN ou jusqu'à ce qu'elles demandent d'arrêter. Après opposition, nous ne gardons que l'adresse sur une liste « ne pas contacter ».</li>
@@ -105,6 +109,7 @@ export function PrivacyFr() {
           ["vibin_csrf (cookie)", "Protection contre les requêtes falsifiées", "14 jours après votre dernière visite"],
           ["vibin_preview (cookie)", "Accès avec un code test avant le lancement", "30 jours"],
           ["vibin_admin, vibin_admin_csrf (cookies)", "Réservés au personnel de VIBIN", "12 heures"],
+          ["vibin_zaak (cookie)", "Garde une entreprise partenaire connectée sur sa page entreprise", "180 jours"],
           ["vibin_lang (stockage local)", "La langue choisie", "Jusqu'à ce que vous l'effaciez"],
           ["vibin_save_asked_… (stockage local)", "Retient que nous avons déjà demandé à un invité comment revenir", "Jusqu'à ce que vous l'effaciez"],
           ["vibin-maint-reload (stockage de session)", "Recharger une fois après une maintenance", "Jusqu'à la fermeture de l'onglet"],
@@ -145,6 +150,19 @@ export function TermsFr() {
       <P>
         L'ordre des cartes dépend des réglages du groupe (distance, budget, catégorie, âge, par exemple), des choix précédents et du hasard. Les
         prestataires ne peuvent pas payer pour être mieux placés. Si cela changeait un jour, ce serait clairement signalé comme publicité.
+      </P>
+      <P>
+        Après une activité planifiée, les membres peuvent répondre à « Alors, c'était comment ? ». À partir de cinq groupes, nous indiquons combien l'ont
+        aimée (un groupe l'a aimée quand plus de membres ont levé le pouce que baissé). Seuls les groupes qui l'ont planifiée dans VIBIN et disent y être
+        allés comptent ; nous ne le vérifions pas davantage. Les prestataires ne peuvent pas payer pour modifier ou retirer ces avis. Nous ne masquons que
+        les phrases qui enfreignent nos règles, ce qui ne change pas les chiffres.
+      </P>
+      <P>
+        <strong>Offres et points.</strong> Une offre ou une récompense vient de l'entreprise elle-même, à ses propres conditions, et peut s'arrêter ou
+        changer. L'entreprise peut payer VIBIN quand son offre est utilisée ; cela ne change jamais les activités que vous voyez ni leur ordre. Un code
+        fonctionne une fois, pour le groupe ou la personne pour qui il a été créé. Les points n'ont aucune valeur monétaire, ne peuvent être ni versés ni
+        transmis, et peuvent être retirés s'ils ont été obtenus par abus. Les récompenses sont disponibles dans la limite des stocks. Les offres et
+        récompenses ne concernent jamais l'alcool, le tabac ou les jeux d'argent.
       </P>
 
       <H>3. Votre compte</H>

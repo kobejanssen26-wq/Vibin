@@ -1,6 +1,7 @@
 /** "Did you go?" the morning after a plan: two taps, a few labels, maybe one sentence. Plus what the group thought before. */
 import { useState } from "react";
 import { api, ApiRequestError } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { useLang, type Key } from "../lib/i18n";
 import { usePoll } from "../lib/usePoll";
 import { Button, SectionHead } from "./ui";
@@ -26,7 +27,7 @@ export function HowWasIt({ groupId }: { groupId: string }) {
                 <p className="text-sm font-semibold">{p.title}</p>
                 <p className="text-xs text-navy-400">{t("review.thumbs", { up: p.up, down: p.down })}</p>
                 {p.comments.map((c) => (
-                  <div key={c.id} className="mt-1 flex items-start justify-between gap-2">
+                  <div key={c.id} className="mt-1 flex items-center justify-between gap-2">
                     <p className="min-w-0 break-words text-xs text-navy-500">
                       <span className="font-semibold">{c.name}:</span> {c.text}
                     </p>
@@ -50,15 +51,16 @@ function Ask({ planId, title, onDone }: { planId: string; title: string; onDone:
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [thanks, setThanks] = useState(false);
+  const [thanks, setThanks] = useState<number | null>(null); // the points just earned, once answered
+  const guest = !!useAuth().user?.isGuest;
 
   const send = async (body: object) => {
     setBusy(true);
     setErr(null);
     try {
-      await api(`/plans/${planId}/review`, { method: "POST", body });
-      setThanks(true);
-      setTimeout(() => void onDone(), 2500);
+      const r = await api<{ earned: number }>(`/plans/${planId}/review`, { method: "POST", body });
+      setThanks(r.earned);
+      setTimeout(() => void onDone(), r.earned > 0 ? 5000 : 2500);
     } catch (e) {
       setErr(e instanceof ApiRequestError ? e.message : t("ui.somethingWrong"));
     } finally {
@@ -66,7 +68,13 @@ function Ask({ planId, title, onDone }: { planId: string; title: string; onDone:
     }
   };
 
-  if (thanks) return <p className="card p-4 text-sm font-semibold" role="status">{t("review.thanks")}</p>;
+  if (thanks != null)
+    return (
+      <p className="card p-4 text-sm font-semibold" role="status">
+        {thanks > 0 ? t("review.earned", { n: thanks }) : t("review.thanks")}
+        {thanks > 0 && guest && <span className="mt-1 block text-xs font-normal text-navy-400">{t("review.guestPoints")}</span>}
+      </p>
+    );
   return (
     <div className="card space-y-3 p-4">
       <div>

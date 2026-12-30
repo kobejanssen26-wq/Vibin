@@ -44,6 +44,7 @@ import { SystemInfo } from "./pages/SystemInfo";
 import { Storage } from "./pages/Storage";
 import { Database } from "./pages/Database";
 import { Partners } from "./pages/Partners";
+import { Deals } from "./pages/Deals";
 import { PartnerDetail } from "./pages/PartnerDetail";
 import { ContractDetail, ContractEdit, ContractNew, Contracts } from "./pages/ContractPages";
 import { Finance } from "./pages/Finance";
@@ -154,6 +155,7 @@ function AdminRoutes() {
         <Route path="/contracts/:id" element={<Guard need="contracts.read"><ContractDetail /></Guard>} />
         <Route path="/contracts/:id/edit" element={<Guard need="contracts.write"><ContractEdit /></Guard>} />
         <Route path="/finance" element={<Guard need="finance.read"><Finance /></Guard>} />
+        <Route path="/deals" element={<Guard need="partners.read"><Deals /></Guard>} />
         <Route path="/backups" element={<Guard need="owner"><Backups /></Guard>} />
         <Route path="/database" element={<Guard need="owner"><Database /></Guard>} />
         <Route path="/storage" element={<Guard need="storage.read"><Storage /></Guard>} />

@@ -292,3 +292,36 @@ export async function countEligibleActivities(
       haversineKm(glat, glng, a.lat / 1e6, a.lng / 1e6) <= settings.radiusKm,
   ).length;
 }
+
+/**
+ * Indoor places around a point that fit the group's age and budget limits (the rainy-day suggestions). The chosen categories
+ * are deliberately not applied: a group that picked only outdoor things would otherwise get nothing to move to.
+ */
+export async function indoorNearby(
+  db: DB,
+  settings: GroupSettings,
+  latE6: number,
+  lngE6: number,
+  excludeIds: string[],
+  radiusKm = 15,
+): Promise<string[]> {
+  const around = { ...settings, lat: latE6, lng: lngE6, radiusKm, allActivities: 1 };
+  const rows = await db
+    .select({ id: activities.id, lat: activities.lat, lng: activities.lng })
+    .from(activities)
+    .where(
+      and(
+        ...baseWhere(around),
+        ...geoWhere(around),
+        eq(activities.indoorOutdoor, "indoor"),
+        ...(excludeIds.length ? [notInArray(activities.id, excludeIds)] : []),
+      ),
+    )
+    .limit(200);
+  const km = (r: { lat: number | null; lng: number | null }) =>
+    r.lat == null || r.lng == null ? Infinity : haversineKm(latE6 / 1e6, lngE6 / 1e6, r.lat / 1e6, r.lng / 1e6);
+  return rows
+    .filter((r) => km(r) <= radiusKm)
+    .sort((a, b) => km(a) - km(b))
+    .map((r) => r.id);
+}

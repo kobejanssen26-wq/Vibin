@@ -16,6 +16,8 @@
 | **GitHub, Inc.** | Opslag van de programmacode en documenten; de File Manager | Geen gebruikersgegevens (zet die nooit in de repository) | VS | Ja | GitHub DPA |
 | **Wikimedia Commons** | Afbeeldingen die rechtstreeks door de browser worden geladen | IP-adres van de bezoeker bij het laden | VS/EU | Ja (foto's met bronvermelding) | n.v.t. (de bezoeker laadt zelf) |
 | **Unsplash** | Algemene sfeerfoto's, rechtstreeks door de browser geladen | IP-adres van de bezoeker | VS | Ja | n.v.t. |
+| **MET Norway** (weerdienst) | Weersverwachting bij een plan | Alleen de coördinaten van de activiteit (geen persoonsgegevens) | Noorwegen (EER) | Ja | Vrije gebruiksvoorwaarden; bronvermelding (CC BY 4.0) |
+| **Partnerbedrijven** (deals en beloningen) | Controleren van een code | Naam van de groep en aantal personen; bij een beloning de voornaam | België | Alleen als er deals of beloningen zijn | Eigen verantwoordelijke; bepaling in het contract |
 | **Websites van aanbieders** (en hun fotodiensten) | Foto van de plek, rechtstreeks door de browser geladen, met bronvermelding | IP-adres van de bezoeker | verschillend | Ja (zie privacyverklaring) | n.v.t. |
 | **Domeinregistrar / DNS** | Domeinnaam vibin.be | Gegevens van de domeinhouder | `[registrar]` | Ja | Voorwaarden van de registrar |
 

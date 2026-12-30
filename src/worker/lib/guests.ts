@@ -20,6 +20,7 @@ import {
   users,
   webPushSubs,
 } from "../db/schema";
+import { planRoles, planSwapVotes, planVisits, pointsLedger, redemptions } from "../db/schema-rewards";
 import { GUEST_EMAIL_DOMAIN, GUEST_KEEP_DAYS } from "@shared/constants";
 import { newId, newSessionId } from "./id";
 import { sha256Hex } from "./password";
@@ -146,6 +147,11 @@ export async function mergeGuest(db: DB, env: Env, guestId: string, userId: stri
     await db.run(sql`update or ignore ${activityVotes} set user_id = ${userId} where user_id = ${guestId} and group_id = ${m.groupId}`);
     await db.run(sql`update or ignore ${dateVotes} set user_id = ${userId} where user_id = ${guestId} and match_id in (select id from matches where group_id = ${m.groupId})`);
     await db.run(sql`update or ignore ${reviews} set user_id = ${userId} where user_id = ${guestId} and group_id = ${m.groupId}`);
+    // "who does what", "we went" and the rainy-day choice on this group's plans (a driver keeps their riders)
+    for (const t of [planVisits, planRoles, planSwapVotes]) {
+      await db.run(sql`update or ignore ${t} set user_id = ${userId} where user_id = ${guestId} and plan_id in (select id from plans where group_id = ${m.groupId})`);
+    }
+    await db.run(sql`update ${planRoles} set driver_id = ${userId} where driver_id = ${guestId} and plan_id in (select id from plans where group_id = ${m.groupId})`);
     if (existing) {
       await db.delete(groupMembers).where(eq(groupMembers.id, m.id));
     } else {
@@ -153,5 +159,8 @@ export async function mergeGuest(db: DB, env: Env, guestId: string, userId: stri
     }
     await recomputeMatches(db, env, m.groupId, userId);
   }
+  // points and codes are the person's own, not the group's
+  await db.run(sql`update or ignore ${pointsLedger} set user_id = ${userId} where user_id = ${guestId}`);
+  await db.run(sql`update ${redemptions} set user_id = ${userId} where user_id = ${guestId}`);
   await anonymizeGuest(db, env, guestId);
 }

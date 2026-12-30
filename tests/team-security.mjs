@@ -42,9 +42,9 @@ const OWNER_ONLY = new Set(["milestone-rules", "team-log", "audit", "backups", "
 /** What every person who works in the admin gets, with no permission needed (and nothing else): the milestone celebrations, which carry no numbers. */
 const EVERY_STAFF = new Set(["milestones"]);
 /** What the owner may hand to a team member, one permission at a time. */
-const HANDED_OUT = new Set(["activities", "categories", "contracts", "data-quality", "event-sources", "events", "events-coverage", "files", "finance", "images", "partners", "rankings", "reports", "storage", "support", "team"]);
-/** (the starter files are in a handed-out group, but the route itself keeps them for the owner: contract folders are not for everybody) */
-const ownerOnly = (r) => OWNER_ONLY.has(seg(r.path)) || r.path.startsWith("/api/admin/cc/files/access") || r.path === "/api/admin/cc/storage/starter-files";
+const HANDED_OUT = new Set(["activities", "categories", "contracts", "data-quality", "deals", "event-sources", "events", "events-coverage", "files", "finance", "images", "partners", "rankings", "reports", "storage", "support", "team"]);
+/** (the starter files and the point amounts are in handed-out groups, but those routes keep them for the owner) */
+const ownerOnly = (r) => OWNER_ONLY.has(seg(r.path)) || r.path.startsWith("/api/admin/cc/files/access") || r.path === "/api/admin/cc/storage/starter-files" || r.path === "/api/admin/cc/deals/points-rules";
 const BINARY = (r) => r.method === "PUT" && /\/(import|upload)$/.test(r.path);
 
 async function call(client, r) {

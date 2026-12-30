@@ -413,7 +413,7 @@ function MemberActions({
         {status === "active" ? t("group.member.setInactive") : t("group.member.setActive")}
       </button>
       <button
-        className="btn-ghost min-h-[40px] px-2.5 py-1.5 text-xs text-danger-600"
+        className="btn-ghost min-h-[40px] px-2.5 py-1.5 text-xs text-danger-700"
         disabled={busy}
         onClick={async () => {
           const ok = await confirm({

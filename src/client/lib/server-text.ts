@@ -12,6 +12,12 @@ import { translate, type Key } from "./i18n";
  * (with emoji and dashes) that earlier messages were written in.
  */
 const RULES: [RegExp, Key, string[]][] = [
+  [/^Rain is expected: the plan is now (.+)\.$/, "srv.rainSwap", ["title"]],
+  [/^Your deal "(.+)" was confirmed\.$/, "srv.dealConfirmed", ["title"]],
+  [/^The plan is now (.+)$/, "srv.n.planChanged", ["title"]],
+  [/^Everyone chose the indoor option\.$/, "srv.n.planChangedBody", []],
+  [/^Rain expected tomorrow$/, "srv.n.rainTitle", []],
+  [/^(.+) is outdoors\. Have a look at the indoor places on your plan\.$/, "srv.n.rainBody", ["title"]],
   [/^Group "(.+)" created\. Invite your crew!$/, "srv.groupCreated", ["name"]],
   [/^Swiping has started(?: —|:) (\d+) activities in the deck\. Everyone needs to like the same one for it to match\.(?: 🔥)?$/, "srv.swipingStarted", ["n"]],
   [/^Someone left the group\.$/, "srv.someoneLeft", []],

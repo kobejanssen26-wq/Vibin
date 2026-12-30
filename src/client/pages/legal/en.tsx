@@ -38,6 +38,7 @@ export function PrivacyEn() {
           ["Groups, settings, swipes, votes, dates, plans, chat messages", "Providing the service", "Contract"],
           ["Notifications, e-mails about your groups (and which were sent when) and the push address of your browser or mobile device", "Keeping you informed: a match, almost a match, a deadline, a plan, “How was it?”", "Contract; consent for push"],
           ["“How was it?” after a plan: whether you went, a thumb, a few labels and, if you like, one sentence", "Showing your group, and others as counts only, how an activity was", "Contract and legitimate interest (6.1.b/f)"],
+          ["Deals, points and plans: points, codes you took, “we went”, who books, drives and rides along", "Rewards, deals and arranging the outing", "Contract (6.1.b)"],
           ["Waiting list: e-mail, language, time, the advertisement or link that brought you, your optional answers", "Keeping you posted about VIBIN", "Consent (6.1.a)"],
           ["Business enquiry: company, contact person, e-mail, website, message", "Answering and following up", "Pre-contract steps, legitimate interest (6.1.b/f)"],
           ["Contact form, support questions and content reports", "Handling your question or report", "Contract, legitimate interest, legal obligation"],
@@ -60,6 +61,8 @@ export function PrivacyEn() {
       <UL>
         <li>Your group members see your name, photo, messages, the shared result, how far you are with swiping, whether you are a guest and the sentence you write after an activity. The organiser also sees whether you take part via the invite link, the website or the app.</li>
         <li>From five groups on, anyone who views an activity sees a count such as “8 of 9 groups liked this”, never names or sentences.</li>
+        <li>The company whose deal you use sees your group's name and how many people come, never your names. For a reward you take with your points it sees your first name.</li>
+        <li>The weather for your plan comes from MET Norway: our server asks them for the place of the plan only, never anything about you.</li>
         <li>Cloudflare (hosting, database, security), Resend (e-mail), Expo (push messages in the mobile app), your browser's notification service (Google, Apple, Mozilla or Microsoft, only if you turn notifications on; the content is encrypted) and, only when the support assistant is on, Anthropic (the text of your support question).</li>
         <li>Some activity photos load directly from Wikimedia Commons, Unsplash or the provider's website. Those servers then see your IP address.</li>
         <li>When you click through to a provider you leave VIBIN and their privacy policy applies. We do not give them your name or e-mail address.</li>
@@ -76,6 +79,7 @@ export function PrivacyEn() {
         <li>Waiting list: until VIBIN is open and we have told you, or until you ask to be deleted. After unsubscribing we keep only your address marked “do not mail”.</li>
         <li>Usage statistics: at most 25 months. Error reports and the log of e-mails and notifications sent: at most 12 months.</li>
         <li>The address your browser gives for notifications: until you turn notifications off or delete your account.</li>
+        <li>Codes for deals and rewards: used ones as long as bookkeeping rules require, at most 10 years (without your name once you delete your account); unused ones at most 24 months.</li>
         <li>Closed support questions: at most 24 months.</li>
         <li>Business enquiries and contact messages: as long as needed to follow up, at most 24 months after the last contact.</li>
         <li>Contact details of organisations we wrote to: as long as their listing is in VIBIN or until they ask us to stop. After an objection we keep only the address on a “do not mail” list.</li>
@@ -103,6 +107,7 @@ export function PrivacyEn() {
           ["vibin_csrf (cookie)", "Protection against forged requests", "14 days after your last visit"],
           ["vibin_preview (cookie)", "Access with a test code before launch", "30 days"],
           ["vibin_admin, vibin_admin_csrf (cookies)", "VIBIN staff only", "12 hours"],
+          ["vibin_zaak (cookie)", "Keeps a partner company signed in on its company page", "180 days"],
           ["vibin_lang (local storage)", "The language you chose", "Until you clear it"],
           ["vibin_save_asked_… (local storage)", "Remembers that we already asked a guest how to come back", "Until you clear it"],
           ["vibin-maint-reload (session storage)", "Reloading once after maintenance", "Until you close the tab"],
@@ -146,6 +151,12 @@ export function TermsEn() {
         After a planned activity members can answer “How was it?”. From five groups on we show how many of them liked it (a group liked it when more
         of its members gave a thumb up than down). Only groups that planned it in VIBIN and say they went count; we don't check that further. Providers
         cannot pay to change or remove this. We only hide sentences that break our rules, which does not change the counts.
+      </P>
+      <P>
+        <strong>Deals and points.</strong> A deal or reward is offered by the company itself, on its own conditions, and can end or change. The company may
+        pay VIBIN when its deal is used; that never changes which activities you see or their order. A code works once, for the group or person it was
+        made for. Points have no money value, cannot be paid out or passed on, and can be removed when they were obtained by abuse. Rewards are
+        available while they last. Deals and rewards never involve alcohol, tobacco or gambling.
       </P>
 
       <H>3. Your account</H>

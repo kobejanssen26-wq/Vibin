@@ -51,3 +51,14 @@ export function startOfBrusselsDay(now: number): number {
   const p = brusselsParts(now);
   return wallClockToEpoch(p.year, p.month, p.day, 0, 0);
 }
+
+export function startOfBrusselsMonth(now: number): number {
+  const p = brusselsParts(now);
+  return wallClockToEpoch(p.year, p.month, 1, 0, 0);
+}
+
+/** "2026-12" in Belgian time, for the monthly figures that companies are billed by. */
+export function brusselsMonth(at: number): string {
+  const p = brusselsParts(at);
+  return `${p.year}-${String(p.month).padStart(2, "0")}`;
+}

@@ -38,6 +38,7 @@ export function PrivacyNl() {
           ["Groepen, instellingen, swipes, stemmen, datums, plannen, chatberichten", "De dienst leveren", "Overeenkomst"],
           ["Meldingen, mails over je groepen (en welke wanneer verstuurd zijn) en het pushadres van je browser of toestel", "Je op de hoogte houden: een match, bijna een match, een deadline, een plan, “Hoe was het?”", "Overeenkomst; toestemming voor pushberichten"],
           ["“Hoe was het?” na een plan: of je geweest bent, een duim, enkele labels en, als je wilt, één zin", "Je groep, en anderen enkel als telling, tonen hoe een activiteit was", "Overeenkomst en gerechtvaardigd belang (6.1.b/f)"],
+          ["Deals, punten en plannen: punten, codes die je nam, “we zijn geweest”, wie reserveert, rijdt en meerijdt", "Beloningen, deals en de uitstap regelen", "Overeenkomst (6.1.b)"],
           ["Wachtlijst: e-mailadres, taal, tijdstip, via welke advertentie of link je kwam, en je optionele antwoorden", "Je op de hoogte houden van VIBIN", "Toestemming (6.1.a)"],
           ["Zakelijke aanvraag: bedrijf, contactpersoon, e-mail, website, bericht", "Antwoorden en opvolgen", "Stappen vóór een overeenkomst, gerechtvaardigd belang (6.1.b/f)"],
           ["Contactformulier, supportvragen en meldingen van inhoud", "Je vraag of melding behandelen", "Overeenkomst, gerechtvaardigd belang, wettelijke plicht"],
@@ -61,6 +62,8 @@ export function PrivacyNl() {
       <UL>
         <li>Je groepsleden zien je naam, foto, berichten, het gezamenlijke resultaat, hoe ver je bent met swipen, of je als gast meedoet en de zin die je na een activiteit schrijft. De organisator ziet ook of je via de uitnodigingslink, de website of de app meedoet.</li>
         <li>Vanaf vijf groepen ziet wie een activiteit bekijkt een telling zoals “8 van 9 groepen vonden dit leuk”, nooit namen of zinnen.</li>
+        <li>Het bedrijf waarvan je een deal gebruikt, ziet de naam van je groep en hoeveel personen er komen, nooit jullie namen. Bij een beloning die je met je punten neemt, ziet het je voornaam.</li>
+        <li>Het weer bij je plan komt van MET Norway: onze server vraagt het alleen voor de plaats van het plan, nooit iets over jou.</li>
         <li>Cloudflare (hosting, database en beveiliging), Resend (e-mail), Expo (pushberichten in de mobiele app), de meldingsdienst van je browser (Google, Apple, Mozilla of Microsoft, alleen als je meldingen aanzet; de inhoud is versleuteld) en, alleen als de supportassistent aan staat, Anthropic (de tekst van je supportvraag).</li>
         <li>Foto's van activiteiten worden deels rechtstreeks geladen van Wikimedia Commons, Unsplash of de website van de aanbieder. Die servers zien dan je IP-adres.</li>
         <li>Klik je op een link naar een aanbieder, dan verlaat je VIBIN en geldt hun privacybeleid. Wij geven hen je naam of e-mailadres niet door.</li>
@@ -80,6 +83,7 @@ export function PrivacyNl() {
         <li>Wachtlijst: tot VIBIN open is en we je dat lieten weten, of tot je vraagt om verwijderd te worden. Na uitschrijven bewaren we enkel je adres met de vermelding “niet mailen”.</li>
         <li>Gebruiksstatistieken: ten hoogste 25 maanden. Foutmeldingen en het logboek van verstuurde mails en meldingen: ten hoogste 12 maanden.</li>
         <li>Het adres dat je browser voor meldingen geeft: tot je de meldingen uitzet of je account verwijdert.</li>
+        <li>Codes voor deals en beloningen: gebruikte zolang de boekhoudregels het vragen, ten hoogste 10 jaar (zonder je naam zodra je je account verwijdert); ongebruikte ten hoogste 24 maanden.</li>
         <li>Afgesloten supportvragen: ten hoogste 24 maanden.</li>
         <li>Zakelijke aanvragen en contactberichten: zolang nodig voor de opvolging, ten hoogste 24 maanden na het laatste contact.</li>
         <li>Contactgegevens van organisaties die we aanschreven: zolang hun vermelding in VIBIN staat of tot ze vragen te stoppen. Na bezwaar bewaren we enkel het adres op een “niet mailen”-lijst.</li>
@@ -110,6 +114,7 @@ export function PrivacyNl() {
           ["vibin_csrf (cookie)", "Bescherming tegen vervalste verzoeken", "14 dagen na je laatste bezoek"],
           ["vibin_preview (cookie)", "Toegang met een testcode vóór de lancering", "30 dagen"],
           ["vibin_admin, vibin_admin_csrf (cookies)", "Alleen voor medewerkers van VIBIN", "12 uur"],
+          ["vibin_zaak (cookie)", "Houdt een partnerbedrijf aangemeld op de bedrijfspagina", "180 dagen"],
           ["vibin_lang (lokale opslag)", "De taal die je koos", "Tot je ze wist"],
           ["vibin_save_asked_… (lokale opslag)", "Onthoudt dat we een gast al vroegen hoe die terugkomt", "Tot je ze wist"],
           ["vibin-maint-reload (sessieopslag)", "Eén keer herladen na onderhoud", "Tot je het tabblad sluit"],
@@ -155,6 +160,13 @@ export function TermsNl() {
         leuk als meer leden een duim omhoog dan omlaag gaven). Alleen groepen die het in VIBIN planden en zeggen dat ze geweest zijn, tellen mee; verder
         controleren we dat niet. Aanbieders kunnen niet betalen om dit te veranderen of te verwijderen. We verbergen alleen zinnen die tegen onze regels
         ingaan, en dat verandert de tellingen niet.
+      </P>
+      <P>
+        <strong>Deals en punten.</strong> Een deal of beloning komt van het bedrijf zelf, onder zijn eigen voorwaarden, en kan stoppen of veranderen.
+        Het bedrijf kan VIBIN betalen als zijn deal gebruikt wordt; dat verandert nooit welke activiteiten je ziet of in welke volgorde. Een code werkt
+        één keer, voor de groep of persoon waarvoor ze gemaakt is. Punten hebben geen geldwaarde, kunnen niet uitbetaald of doorgegeven worden en
+        kunnen worden verwijderd als ze door misbruik zijn verkregen. Beloningen zijn er zolang de voorraad strekt. Deals en beloningen gaan nooit over
+        alcohol, tabak of gokken.
       </P>
 
       <H>3. Je account</H>

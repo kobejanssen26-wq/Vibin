@@ -96,6 +96,18 @@ const SENTENCES: Record<string, string> = {
   "milestones.rules_reset": "Put the milestones back to the standard",
   "files.write": "Saved a project file",
   "files.create": "Made a project file",
+  "deal.create": "Added the group deal {label}",
+  "deal.update": "Changed the group deal {label}",
+  "deal.delete": "Deleted the group deal {label}",
+  "reward.create": "Added the reward {label}",
+  "reward.update": "Changed the reward {label}",
+  "reward.delete": "Deleted the reward {label}",
+  "venue.link": "Made a new secret link for {label}",
+  "venue.revoke": "Withdrew a company's link",
+  "redemption.confirm": "Confirmed a code for {label} by hand",
+  "redemption.cancel": "Cancelled a code for {label}",
+  "points.rules": "Changed how many points things earn",
+  "deals.export": "Downloaded the list of codes",
 };
 
 const humanize = (action: string): string => {

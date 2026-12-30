@@ -5,6 +5,7 @@ import { api, ApiRequestError } from "../lib/api";
 import { Avatar, Button, Field, Modal, SectionHead } from "../components/ui";
 import { PageHeader } from "../components/PageHeader";
 import { downloadMyData } from "../lib/export-data";
+import { IconChevronRight } from "../components/icons";
 import { NotifyBox } from "../components/NotifyBox";
 import { LANGUAGES, useLang, type Key } from "../lib/i18n";
 import type { Me } from "@shared/types";
@@ -133,6 +134,14 @@ export function Profile() {
           </Link>
         </div>
       )}
+
+      <Link to="/points" className="card flex items-center gap-3 p-4">
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold">{t("points.title")}</span>
+          <span className="block text-xs text-navy-400">{t("points.profileHint")}</span>
+        </span>
+        <IconChevronRight size={18} className="shrink-0 text-navy-400" />
+      </Link>
 
       <section>
         <SectionHead label={t("profile.yourProfile")} />

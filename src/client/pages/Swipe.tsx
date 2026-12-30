@@ -29,6 +29,7 @@ import {
 import { useAuth } from "../lib/auth";
 import { GuestSave } from "../components/GuestSave";
 import { BUDGET_BANDS, GUEST_MIN_SWIPES, LIMITS } from "@shared/constants";
+import type { DealDTO } from "@shared/rewards";
 import type {
   MatchDTO,
   SwipeCardDTO,
@@ -75,6 +76,13 @@ export function Swipe() {
   const [celebrate, setCelebrate] = useState<MatchDTO | null>(null);
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState<SwipeCardDTO | null>(null);
+  /** places with a group deal right now, by activity */
+  const [deals, setDeals] = useState<Map<string, DealDTO>>(new Map());
+  useEffect(() => {
+    api<{ deals: DealDTO[] }>("/deals/active")
+      .then((r) => setDeals(new Map(r.deals.map((d) => [d.activityId, d]))))
+      .catch(() => {});
+  }, []);
 
   const seenMatchIds = useRef<Set<string>>(new Set());
   /** activityIds this client has voted on — never let a merge re-add them. */
@@ -410,6 +418,7 @@ export function Swipe() {
                 <SwipeCard
                   key={next.activity.id}
                   activity={next.activity}
+                  deal={deals.get(next.activity.id)}
                   interactive={false}
                   behind
                   z={1}
@@ -420,6 +429,7 @@ export function Swipe() {
                 <SwipeCard
                   key={top.activity.id}
                   activity={top.activity}
+                  deal={deals.get(top.activity.id)}
                   onSwipe={vote}
                   onExpand={() => setExpanded(top)}
                   z={2}
@@ -469,6 +479,7 @@ export function Swipe() {
       {expanded && (
         <ActivityExpanded
           activity={expanded.activity}
+          deal={deals.get(expanded.activity.id)}
           groupId={id}
           onClose={() => setExpanded(null)}
         />

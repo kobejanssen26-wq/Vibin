@@ -14,6 +14,8 @@
 | Antwoorden op “Hoe was het?” (naam, duim, labels, één zin) | Tot het account wordt verwijderd; bij een gast wordt de zin gewist, de duim blijft zonder naam | Idem | Tellingen per activiteit vanaf vijf groepen, zonder namen |
 | Logboek van e-mails en browsermeldingen over groepen (`outbox`) | Automatisch weg na 12 maanden | Idem | Automatisch |
 | Adres voor browsermeldingen (`web_push_subs`) | Tot de melding wordt uitgezet, het account verwijderd of de gast gewist | Idem | Automatisch |
+| Punten, “we zijn geweest”, wie reserveert/rijdt | Tot het account wordt verwijderd | Idem | Gaan mee bij verwijderen van het account |
+| Codes voor deals en beloningen (met groepsnaam en aantal) | Ongebruikte automatisch weg na 24 maanden; gebruikte na 10 jaar (boekhouding). Bij verwijderen van het account verdwijnt de naam | Idem | Automatisch (`retention.ts`) |
 | Inlogsessie (cookie) | Verloopt 14 dagen na het laatste bezoek | Idem | Automatisch |
 | Link om e-mail te bevestigen | 24 uur geldig | Idem | Automatisch |
 | Link om wachtwoord te herstellen | 1 uur geldig, één keer te gebruiken | Idem | Automatisch |

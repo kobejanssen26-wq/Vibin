@@ -15,6 +15,7 @@
 | `vibin_csrf` | Beschermt je tegen misleidende verzoeken van andere websites | Zoals de sessie | Strikt noodzakelijk |
 | `vibin_preview` | Laat iemand met de toegangscode de site zien terwijl die nog "binnenkort" staat | 30 dagen | Strikt noodzakelijk · alleen voor mensen met de code |
 | `vibin_admin`, `vibin_admin_csrf` | Aanmelding van medewerkers in het beheerpaneel | 12 uur | Strikt noodzakelijk · alleen voor medewerkers |
+| `vibin_zaak` | Houdt een partnerbedrijf aangemeld op de bedrijfspagina (geen account) | 180 dagen | Strikt noodzakelijk · HttpOnly · alleen voor partnerbedrijven |
 | Taalvoorkeur (lokale opslag van je browser) | Onthoudt de gekozen taal | Tot je ze wist | Functioneel, blijft op je toestel |
 | `vibin_save_asked_…` (lokale opslag) | Onthoudt dat we een gast al vroegen hoe die terugkomt | Tot je ze wist | Functioneel, blijft op je toestel |
 | `vibin-maint-reload` (sessieopslag) | Eén keer herladen na onderhoud | Tot je het tabblad sluit | Functioneel, blijft op je toestel |

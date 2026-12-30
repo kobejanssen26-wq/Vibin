@@ -27,7 +27,9 @@ Dit is geen advies van een advocaat. Laat de teksten en de open punten nog door 
 ## Daarna
 
 - **Online zetten:** dubbelklik `deploy.bat` op je computer. Automatisch uitrollen staat niet aan. Het werkt ook de
-  database bij (nodig voor het stemmen zonder account).
+  database bij (nodig voor deals, punten en weer).
+- **Vóór de eerste deal:** laat het bedrijf het partnercontract tekenen uit Admin (versie 1.1: geen alcohol, tabak of
+  gokken, en wat het bedrijf van een klant ziet). Oudere concepten zeggen dat VIBIN niets deelt; dat klopt niet meer.
 - De verwerkersovereenkomsten (DPA) van Cloudflare en Resend bewaren (online te vinden, gratis).
 - In Cloudflare: e-mailbeveiliging (DMARC) en de extra bescherming aanzetten, zie `docs/security-hardening.md`.
 - Na de lanceermail de wachtlijst verwijderen (dat beloof je in de privacyverklaring).
@@ -54,13 +56,15 @@ Dit is geen advies van een advocaat. Laat de teksten en de open punten nog door 
 | Alcohol | Is de jongste in de groep onder de 16: geen bier of wijn. Onder de 18: geen sterke drank |
 | Stemmen zonder account | Gasten bevestigen dat ze 13 of ouder zijn, kunnen hun gegevens downloaden en wissen; na 30 dagen worden naam en e-mail gewist. Staat in de privacyverklaring |
 | Toegankelijkheid | De automatische controle (WCAG 2.2 AA) vindt geen fouten meer op de belangrijkste schermen |
+| Meldingen per mail en in de browser | In de privacyverklaring; logboek 12 maanden bewaard; mee in downloaden en wissen |
+| “Hoe was het?” | Meldknop bij zinnetjes van anderen; bij verbergen krijgt de schrijver de reden; eerlijke uitleg van de telling |
+| Deals, punten en weer | Geen alcohol, tabak of gokken (leden kunnen 13 zijn); privacy, voorwaarden en cookie bijgewerkt; bron van het weer vermeld; codes worden niet eeuwig bewaard; contract klopt |
 
 ## Voor de techneut
 
-- Database-update `0028` (stemmen zonder account) staat nog niet op productie. `deploy.bat` en CI voeren die vóór het live
-  zetten uit; nooit alleen `npm run deploy`.
+- Op productie staan de database-updates t/m `0030` (30 december, 10:50). `0031` (deals, punten, weer) volgt met
+  `deploy.bat` of CI, die de updates vóór het live zetten uitvoeren; nooit alleen `npm run deploy`.
 - `zod` heeft een bekende kwetsbaarheid die pas in versie 4 is opgelost. Risico laag door de limieten op de
   grootte van een verzoek. Upgraden is een aparte klus.
 - Sommige back-ups blijven op "running" staan (ook vóór deze wijzigingen).
-- `tests/outreach.mjs` faalt al langer ("Owner setup is already complete") en draait niet in CI.
 - Geen cookiebanner nodig: alleen noodzakelijke cookies, geen trackers.

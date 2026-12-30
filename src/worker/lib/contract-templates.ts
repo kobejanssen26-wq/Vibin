@@ -14,7 +14,7 @@
  */
 import { z } from "zod";
 
-export const TEMPLATE_VERSION = "1.0-concept (sjabloon van 2026-12-09)";
+export const TEMPLATE_VERSION = "1.1-concept (sjabloon van 2026-12-30)";
 export const CONTRACT_KINDS = ["commission", "fixed", "affiliate", "other"] as const;
 export type ContractKind = (typeof CONTRACT_KINDS)[number];
 export const KIND_LABELS: Record<ContractKind, string> = {
@@ -330,7 +330,14 @@ const COMMON_BOTTOM: Section[] = [
   {
     id: "gegevens",
     heading: "Gegevensbescherming",
-    body: [p("Elke partij is **zelfstandig verantwoordelijke** voor persoonsgegevens die zij voor eigen doeleinden verwerkt. VIBIN deelt **geen** persoonsgegevens van gebruikers met de Partner. Bijkomende gegevensdeling vereist een aparte afspraak (eventueel een verwerkersovereenkomst).")],
+    body: [p("Elke partij is **zelfstandig verantwoordelijke** voor persoonsgegevens die zij voor eigen doeleinden verwerkt. VIBIN deelt met de Partner niet meer dan nodig om een deal of beloning te gebruiken: bij een deal de naam van de groep en het aantal personen, bij een beloning die iemand zelf kiest diens voornaam. De Partner gebruikt die alleen daarvoor, bewaart ze niet langer dan nodig en verwerkt ze niet verder. Bijkomende gegevensdeling vereist een aparte afspraak (eventueel een verwerkersovereenkomst).")],
+  },
+  {
+    id: "aanbiedingen",
+    heading: "Deals en beloningen",
+    body: [
+      p("Biedt de Partner via VIBIN een deal of beloning aan, dan komt de Partner die na. Ze bevatten **geen** alcohol, tabak, vapes of kansspelen: leden van VIBIN kunnen 13 jaar zijn. Vraagt de wet een leeftijdscontrole, dan voert de Partner die zelf uit."),
+    ],
   },
   {
     id: "aansprakelijkheid",
@@ -509,7 +516,7 @@ export function legalFlags(terms: Terms): LegalFlag[] {
   ];
   if (terms.kind === "commission" || terms.kind === "affiliate") flags.push({ id: "commission", text: "Commissie, factureren, betaaltermijn en betwisting van het overzicht van boekingen." });
   if (terms.kind === "affiliate") flags.push({ id: "affiliate", text: "Samenwerking via een affiliate-platform: de voorwaarden van het platform gelden ook." });
-  if (terms.kind === "fixed") flags.push({ id: "sponsored", text: "Gesponsorde vermelding: regels over herkenbaarheid en eerlijke reclame, en de prijsaanpassing met 30 dagen opzeg." });
+  if (terms.kind === "fixed") flags.push({ id: "sponsored", text: "Gesponsorde vermelding: regels over herkenbaarheid en eerlijke reclame, en de prijsaanpassing met 30 dagen opzeg. Pas eerst de gebruiksvoorwaarden aan als betaalde vermeldingen vaker getoond worden: die zeggen nu dat je niet kan betalen voor een hogere plaats." });
   if (terms.photoTextUse !== "allowed") flags.push({ id: "media", text: "Gebruik van foto's en teksten: deze zinnen staan niet in het oorspronkelijke sjabloon." });
   if (terms.responsibilities) flags.push({ id: "responsibilities", text: "Extra verantwoordelijkheden die je zelf hebt toegevoegd." });
   if (terms.kind === "other" || terms.otherTerms) flags.push({ id: "free", text: "Vrije tekst bij 'overige afspraken': die komt niet uit het sjabloon." });

@@ -35,6 +35,9 @@ import activityRoutes from "./routes/activities";
 import voteRoutes from "./routes/votes";
 import dateRoutes from "./routes/dates";
 import planRoutes from "./routes/plans";
+import planExtraRoutes from "./routes/plan-extras";
+import pointsRoutes from "./routes/points";
+import dealRoutes from "./routes/deals";
 import messageRoutes from "./routes/messages";
 import reportRoutes from "./routes/reports";
 import eventRoutes from "./routes/events";
@@ -74,6 +77,9 @@ import mediaRoutes from "./routes/media";
 import goRoutes from "./routes/go";
 import contactRoutes from "./routes/contact";
 import waitlistRoutes from "./routes/waitlist";
+import venueRoutes from "./routes/venue";
+import { runRainWarningTick } from "./lib/rain-warning";
+import adminDealsRoutes from "./routes/admin-deals";
 import adminGuestRoutes from "./routes/admin-guests";
 import adminReviewRoutes from "./routes/admin-reviews";
 import reviewRoutes from "./routes/reviews";
@@ -228,7 +234,9 @@ api.use("*", async (c, next) => {
     path === "/api/access" ||
     path === "/api/waitlist" ||
     path === "/api/waitlist/answers" ||
-    path.startsWith("/api/admin/")
+    path.startsWith("/api/admin/") ||
+    // companies confirm codes with their secret link, also while the site shows "coming soon"
+    path.startsWith("/api/zaak/")
   ) {
     return next();
   }
@@ -253,6 +261,7 @@ api.route("/contact", contactRoutes);
 api.route("/public", publicGuestRoutes);
 // Sign-ups from the public landing page (the "binnenkort" screen): open to everyone, also while the site is switched off.
 api.route("/waitlist", waitlistRoutes);
+api.route("/zaak", venueRoutes); // companies: check and confirm deal and reward codes (their own secret link, no account)
 
 /* -------------------------- Owner Command Center ------------------------- *
  * Registered BEFORE the app's `requireAuth` catch-all so `/api/admin/auth/*`
@@ -289,6 +298,7 @@ commandCenter.route("/backups", adminBackupsRoutes); // back-ups: make, check, d
 commandCenter.route("/finance", adminFinanceRoutes); // financial administration per company: invoices, payments, credit notes (finance.read / finance.write)
 commandCenter.route("/contracts", adminContractsRoutes); // contract creator: versions, PDF/Word, status flow (contracts.read / contracts.write, owner approves)
 commandCenter.route("/partners", adminPartnersRoutes); // companies & contact persons (partners.read / partners.write)
+commandCenter.route("/deals", adminDealsRoutes); // group deals, rewards, company confirm links and point amounts (partners.*)
 commandCenter.route("/", adminReviewRoutes); // "How was it?": answers, hide a sentence, CSV (owner only)
 commandCenter.route("/", adminGuestRoutes); // guests + where people come from: numbers and CSV export (owner only)
 commandCenter.route("/signups", adminSignupsRoutes); // sign-ups from the landing page: people on the list + companies that wrote in (owner only)
@@ -315,6 +325,9 @@ authed.route("/groups", voteRoutes);
 authed.route("/groups", dateRoutes);
 authed.route("/groups", messageRoutes);
 authed.route("/", planRoutes); // /groups/:id/matches, /groups/:id/plans, /plans/:id
+authed.route("/", planExtraRoutes); // on the plan page: deal, "we went", who books and drives, weather (/plans/:id/...)
+authed.route("/points", pointsRoutes);
+authed.route("/deals", dealRoutes);
 authed.route("/activities", activityRoutes);
 authed.route("/reports", reportRoutes);
 authed.route("/events", eventRoutes);
@@ -402,7 +415,8 @@ app.get("/.well-known/assetlinks.json", (c) => {
  * page; at any other address with status 503 (and "noindex"), because there is nothing else to see there yet. Only the admin area, its
  * static assets, the opt-out links, the .well-known files and the two legal pages stay reachable (the sign-up form points to the privacy
  * statement, so it has to open). The API is already answering 503 to everyone but admins (see the maintenance middleware). */
-const COMING_SOON_ALLOW = /^\/(admin(\/|$)|assets\/|\.well-known\/|optout\/|answers\/|icons?\/|favicon|manifest|robots\.txt|apple-touch|(privacy|terms)\/?$)/;
+// "/zaak" is the page a business checks codes on (opened from a secret link); it works while the site is closed.
+const COMING_SOON_ALLOW = /^\/(admin(\/|$)|assets\/|\.well-known\/|optout\/|answers\/|icons?\/|favicon|manifest|robots\.txt|apple-touch|(privacy|terms|zaak)\/?$)/;
 
 /** Today's landing page, as a response. Counts the visit for its advertisement (visits of robots and link previews excluded). */
 async function landingResponse(c: Context<Ctx>, status: 200 | 503): Promise<Response> {
@@ -515,6 +529,12 @@ export default {
     ctx.waitUntil(
       runRetentionTick(env).catch((e) => {
         console.error("retention tick failed", e);
+      }),
+    );
+    // the evening before an outdoor plan with rain in the forecast: one message to the group
+    ctx.waitUntil(
+      runRainWarningTick(env).catch((e) => {
+        console.error("rain warning tick failed", e);
       }),
     );
     // deadline reminders and finals, then everything waiting to be sent (also what the night held back)

@@ -2,7 +2,8 @@ import { PhotoCredit } from "./PhotoCredit";
 import { DescriptionCredit } from "./DescriptionCredit";
 import { useCallback, useRef, useState } from "react";
 import type { ActivityDTO } from "@shared/types";
-import { IconMapPin, IconInfo } from "./icons";
+import type { DealDTO } from "@shared/rewards";
+import { IconMapPin, IconInfo, IconTag } from "./icons";
 import { CategoryIcon, categoryBg } from "./CategoryIcon";
 import { formatDuration, localizePrice } from "../lib/format";
 import { useLang } from "../lib/i18n";
@@ -25,6 +26,7 @@ export function SwipeCard({
   behind = false,
   z = 1,
   offset = 0,
+  deal,
 }: {
   activity: ActivityDTO;
   onSwipe?: (dir: SwipeDir) => void;
@@ -35,6 +37,8 @@ export function SwipeCard({
   behind?: boolean;
   z?: number;
   offset?: number;
+  /** The place has a group deal right now. */
+  deal?: DealDTO | null;
 }) {
   const { t } = useLang();
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
@@ -163,9 +167,16 @@ export function SwipeCard({
             </div>
           )}
           {showImage && <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-navy via-navy/70 to-transparent" />}
-          <span className="chip absolute left-3 top-3 border-white/20 bg-white/90 backdrop-blur">
-            <CategoryIcon category={activity.category} size={15} /> {activity.categoryLabel}
-          </span>
+          <div className="absolute left-3 top-3 flex flex-col items-start gap-2">
+            <span className="chip border-white/20 bg-white/90 backdrop-blur">
+              <CategoryIcon category={activity.category} size={15} /> {activity.categoryLabel}
+            </span>
+            {deal && (
+              <span className="chip chip-lime">
+                <IconTag size={14} /> {deal.sponsored ? t("deal.sponsored") : t("deal.chip")}
+              </span>
+            )}
+          </div>
           {onExpand && (
             <button
               type="button"

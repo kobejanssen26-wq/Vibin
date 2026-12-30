@@ -5,6 +5,8 @@ import { AvatarStack, Button, ErrorState, LoadingScreen } from "../components/ui
 import { Confetti } from "../components/Confetti";
 import { PageHeader } from "../components/PageHeader";
 import { ActivityExpanded } from "../components/ActivityExpanded";
+import { WeatherIconSvg, weatherLine } from "../components/Weather";
+import type { WeatherDTO } from "@shared/rewards";
 import { SafeImage } from "../components/SafeImage";
 import { IconCheck, IconPlus } from "../components/icons";
 import { CategoryIcon, categoryBg } from "../components/CategoryIcon";
@@ -34,6 +36,15 @@ export function DateMatch() {
   const [adding, setAdding] = useState(false);
   const [newSlot, setNewSlot] = useState("");
   const [showDetails, setShowDetails] = useState(false);
+  /** forecast per date option */
+  const [weather, setWeather] = useState<Record<string, WeatherDTO>>({});
+  const optionIds = state?.options.map((o) => o.id).join() ?? "";
+  useEffect(() => {
+    if (!optionIds) return;
+    api<{ weather: Record<string, WeatherDTO> }>(`/groups/${id}/date-weather`)
+      .then((r) => setWeather(r.weather))
+      .catch(() => {});
+  }, [id, optionIds]);
 
   const load = useCallback(async () => {
     try {
@@ -184,6 +195,7 @@ export function DateMatch() {
                   {formatDay(o.startsAt)}
                 </p>
                 <p className="text-sm text-navy-400">{formatTime(o.startsAt)}</p>
+                <OptionWeather w={weather[o.id]} />
                 <AvailabilityNote status={o.availabilityStatus} />
               </div>
               {o.unanimous && (
@@ -223,6 +235,8 @@ export function DateMatch() {
           </li>
         ))}
       </ul>
+      {/* the forecast's source has to be named wherever it is shown */}
+      {Object.values(weather).some((w) => w.state === "ok") && <p className="-mt-2 text-center text-xs text-navy-400">{t("weather.source")}</p>}
 
       {guest ? (
         <p className="text-center text-xs text-navy-400">{t("guest.needSwipes", { n: GUEST_MIN_SWIPES })}</p>
@@ -293,5 +307,16 @@ function Tally({ text, dot }: { text: string; dot: string }) {
       <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
       {text}
     </span>
+  );
+}
+
+/** One small line under a date: the expected weather there. */
+function OptionWeather({ w }: { w: WeatherDTO | undefined }) {
+  if (!w || w.state === "none") return null;
+  return (
+    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-navy-500">
+      {w.state === "ok" && w.icon && <WeatherIconSvg icon={w.icon} size={16} />}
+      {weatherLine(w)}
+    </p>
   );
 }

@@ -75,6 +75,8 @@ export interface Env {
   GITHUB_REPO?: string;
   GITHUB_BRANCH?: string;
   GITHUB_API_BASE?: string;
+  /** Weather (lib/weather.ts): only set by the tests, to point at a local mock instead of MET Norway. */
+  WEATHER_API_BASE?: string;
   /**
    * Document store (File Manager): ceiling for all stored documents together, in MB. Documents live in the same
    * database as the app, so this keeps them from filling it. Optional — defaults to 300.

@@ -4,20 +4,12 @@ import { ActivityRating } from "./ActivityRating";
 import { useEffect, useState } from "react";
 import { Overlay } from "./Overlay";
 import type { ActivityDTO } from "@shared/types";
+import type { DealDTO } from "@shared/rewards";
 import { CategoryIcon, categoryBg } from "./CategoryIcon";
 import { track } from "../lib/track";
 import { formatDuration, localizeNote, localizePrice } from "../lib/format";
 import { useLang } from "../lib/i18n";
-import {
-  IconClose,
-  IconMapPin,
-  IconClock,
-  IconTag,
-  IconUsers,
-  IconInfo,
-  IconExternal,
-  IconShare,
-} from "./icons";
+import { IconClose, IconMapPin, IconClock, IconTag, IconUsers, IconInfo, IconExternal, IconShare } from "./icons";
 
 /**
  * Tap-to-expand detail sheet (§21/§22 of the activity-intelligence spec) —
@@ -31,8 +23,11 @@ export function ActivityExpanded({
   activity: a,
   groupId,
   onClose,
+  deal,
 }: {
   activity: ActivityDTO;
+  /** The place has a group deal right now. */
+  deal?: DealDTO | null;
   /** for click/share attribution — omit outside a group context */
   groupId?: string;
   onClose: () => void;
@@ -156,6 +151,17 @@ export function ActivityExpanded({
               </span>
             ) : null}
           </div>
+
+          {deal && (
+            <div className="mt-3 rounded-2xl border border-paper-line bg-paper-soft px-4 py-3">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-brand-600">
+                <IconTag size={14} /> {deal.sponsored ? t("deal.sponsored") : t("deal.title")}
+              </p>
+              <p className="mt-1 text-sm font-bold">{deal.title}</p>
+              {deal.minPeople > 1 && <p className="text-xs text-navy-400">{t("deal.minPeople", { n: deal.minPeople })}</p>}
+              {deal.conditions && <p className="mt-1 text-xs text-navy-500">{deal.conditions}</p>}
+            </div>
+          )}
 
           {a.fullDescription && (
             <p className="mt-3 text-sm leading-relaxed text-navy-600">
