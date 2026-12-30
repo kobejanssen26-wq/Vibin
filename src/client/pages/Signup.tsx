@@ -81,7 +81,7 @@ export function Signup() {
             <Link to="/terms" className="font-semibold underline">
               {t("auth.signup.termsLink")}
             </Link>
-            . {t("auth.signup.and")}{" "}
+            . {t("auth.signup.readPrivacy")}{" "}
             <Link to="/privacy" className="font-semibold underline">
               {t("auth.signup.privacyLink")}
             </Link>

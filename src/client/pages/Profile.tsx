@@ -4,6 +4,7 @@ import { useAuth } from "../lib/auth";
 import { api, ApiRequestError } from "../lib/api";
 import { Avatar, Button, Field, Modal, SectionHead } from "../components/ui";
 import { PageHeader } from "../components/PageHeader";
+import { downloadMyData } from "../lib/export-data";
 import { LANGUAGES, useLang, type Key } from "../lib/i18n";
 import type { Me } from "@shared/types";
 
@@ -69,19 +70,6 @@ export function Profile() {
     await api("/me/notification-prefs", { method: "PUT", body: next }).catch(
       () => {},
     );
-  };
-
-  const exportData = async () => {
-    const data = await api("/me/export");
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "vibin-data-export.json";
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const [delOpen, setDelOpen] = useState(false);
@@ -257,7 +245,7 @@ export function Profile() {
             </div>
             <button
               className="btn-outline shrink-0 px-3 py-2 text-sm"
-              onClick={exportData}
+              onClick={() => void downloadMyData()}
             >
               {t("profile.download")}
             </button>

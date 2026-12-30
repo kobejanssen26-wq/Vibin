@@ -1,6 +1,6 @@
 # Stappenplan: verzoeken van gebruikers over hun gegevens
 
-> Status: **concept** · Versie: 1.0-concept · Laatst bijgewerkt: 2026-12-09
+> Status: **concept** · Versie: 1.1-concept · Laatst bijgewerkt: 2026-12-30
 
 Een gebruiker kan vragen om inzage, verbetering, verwijdering, beperking, overdracht of bezwaar. **Antwoord binnen één maand** na
 ontvangst. Is het verzoek ingewikkeld of zijn er veel, dan mag die termijn met **twee maanden** worden verlengd, op voorwaarde dat je
@@ -18,6 +18,8 @@ binnen de eerste maand uitlegt waarom (zie `letters/gdpr-request-extension-or-re
 - Verzoeken moeten van **de persoon zelf** komen. Laat ze antwoorden vanaf het e-mailadres van hun VIBIN-account, of vraag een
   bewijs dat ze die persoon zijn (zonder méér gegevens te vragen dan nodig).
 - **Geef nooit gegevens aan iemand die je niet kan identificeren.**
+- **Gasten** (stemmen zonder account) kunnen in het menu zelf hun gegevens downloaden en wissen. Laat een gast zonder e-mailadres
+  dat daar doen: je kan hen niet op een andere manier herkennen.
 
 ## Stap 3 — Uitvoeren
 

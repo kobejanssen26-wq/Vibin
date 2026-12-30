@@ -69,6 +69,7 @@ export function GuestSave({ onClose }: { onClose: () => void }) {
             <input id="guest-email" type="email" required autoComplete="email" className="field min-w-0 flex-1" value={email} onChange={(e) => { setEmail(e.target.value); setSent(false); }} />
             <button type="submit" className="btn-outline shrink-0 px-3 text-sm" disabled={busy}>{t("guest.emailSend")}</button>
           </div>
+          <p className="mt-2 text-xs text-navy-400">{t("guest.emailNote")}</p>
           {sent && <p className="mt-2 text-xs text-navy-500" role="status">{t("guest.emailSent")}</p>}
         </form>
         {err && <p className="mt-2 text-sm font-medium text-danger-600">{err}</p>}

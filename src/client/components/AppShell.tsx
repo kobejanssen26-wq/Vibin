@@ -9,6 +9,7 @@ import { relativeTime } from "../lib/format";
 import { notificationHref } from "../lib/notificationRoute";
 import type { NotificationDTO } from "@shared/types";
 import { api } from "../lib/api";
+import { downloadMyData } from "../lib/export-data";
 import { useLang } from "../lib/i18n";
 import { localizeServerText } from "../lib/server-text";
 import { useConfirm } from "./Confirm";
@@ -177,6 +178,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <MenuLink to="/signup" onClick={() => setPanel("none")}>
                         {t("guest.makeAccount")}
                       </MenuLink>
+                      <button
+                        type="button"
+                        className="block w-full rounded-xl px-3 py-2.5 text-left font-medium text-navy hover:bg-navy/5"
+                        onClick={() => {
+                          setPanel("none");
+                          void downloadMyData();
+                        }}
+                      >
+                        {t("guest.download")}
+                      </button>
                       <button
                         type="button"
                         className="block w-full rounded-xl px-3 py-2.5 text-left font-medium text-navy hover:bg-navy/5"

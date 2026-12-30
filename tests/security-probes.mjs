@@ -157,6 +157,8 @@ async function main() {
       "POST /api/auth/login", "POST /api/auth/logout", "POST /api/auth/request-reset", "POST /api/auth/reset", "GET /api/auth/session", "POST /api/auth/signup", "POST /api/auth/verify-email",
       "GET /api/categories", "POST /api/contact", "GET /api/events", "GET /api/geo/resolve", "GET /api/go/activity/:id", "GET /api/health", "GET /api/invites/:code",
       "GET /api/live-events/:id", "GET /api/live-events/nearby", "GET /api/media/:key{.+}", "GET /api/media/streetview/:id", "GET /api/status", "POST /api/waitlist", "GET /optout/:token", "POST /optout/:token", "GET /optout/s/:token", "POST /optout/s/:token", "POST /api/waitlist/answers", "GET /answers/:token", "POST /answers/:token",
+      // voting without an account: invite preview, joining with a first name and signing in with a personal link (all rate limited)
+      "GET /api/public/invites/:code", "POST /api/public/invites/:code/open", "POST /api/public/invites/:code/join", "POST /api/public/guest/resume",
     ]);
     const unexpected = open.filter((o) => !EXPECTED_OPEN.has(`${o.split(" ")[0]} ${routes.find((x) => `${x.method} ${x.path}` === o)?.path}`));
     ok("what can be used without an account is exactly the known list (a new open route must be added on purpose)", unexpected.length === 0, failures(unexpected, 20));

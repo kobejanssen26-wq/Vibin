@@ -1,7 +1,7 @@
 import { COMPANY, CONTACT, companyKnown, companyLine } from "@shared/company";
 import { Ext, H, Mail, P, Table, UL } from "./parts";
 
-const UPDATED = "29 december 2026";
+const UPDATED = "30 december 2026";
 
 const Who = () =>
   companyKnown() ? (
@@ -26,7 +26,7 @@ export function PrivacyNl() {
       </P>
 
       <H>2. Leeftijd</H>
-      <P>Je moet minstens 13 jaar zijn om een account te maken. Merken we dat een account van een jonger kind is, dan verwijderen we het.</P>
+      <P>Je moet minstens 13 jaar zijn om VIBIN te gebruiken, met een account of als gast. Merken we dat een jonger kind VIBIN gebruikt, dan verwijderen we de gegevens.</P>
 
       <H>3. Wat we verwerken, waarom en op welke grond</H>
       <Table
@@ -34,12 +34,13 @@ export function PrivacyNl() {
         rows={[
           ["Account: e-mailadres, versleuteld wachtwoord (hash)", "Inloggen en beveiligen, mails over je account", "Overeenkomst (6.1.b)"],
           ["Profiel: naam en, als je wilt, foto, leeftijd, plaats en bio", "Je herkenbaar maken in je groepen", "Overeenkomst"],
+          ["Gast (uitnodigingslink zonder account): voornaam, swipes, stemmen op datums en, als je dat opgeeft, je e-mailadres (alleen om je je link te sturen)", "Meedoen in een groep zonder account en later terugkomen", "Overeenkomst"],
           ["Groepen, instellingen, swipes, stemmen, datums, plannen, chatberichten", "De dienst leveren", "Overeenkomst"],
           ["Meldingen en (in de mobiele app) het pushtoken van je toestel", "Je op de hoogte houden", "Overeenkomst; toestemming voor pushberichten"],
           ["Wachtlijst: e-mailadres, taal, tijdstip, via welke advertentie of link je kwam, en je optionele antwoorden", "Je op de hoogte houden van VIBIN", "Toestemming (6.1.a)"],
           ["Zakelijke aanvraag: bedrijf, contactpersoon, e-mail, website, bericht", "Antwoorden en opvolgen", "Stappen vóór een overeenkomst, gerechtvaardigd belang (6.1.b/f)"],
           ["Contactformulier, supportvragen en meldingen van inhoud", "Je vraag of melding behandelen", "Overeenkomst, gerechtvaardigd belang, wettelijke plicht"],
-          ["Gebruik: welke activiteiten je bekijkt en op welke links je klikt, foutmeldingen", "Verbeteren en fouten oplossen", "Gerechtvaardigd belang (6.1.f)"],
+          ["Gebruik: welke activiteiten je bekijkt en op welke links je klikt, stappen zoals een uitnodigingslink openen, meedoen of een ronde afwerken (en of dat via de link, de website of de app was), foutmeldingen", "Verbeteren en fouten oplossen", "Gerechtvaardigd belang (6.1.f)"],
           ["Technisch: IP-adres, type browser, tijdstip", "Beveiliging en misbruik tegengaan", "Gerechtvaardigd belang"],
           ["Zakelijke contactgegevens van aanbieders die openbaar op hun website staan", "Organisaties contacteren over hun vermelding", "Gerechtvaardigd belang"],
         ]}
@@ -53,7 +54,7 @@ export function PrivacyNl() {
 
       <H>4. Wie krijgt je gegevens?</H>
       <UL>
-        <li>Je groepsleden zien je naam, foto, berichten en het gezamenlijke resultaat.</li>
+        <li>Je groepsleden zien je naam, foto, berichten, het gezamenlijke resultaat, hoe ver je bent met swipen en of je als gast meedoet. De organisator ziet ook of je via de uitnodigingslink, de website of de app meedoet.</li>
         <li>Cloudflare (hosting, database en beveiliging), Resend (e-mail), Expo (pushberichten in de mobiele app) en, alleen als de supportassistent aan staat, Anthropic (de tekst van je supportvraag).</li>
         <li>Foto's van activiteiten worden deels rechtstreeks geladen van Wikimedia Commons, Unsplash of de website van de aanbieder. Die servers zien dan je IP-adres.</li>
         <li>Klik je op een link naar een aanbieder, dan verlaat je VIBIN en geldt hun privacybeleid. Wij geven hen je naam of e-mailadres niet door.</li>
@@ -69,6 +70,7 @@ export function PrivacyNl() {
       <H>6. Hoe lang bewaren we ze?</H>
       <UL>
         <li>Account en profiel: tot je je account verwijdert, dan meteen weg. Je chatberichten blijven anoniem staan zodat de groep leesbaar blijft.</li>
+        <li>Gasten: je naam en e-mailadres worden 30 dagen na je laatste bezoek gewist, of meteen als je in het menu op “Verwijder mijn gegevens” klikt. Je stemmen blijven zonder die gegevens staan, zodat het resultaat van de groep klopt.</li>
         <li>Wachtlijst: tot VIBIN open is en we je dat lieten weten, of tot je vraagt om verwijderd te worden. Na uitschrijven bewaren we enkel je adres met de vermelding “niet mailen”.</li>
         <li>Gebruiksstatistieken: ten hoogste 25 maanden. Foutmeldingen: ten hoogste 12 maanden.</li>
         <li>Afgesloten supportvragen: ten hoogste 24 maanden.</li>
@@ -82,7 +84,7 @@ export function PrivacyNl() {
       <P>
         Je mag je gegevens inzien, verbeteren, laten wissen, de verwerking beperken, ze meenemen, bezwaar maken tegen verwerking op basis van
         gerechtvaardigd belang en je toestemming op elk moment intrekken. In de app kan je onder <em>Profiel &amp; instellingen</em> zelf je gegevens
-        downloaden en je account verwijderen. Of mail <Mail to={CONTACT.privacy} />; we antwoorden binnen een maand.
+        downloaden en je account verwijderen. Of mail <Mail to={CONTACT.privacy} />; we antwoorden binnen een maand. Gasten kunnen in het menu hun gegevens downloaden of op “Verwijder mijn gegevens” klikken.
       </P>
       <P>
         Niet tevreden? Je kan klacht indienen bij de Gegevensbeschermingsautoriteit, Drukpersstraat 35, 1000 Brussel,{" "}
@@ -97,11 +99,12 @@ export function PrivacyNl() {
       <Table
         head={["Naam", "Waarvoor", "Hoe lang"]}
         rows={[
-          ["vibin_session (cookie)", "Ingelogd blijven", "14 dagen na je laatste bezoek"],
+          ["vibin_session (cookie)", "Ingelogd blijven, ook als gast", "14 dagen na je laatste bezoek"],
           ["vibin_csrf (cookie)", "Bescherming tegen vervalste verzoeken", "14 dagen na je laatste bezoek"],
           ["vibin_preview (cookie)", "Toegang met een testcode vóór de lancering", "30 dagen"],
           ["vibin_admin, vibin_admin_csrf (cookies)", "Alleen voor medewerkers van VIBIN", "12 uur"],
           ["vibin_lang (lokale opslag)", "De taal die je koos", "Tot je ze wist"],
+          ["vibin_save_asked_… (lokale opslag)", "Onthoudt dat we een gast al vroegen hoe die terugkomt", "Tot je ze wist"],
           ["vibin-maint-reload (sessieopslag)", "Eén keer herladen na onderhoud", "Tot je het tabblad sluit"],
           ["Cache van de app (service worker)", "Sneller laden en offline een scherm tonen", "Wordt vervangen bij een nieuwe versie"],
         ]}
@@ -145,6 +148,10 @@ export function TermsNl() {
       <P>
         Je moet minstens 13 jaar zijn. Geef juiste gegevens op en hou je wachtwoord geheim. Je kan je account op elk moment verwijderen onder{" "}
         <em>Profiel &amp; instellingen</em>.
+      </P>
+      <P>
+        Je kan ook via een uitnodigingslink meedoen met alleen je voornaam, zonder account. Deze voorwaarden gelden dan ook. Hou je persoonlijke link
+        voor jezelf: wie hem heeft, kan in jouw naam stemmen.
       </P>
 
       <H id="regels">4. Gedragsregels</H>

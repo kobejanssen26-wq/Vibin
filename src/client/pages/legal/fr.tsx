@@ -1,7 +1,7 @@
 import { COMPANY, CONTACT, companyKnown, companyLine } from "@shared/company";
 import { Ext, H, Mail, P, Table, UL } from "./parts";
 
-const UPDATED = "29 décembre 2026";
+const UPDATED = "30 décembre 2026";
 
 const Who = () =>
   companyKnown() ? (
@@ -26,7 +26,7 @@ export function PrivacyFr() {
       </P>
 
       <H>2. Âge</H>
-      <P>Il faut avoir au moins 13 ans pour créer un compte. Si nous apprenons qu'un compte appartient à un enfant plus jeune, nous le supprimons.</P>
+      <P>Il faut avoir au moins 13 ans pour utiliser VIBIN, avec un compte ou comme invité. Si nous apprenons qu'un enfant plus jeune l'utilise, nous supprimons les données.</P>
 
       <H>3. Ce que nous traitons, pourquoi et sur quelle base</H>
       <Table
@@ -34,12 +34,13 @@ export function PrivacyFr() {
         rows={[
           ["Compte : adresse e-mail, mot de passe haché", "Connexion, sécurité, e-mails liés au compte", "Contrat (6.1.b)"],
           ["Profil : nom et, si vous le souhaitez, photo, âge, lieu et bio", "Vous reconnaître dans vos groupes", "Contrat"],
+          ["Invité (lien d'invitation sans compte) : prénom, swipes, votes pour les dates et, si vous la donnez, votre adresse e-mail (uniquement pour vous envoyer votre lien)", "Participer à un groupe sans compte et y revenir", "Contrat"],
           ["Groupes, réglages, swipes, votes, dates, plans, messages du chat", "Fournir le service", "Contrat"],
           ["Notifications et (application mobile) le jeton push de votre appareil", "Vous tenir informé", "Contrat ; consentement pour le push"],
           ["Liste d'attente : e-mail, langue, moment, la publicité ou le lien qui vous a amené, vos réponses facultatives", "Vous tenir au courant de VIBIN", "Consentement (6.1.a)"],
           ["Demande professionnelle : entreprise, personne de contact, e-mail, site web, message", "Répondre et assurer le suivi", "Mesures précontractuelles, intérêt légitime (6.1.b/f)"],
           ["Formulaire de contact, questions d'assistance et signalements de contenu", "Traiter votre question ou signalement", "Contrat, intérêt légitime, obligation légale"],
-          ["Utilisation : activités consultées, liens cliqués, rapports d'erreur", "Améliorer et corriger", "Intérêt légitime (6.1.f)"],
+          ["Utilisation : activités consultées, liens cliqués, étapes comme ouvrir un lien d'invitation, rejoindre ou terminer un tour (et si c'était via le lien, le site ou l'application), rapports d'erreur", "Améliorer et corriger", "Intérêt légitime (6.1.f)"],
           ["Données techniques : adresse IP, type de navigateur, moment", "Sécurité et prévention des abus", "Intérêt légitime"],
           ["Coordonnées professionnelles que les prestataires publient sur leur site", "Contacter les organisations au sujet de leur fiche", "Intérêt légitime"],
         ]}
@@ -53,7 +54,7 @@ export function PrivacyFr() {
 
       <H>4. Qui reçoit vos données ?</H>
       <UL>
-        <li>Les membres de votre groupe voient votre nom, votre photo, vos messages et le résultat commun.</li>
+        <li>Les membres de votre groupe voient votre nom, votre photo, vos messages, le résultat commun, où vous en êtes dans les swipes et si vous participez comme invité. L'organisateur voit aussi si vous participez via le lien d'invitation, le site ou l'application.</li>
         <li>Cloudflare (hébergement, base de données, sécurité), Resend (e-mail), Expo (notifications push dans l'application mobile) et, seulement lorsque l'assistant d'aide est activé, Anthropic (le texte de votre question).</li>
         <li>Certaines photos d'activités se chargent directement depuis Wikimedia Commons, Unsplash ou le site du prestataire. Ces serveurs voient alors votre adresse IP.</li>
         <li>Lorsque vous cliquez vers un prestataire, vous quittez VIBIN et sa politique de confidentialité s'applique. Nous ne lui transmettons ni votre nom ni votre adresse e-mail.</li>
@@ -66,6 +67,7 @@ export function PrivacyFr() {
       <H>6. Combien de temps conservons-nous les données ?</H>
       <UL>
         <li>Compte et profil : jusqu'à la suppression de votre compte, puis supprimés immédiatement. Vos messages restent de façon anonyme pour que le groupe reste lisible.</li>
+        <li>Invités : votre nom et votre adresse e-mail sont effacés 30 jours après votre dernière visite, ou immédiatement si vous choisissez « Delete my data » dans le menu. Vos votes restent sans ces données pour que le résultat du groupe reste correct.</li>
         <li>Liste d'attente : jusqu'à l'ouverture de VIBIN et notre annonce, ou jusqu'à votre demande de suppression. Après désinscription, nous ne gardons que votre adresse avec la mention « ne pas envoyer d'e-mail ».</li>
         <li>Statistiques d'utilisation : 25 mois au maximum. Rapports d'erreur : 12 mois au maximum.</li>
         <li>Questions d'assistance clôturées : 24 mois au maximum.</li>
@@ -79,7 +81,7 @@ export function PrivacyFr() {
       <P>
         Vous pouvez accéder à vos données, les rectifier, les effacer, en limiter le traitement et les emporter, vous opposer au traitement fondé sur
         l'intérêt légitime et retirer votre consentement à tout moment. Sous <em>Profil et paramètres</em>, vous pouvez télécharger vos données et
-        supprimer votre compte vous-même, ou écrivez à <Mail to={CONTACT.privacy} /> ; nous répondons dans un délai d'un mois.
+        supprimer votre compte vous-même, ou écrivez à <Mail to={CONTACT.privacy} /> ; nous répondons dans un délai d'un mois. Les invités peuvent télécharger leurs données (« Download my data ») ou choisir « Delete my data » (supprimer mes données) dans le menu.
       </P>
       <P>
         Vous pouvez introduire une plainte auprès de l'Autorité de protection des données, rue de la Presse 35, 1000 Bruxelles,{" "}
@@ -91,11 +93,12 @@ export function PrivacyFr() {
       <Table
         head={["Nom", "Finalité", "Durée"]}
         rows={[
-          ["vibin_session (cookie)", "Rester connecté", "14 jours après votre dernière visite"],
+          ["vibin_session (cookie)", "Rester connecté, aussi comme invité", "14 jours après votre dernière visite"],
           ["vibin_csrf (cookie)", "Protection contre les requêtes falsifiées", "14 jours après votre dernière visite"],
           ["vibin_preview (cookie)", "Accès avec un code test avant le lancement", "30 jours"],
           ["vibin_admin, vibin_admin_csrf (cookies)", "Réservés au personnel de VIBIN", "12 heures"],
           ["vibin_lang (stockage local)", "La langue choisie", "Jusqu'à ce que vous l'effaciez"],
+          ["vibin_save_asked_… (stockage local)", "Retient que nous avons déjà demandé à un invité comment revenir", "Jusqu'à ce que vous l'effaciez"],
           ["vibin-maint-reload (stockage de session)", "Recharger une fois après une maintenance", "Jusqu'à la fermeture de l'onglet"],
           ["Cache de l'application (service worker)", "Chargement plus rapide et écran hors ligne", "Remplacé à chaque nouvelle version"],
         ]}
@@ -140,6 +143,10 @@ export function TermsFr() {
       <P>
         Vous devez avoir au moins 13 ans. Donnez des informations exactes et gardez votre mot de passe secret. Vous pouvez supprimer votre compte à tout
         moment sous <em>Profil et paramètres</em>.
+      </P>
+      <P>
+        Vous pouvez aussi rejoindre un groupe via un lien d'invitation avec seulement votre prénom, sans compte. Ces conditions s'appliquent alors
+        aussi. Gardez votre lien personnel pour vous : celui qui l'a peut voter à votre place.
       </P>
 
       <H id="regels">4. Règles de conduite</H>

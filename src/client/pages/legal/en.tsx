@@ -1,7 +1,7 @@
 import { COMPANY, CONTACT, companyKnown, companyLine } from "@shared/company";
 import { Ext, H, Mail, P, Table, UL } from "./parts";
 
-const UPDATED = "29 December 2026";
+const UPDATED = "30 December 2026";
 
 const Who = () =>
   companyKnown() ? (
@@ -26,7 +26,7 @@ export function PrivacyEn() {
       </P>
 
       <H>2. Age</H>
-      <P>You must be at least 13 to create an account. If we learn that an account belongs to a younger child, we delete it.</P>
+      <P>You must be at least 13 to use VIBIN, with an account or as a guest. If we learn that a younger child is using it, we delete the data.</P>
 
       <H>3. What we process, why, and on which basis</H>
       <Table
@@ -34,12 +34,13 @@ export function PrivacyEn() {
         rows={[
           ["Account: e-mail address, hashed password", "Signing in, security, account e-mails", "Contract (6.1.b)"],
           ["Profile: name and, if you wish, photo, age, location and bio", "Recognising you in your groups", "Contract"],
+          ["Guest (invite link without account): first name, swipes, date votes and, if you leave one, your e-mail address (only to send you your link)", "Taking part in a group without an account and getting back in", "Contract"],
           ["Groups, settings, swipes, votes, dates, plans, chat messages", "Providing the service", "Contract"],
           ["Notifications and (mobile app) your device's push token", "Keeping you informed", "Contract; consent for push"],
           ["Waiting list: e-mail, language, time, the advertisement or link that brought you, your optional answers", "Keeping you posted about VIBIN", "Consent (6.1.a)"],
           ["Business enquiry: company, contact person, e-mail, website, message", "Answering and following up", "Pre-contract steps, legitimate interest (6.1.b/f)"],
           ["Contact form, support questions and content reports", "Handling your question or report", "Contract, legitimate interest, legal obligation"],
-          ["Usage: activities you view and links you click, error reports", "Improving and fixing", "Legitimate interest (6.1.f)"],
+          ["Usage: activities you view and links you click, steps such as opening an invite link, joining or finishing a round (and whether that was via the link, the website or the app), error reports", "Improving and fixing", "Legitimate interest (6.1.f)"],
           ["Technical: IP address, browser type, time", "Security and abuse prevention", "Legitimate interest"],
           ["Business contact details providers publish on their websites", "Contacting organisations about their listing", "Legitimate interest"],
         ]}
@@ -52,7 +53,7 @@ export function PrivacyEn() {
 
       <H>4. Who receives your data?</H>
       <UL>
-        <li>Your group members see your name, photo, messages and the shared result.</li>
+        <li>Your group members see your name, photo, messages, the shared result, how far you are with swiping and whether you are a guest. The organiser also sees whether you take part via the invite link, the website or the app.</li>
         <li>Cloudflare (hosting, database, security), Resend (e-mail), Expo (push messages in the mobile app) and, only when the support assistant is on, Anthropic (the text of your support question).</li>
         <li>Some activity photos load directly from Wikimedia Commons, Unsplash or the provider's website. Those servers then see your IP address.</li>
         <li>When you click through to a provider you leave VIBIN and their privacy policy applies. We do not give them your name or e-mail address.</li>
@@ -65,6 +66,7 @@ export function PrivacyEn() {
       <H>6. How long we keep data</H>
       <UL>
         <li>Account and profile: until you delete your account, then removed at once. Your chat messages remain anonymously so the group stays readable.</li>
+        <li>Guests: your name and e-mail address are removed 30 days after your last visit, or at once when you choose “Delete my data” in the menu. Your votes stay without them, so the group's result stays right.</li>
         <li>Waiting list: until VIBIN is open and we have told you, or until you ask to be deleted. After unsubscribing we keep only your address marked “do not mail”.</li>
         <li>Usage statistics: at most 25 months. Error reports: at most 12 months.</li>
         <li>Closed support questions: at most 24 months.</li>
@@ -78,7 +80,7 @@ export function PrivacyEn() {
       <P>
         You may access, correct, erase, restrict and port your data, object to processing based on legitimate interest, and withdraw consent at any
         time. Under <em>Profile &amp; settings</em> you can download your data and delete your account yourself, or e-mail <Mail to={CONTACT.privacy} />;
-        we answer within one month.
+        we answer within one month. Guests can download their data or choose “Delete my data” in the menu.
       </P>
       <P>
         You can complain to the Belgian Data Protection Authority, Drukpersstraat 35, 1000 Brussels,{" "}
@@ -90,11 +92,12 @@ export function PrivacyEn() {
       <Table
         head={["Name", "Purpose", "Lifetime"]}
         rows={[
-          ["vibin_session (cookie)", "Staying signed in", "14 days after your last visit"],
+          ["vibin_session (cookie)", "Staying signed in, also as a guest", "14 days after your last visit"],
           ["vibin_csrf (cookie)", "Protection against forged requests", "14 days after your last visit"],
           ["vibin_preview (cookie)", "Access with a test code before launch", "30 days"],
           ["vibin_admin, vibin_admin_csrf (cookies)", "VIBIN staff only", "12 hours"],
           ["vibin_lang (local storage)", "The language you chose", "Until you clear it"],
+          ["vibin_save_asked_… (local storage)", "Remembers that we already asked a guest how to come back", "Until you clear it"],
           ["vibin-maint-reload (session storage)", "Reloading once after maintenance", "Until you close the tab"],
           ["App cache (service worker)", "Faster loading and an offline screen", "Replaced with each new version"],
         ]}
@@ -137,6 +140,10 @@ export function TermsEn() {
       <P>
         You must be at least 13. Give accurate details and keep your password secret. You can delete your account at any time under{" "}
         <em>Profile &amp; settings</em>.
+      </P>
+      <P>
+        You can also join a group through an invite link with only your first name, without an account. These terms apply then too. Keep your
+        personal link to yourself: whoever has it can vote as you.
       </P>
 
       <H id="regels">4. Rules of conduct</H>

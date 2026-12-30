@@ -367,7 +367,7 @@ async function main() {
   ok("7: message is still a draft", r.data.status === "draft");
 
   // ---- 1. the happy path (test mode → dry-run) ----
-  ok("1: preview ends with the identity only: no opt-out sentence, no source sentence, no '--' separator", !/stop|afmeld/i.test(r.data.finalText.split("\n").slice(-3).join(" ")) &&!/optout|https?:\/\//.test(r.data.finalText.split("\n").slice(-3).join(" ")) && !/Je adres vonden we/.test(r.data.finalText) && !/^--$/m.test(r.data.finalText), r.data.finalText.slice(-300));
+  ok("1: preview ends with who we are, how to stop (link) and how we handle data (Belgian law and GDPR), without a '--' separator", /Liever geen berichten meer van VIBIN\? Meld je af: https?:\/\/\S+\/optout\//.test(r.data.finalText) && /Hoe we met gegevens omgaan: https?:\/\/\S+\/privacy/.test(r.data.finalText) && !/Je adres vonden we/.test(r.data.finalText) && !/^--$/m.test(r.data.finalText), r.data.finalText.slice(-400));
   ok("1: greeting uses the provider name", r.data.bodyText.startsWith("Beste Bowling OK,"), r.data.bodyText.slice(0, 40));
   const okHash = r.data.hash;
   r = await A("POST", `/messages/${okMsg}/send`, { hash: okHash });

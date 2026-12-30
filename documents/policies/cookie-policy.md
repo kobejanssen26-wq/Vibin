@@ -1,6 +1,6 @@
 # Cookiebeleid van VIBIN
 
-> Status: **concept** · Versie: 1.0-concept · Laatst bijgewerkt: 2026-12-09
+> Status: **concept** · Versie: 1.1-concept · Laatst bijgewerkt: 2026-12-30 · De geldige tekst staat op de site (`src/client/pages/legal/`)
 >
 > VIBIN gebruikt **alleen strikt noodzakelijke** cookies en lokale opslag: zonder deze kan je niet inloggen of niet veilig werken.
 > Volgens de regels voor elektronische communicatie (ePrivacy) is voor strikt noodzakelijke cookies **geen toestemming** nodig, dus er
@@ -16,6 +16,8 @@
 | `vibin_preview` | Laat iemand met de toegangscode de site zien terwijl die nog "binnenkort" staat | 30 dagen | Strikt noodzakelijk · alleen voor mensen met de code |
 | `vibin_admin`, `vibin_admin_csrf` | Aanmelding van medewerkers in het beheerpaneel | 12 uur | Strikt noodzakelijk · alleen voor medewerkers |
 | Taalvoorkeur (lokale opslag van je browser) | Onthoudt de gekozen taal | Tot je ze wist | Functioneel, blijft op je toestel |
+| `vibin_save_asked_…` (lokale opslag) | Onthoudt dat we een gast al vroegen hoe die terugkomt | Tot je ze wist | Functioneel, blijft op je toestel |
+| `vibin-maint-reload` (sessieopslag) | Eén keer herladen na onderhoud | Tot je het tabblad sluit | Functioneel, blijft op je toestel |
 | Service worker en cache (lokale opslag) | Laat de app sneller laden en offline een scherm tonen | Wordt automatisch vernieuwd | Functioneel, blijft op je toestel |
 
 ## Wat we níet doen

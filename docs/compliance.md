@@ -1,4 +1,4 @@
-# Mag VIBIN live? Controle van 29 december 2026
+# Mag VIBIN live? Controle van 29 en 30 december 2026
 
 Dit is geen advies van een advocaat. Laat de teksten en de open punten nog door een jurist nakijken.
 
@@ -26,7 +26,8 @@ Dit is geen advies van een advocaat. Laat de teksten en de open punten nog door 
 
 ## Daarna
 
-- **Online zetten:** dubbelklik `deploy.bat` op je computer. Automatisch uitrollen staat niet aan.
+- **Online zetten:** dubbelklik `deploy.bat` op je computer. Automatisch uitrollen staat niet aan. Het werkt ook de
+  database bij (nodig voor het stemmen zonder account).
 - De verwerkersovereenkomsten (DPA) van Cloudflare en Resend bewaren (online te vinden, gratis).
 - In Cloudflare: e-mailbeveiliging (DMARC) en de extra bescherming aanzetten, zie `docs/security-hardening.md`.
 - Na de lanceermail de wachtlijst verwijderen (dat beloof je in de privacyverklaring).
@@ -51,11 +52,13 @@ Dit is geen advies van een advocaat. Laat de teksten en de open punten nog door 
 | Startpagina | Voorbeeldkaarten noemen geen echte zaken meer, tonen niemand, en de belofte over prijzen is eerlijker |
 | Gokken en 18+ | Casino's, wedkantoren en erotiekzaken worden nooit aan leden getoond |
 | Alcohol | Is de jongste in de groep onder de 16: geen bier of wijn. Onder de 18: geen sterke drank |
+| Stemmen zonder account | Gasten bevestigen dat ze 13 of ouder zijn, kunnen hun gegevens downloaden en wissen; na 30 dagen worden naam en e-mail gewist. Staat in de privacyverklaring |
 | Toegankelijkheid | De automatische controle (WCAG 2.2 AA) vindt geen fouten meer op de belangrijkste schermen |
 
 ## Voor de techneut
 
-- Geen wijziging aan de database; `npm run deploy` volstaat.
+- Database-update `0028` (stemmen zonder account) staat nog niet op productie. `deploy.bat` en CI voeren die vóór het live
+  zetten uit; nooit alleen `npm run deploy`.
 - `zod` heeft een bekende kwetsbaarheid die pas in versie 4 is opgelost. Risico laag door de limieten op de
   grootte van een verzoek. Upgraden is een aparte klus.
 - Sommige back-ups blijven op "running" staan (ook vóór deze wijzigingen).

@@ -161,7 +161,7 @@ export function GuestJoin() {
           <Button type="submit" className="w-full" loading={busy}>{t("guest.start")}</Button>
           <p className="text-center text-xs text-navy-400">
             {t("guest.noAccountNeeded")}{" "}
-            <Link to="/terms" className="underline">{t("auth.signup.termsLink")}</Link> {t("auth.signup.and")}{" "}
+            <Link to="/terms" className="underline">{t("auth.signup.termsLink")}</Link>. {t("guest.privacyNote")}{" "}
             <Link to="/privacy" className="underline">{t("auth.signup.privacyLink")}</Link>.
           </p>
         </form>
