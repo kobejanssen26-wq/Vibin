@@ -982,7 +982,7 @@ app.post("/groups", async (c) => {
       status: "active",
       joinedAt: now,
     }),
-    db.insert(groupSettings).values({ groupId, allActivities: 1, updatedAt: now }),
+    db.insert(groupSettings).values({ groupId, allActivities: 1, roundSize: 30, updatedAt: now }),
     db.insert(groupInvites).values({
       id: newId(),
       groupId,
@@ -2741,15 +2741,18 @@ const SETTABLE = new Set<string>([
   SETTINGS.maintenanceMode,
   SETTINGS.maintenanceMessage,
   SETTINGS.previewAccessCode,
+  SETTINGS.notificationMails,
 ]);
 
 app.get("/settings", async (c) => {
-  const [maint, msg, previewCode] = await Promise.all([
+  const [maint, msg, previewCode, mails] = await Promise.all([
     getSetting(c.env, SETTINGS.maintenanceMode),
     getSetting(c.env, SETTINGS.maintenanceMessage),
     getSetting(c.env, SETTINGS.previewAccessCode),
+    getSetting(c.env, SETTINGS.notificationMails),
   ]);
   return c.json({
+    notificationMails: mails !== "0",
     maintenanceMode: maint === "1",
     maintenanceMessage: msg ?? "",
     // Only whether a code exists — the stored value is a salted hash and never leaves the server.
@@ -2786,7 +2789,7 @@ app.put("/settings", async (c) => {
   }
   // maintenance mode is boolean-ish
   const value =
-    body.key === SETTINGS.maintenanceMode
+    body.key === SETTINGS.maintenanceMode || body.key === SETTINGS.notificationMails
       ? body.value === "1" || body.value === "true"
         ? "1"
         : "0"

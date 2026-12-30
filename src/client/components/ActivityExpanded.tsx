@@ -1,4 +1,5 @@
 import { DescriptionCredit } from "./DescriptionCredit";
+import { ActivityRating } from "./ActivityRating";
 import { useEffect, useState } from "react";
 import { Overlay } from "./Overlay";
 import type { ActivityDTO } from "@shared/types";
@@ -168,6 +169,9 @@ export function ActivityExpanded({
             </p>
           )}
           <DescriptionCredit credit={a.descriptionCredit} />
+          <div className="mt-3">
+            <ActivityRating activityId={a.id} />
+          </div>
 
           <div className="mt-4 space-y-2 border-t border-paper-line pt-3 text-sm">
             <Row icon={<IconMapPin size={16} />}>

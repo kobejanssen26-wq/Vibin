@@ -23,10 +23,12 @@ export function notificationHref(n: NotificationDTO): string | null {
       if (typeof messageId === "string" && messageId) params.set("highlight", messageId);
       return `/groups/${groupId}?${params.toString()}`;
     }
+    case "deadline_reminder":
     case "swiping_started":
       return `/groups/${groupId}/swipe`;
     case "date_voting_started":
       return `/groups/${groupId}/date`;
+    case "how_was_it":
     case "plan_confirmed":
       return `/groups/${groupId}/plan`;
     case "member_joined":

@@ -120,6 +120,7 @@ export function GuestJoin() {
             </li>
           ))}
         </ul>
+        <p className="text-xs text-navy-400">{t("near.body")}</p>
         <Button className="w-full" onClick={() => open(joined.groupId)}>{t("guest.begin")}</Button>
       </GuestShell>
     );

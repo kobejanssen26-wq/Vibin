@@ -89,6 +89,24 @@ function Privacy() {
         A guest who is not seen for 30 days loses the name and address; the votes
         stay, without them. You can also delete your data yourself from the menu.
       </P>
+      <H>Messages</H>
+      <P>
+        VIBIN can tell you about your own groups by e-mail and, if you switch it
+        on, by notifications in your browser: a match, an almost-match, a
+        deadline, a plan, and one question after the activity. E-mail only goes
+        to an address you confirmed, at most twice a day and not at night, never
+        with advertising. Every mail has a link to stop them. We keep which
+        messages were sent and when. For browser notifications we store the
+        address your browser gives us for them.
+      </P>
+      <H>&ldquo;How was it?&rdquo;</H>
+      <P>
+        After a planned activity we may ask whether you went and what you
+        thought: a thumb, a few labels and, if you like, one sentence that your
+        group can read. We publish only counts such as &ldquo;8 of 9 groups liked
+        this&rdquo;, from five groups on, never names or sentences. Only groups
+        that made a plan for an activity can judge it.
+      </P>
       <H>How people use VIBIN</H>
       <P>
         To improve VIBIN we record what happens in the product: that an invite
@@ -123,8 +141,9 @@ function Privacy() {
       <H>How votes are used</H>
       <P>
         Your individual activity votes are used only to compute the group
-        result. VIBIN shows the collective outcome to the group. It does not
-        reveal who voted “no”.
+        result. VIBIN never shows who voted “no”. When most of a group of three
+        or more want an activity, the group sees how many and, once you have
+        voted on it yourself, who said yes: friends can then work out your vote.
       </P>
       <H>Legal basis (GDPR)</H>
       <P>

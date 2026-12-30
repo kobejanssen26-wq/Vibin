@@ -85,6 +85,8 @@ export interface Env {
   /** Development / staging only: "fail" makes the outreach mock provider return an error
    *  (used by the integration tests). Ignored in production. */
   OUTREACH_MOCK_PROVIDER?: string;
+  /** Development only: "1" sends queued messages at night too (the test suite may run then). Ignored elsewhere. */
+  OUTBOX_ANY_HOUR?: string;
 }
 
 /** Hono context variables set by middleware. */

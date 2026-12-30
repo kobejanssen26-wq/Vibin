@@ -204,6 +204,20 @@
       "when": 1798588092657,
       "tag": "0028_ordinary_sunset_bain",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1798589892852,
+      "tag": "0029_rich_paibok",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1798625379102,
+      "tag": "0030_rainy_magik",
+      "breakpoints": true
     }
   ]
 }

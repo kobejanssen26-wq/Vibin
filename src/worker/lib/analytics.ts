@@ -47,7 +47,14 @@ export type EventName =
   | "guest_email_left"
   | "guest_converted"
   | "member_removed"
-  | "invite_revoked";
+  | "invite_revoked"
+  | "round_set"
+  | "deadline_passed"
+  | "reminder_whatsapp"
+  | "notifications_off"
+  | "near_match"
+  | "ok_after_all"
+  | "review_answered";
 
 export interface TrackOpts {
   userId?: string | null;

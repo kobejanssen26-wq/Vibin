@@ -7,6 +7,7 @@ import { api, ApiRequestError } from "../lib/api";
 import { useLang } from "../lib/i18n";
 import { Overlay } from "./Overlay";
 import { Button } from "./ui";
+import { NotifyBox } from "./NotifyBox";
 
 export function GuestSave({ onClose }: { onClose: () => void }) {
   const { t, lang } = useLang();
@@ -72,6 +73,10 @@ export function GuestSave({ onClose }: { onClose: () => void }) {
           {sent && <p className="mt-2 text-xs text-navy-500" role="status">{t("guest.emailSent")}</p>}
         </form>
         {err && <p className="mt-2 text-sm font-medium text-danger-600">{err}</p>}
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm font-semibold text-navy-700">{t("notify.title")}</summary>
+          <div className="mt-2"><NotifyBox /></div>
+        </details>
         <Button variant="outline" className="mt-4 w-full" onClick={() => nav("/signup")}>{t("guest.makeAccount")}</Button>
         <button type="button" className="mt-2 w-full py-2 text-sm font-semibold text-brand-600" onClick={onClose}>
           {t("guest.notNow")}

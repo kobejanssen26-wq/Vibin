@@ -31,6 +31,10 @@ app.get("/guest-stats/export", async (c) => {
     for (const [k, v] of Object.entries(o.averageSwipes)) lines.push(toCsvLine(["gemiddeld aantal swipes", k, v]));
     for (const [k, v] of Object.entries(o.withGuests)) lines.push(toCsvLine(["groepen met gasten", k, v]));
     for (const [k, v] of Object.entries(o.withoutGuests)) lines.push(toCsvLine(["groepen zonder gasten", k, v]));
+    const extra = await c.env.DB.prepare(
+      "SELECT name, COUNT(*) AS n FROM analytics_events WHERE name IN ('near_match','ok_after_all','deadline_passed','reminder_whatsapp','notifications_off') GROUP BY name",
+    ).all<{ name: string; n: number }>();
+    for (const r of extra.results) lines.push(toCsvLine(["gebeurtenissen", r.name, r.n]));
   } else if (set === "groups") {
     lines.push(toCsvLine(["groep", "status", "gemaakt", "leden", "gasten", "tellen_mee", "swipes", "matches", "plannen"]));
     for (const g of await groupRows(c.env, await memberStats(c.env, null))) {
@@ -38,11 +42,11 @@ app.get("/guest-stats/export", async (c) => {
     }
   } else {
     lines.push(
-      toCsvLine(["groep", "lid", "status", "binnen_via", "gebruikt_nu", "erbij_sinds", "eerste_swipe", "laatst_actief", "swipes", "swipes_gastlink", "swipes_website", "swipes_app", "datumstemmen", "telt_mee", "ronde_klaar", "account_gemaakt", "account_via", "meldingen"]),
+      toCsvLine(["groep", "lid", "status", "binnen_via", "gebruikt_nu", "erbij_sinds", "eerste_swipe", "laatst_actief", "swipes", "swipes_gastlink", "swipes_website", "swipes_app", "datumstemmen", "telt_mee", "ronde_klaar", "account_gemaakt", "account_via", "meldingen_in_app", "herinneringen_verstuurd", "mails_en_push_verstuurd"]),
     );
     for (const m of await memberStats(c.env, null)) {
       lines.push(
-        toCsvLine([m.groupId, m.userId, m.status, m.joinedVia, m.lastVia, day(m.joinedAt), day(m.firstSwipeAt), day(m.lastActiveAt), swipeTotal(m), m.swipes.guest, m.swipes.web, m.swipes.app, m.dateVotes, m.counts ? "ja" : "nee", day(m.doneAt), day(m.convertedAt), m.convertedVia ?? "", m.notifications]),
+        toCsvLine([m.groupId, m.userId, m.status, m.joinedVia, m.lastVia, day(m.joinedAt), day(m.firstSwipeAt), day(m.lastActiveAt), swipeTotal(m), m.swipes.guest, m.swipes.web, m.swipes.app, m.dateVotes, m.counts ? "ja" : "nee", day(m.doneAt), day(m.convertedAt), m.convertedVia ?? "", m.notifications, m.reminders, m.messagesSent]),
       );
     }
   }
