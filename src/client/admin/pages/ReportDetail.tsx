@@ -48,6 +48,16 @@ export function ReportDetail() {
       setBusy(null);
     }
   };
+  const hideSentence = async () => {
+    if (!window.confirm("Hide this sentence from the group? Its author gets the reason and how to disagree; the person who reported it hears the decision.")) return;
+    setBusy("hide");
+    try {
+      await cc(`/reports/${id}/hide-review`, { method: "POST" });
+      reload();
+    } finally {
+      setBusy(null);
+    }
+  };
   const saveNotes = async () => {
     setBusy("notes");
     try {
@@ -116,6 +126,11 @@ export function ReportDetail() {
             {data.report.targetType === "message" && data.target && data.target.body !== "Message removed by VIBIN" && (
               <Btn variant="danger" className="!text-xs" loading={busy === "remove"} onClick={removeMessage}>
                 Remove this message
+              </Btn>
+            )}
+            {data.report.targetType === "review" && data.target && data.target.hidden === 0 && (
+              <Btn variant="danger" className="!text-xs" loading={busy === "hide"} onClick={hideSentence}>
+                Hide this sentence
               </Btn>
             )}
             <p className="text-xs text-slate-500">

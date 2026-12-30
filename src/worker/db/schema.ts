@@ -1006,7 +1006,7 @@ export const reports = sqliteTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     targetType: text("target_type", {
-      enum: ["activity", "group", "member", "message"],
+      enum: ["activity", "group", "member", "message", "review"],
     }).notNull(),
     targetId: text("target_id").notNull(),
     reason: text("reason", {

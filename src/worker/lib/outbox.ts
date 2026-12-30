@@ -12,6 +12,7 @@ import type { DB } from "../db/client";
 import type { Env } from "../env";
 import { groupMembers, groups, notificationPrefs, outbox, users, webPushSubs } from "../db/schema";
 import { newId } from "./id";
+import { companyLine } from "@shared/company";
 import { chunk, rowsPerInsert } from "./chunk";
 import { isQuietHour, startOfBrusselsDay } from "./deadline";
 import { deliverEmail } from "./email";
@@ -189,7 +190,7 @@ export async function flushOutbox(env: Env, now = nowS()): Promise<{ sent: numbe
       originalTo: address,
       replyTo: "contact@vibin.be",
       subject: msg.title,
-      text: `${msg.body}\n\n${msg.open}: ${link}\n\n${msg.unsubscribe}: ${off}`,
+      text: `${msg.body}\n\n${msg.open}: ${link}\n\n${msg.unsubscribe}: ${off}${companyLine() ? `\n\n${companyLine()}` : ""}`,
       headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
       idempotencyKey: `notify-${row.id}`,
     });

@@ -8,6 +8,7 @@ import { audit } from "../lib/audit";
 import { notFound } from "../lib/errors";
 import { parseBody } from "../lib/validate";
 import { CSV_BOM, toCsvLine } from "../lib/csv";
+import { hideReview } from "../lib/review-moderation";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -49,9 +50,13 @@ app.get("/reviews", async (c) => {
 app.post("/reviews/:id/hidden", async (c) => {
   const { hidden } = await parseBody(c, z.object({ hidden: z.boolean() }));
   const id = c.req.param("id");
-  const res = await c.env.DB.prepare("UPDATE reviews SET hidden = ?2 WHERE id = ?1 RETURNING id").bind(id, hidden ? 1 : 0).first();
-  if (!res) throw notFound("Answer not found.");
-  await audit(c, { action: hidden ? "review.hidden" : "review.shown", targetType: "review", targetId: id });
+  if (!(await c.env.DB.prepare("SELECT id FROM reviews WHERE id = ?1").bind(id).first())) throw notFound("Answer not found.");
+  // hiding tells the author why and how to disagree
+  if (hidden) await hideReview(c, id, "other");
+  else {
+    await c.env.DB.prepare("UPDATE reviews SET hidden = 0 WHERE id = ?1").bind(id).run();
+    await audit(c, { action: "review.shown", targetType: "review", targetId: id });
+  }
   return c.json({ ok: true });
 });
 

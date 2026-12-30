@@ -14,8 +14,11 @@ import {
   messages,
   notificationPrefs,
   notifications,
+  outbox,
   profiles,
+  reviews,
   users,
+  webPushSubs,
 } from "../db/schema";
 import { GUEST_EMAIL_DOMAIN, GUEST_KEEP_DAYS } from "@shared/constants";
 import { newId, newSessionId } from "./id";
@@ -86,7 +89,8 @@ export async function redeemGuestLink(db: DB, token: string): Promise<{ userId: 
 }
 
 /**
- * Take the name and address away from a guest. Votes stay (the history of the group stays right), memberships end.
+ * Take the name and address away from a guest. Votes and thumbs stay (the history of the group stays right), memberships end.
+ * The sentence after an activity, the browser notification address and the log of messages sent go too.
  */
 export async function anonymizeGuest(db: DB, env: Env, userId: string): Promise<void> {
   const user = await db.query.users.findFirst({ where: eq(users.id, userId) });
@@ -100,6 +104,9 @@ export async function anonymizeGuest(db: DB, env: Env, userId: string): Promise<
     db.update(users).set({ status: "deleted", contactEmail: null, contactEmailVerifiedAt: null, updatedAt: now }).where(eq(users.id, userId)),
     db.update(profiles).set({ displayName: "Gast", avatarKey: null, updatedAt: now }).where(eq(profiles.userId, userId)),
     db.delete(guestTokens).where(eq(guestTokens.userId, userId)),
+    db.delete(webPushSubs).where(eq(webPushSubs.userId, userId)),
+    db.delete(outbox).where(eq(outbox.userId, userId)),
+    db.update(reviews).set({ comment: null }).where(eq(reviews.userId, userId)),
     db.delete(notifications).where(eq(notifications.userId, userId)),
     db.delete(notifications).where(sql`json_extract(${notifications.data}, '$.memberId') = ${userId}`),
     db.update(messages).set({ body: "Gast joined the group." }).where(sql`${messages.kind} = 'system' and json_extract(${messages.meta}, '$.userId') = ${userId}`),
@@ -138,6 +145,7 @@ export async function mergeGuest(db: DB, env: Env, guestId: string, userId: stri
     if (existing?.status === "removed") continue;
     await db.run(sql`update or ignore ${activityVotes} set user_id = ${userId} where user_id = ${guestId} and group_id = ${m.groupId}`);
     await db.run(sql`update or ignore ${dateVotes} set user_id = ${userId} where user_id = ${guestId} and match_id in (select id from matches where group_id = ${m.groupId})`);
+    await db.run(sql`update or ignore ${reviews} set user_id = ${userId} where user_id = ${guestId} and group_id = ${m.groupId}`);
     if (existing) {
       await db.delete(groupMembers).where(eq(groupMembers.id, m.id));
     } else {

@@ -36,7 +36,8 @@ export function PrivacyFr() {
           ["Profil : nom et, si vous le souhaitez, photo, âge, lieu et bio", "Vous reconnaître dans vos groupes", "Contrat"],
           ["Invité (lien d'invitation sans compte) : prénom, swipes, votes pour les dates et, si vous la donnez, votre adresse e-mail (uniquement pour vous envoyer votre lien)", "Participer à un groupe sans compte et y revenir", "Contrat"],
           ["Groupes, réglages, swipes, votes, dates, plans, messages du chat", "Fournir le service", "Contrat"],
-          ["Notifications et (application mobile) le jeton push de votre appareil", "Vous tenir informé", "Contrat ; consentement pour le push"],
+          ["Notifications, e-mails sur vos groupes (et lesquels ont été envoyés quand) et l'adresse push de votre navigateur ou appareil", "Vous tenir informé : un match, presque un match, une échéance, un plan, « Alors, c'était comment ? »", "Contrat ; consentement pour le push"],
+          ["« Alors, c'était comment ? » après un plan : si vous y êtes allé, un pouce, quelques étiquettes et, si vous voulez, une phrase", "Montrer à votre groupe, et aux autres uniquement sous forme de chiffres, comment était une activité", "Contrat et intérêt légitime (6.1.b/f)"],
           ["Liste d'attente : e-mail, langue, moment, la publicité ou le lien qui vous a amené, vos réponses facultatives", "Vous tenir au courant de VIBIN", "Consentement (6.1.a)"],
           ["Demande professionnelle : entreprise, personne de contact, e-mail, site web, message", "Répondre et assurer le suivi", "Mesures précontractuelles, intérêt légitime (6.1.b/f)"],
           ["Formulaire de contact, questions d'assistance et signalements de contenu", "Traiter votre question ou signalement", "Contrat, intérêt légitime, obligation légale"],
@@ -50,12 +51,18 @@ export function PrivacyFr() {
         en premier dépendent en partie de vos choix précédents. Nous ne prenons aucune décision automatisée ayant des effets pour vous. Nous ne vendons
         pas de données personnelles et n'utilisons aucun traceur publicitaire.
       </P>
-      <P>Votre groupe ne voit jamais qui a voté « non » pour une activité ; il ne voit que le résultat commun.</P>
+      <P>VIBIN ne montre jamais qui a voté « non ». Quand la plupart d'un groupe de trois ou plus veulent une activité, le groupe voit combien et, une fois que vous avez voté vous-même, qui a dit oui : vos amis peuvent alors déduire votre vote.</P>
+      <P>
+        Les e-mails sur vos groupes ne vont qu'à une adresse que vous avez confirmée, au maximum deux par jour, pas la nuit et jamais avec de la
+        publicité. Chaque e-mail contient un lien pour les arrêter, et vous pouvez désactiver chaque type. Les notifications du navigateur n'arrivent que
+        si vous les activez.
+      </P>
 
       <H>4. Qui reçoit vos données ?</H>
       <UL>
-        <li>Les membres de votre groupe voient votre nom, votre photo, vos messages, le résultat commun, où vous en êtes dans les swipes et si vous participez comme invité. L'organisateur voit aussi si vous participez via le lien d'invitation, le site ou l'application.</li>
-        <li>Cloudflare (hébergement, base de données, sécurité), Resend (e-mail), Expo (notifications push dans l'application mobile) et, seulement lorsque l'assistant d'aide est activé, Anthropic (le texte de votre question).</li>
+        <li>Les membres de votre groupe voient votre nom, votre photo, vos messages, le résultat commun, où vous en êtes dans les swipes, si vous participez comme invité et la phrase que vous écrivez après une activité. L'organisateur voit aussi si vous participez via le lien d'invitation, le site ou l'application.</li>
+        <li>À partir de cinq groupes, toute personne qui consulte une activité voit un chiffre comme « 8 groupes sur 9 ont aimé », jamais de noms ni de phrases.</li>
+        <li>Cloudflare (hébergement, base de données, sécurité), Resend (e-mail), Expo (notifications push dans l'application mobile), le service de notification de votre navigateur (Google, Apple, Mozilla ou Microsoft, seulement si vous activez les notifications ; le contenu est chiffré) et, seulement lorsque l'assistant d'aide est activé, Anthropic (le texte de votre question).</li>
         <li>Certaines photos d'activités se chargent directement depuis Wikimedia Commons, Unsplash ou le site du prestataire. Ces serveurs voient alors votre adresse IP.</li>
         <li>Lorsque vous cliquez vers un prestataire, vous quittez VIBIN et sa politique de confidentialité s'applique. Nous ne lui transmettons ni votre nom ni votre adresse e-mail.</li>
         <li>Les autorités, uniquement lorsque la loi l'exige.</li>
@@ -67,9 +74,10 @@ export function PrivacyFr() {
       <H>6. Combien de temps conservons-nous les données ?</H>
       <UL>
         <li>Compte et profil : jusqu'à la suppression de votre compte, puis supprimés immédiatement. Vos messages restent de façon anonyme pour que le groupe reste lisible.</li>
-        <li>Invités : votre nom et votre adresse e-mail sont effacés 30 jours après votre dernière visite, ou immédiatement si vous choisissez « Delete my data » dans le menu. Vos votes restent sans ces données pour que le résultat du groupe reste correct.</li>
+        <li>Invités : votre nom, votre adresse e-mail et la phrase que vous avez écrite après une activité sont effacés 30 jours après votre dernière visite, ou immédiatement si vous choisissez « Delete my data » dans le menu. Vos votes et vos pouces restent sans ces données pour que le résultat du groupe reste correct.</li>
         <li>Liste d'attente : jusqu'à l'ouverture de VIBIN et notre annonce, ou jusqu'à votre demande de suppression. Après désinscription, nous ne gardons que votre adresse avec la mention « ne pas envoyer d'e-mail ».</li>
-        <li>Statistiques d'utilisation : 25 mois au maximum. Rapports d'erreur : 12 mois au maximum.</li>
+        <li>Statistiques d'utilisation : 25 mois au maximum. Rapports d'erreur et journal des e-mails et notifications envoyés : 12 mois au maximum.</li>
+        <li>L'adresse que votre navigateur fournit pour les notifications : jusqu'à ce que vous les désactiviez ou supprimiez votre compte.</li>
         <li>Questions d'assistance clôturées : 24 mois au maximum.</li>
         <li>Demandes professionnelles et messages de contact : le temps du suivi, au maximum 24 mois après le dernier contact.</li>
         <li>Coordonnées des organisations contactées : tant que leur fiche figure dans VIBIN ou jusqu'à ce qu'elles demandent d'arrêter. Après opposition, nous ne gardons que l'adresse sur une liste « ne pas contacter ».</li>
@@ -154,7 +162,7 @@ export function TermsFr() {
 
       <H id="melden">5. Signalement et modération</H>
       <P>
-        Vous pouvez signaler des activités, des groupes, des personnes et des messages avec le bouton de signalement dans l'application. Sans compte, ou
+        Vous pouvez signaler des activités, des groupes, des personnes, des messages et des phrases écrites après une activité avec le bouton de signalement dans l'application. Sans compte, ou
         pour le droit d'auteur et d'autres droits, écrivez à <Mail to={CONTACT.general} /> avec l'adresse de la page, ce qui ne va pas et pourquoi,
         ainsi que votre nom et e-mail (non requis pour des abus sexuels sur des enfants). Une personne examine chaque signalement et décide dès que
         raisonnablement possible. Vous recevez un accusé de réception et notre décision.

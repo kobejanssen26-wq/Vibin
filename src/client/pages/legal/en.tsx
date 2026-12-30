@@ -36,7 +36,8 @@ export function PrivacyEn() {
           ["Profile: name and, if you wish, photo, age, location and bio", "Recognising you in your groups", "Contract"],
           ["Guest (invite link without account): first name, swipes, date votes and, if you leave one, your e-mail address (only to send you your link)", "Taking part in a group without an account and getting back in", "Contract"],
           ["Groups, settings, swipes, votes, dates, plans, chat messages", "Providing the service", "Contract"],
-          ["Notifications and (mobile app) your device's push token", "Keeping you informed", "Contract; consent for push"],
+          ["Notifications, e-mails about your groups (and which were sent when) and the push address of your browser or mobile device", "Keeping you informed: a match, almost a match, a deadline, a plan, “How was it?”", "Contract; consent for push"],
+          ["“How was it?” after a plan: whether you went, a thumb, a few labels and, if you like, one sentence", "Showing your group, and others as counts only, how an activity was", "Contract and legitimate interest (6.1.b/f)"],
           ["Waiting list: e-mail, language, time, the advertisement or link that brought you, your optional answers", "Keeping you posted about VIBIN", "Consent (6.1.a)"],
           ["Business enquiry: company, contact person, e-mail, website, message", "Answering and following up", "Pre-contract steps, legitimate interest (6.1.b/f)"],
           ["Contact form, support questions and content reports", "Handling your question or report", "Contract, legitimate interest, legal obligation"],
@@ -49,12 +50,17 @@ export function PrivacyEn() {
         You only have to give what is needed; without an e-mail address and password we cannot create an account. Which cards you see first depends
         partly on earlier choices. We make no automated decisions with legal effects. We do not sell personal data and use no advertising trackers.
       </P>
-      <P>Your group never sees who voted “no” on an activity; it only sees the shared result.</P>
+      <P>VIBIN never shows who voted “no”. When most of a group of three or more want an activity, the group sees how many and, once you have voted on it yourself, who said yes: friends can then work out your vote.</P>
+      <P>
+        E-mails about your groups go only to an address you confirmed, at most twice a day, not at night and never with advertising. Every mail has a link
+        to stop them, and you can switch each kind off. Browser notifications only come when you turn them on.
+      </P>
 
       <H>4. Who receives your data?</H>
       <UL>
-        <li>Your group members see your name, photo, messages, the shared result, how far you are with swiping and whether you are a guest. The organiser also sees whether you take part via the invite link, the website or the app.</li>
-        <li>Cloudflare (hosting, database, security), Resend (e-mail), Expo (push messages in the mobile app) and, only when the support assistant is on, Anthropic (the text of your support question).</li>
+        <li>Your group members see your name, photo, messages, the shared result, how far you are with swiping, whether you are a guest and the sentence you write after an activity. The organiser also sees whether you take part via the invite link, the website or the app.</li>
+        <li>From five groups on, anyone who views an activity sees a count such as “8 of 9 groups liked this”, never names or sentences.</li>
+        <li>Cloudflare (hosting, database, security), Resend (e-mail), Expo (push messages in the mobile app), your browser's notification service (Google, Apple, Mozilla or Microsoft, only if you turn notifications on; the content is encrypted) and, only when the support assistant is on, Anthropic (the text of your support question).</li>
         <li>Some activity photos load directly from Wikimedia Commons, Unsplash or the provider's website. Those servers then see your IP address.</li>
         <li>When you click through to a provider you leave VIBIN and their privacy policy applies. We do not give them your name or e-mail address.</li>
         <li>Authorities, only when the law requires it.</li>
@@ -66,9 +72,10 @@ export function PrivacyEn() {
       <H>6. How long we keep data</H>
       <UL>
         <li>Account and profile: until you delete your account, then removed at once. Your chat messages remain anonymously so the group stays readable.</li>
-        <li>Guests: your name and e-mail address are removed 30 days after your last visit, or at once when you choose “Delete my data” in the menu. Your votes stay without them, so the group's result stays right.</li>
+        <li>Guests: your name, e-mail address and the sentence you wrote after an activity are removed 30 days after your last visit, or at once when you choose “Delete my data” in the menu. Your votes and thumbs stay without them, so the group's result stays right.</li>
         <li>Waiting list: until VIBIN is open and we have told you, or until you ask to be deleted. After unsubscribing we keep only your address marked “do not mail”.</li>
-        <li>Usage statistics: at most 25 months. Error reports: at most 12 months.</li>
+        <li>Usage statistics: at most 25 months. Error reports and the log of e-mails and notifications sent: at most 12 months.</li>
+        <li>The address your browser gives for notifications: until you turn notifications off or delete your account.</li>
         <li>Closed support questions: at most 24 months.</li>
         <li>Business enquiries and contact messages: as long as needed to follow up, at most 24 months after the last contact.</li>
         <li>Contact details of organisations we wrote to: as long as their listing is in VIBIN or until they ask us to stop. After an objection we keep only the address on a “do not mail” list.</li>
@@ -135,6 +142,11 @@ export function TermsEn() {
         The order of cards depends on the group's settings (such as distance, budget, category and age), earlier choices and chance. Providers cannot
         pay for a higher place. If that ever changes, it will be clearly marked as advertising.
       </P>
+      <P>
+        After a planned activity members can answer “How was it?”. From five groups on we show how many of them liked it (a group liked it when more
+        of its members gave a thumb up than down). Only groups that planned it in VIBIN and say they went count; we don't check that further. Providers
+        cannot pay to change or remove this. We only hide sentences that break our rules, which does not change the counts.
+      </P>
 
       <H>3. Your account</H>
       <P>
@@ -151,7 +163,7 @@ export function TermsEn() {
 
       <H id="melden">5. Reporting and moderation</H>
       <P>
-        You can report activities, groups, people and chat messages with the report button in the app. Without an account, or for copyright and other
+        You can report activities, groups, people, chat messages and sentences written after an activity with the report button in the app. Without an account, or for copyright and other
         rights, e-mail <Mail to={CONTACT.general} /> with the page address, what is wrong and why, and your name and e-mail (not needed for child sexual
         abuse). A person looks at every report and decides as soon as reasonably possible. You get a confirmation and our decision.
       </P>

@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { setActiveLang } from "./i18n";
 import { localizeServerText } from "./server-text";
-import { REMOVED_MESSAGE, accountStatusMail, excerptOf, messageRemovedNotice, reportDecidedNotice, reportReceivedNotice } from "../../worker/lib/moderation";
+import { REMOVED_MESSAGE, accountStatusMail, excerptOf, messageRemovedNotice, reportDecidedNotice, reportReceivedNotice, reviewHiddenNotice } from "../../worker/lib/moderation";
 
 describe("moderation notices", () => {
   afterAll(() => setActiveLang("en"));
@@ -12,6 +12,7 @@ describe("moderation notices", () => {
       reportDecidedNotice("resolved"),
       reportDecidedNotice("dismissed"),
       ...["harassment", "inappropriate", "spam", "incorrect_info", "other", "something-new"].map((r) => messageRemovedNotice(r, 'He said "go away"\nand more')),
+      ...["harassment", "other"].map((r) => reviewHiddenNotice(r, 'The "best" night, not')),
     ];
     const texts = [REMOVED_MESSAGE, ...notices.flatMap((n) => [n.title, n.body])];
     for (const lang of ["nl", "fr"] as const) {

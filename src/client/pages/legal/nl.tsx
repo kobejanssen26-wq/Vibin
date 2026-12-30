@@ -36,7 +36,8 @@ export function PrivacyNl() {
           ["Profiel: naam en, als je wilt, foto, leeftijd, plaats en bio", "Je herkenbaar maken in je groepen", "Overeenkomst"],
           ["Gast (uitnodigingslink zonder account): voornaam, swipes, stemmen op datums en, als je dat opgeeft, je e-mailadres (alleen om je je link te sturen)", "Meedoen in een groep zonder account en later terugkomen", "Overeenkomst"],
           ["Groepen, instellingen, swipes, stemmen, datums, plannen, chatberichten", "De dienst leveren", "Overeenkomst"],
-          ["Meldingen en (in de mobiele app) het pushtoken van je toestel", "Je op de hoogte houden", "Overeenkomst; toestemming voor pushberichten"],
+          ["Meldingen, mails over je groepen (en welke wanneer verstuurd zijn) en het pushadres van je browser of toestel", "Je op de hoogte houden: een match, bijna een match, een deadline, een plan, “Hoe was het?”", "Overeenkomst; toestemming voor pushberichten"],
+          ["“Hoe was het?” na een plan: of je geweest bent, een duim, enkele labels en, als je wilt, één zin", "Je groep, en anderen enkel als telling, tonen hoe een activiteit was", "Overeenkomst en gerechtvaardigd belang (6.1.b/f)"],
           ["Wachtlijst: e-mailadres, taal, tijdstip, via welke advertentie of link je kwam, en je optionele antwoorden", "Je op de hoogte houden van VIBIN", "Toestemming (6.1.a)"],
           ["Zakelijke aanvraag: bedrijf, contactpersoon, e-mail, website, bericht", "Antwoorden en opvolgen", "Stappen vóór een overeenkomst, gerechtvaardigd belang (6.1.b/f)"],
           ["Contactformulier, supportvragen en meldingen van inhoud", "Je vraag of melding behandelen", "Overeenkomst, gerechtvaardigd belang, wettelijke plicht"],
@@ -50,12 +51,17 @@ export function PrivacyNl() {
         deels af van je eerdere keuzes. We nemen geen automatische beslissingen met gevolgen voor jou. We verkopen geen persoonsgegevens en gebruiken
         geen advertentietrackers.
       </P>
-      <P>Je groep ziet nooit wie “nee” stemde op een activiteit; ze ziet alleen het gezamenlijke resultaat.</P>
+      <P>VIBIN toont nooit wie “nee” stemde. Wil het grootste deel van een groep van drie of meer iets doen, dan ziet de groep hoeveel dat er zijn en, als je er zelf al op stemde, wie ja zei: je vrienden kunnen dan afleiden wat jij stemde.</P>
+      <P>
+        Mails over je groepen gaan alleen naar een adres dat je bevestigde, ten hoogste twee per dag, niet 's nachts en nooit met reclame. In elke mail
+        staat een link om ze te stoppen, en je kan elke soort apart uitzetten. Browsermeldingen krijg je alleen als je ze zelf aanzet.
+      </P>
 
       <H>4. Wie krijgt je gegevens?</H>
       <UL>
-        <li>Je groepsleden zien je naam, foto, berichten, het gezamenlijke resultaat, hoe ver je bent met swipen en of je als gast meedoet. De organisator ziet ook of je via de uitnodigingslink, de website of de app meedoet.</li>
-        <li>Cloudflare (hosting, database en beveiliging), Resend (e-mail), Expo (pushberichten in de mobiele app) en, alleen als de supportassistent aan staat, Anthropic (de tekst van je supportvraag).</li>
+        <li>Je groepsleden zien je naam, foto, berichten, het gezamenlijke resultaat, hoe ver je bent met swipen, of je als gast meedoet en de zin die je na een activiteit schrijft. De organisator ziet ook of je via de uitnodigingslink, de website of de app meedoet.</li>
+        <li>Vanaf vijf groepen ziet wie een activiteit bekijkt een telling zoals “8 van 9 groepen vonden dit leuk”, nooit namen of zinnen.</li>
+        <li>Cloudflare (hosting, database en beveiliging), Resend (e-mail), Expo (pushberichten in de mobiele app), de meldingsdienst van je browser (Google, Apple, Mozilla of Microsoft, alleen als je meldingen aanzet; de inhoud is versleuteld) en, alleen als de supportassistent aan staat, Anthropic (de tekst van je supportvraag).</li>
         <li>Foto's van activiteiten worden deels rechtstreeks geladen van Wikimedia Commons, Unsplash of de website van de aanbieder. Die servers zien dan je IP-adres.</li>
         <li>Klik je op een link naar een aanbieder, dan verlaat je VIBIN en geldt hun privacybeleid. Wij geven hen je naam of e-mailadres niet door.</li>
         <li>Overheden, alleen wanneer de wet dat verplicht.</li>
@@ -70,9 +76,10 @@ export function PrivacyNl() {
       <H>6. Hoe lang bewaren we ze?</H>
       <UL>
         <li>Account en profiel: tot je je account verwijdert, dan meteen weg. Je chatberichten blijven anoniem staan zodat de groep leesbaar blijft.</li>
-        <li>Gasten: je naam en e-mailadres worden 30 dagen na je laatste bezoek gewist, of meteen als je in het menu op “Verwijder mijn gegevens” klikt. Je stemmen blijven zonder die gegevens staan, zodat het resultaat van de groep klopt.</li>
+        <li>Gasten: je naam, e-mailadres en de zin die je na een activiteit schreef worden 30 dagen na je laatste bezoek gewist, of meteen als je in het menu op “Verwijder mijn gegevens” klikt. Je stemmen en duimen blijven zonder die gegevens staan, zodat het resultaat van de groep klopt.</li>
         <li>Wachtlijst: tot VIBIN open is en we je dat lieten weten, of tot je vraagt om verwijderd te worden. Na uitschrijven bewaren we enkel je adres met de vermelding “niet mailen”.</li>
-        <li>Gebruiksstatistieken: ten hoogste 25 maanden. Foutmeldingen: ten hoogste 12 maanden.</li>
+        <li>Gebruiksstatistieken: ten hoogste 25 maanden. Foutmeldingen en het logboek van verstuurde mails en meldingen: ten hoogste 12 maanden.</li>
+        <li>Het adres dat je browser voor meldingen geeft: tot je de meldingen uitzet of je account verwijdert.</li>
         <li>Afgesloten supportvragen: ten hoogste 24 maanden.</li>
         <li>Zakelijke aanvragen en contactberichten: zolang nodig voor de opvolging, ten hoogste 24 maanden na het laatste contact.</li>
         <li>Contactgegevens van organisaties die we aanschreven: zolang hun vermelding in VIBIN staat of tot ze vragen te stoppen. Na bezwaar bewaren we enkel het adres op een “niet mailen”-lijst.</li>
@@ -143,6 +150,12 @@ export function TermsNl() {
         De volgorde van de kaarten hangt af van de instellingen van de groep (zoals afstand, budget, categorie en leeftijd), van eerdere keuzes en van
         toeval. Aanbieders kunnen niet betalen voor een hogere plaats. Doen we dat ooit toch, dan wordt het duidelijk als advertentie gemarkeerd.
       </P>
+      <P>
+        Na een geplande activiteit kunnen leden “Hoe was het?” beantwoorden. Vanaf vijf groepen tonen we hoeveel er het leuk vonden (een groep vond het
+        leuk als meer leden een duim omhoog dan omlaag gaven). Alleen groepen die het in VIBIN planden en zeggen dat ze geweest zijn, tellen mee; verder
+        controleren we dat niet. Aanbieders kunnen niet betalen om dit te veranderen of te verwijderen. We verbergen alleen zinnen die tegen onze regels
+        ingaan, en dat verandert de tellingen niet.
+      </P>
 
       <H>3. Je account</H>
       <P>
@@ -159,7 +172,7 @@ export function TermsNl() {
 
       <H id="melden">5. Melden en modereren</H>
       <P>
-        Activiteiten, groepen, personen en chatberichten kan je melden met de meldknop in de app. Zonder account, of bij inbreuk op auteursrecht of
+        Activiteiten, groepen, personen, chatberichten en zinnen die na een activiteit zijn geschreven, kan je melden met de meldknop in de app. Zonder account, of bij inbreuk op auteursrecht of
         andere rechten, mail je <Mail to={CONTACT.general} /> met het adres van de pagina, wat er mis is en waarom, en je naam en e-mailadres (niet
         nodig bij seksueel misbruik van kinderen). Een mens bekijkt elke melding en beslist zo snel als redelijk kan. Je krijgt een ontvangstbevestiging en onze beslissing.
       </P>

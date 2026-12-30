@@ -4,6 +4,7 @@ import { api, ApiRequestError } from "../lib/api";
 import { useLang, type Key } from "../lib/i18n";
 import { usePoll } from "../lib/usePoll";
 import { Button, SectionHead } from "./ui";
+import { ReportButton } from "./ReportButton";
 import { REVIEW_LABELS } from "@shared/constants";
 import type { GroupReviewsDTO } from "@shared/types";
 
@@ -24,10 +25,13 @@ export function HowWasIt({ groupId }: { groupId: string }) {
               <li key={p.planId} className="p-3.5">
                 <p className="text-sm font-semibold">{p.title}</p>
                 <p className="text-xs text-navy-400">{t("review.thumbs", { up: p.up, down: p.down })}</p>
-                {p.comments.map((c, i) => (
-                  <p key={i} className="mt-1 break-words text-xs text-navy-500">
-                    <span className="font-semibold">{c.name}:</span> {c.text}
-                  </p>
+                {p.comments.map((c) => (
+                  <div key={c.id} className="mt-1 flex items-start justify-between gap-2">
+                    <p className="min-w-0 break-words text-xs text-navy-500">
+                      <span className="font-semibold">{c.name}:</span> {c.text}
+                    </p>
+                    {!c.mine && <ReportButton targetType="review" targetId={c.id} label={t("review.report")} modalTitle={t("review.reportTitle")} />}
+                  </div>
                 ))}
               </li>
             ))}

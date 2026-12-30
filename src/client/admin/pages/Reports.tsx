@@ -69,6 +69,7 @@ export function Reports() {
               <option value="group">Group</option>
               <option value="member">Member</option>
               <option value="message">Message</option>
+              <option value="review">How was it? sentence</option>
             </Select>
           </div>
         }

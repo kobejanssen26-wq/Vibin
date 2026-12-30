@@ -390,5 +390,5 @@ export interface ApiError {
 export interface GroupReviewsDTO {
   /** plans still waiting for my answer */
   ask: { planId: string; title: string; startsAt: number }[];
-  past: { planId: string; title: string; up: number; down: number; comments: { name: string; text: string }[] }[];
+  past: { planId: string; title: string; up: number; down: number; comments: { id: string; name: string; text: string; mine: boolean }[] }[];
 }

@@ -20,7 +20,7 @@ app.post("/", async (c) => {
   const body = await parseBody(
     c,
     z.object({
-      targetType: z.enum(["activity", "group", "member", "message"]),
+      targetType: z.enum(["activity", "group", "member", "message", "review"]),
       targetId: z.string().min(1).max(64),
       reason: z.enum(["inappropriate", "harassment", "spam", "incorrect_info", "other"]),
       detail: z.string().trim().max(1000).default(""),

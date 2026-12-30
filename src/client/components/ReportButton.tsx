@@ -27,13 +27,13 @@ export function ReportButton({
   label,
   modalTitle,
 }: {
-  targetType: "activity" | "group" | "member" | "message";
+  targetType: "activity" | "group" | "member" | "message" | "review";
   targetId: string;
   label: string;
   modalTitle: string;
 }) {
   const { t } = useLang();
-  const reasons = targetType === "member" || targetType === "message"
+  const reasons = targetType === "member" || targetType === "message" || targetType === "review"
     ? BEHAVIOR_REASONS
     : CONTENT_REASONS;
   const [open, setOpen] = useState(false);

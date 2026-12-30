@@ -309,17 +309,19 @@ app.get("/export", async (c) => {
 /** Everything else tied to this person: support, reports, notifications, devices, usage and a waiting-list entry. */
 async function otherPersonalData(env: Env, userId: string, email: string) {
   const all = async (sql: string, arg: string) => (await env.DB.prepare(sql).bind(arg).all()).results;
-  const [supportTickets, supportMessages, reports, notificationPreferences, notifications, devices, usage, waitingList] = await Promise.all([
+  const [supportTickets, supportMessages, reports, notificationPreferences, notifications, devices, browserNotifications, messagesSent, usage, waitingList] = await Promise.all([
     all(`SELECT id, subject, category, status, created_at FROM support_tickets WHERE user_id = ?1`, userId),
     all(`SELECT m.* FROM support_messages m JOIN support_tickets t ON t.id = m.ticket_id WHERE t.user_id = ?1`, userId),
     all(`SELECT target_type, target_id, reason, detail, status, created_at FROM reports WHERE reporter_id = ?1`, userId),
     all(`SELECT * FROM notification_prefs WHERE user_id = ?1`, userId),
     all(`SELECT * FROM notifications WHERE user_id = ?1`, userId),
     all(`SELECT platform, created_at FROM push_tokens WHERE user_id = ?1`, userId),
+    all(`SELECT endpoint, created_at FROM web_push_subs WHERE user_id = ?1`, userId),
+    all(`SELECT channel, kind, data, created_at, sent_at, skipped_at, skip_reason FROM outbox WHERE user_id = ?1`, userId),
     all(`SELECT name, group_id, activity_id, props, created_at FROM analytics_events WHERE user_id = ?1`, userId),
     all(`SELECT * FROM signups WHERE lower(email) = ?1`, email),
   ]);
-  return { supportTickets, supportMessages, reports, notificationPreferences, notifications, devices, usage, waitingList };
+  return { supportTickets, supportMessages, reports, notificationPreferences, notifications, devices, browserNotifications, messagesSent, usage, waitingList };
 }
 
 app.post("/delete", async (c) => {

@@ -1,6 +1,6 @@
 # Gedragsregels voor groepen en chat
 
-> Status: **concept** · Versie: 1.0-concept · Laatst bijgewerkt: 2026-12-09
+> Status: **concept** · Versie: 1.1-concept · Laatst bijgewerkt: 2026-12-30
 
 VIBIN is er om samen leuke dingen te plannen. Hou het fijn voor iedereen.
 
@@ -22,7 +22,7 @@ VIBIN is er om samen leuke dingen te plannen. Hou het fijn voor iedereen.
 
 ## Hoe melden?
 
-Zie je iets dat niet door de beugel kan? Gebruik **Melden** bij het bericht, de groep of de activiteit, of mail hello@vibin.be. Wij
+Zie je iets dat niet door de beugel kan? Gebruik **Melden** bij het bericht, de zin na een activiteit, de groep of de activiteit, of mail hello@vibin.be. Wij
 bekijken meldingen zo snel mogelijk.
 
 ## Wat doen wij ermee?

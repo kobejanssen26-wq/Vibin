@@ -45,6 +45,8 @@ const RULES: [RegExp, Key, string[]][] = [
   [/^We removed one of your chat messages$/, "srv.n.messageRemovedTitle", []],
   [/^It was reported for (.+?): "([\s\S]*)"\. It breaks our rules \(vibin\.be\/terms\)\. A person made this decision\. Disagree\? Email (\S+) within 6 months, or go to court\.$/, "srv.n.messageRemovedBody", ["why", "excerpt", "mail"]],
   [/^Message removed by VIBIN$/, "srv.messageRemoved", []],
+  [/^We hid the sentence you wrote$/, "srv.n.reviewHiddenTitle", []],
+  [/^Your sentence "([\s\S]*)" is no longer shown to your group, for (.+?)\. It breaks our rules \(vibin\.be\/terms\)\. A person made this decision\. Disagree\? Email (\S+) within 6 months, or go to court\.$/, "srv.n.reviewHiddenBody", ["excerpt", "why", "mail"]],
   [/^Time is up: the activity with the most yes votes wins\.$/, "srv.timeMajority", []],
   [/^Time is up: here is the final with the closest activities\.$/, "srv.timeFinale", []],
   [/^The final for (.+)$/, "srv.n.finaleTitle", ["name"]],

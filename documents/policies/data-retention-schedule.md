@@ -1,6 +1,6 @@
 # Bewaartermijnen
 
-> Status: **in gebruik** (laat een jurist meekijken) · Versie: 1.2 · Laatst bijgewerkt: 2026-12-30
+> Status: **in gebruik** (laat een jurist meekijken) · Versie: 1.3 · Laatst bijgewerkt: 2026-12-30
 >
 > Regel: bewaar gegevens niet langer dan nodig. De kolom **Nu** zegt wat de techniek vandaag al afdwingt; de kolom **Voorstel** is
 > wat we willen. Waar die verschillen is er nog werk (zie "Te doen" onderaan). Dezelfde termijnen staan in de privacyverklaring op de site
@@ -11,6 +11,9 @@
 | Account, profiel, lidmaatschappen, stemmen, pushtokens | Tot het account wordt verwijderd; daarna meteen weg | Idem | Verwijderen in de app kan altijd (*Profiel & instellingen*) |
 | Gast (stemmen zonder account): voornaam, e-mailadres, persoonlijke link | Naam en adres automatisch gewist 30 dagen na het laatste bezoek, of meteen via *Verwijder mijn gegevens*; de link wordt dan ongeldig. De stemmen blijven zonder naam. | Idem | Automatisch (`anonymizeStaleGuests`). Van de link staat alleen een onleesbare code (hash) in de database |
 | Berichten in een groepschat | Blijven bestaan (anoniem) als de schrijver het account verwijdert; weg bij verwijderen van de groep | Idem | Zo blijven plannen van anderen leesbaar |
+| Antwoorden op “Hoe was het?” (naam, duim, labels, één zin) | Tot het account wordt verwijderd; bij een gast wordt de zin gewist, de duim blijft zonder naam | Idem | Tellingen per activiteit vanaf vijf groepen, zonder namen |
+| Logboek van e-mails en browsermeldingen over groepen (`outbox`) | Automatisch weg na 12 maanden | Idem | Automatisch |
+| Adres voor browsermeldingen (`web_push_subs`) | Tot de melding wordt uitgezet, het account verwijderd of de gast gewist | Idem | Automatisch |
 | Inlogsessie (cookie) | Verloopt 14 dagen na het laatste bezoek | Idem | Automatisch |
 | Link om e-mail te bevestigen | 24 uur geldig | Idem | Automatisch |
 | Link om wachtwoord te herstellen | 1 uur geldig, één keer te gebruiken | Idem | Automatisch |

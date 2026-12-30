@@ -52,6 +52,15 @@ export function messageRemovedNotice(reason: string, body: string) {
   };
 }
 
+/** The statement of reasons when a sentence after an activity is hidden from the group. */
+export function reviewHiddenNotice(reason: string, sentence: string) {
+  return {
+    kind: "content_removed",
+    title: "We hid the sentence you wrote",
+    body: `Your sentence "${excerptOf(sentence)}" is no longer shown to your group, for ${reasonPhrase(reason)}. It breaks our rules (vibin.be/terms). A person made this decision. Disagree? Email ${CONTACT.general} within 6 months, or go to court.`,
+  };
+}
+
 /** The statement of reasons for a suspended account, or the note that it works again. */
 export function accountStatusMail(status: "suspended" | "active", reason: string, appUrl: string): { subject: string; text: string } {
   const base = appUrl.replace(/\/+$/, "");

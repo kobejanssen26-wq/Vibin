@@ -50,7 +50,7 @@ app.get("/groups/:id/reviews", async (c) => {
           title: p.title,
           up: list.filter((a) => a.r.thumb === "up").length,
           down: list.filter((a) => a.r.thumb === "down").length,
-          comments: list.filter((a) => a.r.comment && !a.r.hidden).map((a) => ({ name: a.name, text: a.r.comment! })),
+          comments: list.filter((a) => a.r.comment && !a.r.hidden).map((a) => ({ id: a.r.id, name: a.name, text: a.r.comment!, mine: a.r.userId === uid(c) })),
         };
       })
       .filter((p) => p.up + p.down + p.comments.length > 0),

@@ -22,6 +22,7 @@ import { assessInput, findLookalikes, insertAdminActivity } from "../lib/activit
 import { audit } from "../lib/audit";
 import { notifyUsers } from "../lib/notify";
 import { REMOVED_MESSAGE, messageRemovedNotice, reportDecidedNotice } from "../lib/moderation";
+import { hideReview } from "../lib/review-moderation";
 import { pageParam } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
@@ -278,7 +279,7 @@ app.get("/reports", async (c) => {
     where.push(`r.status = ?${args.length + 1}`);
     args.push(status);
   }
-  if (targetType && ["activity", "group", "member", "message"].includes(targetType)) {
+  if (targetType && ["activity", "group", "member", "message", "review"].includes(targetType)) {
     where.push(`r.target_type = ?${args.length + 1}`);
     args.push(targetType);
   }
@@ -342,6 +343,14 @@ async function resolveReportTarget(
   if (targetType === "message") {
     const row = await c.env.DB.prepare(
       `SELECT id, group_id AS groupId, user_id AS authorId, body, created_at AS createdAt FROM messages WHERE id = ?1`,
+    )
+      .bind(targetId)
+      .first();
+    return row ?? null;
+  }
+  if (targetType === "review") {
+    const row = await c.env.DB.prepare(
+      `SELECT id, group_id AS groupId, user_id AS authorId, comment AS sentence, hidden, created_at AS createdAt FROM reviews WHERE id = ?1`,
     )
       .bind(targetId)
       .first();
@@ -426,6 +435,21 @@ app.post("/reports/:id/remove-message", async (c) => {
     meta: { reportId: report.id, reason: report.reason, removedText: message.body },
   });
   if (message.userId) await notifyUsers(db, [message.userId], messageRemovedNotice(report.reason, message.body));
+  if (report.status !== "resolved") await notifyUsers(db, [report.reporterId], reportDecidedNotice("resolved"));
+  return c.json({ ok: true });
+});
+
+/** Hide a reported sentence after an activity ("How was it?"): its author gets the reason, the person who reported hears the decision. */
+app.post("/reports/:id/hide-review", async (c) => {
+  const db = createDb(c.env);
+  const report = await db.query.reports.findFirst({ where: eq(reports.id, c.req.param("id")) });
+  if (!report) throw notFound("Report not found.");
+  if (report.targetType !== "review") throw badRequest("Only a reported sentence can be hidden here.");
+  if (!(await hideReview(c, report.targetId, report.reason))) throw badRequest("This sentence was already hidden.");
+  await db
+    .update(reports)
+    .set({ status: "resolved", resolverId: c.get("adminUserId"), resolvedAt: Math.floor(Date.now() / 1000) })
+    .where(eq(reports.id, report.id));
   if (report.status !== "resolved") await notifyUsers(db, [report.reporterId], reportDecidedNotice("resolved"));
   return c.json({ ok: true });
 });

@@ -16,6 +16,8 @@ export async function runRetentionTick(env: Env, now = Math.floor(Date.now() / 1
     env.DB.prepare(`DELETE FROM support_tickets WHERE status IN ('resolved','closed') AND updated_at < ?1`).bind(now - 24 * MONTH),
     // business enquiries: at most 24 months after the last contact (handled), or after they came in
     env.DB.prepare(`DELETE FROM signups WHERE kind = 'business' AND COALESCE(handled_at, created_at) < ?1`).bind(now - 24 * MONTH),
+    // the log of e-mails and browser notifications that were sent (or not): at most 12 months
+    env.DB.prepare(`DELETE FROM outbox WHERE created_at < ?1`).bind(now - 12 * MONTH),
     // used-up e-mail links
     env.DB.prepare(`DELETE FROM email_tokens WHERE expires_at < ?1`).bind(now - MONTH),
   ]);

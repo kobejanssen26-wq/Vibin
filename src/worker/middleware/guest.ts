@@ -26,6 +26,7 @@ const ALLOWED: [string, RegExp][] = (
     ["GET", `/activities/${ID}(/rating)?`],
     ["GET", `/groups/${ID}/reviews`],
     ["POST", `/plans/${ID}/review`],
+    ["POST", `/reports`],
     ["POST", `/events`],
     ["GET", `/me`],
     ["GET", `/me/(notifications|notification-prefs|export|push-key)`],
