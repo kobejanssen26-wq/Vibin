@@ -11,6 +11,7 @@ import {
 } from "../components/ui";
 import { PageHeader } from "../components/PageHeader";
 import { ReportButton } from "../components/ReportButton";
+import { useAuth } from "../lib/auth";
 import { SafeImage } from "../components/SafeImage";
 import {
   IconCalendar,
@@ -33,6 +34,7 @@ import type { PlanDTO } from "@shared/types";
 export function PlanView() {
   const { t } = useLang();
   const { id, planId } = useParams();
+  const guest = !!useAuth().user?.isGuest;
   const [plan, setPlan] = useState<PlanDTO | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -222,14 +224,14 @@ export function PlanView() {
         )}
       </p>
 
-      <div className="text-center">
+      {!guest && <div className="text-center">
         <ReportButton
           targetType="activity"
           targetId={a.id}
           label={t("plan.reportLabel")}
           modalTitle={t("plan.reportTitle")}
         />
-      </div>
+      </div>}
       </div>
       </div>
     </div>

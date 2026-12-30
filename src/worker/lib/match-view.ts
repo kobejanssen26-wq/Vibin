@@ -17,6 +17,7 @@ import type {
 import { toActivityDTO, toPublicUser } from "./dto";
 import { formatWhen } from "./dates";
 import { availabilityStatusFor } from "./opening-hours";
+import { activeMemberIds } from "./access";
 
 export async function groupPublicMembers(db: DB, groupId: string) {
   const rows = await db
@@ -53,12 +54,13 @@ export async function matchDTO(
       .orderBy(asc(activityImages.sort)),
     groupPublicMembers(db, m.groupId),
   ]);
+  const counting = new Set(await activeMemberIds(db, m.groupId));
   return {
     id: m.id,
     groupId: m.groupId,
     status: m.status,
     activity: toActivityDTO(activity!, imgs.map((i) => i.url)),
-    members,
+    members: members.filter((x) => counting.has(x.id)),
     startsAt: m.startsAt,
     needsDateMatch: m.status === "activity_matched" && m.startsAt == null,
     matchedAt: m.matchedAt,
@@ -84,16 +86,12 @@ export async function dateMatchStateDTO(
     groupPublicMembers(db, m.groupId),
   ]);
 
-  const activeIds = await db
-    .select({ userId: groupMembers.userId })
-    .from(groupMembers)
-    .where(
-      and(eq(groupMembers.groupId, m.groupId), eq(groupMembers.status, "active")),
-    );
+  const activeIds = await activeMemberIds(db, m.groupId);
+  const counting = new Set(activeIds);
   const total = activeIds.length;
 
   const options: DateOptionDTO[] = opts.map((o) => {
-    const cast = votes.filter((v) => v.dateOptionId === o.id);
+    const cast = votes.filter((v) => v.dateOptionId === o.id && (counting.has(v.userId) || v.userId === userId));
     const yes = cast.filter((v) => v.value === "yes").length;
     const no = cast.filter((v) => v.value === "no").length;
     const maybe = cast.filter((v) => v.value === "maybe").length;

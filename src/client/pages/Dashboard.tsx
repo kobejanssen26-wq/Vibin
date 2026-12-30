@@ -7,6 +7,7 @@ import { IconPlus, IconUsers } from "../components/icons";
 import type { GroupSummaryDTO } from "@shared/types";
 import { formatWhen } from "../lib/format";
 import { useLang } from "../lib/i18n";
+import { useAuth } from "../lib/auth";
 
 const STATUS_TONE: Record<string, string> = {
   configuring: "bg-amber-400/15 text-amber-600",
@@ -18,6 +19,7 @@ const STATUS_TONE: Record<string, string> = {
 
 export function Dashboard() {
   const { t } = useLang();
+  const guest = !!useAuth().user?.isGuest;
   const { data, loading, error, refetch } = usePoll<{ groups: GroupSummaryDTO[] }>(
     "/groups",
     8000,
@@ -38,9 +40,11 @@ export function Dashboard() {
             : undefined
         }
         action={
-          <LinkButton to="/groups/new" className="px-4 py-2 text-sm">
-            <IconPlus size={16} /> {t("dashboard.newGroup")}
-          </LinkButton>
+          guest ? undefined : (
+            <LinkButton to="/groups/new" className="px-4 py-2 text-sm">
+              <IconPlus size={16} /> {t("dashboard.newGroup")}
+            </LinkButton>
+          )
         }
       />
 
@@ -49,7 +53,7 @@ export function Dashboard() {
           icon={<IconUsers size={28} />}
           title={t("dashboard.emptyTitle")}
           message={t("dashboard.emptyMessage")}
-          action={<LinkButton to="/groups/new">{t("dashboard.createFirst")}</LinkButton>}
+          action={guest ? undefined : <LinkButton to="/groups/new">{t("dashboard.createFirst")}</LinkButton>}
         />
       ) : (
         <ul className="space-y-3 sm:grid sm:grid-cols-2 sm:gap-3 sm:space-y-0 lg:grid-cols-3">
@@ -119,7 +123,7 @@ export function Dashboard() {
       )}
 
       <div className="mt-8">
-        <JoinGroupBox />
+        {!guest && <JoinGroupBox />}
       </div>
     </div>
   );

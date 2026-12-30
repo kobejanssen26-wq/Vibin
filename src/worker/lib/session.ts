@@ -23,6 +23,8 @@ export interface SessionRecord {
   createdAt: number;
   lastSeenAt: number;
   ua: string;
+  /** Set for guest sessions: they may only reach the few routes in middleware/guest.ts. */
+  guest?: boolean;
 }
 
 const key = (id: string) => `session:${id}`;
@@ -36,6 +38,7 @@ export async function createSession(
   env: Env,
   userId: string,
   ua: string,
+  guest = false,
 ): Promise<{ sessionId: string; csrf: string }> {
   const sessionId = newSessionId();
   const csrf = newCsrfToken();
@@ -46,6 +49,7 @@ export async function createSession(
     createdAt: now,
     lastSeenAt: now,
     ua: ua.slice(0, 200),
+    ...(guest ? { guest: true } : {}),
   };
   await env.KV.put(key(sessionId), JSON.stringify(record), {
     expirationTtl: sessionInactivitySeconds(env),

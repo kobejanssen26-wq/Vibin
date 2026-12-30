@@ -15,7 +15,23 @@ export interface OutboundEmail {
   text: string;
 }
 
+/** A guest's placeholder address (…@gast.invalid) or any other ".invalid" one can never receive mail: never even try. */
+export const isUndeliverable = (address: string): boolean => /\.invalid$/i.test(address.trim());
+
+export function guestLinkMail(url: string, lang?: string): { subject: string; text: string } {
+  return lang === "en"
+    ? {
+        subject: "Your personal VIBIN link",
+        text: `Here is your personal link. Open it to get back to your group, on any device. Opening it also confirms this e-mail address.\n\n${url}\n\nDon't share this link: whoever has it can vote as you. Didn't ask for this? Ignore this message and nothing happens.`,
+      }
+    : {
+        subject: "Je persoonlijke VIBIN-link",
+        text: `Hier is je persoonlijke link. Open hem om op elk toestel terug bij je groep te komen. Door hem te openen bevestig je ook dit e-mailadres.\n\n${url}\n\nDeel deze link niet: wie hem heeft, kan in jouw naam stemmen. Niet zelf gevraagd? Negeer dit bericht, dan gebeurt er niets.`,
+      };
+}
+
 export async function sendEmail(env: Env, msg: OutboundEmail): Promise<void> {
+  if (isUndeliverable(msg.to)) return;
   if (!env.EMAIL_API_KEY) {
     if (env.APP_ENV === "development") {
       // Dev convenience: the verification / reset link is printed to the
@@ -100,6 +116,7 @@ export interface DeliverMail {
 }
 
 export async function deliverEmail(env: Env, mail: DeliverMail): Promise<ProviderResult> {
+  if (isUndeliverable(mail.to)) return { ok: false, error: "undeliverable address", retryable: false };
   // Outside production NO external system is ever contacted.
   if (env.APP_ENV !== "production") {
     // Test hook, non-production only: an address whose local part is "providerfail" simulates a provider error.

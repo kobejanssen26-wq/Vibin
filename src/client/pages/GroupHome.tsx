@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { usePoll } from "../lib/usePoll";
 import { api, ApiRequestError } from "../lib/api";
 import {
-  Avatar,
   ErrorState,
   LinkButton,
   LoadingScreen,
@@ -20,10 +19,13 @@ import { CategoryIcon } from "../components/CategoryIcon";
 import { ActivityExpanded } from "../components/ActivityExpanded";
 import { formatWhen } from "../lib/format";
 import { useLang } from "../lib/i18n";
+import { useAuth } from "../lib/auth";
+import { Crew, ExpectedStepper } from "../components/Crew";
 import type { GroupDTO, MatchDTO, PlanDTO } from "@shared/types";
 
 export function GroupHome() {
   const { t } = useLang();
+  const guest = !!useAuth().user?.isGuest;
   const { id = "" } = useParams();
   const nav = useNavigate();
   const confirm = useConfirm();
@@ -62,7 +64,8 @@ export function GroupHome() {
         </p>
       )}
 
-      <div className="flex gap-1 rounded-2xl border border-paper-line bg-paper-soft p-1 text-sm font-semibold">
+      {/* guests don't chat (first version) */}
+      {!guest && <div className="flex gap-1 rounded-2xl border border-paper-line bg-paper-soft p-1 text-sm font-semibold">
         {(["plan", "chat"] as const).map((tb) => (
           <button
             key={tb}
@@ -76,9 +79,9 @@ export function GroupHome() {
             {t(`group.tab.${tb}` as never)}
           </button>
         ))}
-      </div>
+      </div>}
 
-      {tab === "chat" ? (
+      {tab === "chat" && !guest ? (
         <GroupChat groupId={id} highlightId={highlightMessageId} />
       ) : (
         <>
@@ -106,7 +109,25 @@ export function GroupHome() {
             </LinkButton>
           )}
 
-          <InviteBox code={group.inviteCode} url={group.inviteUrl} />
+          <InviteBox
+            code={group.inviteCode}
+            url={group.inviteUrl}
+            onRenew={
+              group.isCreator
+                ? async () => {
+                    if (!(await confirm({ title: t("invite.renewTitle"), message: t("invite.renewBody"), confirmLabel: t("invite.renew"), tone: "danger" }))) return;
+                    try {
+                      await api(`/groups/${id}/invite/renew`, { method: "POST", body: {} });
+                      void refetch();
+                    } catch (e) {
+                      setActionErr(e instanceof ApiRequestError ? e.message : t("ui.somethingWrong"));
+                    }
+                  }
+                : undefined
+            }
+          />
+
+          {group.isCreator && group.status !== "archived" && <ExpectedStepper group={group} onDone={refetch} />}
 
           {/* members */}
           <section>
@@ -114,21 +135,11 @@ export function GroupHome() {
               label={t("group.crew")}
               count={`${group.members.length}`}
             />
-            <div className="hairline">
-              {group.members.map((m) => (
-                <div key={m.id} className="flex items-center gap-3 p-3.5">
-                  <Avatar name={m.displayName} url={m.avatarUrl} size={36} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">
-                      {m.displayName}
-                      {m.isYou && t("group.you")}
-                    </p>
-                    <p className="text-xs text-navy-400">
-                      {m.role === "creator" ? t("group.roleCreator") : t("group.roleMember")}
-                      {m.status !== "active" && ` · ${m.status}`}
-                    </p>
-                  </div>
-                  {!m.isYou && (
+            <Crew
+              group={group}
+              actions={(m) =>
+                !m.isYou &&
+                !guest && (
                     <div className="flex shrink-0 items-center gap-2">
                       <ReportButton
                         targetType="member"
@@ -146,10 +157,9 @@ export function GroupHome() {
                         />
                       )}
                     </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                )
+              }
+            />
           </section>
 
           {/* upcoming plans */}
@@ -233,9 +243,11 @@ export function GroupHome() {
             )}
           </section>
 
-          <div>
-            <NearbyEvents settings={group.settings} />
-          </div>
+          {!guest && (
+            <div>
+              <NearbyEvents settings={group.settings} />
+            </div>
+          )}
 
           {group.isCreator && group.status !== "archived" && (
             <button
@@ -285,14 +297,14 @@ export function GroupHome() {
               {t("group.leaveGroup")}
             </button>
           )}
-          <div className="text-center">
+          {!guest && <div className="text-center">
             <ReportButton
               targetType="group"
               targetId={id}
               label={t("group.reportGroup")}
               modalTitle={t("group.reportGroupTitle")}
             />
-          </div>
+          </div>}
         </>
       )}
 

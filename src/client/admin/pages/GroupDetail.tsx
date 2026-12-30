@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { cc } from "../api";
+import { t } from "../i18n";
 import { useResource } from "../lib";
 import {
   Badge,
@@ -19,6 +20,29 @@ import {
   fmtNum,
 } from "../ui";
 
+type Channel = "guest" | "web" | "app" | "unknown";
+const CHANNEL_LABEL: Record<Channel, string> = { guest: "Guest link", web: "Website", app: "App", unknown: "unknown" };
+const CHANNEL_LIST = Object.keys(CHANNEL_LABEL) as Channel[];
+
+interface MemberStats {
+  joinedVia: Channel;
+  lastVia: Channel;
+  firstSwipeAt: number | null;
+  lastActiveAt: number | null;
+  counts: boolean;
+  doneAt: number | null;
+  swipes: Record<Channel, number>;
+  dateVotes: number;
+  convertedAt: number | null;
+  convertedVia: string | null;
+  notifications: number;
+}
+
+const perChannel = (r: Record<Channel, number>) =>
+  CHANNEL_LIST.filter((c) => r[c] > 0)
+    .map((c) => `${t(CHANNEL_LABEL[c])} ${r[c]}`)
+    .join(" · ") || "—";
+
 interface Detail {
   group: {
     id: string;
@@ -35,7 +59,9 @@ interface Detail {
     joinedAt: number;
     email: string;
     displayName: string | null;
+    stats: MemberStats | null;
   }[];
+  channels: Record<"joined" | "current" | "swipes", Record<Channel, number>>;
   votes: { likes: number; passes: number; superlikes: number };
   matches: {
     id: string;
@@ -111,43 +137,54 @@ export function GroupDetail() {
             <StatTile label="Matches" value={fmtNum(data.matches.length)} />
           </div>
 
-          <Panel title={`Members · ${data.members.length}`} bodyClassName="">
-            <Table>
-              <thead>
-                <tr>
-                  <Th>Member</Th>
-                  <Th>Role</Th>
-                  <Th>Status</Th>
-                  <Th>Joined</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.members.map((m) => (
-                  <Tr key={m.userId}>
-                    <Td>
-                      <Link
-                        to={`/admin/users/${m.userId}`}
-                        className="text-brand-600 hover:underline"
-                      >
-                        {m.displayName || "—"}
-                      </Link>
-                      <div className="text-xs text-slate-500">{m.email}</div>
-                    </Td>
-                    <Td>{m.role}</Td>
-                    <Td>
-                      <Badge
-                        tone={(m.status === "active" ? "green" : "slate") as never}
-                      >
-                        {m.status}
-                      </Badge>
-                    </Td>
-                    <Td className="text-xs text-slate-500">
-                      {fmtDay(m.joinedAt)}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
+          <Panel title={t("Where they come from")}>
+            <dl className="grid gap-y-2 text-[13px]">
+              <Row k={t("Came in through")}>{perChannel(data.channels.joined)}</Row>
+              <Row k={t("Uses now")}>{perChannel(data.channels.current)}</Row>
+              <Row k={t("Swipes")}>{perChannel(data.channels.swipes)}</Row>
+            </dl>
+          </Panel>
+
+          <Panel title={`${t("Members")} · ${data.members.length}`} bodyClassName="">
+            <div className="overflow-x-auto">
+              <Table>
+                <thead>
+                  <tr>
+                    {["Member", "Status", "Came in / uses now", "Progress", "Joined", "First swipe", "Last active", "Swipes per channel", "Account made", "Messages sent"].map((h) => (
+                      <Th key={h}>{t(h)}</Th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.members.map((m) => {
+                    const s = m.stats;
+                    return (
+                      <Tr key={m.userId}>
+                        <Td>
+                          <Link to={`/admin/users/${m.userId}`} className="text-brand-600 hover:underline">
+                            {m.displayName || "—"}
+                          </Link>
+                          <div className="text-xs text-slate-500">{m.email || t("guest")} · {m.role}</div>
+                        </Td>
+                        <Td>
+                          <Badge tone={(m.status === "active" ? "green" : "slate") as never}>{m.status}</Badge>
+                        </Td>
+                        <Td className="text-xs">{s ? `${t(CHANNEL_LABEL[s.joinedVia])} / ${t(CHANNEL_LABEL[s.lastVia])}` : "—"}</Td>
+                        <Td className="text-xs">
+                          {s ? `${CHANNEL_LIST.reduce((n, c) => n + s.swipes[c], 0)} ${t("swipes")} · ${s.dateVotes} ${t("date votes")}${s.doneAt ? ` · ${t("round done")}` : ""} · ${s.counts ? t("counts") : t("does not count")}` : "—"}
+                        </Td>
+                        <Td className="text-xs text-slate-500">{fmtDate(m.joinedAt)}</Td>
+                        <Td className="text-xs text-slate-500">{s?.firstSwipeAt ? fmtDate(s.firstSwipeAt) : "—"}</Td>
+                        <Td className="text-xs text-slate-500">{s?.lastActiveAt ? fmtDate(s.lastActiveAt) : "—"}</Td>
+                        <Td className="text-xs">{s ? perChannel(s.swipes) : "—"}</Td>
+                        <Td className="text-xs text-slate-500">{s?.convertedAt ? `${fmtDate(s.convertedAt)} (${s.convertedVia})` : "—"}</Td>
+                        <Td className="text-xs">{s?.notifications ?? 0}</Td>
+                      </Tr>
+                    );
+                  })}
+                </tbody>
+              </Table>
+            </div>
           </Panel>
 
           <div className="grid gap-4 lg:grid-cols-2">

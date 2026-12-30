@@ -37,7 +37,17 @@ export type EventName =
   | "client_error"
   | "server_error"
   | "activity_maps_fallback_clicked"
-  | "swipe_session_reset";
+  | "swipe_session_reset"
+  | "invite_link_opened"
+  | "guest_joined"
+  | "first_swipe"
+  | "guest_counted"
+  | "round_finished"
+  | "guest_link_created"
+  | "guest_email_left"
+  | "guest_converted"
+  | "member_removed"
+  | "invite_revoked";
 
 export interface TrackOpts {
   userId?: string | null;

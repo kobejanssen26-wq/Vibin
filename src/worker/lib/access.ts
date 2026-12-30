@@ -4,9 +4,9 @@
  * data. This is the single choke point that prevents IDOR — changing a groupId
  * in the URL can never expose another group's data.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, or } from "drizzle-orm";
 import type { DB } from "../db/client";
-import { groupMembers, groups } from "../db/schema";
+import { groupMembers, groups, users } from "../db/schema";
 import { forbidden, notFound } from "./errors";
 import type { Group, GroupMember } from "../db/schema";
 
@@ -75,7 +75,7 @@ export async function requireActiveMember(
   return access;
 }
 
-/** user ids of members who currently count toward a unanimous match. */
+/** user ids of members who currently count toward a unanimous match: active, and (for guests) enough swipes. */
 export async function activeMemberIds(
   db: DB,
   groupId: string,
@@ -83,10 +83,12 @@ export async function activeMemberIds(
   const rows = await db
     .select({ userId: groupMembers.userId })
     .from(groupMembers)
+    .innerJoin(users, eq(users.id, groupMembers.userId))
     .where(
       and(
         eq(groupMembers.groupId, groupId),
         eq(groupMembers.status, "active"),
+        or(eq(users.isGuest, 0), isNotNull(groupMembers.countedAt)),
       ),
     );
   return rows.map((r) => r.userId);

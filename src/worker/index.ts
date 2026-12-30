@@ -9,6 +9,9 @@ import { getSetting, SETTINGS } from "./lib/system-settings";
 import { PREVIEW_COOKIE, PREVIEW_PASS_DAYS, signPass, verifyCode, verifyPass } from "./lib/preview-access";
 import { clientIp, rateLimit } from "./lib/ratelimit";
 import { withSession, requireAuth } from "./middleware/auth";
+import { guestGate } from "./middleware/guest";
+import { guestRoutes, publicGuestRoutes } from "./routes/guest";
+import { anonymizeStaleGuests } from "./lib/guests";
 import { withAdminSession, requireStaff, ccPermissionGate, traceChanges } from "./middleware/admin";
 import { canonicalOrigin, noStoreByDefault, requestLimits, sameOriginWrites, securityHeaders } from "./middleware/web-hardening";
 import { resolveAdminSession } from "./lib/admin-session";
@@ -66,6 +69,7 @@ import mediaRoutes from "./routes/media";
 import goRoutes from "./routes/go";
 import contactRoutes from "./routes/contact";
 import waitlistRoutes from "./routes/waitlist";
+import adminGuestRoutes from "./routes/admin-guests";
 import adminSignupsRoutes from "./routes/admin-signups";
 import { DEFAULT_NOTICE, LANDING_JS, LANDING_JS_PATH, parseFlash, renderLanding } from "./lib/landing-page";
 import { attributionFrom, isProbablyBot, recordLandingView, refHost, userSignupCount } from "./lib/signups";
@@ -231,6 +235,8 @@ api.route("/media", mediaRoutes);
 api.route("/go", goRoutes);
 // Public contact form — reachable without an account.
 api.route("/contact", contactRoutes);
+// Voting without an account: invite preview, joining with a first name, the personal link.
+api.route("/public", publicGuestRoutes);
 // Sign-ups from the public landing page (the "binnenkort" screen): open to everyone, also while the site is switched off.
 api.route("/waitlist", waitlistRoutes);
 
@@ -269,6 +275,7 @@ commandCenter.route("/backups", adminBackupsRoutes); // back-ups: make, check, d
 commandCenter.route("/finance", adminFinanceRoutes); // financial administration per company: invoices, payments, credit notes (finance.read / finance.write)
 commandCenter.route("/contracts", adminContractsRoutes); // contract creator: versions, PDF/Word, status flow (contracts.read / contracts.write, owner approves)
 commandCenter.route("/partners", adminPartnersRoutes); // companies & contact persons (partners.read / partners.write)
+commandCenter.route("/", adminGuestRoutes); // guests + where people come from: numbers and CSV export (owner only)
 commandCenter.route("/signups", adminSignupsRoutes); // sign-ups from the landing page: people on the list + companies that wrote in (owner only)
 commandCenter.route("/database", adminDatabaseRoutes); // Databasebeheer: browse, edit allowed columns, Excel export/import with undo (owner only: unlisted path)
 commandCenter.route("/storage", adminStorageRoutes); // VIBIN File Manager: private documents per area / company (storage.read)
@@ -282,6 +289,8 @@ api.route("/admin/cc", commandCenter);
 // Everything below requires a normal user session.
 const authed = new Hono<Ctx>();
 authed.use("*", requireAuth);
+authed.use("*", guestGate); // guests: only what middleware/guest.ts lists
+authed.route("/guest", guestRoutes);
 authed.route("/invites", inviteRoutes);
 authed.route("/me", meRoutes);
 authed.route("/groups", groupRoutes);
@@ -482,6 +491,12 @@ export default {
     ctx.waitUntil(
       runWelcomeTick(env).catch((e) => {
         console.error("welcome mail tick failed", e);
+      }),
+    );
+    // guests nobody has seen for 30 days lose their name and address (their votes stay)
+    ctx.waitUntil(
+      anonymizeStaleGuests(createDb(env), env).catch((e) => {
+        console.error("guest clean-up failed", e);
       }),
     );
     // milestones reached since the last look (100 sign-ups, 1,000 visits, ...): written down once, celebrated in the admin

@@ -5,9 +5,12 @@ import { useLang } from "../lib/i18n";
 export function InviteBox({
   code,
   url,
+  onRenew,
 }: {
   code: string | null;
   url: string | null;
+  /** organiser only: withdraw this link and get a new one */
+  onRenew?: () => void;
 }) {
   const { t } = useLang();
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
@@ -83,6 +86,11 @@ export function InviteBox({
           <IconShare size={16} /> {t("invite.share")}
         </button>
       </div>
+      {onRenew && (
+        <button type="button" onClick={onRenew} className="w-full border-t border-paper-line py-2.5 text-xs font-semibold text-navy-400 hover:text-danger-600">
+          {t("invite.renew")}
+        </button>
+      )}
     </div>
   );
 }
