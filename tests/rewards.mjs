@@ -274,7 +274,9 @@ async function main() {
   const guest = person();
   r = await guest("POST", `/public/invites/${code0}/join`, { name: "Gast" });
   ok("a guest joins by the link", r.status === 201, r.data);
-  ok("a guest may see the plan's extras", (await guest("GET", "/plans/p_bowl/extras")).status === 200);
+  r = await guest("GET", "/plans/p_bowl/extras");
+  ok("a guest may see the plan's extras", r.status === 200);
+  ok("…without the invite code (guests can't invite)", r.data.inviteCode === null && !r.text.includes(code0), r.data);
   ok("…but not the points page", (await guest("GET", "/points")).status === 403);
   ok("…and a guest who has not swiped does not count yet", (await sam("GET", "/plans/p_park/weather")).data.needed === 4);
   r = await sam("GET", "/me/export");

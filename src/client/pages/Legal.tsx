@@ -3,9 +3,9 @@ import { IconArrowLeft } from "../components/icons";
 import { useLang } from "../lib/i18n";
 
 /** Date these documents were last revised. Bump when the text below changes. */
-const LAST_UPDATED = "2026-09-09";
+const LAST_UPDATED = "2026-12-30";
 /** The privacy statement changed on its own (the waiting list and business enquiries were added). */
-const PRIVACY_UPDATED = "2026-12-29";
+const PRIVACY_UPDATED = "2026-12-30";
 
 export function Legal({ tab }: { tab: "privacy" | "terms" }) {
   const { t, lang } = useLang();
@@ -99,6 +99,15 @@ function Privacy() {
         messages were sent and when. For browser notifications we store the
         address your browser gives us for them.
       </P>
+      <H>Deals, points, who does what and the weather</H>
+      <P>
+        If your group uses a deal, the company sees the group name and how many
+        people come, never your names. For a reward you choose with your points
+        it sees your first name. We keep your points, the codes you took and
+        whether you said you went. Your group sees who books and who drives. The
+        weather is the forecast for the place of your plan: our server asks MET
+        Norway with that location only, never anything about you.
+      </P>
       <H>How people use VIBIN</H>
       <P>
         To improve VIBIN we record what happens in the product: that an invite
@@ -189,6 +198,14 @@ function Terms() {
       <P>
         VIBIN does not process payments or bookings. Any purchase happens on the
         provider’s own website under their terms.
+      </P>
+      <H>Deals and points</H>
+      <P>
+        A deal or reward is offered by the company itself, on its own
+        conditions, and can end or change. A code works once, for the group or
+        person it was made for. Points have no money value, cannot be paid out
+        or passed on, and can be removed when they were obtained by abuse.
+        Rewards are available while they last.
       </P>
       <H>Liability</H>
       <P>

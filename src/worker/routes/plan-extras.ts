@@ -209,7 +209,8 @@ app.get("/plans/:planId/extras", async (c) => {
     planDeals(env, plan),
     planRoles(env, plan),
     visitState(env, plan, uid(c)),
-    env.DB.prepare("SELECT code FROM group_invites WHERE group_id = ?1 AND revoked_at IS NULL LIMIT 1").bind(plan.group_id).first<{ code: string }>(),
+    // a guest can't invite others (the same rule as on the group page)
+    c.get("isGuest") ? null : env.DB.prepare("SELECT code FROM group_invites WHERE group_id = ?1 AND revoked_at IS NULL LIMIT 1").bind(plan.group_id).first<{ code: string }>(),
   ]);
   for (const d of deals) track(c, "deal_viewed", { userId: uid(c), groupId: plan.group_id, activityId: plan.activity_id, props: { dealId: d.id }, dedupeKey: `deal_view:${d.id}:${uid(c)}:${plan.id}` });
   const body: PlanExtrasDTO = { me: uid(c), inviteCode: invite?.code ?? null, deals, roles, visit };

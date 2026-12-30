@@ -74,6 +74,11 @@ jobs:
           rm -f .dev.vars
           node tests/developer-access.mjs
 
+      # Group deals and their codes, the company page, points and rewards, who-does-what, the rainy-day choice. Boots its
+      # own `wrangler dev` on :8931 against a throw-away D1, with a local stand-in for the weather service.
+      - name: Deals, points and weather suite
+        run: node tests/rewards.mjs
+
       # Whole-site security: headers on every kind of response, JSON-only / size-capped requests, throttled sign-in
       # that can't lock the owner out, suspended accounts, one-time authenticator codes, audit of refused requests.
       # Boots its own staging-mode `wrangler dev` on :8806 (rate limits on, nothing is sent anywhere).
