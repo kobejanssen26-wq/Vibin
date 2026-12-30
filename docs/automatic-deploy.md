@@ -22,6 +22,8 @@
 
 Controleren in 20 seconden: GitHub → **Actions** → **Roll-out check** (links in de lijst) → **Run workflow**. Die zegt per regel *yes* of *NO* (staan de twee geheimen er, accepteert Cloudflare de sleutel, kan hij bij Workers, de database en de opslag?) en wat er mist.
 
+**Lukt het met de omgeving niet?** Dan werkt dit ook, en het is de makkelijkste plek: ga naar github.com/kobejanssen26-wq/Vibin/settings/secrets/actions, klik op **New repository secret** en maak dezelfde twee geheimen aan (dezelfde namen, dezelfde waarden). Let op: het moeten *secrets* zijn (niet *variables*) en ze moeten onder het tabblad *Actions* staan (niet *Dependabot* of *Codespaces*). Op die pagina zie je ook meteen of ze er staan: de namen staan er, de waarden blijven verborgen.
+
 De eerstvolgende wijziging in `main` wordt dan vanzelf live gezet. Wil je dat meteen testen: GitHub → **Actions** → de nieuwste run → **Re-run all jobs**. (Een oudere run opnieuw starten zet niets live: alleen de nieuwste versie van `main` wordt ooit uitgerold.)
 
 ## Wat er bij elke wijziging gebeurt
