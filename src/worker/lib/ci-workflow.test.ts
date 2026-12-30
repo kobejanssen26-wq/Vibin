@@ -61,5 +61,7 @@ describe("the roll-out workflow", () => {
       expect(line, line).toMatch(harmless);
     }
     expect(check).toContain("environment: production");
+    // only main may use the production secrets, so a run on a side branch could only ever fail: do not start one
+    expect(check).toMatch(/push:\s*\n\s+branches: \[main\]/);
   });
 });
