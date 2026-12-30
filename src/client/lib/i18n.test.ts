@@ -60,6 +60,7 @@ const SERVER_SAMPLES = [
   "Time is up: the activity with the most yes votes wins.",
   "Time is up: here is the final with the closest activities.",
   "The final for Team BBQ",
+  "How was Museum of Illusions?",
   "Choose from the closest activities.",
   "2 hours left to swipe for Team BBQ",
   "One day left to swipe for Team BBQ",

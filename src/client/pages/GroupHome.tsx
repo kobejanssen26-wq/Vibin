@@ -23,6 +23,7 @@ import { useAuth } from "../lib/auth";
 import { Crew, ExpectedStepper } from "../components/Crew";
 import { RoundCard } from "../components/RoundCard";
 import { NearBlock } from "../components/NearBlock";
+import { HowWasIt } from "../components/HowWasIt";
 import type { GroupDTO, MatchDTO, PlanDTO } from "@shared/types";
 
 export function GroupHome() {
@@ -128,6 +129,8 @@ export function GroupHome() {
                 : undefined
             }
           />
+
+          <HowWasIt groupId={id} />
 
           <RoundCard group={group} onDone={refetch} />
 

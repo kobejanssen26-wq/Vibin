@@ -64,6 +64,7 @@ jobs:
           BASE=http://127.0.0.1:8787 node tests/integration.mjs
           BASE=http://127.0.0.1:8787 node tests/guests.mjs
           BASE=http://127.0.0.1:8787 node tests/rounds.mjs
+          BASE=http://127.0.0.1:8787 node tests/reviews.mjs
 
       # Roles, invitations, authenticator enrolment (a password alone must never replace a confirmed
       # one), permission gate and the File Manager (edits only ever go to a review branch). Boots its

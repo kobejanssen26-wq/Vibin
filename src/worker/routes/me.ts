@@ -17,6 +17,7 @@ import {
   pushTokens,
   users,
   webPushSubs,
+  reviews,
 } from "../db/schema";
 import { emailSchema, parseBody, passwordSchema } from "../lib/validate";
 import { loadMe } from "../lib/me";
@@ -280,7 +281,7 @@ app.get("/plans", async (c) => {
 app.get("/export", async (c) => {
   const db = createDb(c.env);
   const userId = uid(c);
-  const [user, profile, memberships, votes, dVotes, msgs] = await Promise.all([
+  const [user, profile, memberships, votes, dVotes, msgs, answers] = await Promise.all([
     db.query.users.findFirst({
       where: eq(users.id, userId),
       columns: { passwordHash: false },
@@ -290,6 +291,7 @@ app.get("/export", async (c) => {
     db.select().from(activityVotes).where(eq(activityVotes.userId, userId)),
     db.select().from(dateVotes).where(eq(dateVotes.userId, userId)),
     db.select().from(messages).where(eq(messages.userId, userId)),
+    db.select().from(reviews).where(eq(reviews.userId, userId)),
   ]);
   return c.json({
     exportedAt: new Date().toISOString(),
@@ -299,6 +301,7 @@ app.get("/export", async (c) => {
     activityVotes: votes,
     dateVotes: dVotes,
     messages: msgs,
+    reviews: answers,
   });
 });
 

@@ -53,7 +53,8 @@ export type EventName =
   | "reminder_whatsapp"
   | "notifications_off"
   | "near_match"
-  | "ok_after_all";
+  | "ok_after_all"
+  | "review_answered";
 
 export interface TrackOpts {
   userId?: string | null;

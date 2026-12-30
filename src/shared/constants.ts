@@ -395,3 +395,14 @@ export const ROLE_PRESETS: Record<DelegatedRole, AdminPermission[]> = {
   admin: ["catalogue", "support", "events"],
   developer: DEFAULT_DEVELOPER_PERMISSIONS,
 };
+
+/* -------------------------------------------------------------------------- */
+/* "How was it?"                                                              */
+/* -------------------------------------------------------------------------- */
+
+export const REVIEW_LABELS = ["fun", "good_value", "friendly", "again", "crowded", "expensive", "boring", "hard_to_reach"] as const;
+export type ReviewLabel = (typeof REVIEW_LABELS)[number];
+/** "8 of 9 groups liked this" is only shown from this many groups. */
+export const RATING_MIN_GROUPS = 5;
+/** How long after the plan the question stays open. */
+export const REVIEW_OPEN_DAYS = 14;
