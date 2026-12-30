@@ -191,9 +191,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </button>
                     </>
                   ) : (
-                    <MenuLink to="/settings" onClick={() => setPanel("none")}>
-                      {t("shell.profileSettings")}
-                    </MenuLink>
+                    <>
+                      <MenuLink to="/points" onClick={() => setPanel("none")}>
+                        {t("points.title")}
+                      </MenuLink>
+                      <MenuLink to="/settings" onClick={() => setPanel("none")}>
+                        {t("shell.profileSettings")}
+                      </MenuLink>
+                    </>
                   )}
                   <button
                     type="button"

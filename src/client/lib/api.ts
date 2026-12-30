@@ -65,7 +65,8 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   const payload = isJson ? await res.json() : await res.text();
 
   if (!res.ok) {
-    if (res.status === 401 && !path.startsWith("/auth/")) onUnauthorized?.();
+    // the company page has its own link-based sign-in: a 401 there says nothing about this visitor's account
+    if (res.status === 401 && !path.startsWith("/auth/") && !path.startsWith("/zaak/")) onUnauthorized?.();
     const err = (isJson ? payload : { message: payload }) as ApiError;
     throw new ApiRequestError(
       res.status,

@@ -22,6 +22,8 @@ import { GroupHome } from "./pages/GroupHome";
 import { Swipe } from "./pages/Swipe";
 import { DateMatch } from "./pages/DateMatch";
 import { PlanView } from "./pages/PlanView";
+import { Points } from "./pages/Points";
+import { Venue } from "./pages/Venue";
 import { Profile } from "./pages/Profile";
 import { Help } from "./pages/Help";
 import { HelpTicket } from "./pages/HelpTicket";
@@ -83,7 +85,7 @@ function MaintenanceScreen({ message }: { message: string }) {
 }
 
 /** What stays open while the site is switched off ("binnenkort" mode): the owner's area, and the two legal pages (the landing page's sign-up form links to the privacy statement). */
-const OPEN_IN_MAINTENANCE = /^\/(admin|privacy\/?$|terms\/?$)/;
+const OPEN_IN_MAINTENANCE = /^\/(admin|privacy\/?$|terms\/?$|zaak\/?$)/;
 
 /** One title per screen (WCAG 2.4.2); anything not listed keeps the default site title. */
 const TITLE_RULES: [RegExp, Key][] = [
@@ -105,6 +107,8 @@ const TITLE_RULES: [RegExp, Key][] = [
   [/^\/groups\/[^/]+\/date$/, "title.date"],
   [/^\/(groups\/[^/]+|plans)\/(plan|[^/]+)$/, "title.plan"],
   [/^\/settings$/, "title.settings"],
+  [/^\/points$/, "points.title"],
+  [/^\/zaak$/, "venue.title"],
   [/^\/help(\/[^/]+)?$/, "title.help"],
 ];
 
@@ -172,6 +176,7 @@ export function App({ onReady }: { onReady?: () => void }) {
       <Route path="/privacy" element={<Legal tab="privacy" />} />
       <Route path="/terms" element={<Legal tab="terms" />} />
       <Route path="/contact" element={<Contact />} />
+      <Route path="/zaak" element={<Venue />} />
 
       <Route path="/app" element={<Protected><Dashboard /></Protected>} />
       <Route path="/groups/new" element={<Protected account><CreateGroup /></Protected>} />
@@ -184,6 +189,7 @@ export function App({ onReady }: { onReady?: () => void }) {
       <Route path="/groups/:id/plan" element={<Protected><PlanView /></Protected>} />
       <Route path="/plans/:planId" element={<Protected><PlanView /></Protected>} />
       <Route path="/settings" element={<Protected account><Profile /></Protected>} />
+      <Route path="/points" element={<Protected account><Points /></Protected>} />
       <Route path="/help" element={<Protected account><Help /></Protected>} />
       <Route path="/help/:id" element={<Protected account><HelpTicket /></Protected>} />
 

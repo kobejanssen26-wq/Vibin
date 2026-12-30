@@ -35,6 +35,12 @@ describe("dictionaries", () => {
 // Exact strings the worker writes — see engine-run.ts, groups.ts, invites.ts,
 // votes.ts, messages.ts, dates.ts, admin-support.ts.
 const SERVER_SAMPLES = [
+  "Rain is expected: the plan is now Bowling De Kegel.",
+  "Your deal \"Free nachos\" was confirmed.",
+  "The plan is now Bowling De Kegel",
+  "Everyone chose the indoor option.",
+  "Rain expected tomorrow",
+  "Park Golf is outdoors. Have a look at the indoor places on your plan.",
   'Group "Team BBQ" created. Invite your crew!',
   "Swiping has started: 40 activities in the deck. Everyone needs to like the same one for it to match.",
   "Someone left the group.",
