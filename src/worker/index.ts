@@ -27,6 +27,9 @@ import activityRoutes from "./routes/activities";
 import voteRoutes from "./routes/votes";
 import dateRoutes from "./routes/dates";
 import planRoutes from "./routes/plans";
+import planExtraRoutes from "./routes/plan-extras";
+import pointsRoutes from "./routes/points";
+import dealRoutes from "./routes/deals";
 import messageRoutes from "./routes/messages";
 import reportRoutes from "./routes/reports";
 import eventRoutes from "./routes/events";
@@ -66,6 +69,7 @@ import mediaRoutes from "./routes/media";
 import goRoutes from "./routes/go";
 import contactRoutes from "./routes/contact";
 import waitlistRoutes from "./routes/waitlist";
+import venueRoutes from "./routes/venue";
 import adminSignupsRoutes from "./routes/admin-signups";
 import { DEFAULT_NOTICE, LANDING_JS, LANDING_JS_PATH, parseFlash, renderLanding } from "./lib/landing-page";
 import { attributionFrom, isProbablyBot, recordLandingView, refHost, userSignupCount } from "./lib/signups";
@@ -210,7 +214,9 @@ api.use("*", async (c, next) => {
     path === "/api/access" ||
     path === "/api/waitlist" ||
     path === "/api/waitlist/answers" ||
-    path.startsWith("/api/admin/")
+    path.startsWith("/api/admin/") ||
+    // companies confirm codes with their secret link, also while the site shows "coming soon"
+    path.startsWith("/api/zaak/")
   ) {
     return next();
   }
@@ -233,6 +239,7 @@ api.route("/go", goRoutes);
 api.route("/contact", contactRoutes);
 // Sign-ups from the public landing page (the "binnenkort" screen): open to everyone, also while the site is switched off.
 api.route("/waitlist", waitlistRoutes);
+api.route("/zaak", venueRoutes); // companies: check and confirm deal and reward codes (their own secret link, no account)
 
 /* -------------------------- Owner Command Center ------------------------- *
  * Registered BEFORE the app's `requireAuth` catch-all so `/api/admin/auth/*`
@@ -289,6 +296,9 @@ authed.route("/groups", voteRoutes);
 authed.route("/groups", dateRoutes);
 authed.route("/groups", messageRoutes);
 authed.route("/", planRoutes); // /groups/:id/matches, /groups/:id/plans, /plans/:id
+authed.route("/", planExtraRoutes); // on the plan page: deal, "we went", who books and drives, weather (/plans/:id/...)
+authed.route("/points", pointsRoutes);
+authed.route("/deals", dealRoutes);
 authed.route("/activities", activityRoutes);
 authed.route("/reports", reportRoutes);
 authed.route("/events", eventRoutes);

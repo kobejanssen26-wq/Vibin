@@ -580,12 +580,14 @@ const PURGE_CHUNK = 40; // ids per batch (D1 allows 100 bound values per stateme
 const PURGE_MAX_PER_CALL = 600; // keeps one request well under the Worker's query limit; the screen repeats the call
 
 const IN_USE = `(EXISTS (SELECT 1 FROM matches m WHERE m.activity_id = a.id) OR EXISTS (SELECT 1 FROM plans p WHERE p.activity_id = a.id))`;
+/** An activity a company deal points at is never erased (it stays hidden in the trash): the agreement has to remain traceable. */
+const NO_DEAL = `NOT EXISTS (SELECT 1 FROM deals x WHERE x.activity_id = a.id)`;
 
 /** What is in the trash, and exactly what emptying it would take along. Read-only. */
 async function trashPreview(env: Env, ids?: string[]) {
   const scope = ids?.length ? `AND a.id IN (${ph(ids.length)})` : "";
   const binds = ids?.length ? ids : [];
-  const base = `FROM owner_activity_decisions d JOIN activities a ON a.id = d.activity_id WHERE d.decision = 'delete' AND a.active = 0 ${scope}`;
+  const base = `FROM owner_activity_decisions d JOIN activities a ON a.id = d.activity_id WHERE d.decision = 'delete' AND a.active = 0 AND ${NO_DEAL} ${scope}`;
   const [tot, impact, sample] = await env.DB.batch([
     env.DB.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(${IN_USE}), 0) AS inUse ${base}`).bind(...binds),
     env.DB.prepare(
@@ -638,7 +640,7 @@ app.post("/swipe/trash/purge", async (c) => {
   const inUseClause = b.includeInUse ? "" : `AND NOT ${IN_USE}`;
   // ONLY what is in the trash: owner verdict 'delete' and not visible. Active/kept/later activities can never match.
   const eligible = `FROM owner_activity_decisions d JOIN activities a ON a.id = d.activity_id
-                     WHERE d.decision = 'delete' AND a.active = 0 ${scope} ${inUseClause}`;
+                     WHERE d.decision = 'delete' AND a.active = 0 AND ${NO_DEAL} ${scope} ${inUseClause}`;
 
   const count = (await c.env.DB.prepare(`SELECT COUNT(*) AS n ${eligible}`).bind(...selected).first<{ n: number }>())?.n ?? 0;
   if (count !== b.expectedCount) {

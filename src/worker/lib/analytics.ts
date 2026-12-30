@@ -37,7 +37,16 @@ export type EventName =
   | "client_error"
   | "server_error"
   | "activity_maps_fallback_clicked"
-  | "swipe_session_reset";
+  | "swipe_session_reset"
+  // group deals, points, "who does what" and the rainy-day swap
+  | "deal_viewed"
+  | "deal_invite_clicked"
+  | "deal_code_created"
+  | "deal_confirmed"
+  | "reward_redeemed"
+  | "visit_confirmed"
+  | "plan_booked"
+  | "plan_b_chosen";
 
 export interface TrackOpts {
   userId?: string | null;

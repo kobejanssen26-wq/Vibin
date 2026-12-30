@@ -42,7 +42,8 @@ export const withSession: MiddlewareHandler<Ctx> = async (c, next) => {
   // that the owner also happens to hold trip the app CSRF check on
   // /api/admin/* — those routes never read the normal session anyway.
   const path = new URL(c.req.url).pathname;
-  if (path.startsWith("/api/admin/") || SESSION_FREE_PATHS.has(path)) {
+  // The company pages have their own secret-link cookie and never read the normal session (routes/venue.ts).
+  if (path.startsWith("/api/admin/") || path.startsWith("/api/zaak/") || SESSION_FREE_PATHS.has(path)) {
     return next();
   }
 
