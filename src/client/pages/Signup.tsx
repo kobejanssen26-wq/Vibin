@@ -9,10 +9,11 @@ import { useLang } from "../lib/i18n";
 
 export function Signup() {
   const { t } = useLang();
-  const { signup } = useAuth();
+  const { signup, user } = useAuth();
   const nav = useNavigate();
   const loc = useLocation() as { state?: { from?: string } };
-  const [form, setForm] = useState({ displayName: "", email: "", password: "" });
+  // a guest keeps their name (and their groups and votes)
+  const [form, setForm] = useState({ displayName: user?.isGuest ? user.displayName : "", email: "", password: "" });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

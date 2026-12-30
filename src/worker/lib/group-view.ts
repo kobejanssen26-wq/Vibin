@@ -5,11 +5,13 @@ import {
   groupSettings,
   matches,
   profiles,
+  users,
 } from "../db/schema";
 import type { Group } from "../db/schema";
-import type { GroupDTO, GroupSettingsDTO } from "@shared/types";
+import type { GroupDTO, GroupMemberDTO, GroupSettingsDTO } from "@shared/types";
 import { toGroupMemberDTO } from "./dto";
 import { groupHasKnownDate } from "../engine/match";
+import { swipeCounts } from "./members";
 import type { CategoryId } from "@shared/constants";
 
 export function settingsToDTO(
@@ -44,9 +46,11 @@ export async function buildGroupDTO(
       m: groupMembers,
       displayName: profiles.displayName,
       avatarKey: profiles.avatarKey,
+      isGuest: users.isGuest,
     })
     .from(groupMembers)
     .innerJoin(profiles, eq(profiles.userId, groupMembers.userId))
+    .innerJoin(users, eq(users.id, groupMembers.userId))
     .where(
       and(
         eq(groupMembers.groupId, group.id),
@@ -55,11 +59,29 @@ export async function buildGroupDTO(
       ),
     );
 
+  const isCreator = group.creatorId === currentUserId;
+  const counts = await swipeCounts(db, group.id, memberRows.map((r) => r.m.userId));
   const members = memberRows
-    .map((r) =>
-      toGroupMemberDTO(r.m, { displayName: r.displayName, avatarKey: r.avatarKey }, currentUserId),
-    )
+    .map((r) => ({
+      ...toGroupMemberDTO(r.m, { displayName: r.displayName, avatarKey: r.avatarKey }, currentUserId),
+      isGuest: r.isGuest === 1,
+      swiped: counts.get(r.m.userId) ?? 0,
+      counts: r.m.status === "active" && (r.isGuest !== 1 || r.m.countedAt != null),
+      done: r.m.doneAt != null,
+      // only the organiser sees how someone came in and what they use
+      ...(isCreator ? { joinedVia: r.m.joinedVia ?? null, lastVia: r.m.lastVia ?? null } : {}),
+    }))
     .sort((a, b) => (a.role === "creator" ? -1 : b.role === "creator" ? 1 : a.joinedAt - b.joinedAt));
+  // two "Sara"s: each gets a colour of her own
+  const seen = new Map<string, number>();
+  for (const m of members as GroupMemberDTO[]) {
+    const k = m.displayName.trim().toLowerCase();
+    const n = seen.get(k) ?? 0;
+    if (n > 0) m.tone = n;
+    seen.set(k, n + 1);
+  }
+  const me = memberRows.find((r) => r.m.userId === currentUserId);
+  const viewerIsGuest = me?.isGuest === 1;
 
   const settingsRow = await db.query.groupSettings.findFirst({
     where: eq(groupSettings.groupId, group.id),
@@ -75,13 +97,16 @@ export async function buildGroupDTO(
     name: group.name,
     status: group.status,
     createdAt: group.createdAt,
-    isCreator: group.creatorId === currentUserId,
+    isCreator,
     memberCount: members.length,
     activeMemberCount: members.filter((m) => m.status === "active").length,
     settings: settingsToDTO(settingsRow),
     members,
-    inviteCode: invite?.code ?? null,
-    inviteUrl: invite ? `${appUrl}/join/${invite.code}` : null,
+    countingCount: members.filter((m) => m.counts).length,
+    expectedMembers: settingsRow?.expectedMembers ?? null,
+    // a guest can't invite others: sharing the link is the organiser's and the members' call
+    inviteCode: viewerIsGuest ? null : (invite?.code ?? null),
+    inviteUrl: invite && !viewerIsGuest ? `${appUrl}/join/${invite.code}` : null,
   };
 }
 

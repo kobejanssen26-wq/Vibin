@@ -10,6 +10,13 @@ import { getActiveLang } from "./i18n";
  */
 const NL: Record<string, string> = {
   "You need to sign in.": "Je moet inloggen.",
+  "This browser is already used by another guest.": "Deze browser wordt al door een andere gast gebruikt.",
+  "Make an account to do this.": "Maak een account om dit te doen.",
+  "You're already signed in.": "Je bent al ingelogd.",
+  "Fill in your first name.": "Vul je voornaam in.",
+  "Pick another name.": "Kies een andere naam.",
+  "This personal link doesn't work any more.": "Deze persoonlijke link werkt niet meer.",
+  "Use a real e-mail address.": "Gebruik een echt e-mailadres.",
   "You don't have access to this.": "Je hebt hier geen toegang toe.",
   "Not found.": "Niet gevonden.",
   "Too many requests. Slow down a little.": "Te veel verzoeken. Doe het even rustiger aan.",

@@ -275,12 +275,16 @@ export function Avatar({
   url,
   size = 40,
   className = "",
+  tone = 0,
 }: {
   name: string;
   url?: string | null;
   size?: number;
   className?: string;
+  /** > 0 for a second, third … person with the same first name */
+  tone?: number;
 }) {
+  const colour = ["bg-brand-500", "bg-rose-600", "bg-emerald-700", "bg-purple-600", "bg-orange-700"][tone % 5];
   const s = { width: size, height: size, fontSize: size * 0.38 };
   const ini = name
     .trim()
@@ -292,7 +296,7 @@ export function Avatar({
   const initials = (
     <span
       style={s}
-      className={`grid shrink-0 place-items-center rounded-full bg-brand-500 font-bold text-white ${className}`}
+      className={`grid shrink-0 place-items-center rounded-full ${colour} font-bold text-white ${className}`}
       aria-label={name}
     >
       {ini}

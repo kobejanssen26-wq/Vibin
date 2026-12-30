@@ -79,6 +79,26 @@ function Privacy() {
         text label or coordinates you enter for a group. We do not sell personal
         data and we do not use third-party advertising trackers.
       </P>
+      <H>Voting without an account (guests)</H>
+      <P>
+        If you join a group through an invite link without an account, we store
+        the first name you type, your swipes and date votes, and a session cookie
+        so this browser recognises you. Your personal link is stored only as an
+        unreadable code. If you leave an e-mail address, we use it to send you
+        your link and, once you have confirmed it, messages about your group.
+        A guest who is not seen for 30 days loses the name and address; the votes
+        stay, without them. You can also delete your data yourself from the menu.
+      </P>
+      <H>How people use VIBIN</H>
+      <P>
+        To improve VIBIN we record what happens in the product: that an invite
+        link was opened, that someone joined, the number of swipes, when a round
+        was finished, whether someone made an account, and whether this was done
+        through an invite link, the website or the app. The organiser of a group
+        sees for each member the name, how far they are and which of those three
+        they use. We do not record IP addresses, device fingerprints or precise
+        location for this.
+      </P>
       <H>Waiting list and business enquiries</H>
       <P>
         If you put your email address on the waiting list on our home page, we

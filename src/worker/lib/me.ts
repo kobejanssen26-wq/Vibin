@@ -12,6 +12,7 @@ export async function loadMe(db: DB, userId: string): Promise<Me> {
       email: users.email,
       emailVerifiedAt: users.emailVerifiedAt,
       role: users.role,
+      isGuest: users.isGuest,
       displayName: profiles.displayName,
       avatarKey: profiles.avatarKey,
       age: profiles.age,
@@ -27,7 +28,9 @@ export async function loadMe(db: DB, userId: string): Promise<Me> {
 
   return {
     id: row.id,
-    email: row.email,
+    // a guest's address is a placeholder: never show it
+    email: row.isGuest ? "" : row.email,
+    isGuest: row.isGuest === 1,
     emailVerified: row.emailVerifiedAt != null,
     role: row.role,
     displayName: row.displayName,
