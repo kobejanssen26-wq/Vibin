@@ -108,24 +108,42 @@ jobs:
     steps:
       - name: Automatic deploy is not set up
         if: env.HAS_CLOUDFLARE_SECRETS != 'true'
-        run: echo "::notice title=Deploy skipped::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not set in the production environment. Tests passed; deploy with deploy.bat, or add the two secrets to deploy automatically from here."
+        env:
+          TOKEN_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          ACCOUNT_SET: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: echo "::notice title=Deploy skipped::CLOUDFLARE_API_TOKEN set - $TOKEN_SET, CLOUDFLARE_ACCOUNT_ID set - $ACCOUNT_SET (both must be environment secrets of the environment production). Tests passed; deploy with deploy.bat, or fix the secrets (the Roll-out check workflow shows what is missing) to deploy automatically from here."
 
       - uses: actions/checkout@v4
         if: env.HAS_CLOUDFLARE_SECRETS == 'true'
-      - uses: actions/setup-node@v4
+
+      # Only the newest version of main is ever rolled out. Runs wait in line (see "concurrency" above), and "Re-run" on an old run would
+      # otherwise put an OLDER version live over a newer one. When main has moved on, this run stops here and the newest run rolls out.
+      - name: Is this still the newest version of main?
+        id: fresh
         if: env.HAS_CLOUDFLARE_SECRETS == 'true'
+        run: |
+          git fetch --depth=1 origin main
+          if [ "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" ]; then
+            echo "newest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "newest=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Roll-out skipped::main has moved on since this run started. The run of the newest commit rolls that one out instead."
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.fresh.outputs.newest == 'true'
         with:
           node-version: 20
           cache: npm
       - run: npm ci
-        if: env.HAS_CLOUDFLARE_SECRETS == 'true'
+        if: steps.fresh.outputs.newest == 'true'
       - run: npm run build
-        if: env.HAS_CLOUDFLARE_SECRETS == 'true'
+        if: steps.fresh.outputs.newest == 'true'
 
       # The way back if a migration turns out to be a mistake: this prints the database's restore point (Time Travel bookmark) in the log
       # *before* anything is changed. `wrangler d1 time-travel restore vibin-db --bookmark=...` puts the database back to exactly this moment.
       - name: Note the database restore point (Time Travel)
-        if: env.HAS_CLOUDFLARE_SECRETS == 'true'
+        if: steps.fresh.outputs.newest == 'true'
         continue-on-error: true
         uses: cloudflare/wrangler-action@v3
         with:
@@ -134,7 +152,7 @@ jobs:
           command: d1 time-travel info vibin-db
 
       - name: Apply D1 migrations
-        if: env.HAS_CLOUDFLARE_SECRETS == 'true'
+        if: steps.fresh.outputs.newest == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -142,7 +160,7 @@ jobs:
           command: d1 migrations apply vibin-db --remote
 
       - name: Deploy Worker + assets
-        if: env.HAS_CLOUDFLARE_SECRETS == 'true'
+        if: steps.fresh.outputs.newest == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -150,7 +168,7 @@ jobs:
           command: deploy
 
       - name: Check that the live site answers
-        if: env.HAS_CLOUDFLARE_SECRETS == 'true'
+        if: steps.fresh.outputs.newest == 'true'
         run: |
           for i in 1 2 3 4 5 6; do
             curl -sf https://vibin.be/api/health && exit 0

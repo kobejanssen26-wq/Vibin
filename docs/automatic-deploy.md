@@ -20,7 +20,9 @@
    - naam `CLOUDFLARE_API_TOKEN`, waarde: de sleutel uit stap 1;
    - naam `CLOUDFLARE_ACCOUNT_ID`, waarde: het *Account ID* van je Cloudflare-account (staat in de adresbalk na `dash.cloudflare.com/`, en op het overzicht van je account).
 
-De eerstvolgende wijziging in `main` wordt dan vanzelf live gezet. Wil je dat meteen testen: GitHub → **Actions** → de nieuwste run → **Re-run all jobs**.
+Controleren in 20 seconden: GitHub → **Actions** → **Roll-out check** (links in de lijst) → **Run workflow**. Die zegt per regel *yes* of *NO* (staan de twee geheimen er, accepteert Cloudflare de sleutel, kan hij bij Workers, de database en de opslag?) en wat er mist.
+
+De eerstvolgende wijziging in `main` wordt dan vanzelf live gezet. Wil je dat meteen testen: GitHub → **Actions** → de nieuwste run → **Re-run all jobs**. (Een oudere run opnieuw starten zet niets live: alleen de nieuwste versie van `main` wordt ooit uitgerold.)
 
 ## Wat er bij elke wijziging gebeurt
 

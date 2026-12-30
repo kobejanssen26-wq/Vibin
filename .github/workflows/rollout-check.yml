@@ -1,0 +1,58 @@
+name: Roll-out check
+
+# A quick check (about 20 seconds) that the automatic roll-out is set up right: are the two secrets there, does Cloudflare accept the key,
+# and can the key reach what the roll-out needs? It only READS, and it prints yes / NO answers and lengths, never a secret.
+# Run it by hand: GitHub -> Actions -> "Roll-out check" -> Run workflow (docs/automatic-deploy.md). It also runs once whenever this file changes.
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/rollout-check.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Is the automatic roll-out set up?
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Are the two secrets there?
+        run: |
+          echo "CLOUDFLARE_API_TOKEN present:  $([ -n "$CF_TOKEN" ] && echo yes || echo NO)   (length ${#CF_TOKEN}; a Cloudflare key is normally 40 long)"
+          echo "CLOUDFLARE_ACCOUNT_ID present: $([ -n "$CF_ACCOUNT" ] && echo yes || echo NO)   (length ${#CF_ACCOUNT}; an account id is 32 long)"
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "::error title=A secret is missing::It has to be an environment secret of the environment named exactly production (Settings > Environments > production), with exactly this name. See docs/automatic-deploy.md, step 2."
+            exit 1
+          fi
+
+      - name: Does Cloudflare accept the key, and can it reach what the roll-out needs?
+        run: |
+          # ask <path>: asks Cloudflare and prints "yes" or "NO: <reason>"; the answer itself is never printed
+          ask() {
+            curl -s -m 30 -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4$1" | python3 -c '
+          import sys, json
+          try:
+              d = json.load(sys.stdin)
+          except Exception:
+              print("NO: no usable answer")
+              sys.exit()
+          print("yes" if d.get("success") else "NO: " + "; ".join(e.get("message", "") for e in d.get("errors", []))[:150])
+          '
+          }
+          bad=0
+          show() { printf '%-32s %s\n' "$1" "$2"; case "$2" in yes) ;; *) bad=1 ;; esac; }
+          user=$(ask /user/tokens/verify); account=$(ask "/accounts/$CF_ACCOUNT/tokens/verify")
+          if [ "$user" = yes ] || [ "$account" = yes ]; then show "key is valid and active" yes; else show "key is valid and active" "$user"; fi
+          show "can reach Workers scripts" "$(ask "/accounts/$CF_ACCOUNT/workers/scripts")"
+          show "can reach D1 databases" "$(ask "/accounts/$CF_ACCOUNT/d1/database")"
+          show "can reach KV storage" "$(ask "/accounts/$CF_ACCOUNT/storage/kv/namespaces")"
+          show "can read the account" "$(ask "/accounts/$CF_ACCOUNT")"
+          if [ "$bad" = 1 ]; then
+            echo "::error title=Not ready yet::At least one line above says NO. The key needs these account rights: Workers Scripts Edit, D1 Edit, Workers KV Storage Edit, Account Settings Read, and the Account ID must be the one of the Cloudflare account that holds vibin."
+            exit 1
+          fi
+          echo "All good: the next change in main rolls out by itself."

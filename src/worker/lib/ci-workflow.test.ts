@@ -8,6 +8,7 @@ import path from "node:path";
  */
 const text = readFileSync(path.resolve(process.cwd(), ".github/workflows/ci.yml"), "utf8");
 const deploy = text.slice(text.indexOf("\n  deploy:"));
+const check = readFileSync(path.resolve(process.cwd(), ".github/workflows/rollout-check.yml"), "utf8");
 
 describe("the roll-out workflow", () => {
   it("never cancels a run on main: a roll-out that has started must finish", () => {
@@ -32,9 +33,33 @@ describe("the roll-out workflow", () => {
     expect(check).toBeGreaterThan(ship);
   });
 
+  it("only ever rolls out the newest version of main: every Cloudflare step waits for the check that main has not moved on", () => {
+    expect(deploy).toContain("id: fresh");
+    expect(deploy).toContain("git fetch --depth=1 origin main");
+    expect(deploy).toContain('"$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"');
+    const steps = deploy.split("\n      - ").slice(1);
+    const cloudflare = steps.filter((s) => s.includes("cloudflare/wrangler-action@v3"));
+    expect(cloudflare).toHaveLength(3);
+    for (const s of cloudflare) expect(s).toContain("if: steps.fresh.outputs.newest == 'true'");
+    // the build and the live check hang on the same check; only the checkout, the check itself and the notice hang on the secrets alone
+    const onlySecrets = steps.filter((s) => s.includes("if: env.HAS_CLOUDFLARE_SECRETS"));
+    expect(onlySecrets).toHaveLength(3);
+  });
+
   it("only skips itself (with a notice) while the two secrets are missing, and only reads the repository", () => {
     expect(deploy).toContain("HAS_CLOUDFLARE_SECRETS: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}");
     expect(text).toMatch(/permissions:\s*\n\s+contents: read/);
     expect(text).not.toMatch(/echo[^\n]*secrets\./);
+  });
+
+  it("the roll-out check only reads and never prints a secret", () => {
+    expect(check).not.toMatch(/-X\s*(POST|PUT|PATCH|DELETE)/i);
+    expect(check).not.toMatch(/--data|-d\s+['"]/);
+    // every use of the key is the sign-in header, a yes/no test or a length: never its value on the screen
+    for (const line of check.split("\n").filter((l) => /CF_TOKEN|CF_ACCOUNT/.test(l))) {
+      const harmless = /\$\{#CF_(TOKEN|ACCOUNT)\}|\[ -[nz] "\$CF_(TOKEN|ACCOUNT)" \]|Authorization: Bearer \$CF_TOKEN|\/accounts\/\$CF_ACCOUNT|^\s+CF_(TOKEN|ACCOUNT): \$\{\{ secrets\.CLOUDFLARE_(API_TOKEN|ACCOUNT_ID) \}\}$/;
+      expect(line, line).toMatch(harmless);
+    }
+    expect(check).toContain("environment: production");
   });
 });
