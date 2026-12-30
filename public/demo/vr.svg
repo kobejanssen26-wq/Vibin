@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-label="Illustration of a virtual reality headset">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1f4b"/>
+      <stop offset="0.55" stop-color="#3b2a78"/>
+      <stop offset="1" stop-color="#d9537c"/>
+    </linearGradient>
+    <linearGradient id="visor" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7ef0ff"/>
+      <stop offset="1" stop-color="#8a6bff"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="600" fill="url(#bg)"/>
+  <g stroke="#ffffff" stroke-opacity="0.22" stroke-width="2" fill="none">
+    <path d="M0 470 H900 M0 510 H900 M0 560 H900"/>
+    <path d="M450 440 L60 600 M450 440 L260 600 M450 440 L450 600 M450 440 L640 600 M450 440 L840 600"/>
+  </g>
+  <circle cx="170" cy="140" r="38" fill="#c6f432" fill-opacity="0.9"/>
+  <circle cx="760" cy="190" r="18" fill="#ffd166"/>
+  <path d="M690 80 l26 46 h-52 z" fill="#7ef0ff" fill-opacity="0.85"/>
+  <path d="M190 330 C 250 210, 650 210, 710 330" fill="none" stroke="#f4f4fb" stroke-width="30" stroke-linecap="round"/>
+  <rect x="220" y="225" width="460" height="230" rx="96" fill="#f4f4fb"/>
+  <rect x="258" y="262" width="384" height="138" rx="69" fill="#14163a"/>
+  <path d="M300 300 C 330 278, 400 276, 430 292" stroke="url(#visor)" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <circle cx="352" cy="340" r="34" fill="url(#visor)" fill-opacity="0.9"/>
+  <circle cx="548" cy="340" r="34" fill="url(#visor)" fill-opacity="0.9"/>
+  <path d="M410 455 C 430 425, 470 425, 490 455 z" fill="#3b2a78"/>
+</svg>

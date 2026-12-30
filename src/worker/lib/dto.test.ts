@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toActivityDTO } from "./dto";
+import { toActivityDTO, venueCredit } from "./dto";
 import type { Activity } from "../db/schema";
 
 /** Minimal valid Activity row, overridable per test — mirrors the columns
@@ -256,5 +256,16 @@ describe("toActivityDTO — specific subcategory badge beats the broad category 
     const dto = toActivityDTO(activityFixture({ categoryId: "sport", subcategory: null }));
     expect(dto.categoryLabel).toBe("Sport");
     expect(dto.categoryIcon).toBe("🏅");
+  });
+});
+
+describe("photo credits", () => {
+  it("a photo from the venue's own website names that website and links to it", () => {
+    expect(venueCredit("Official website (static.wixstatic.com)", "https://www.art-forum.be/", "https://static.wixstatic.com/media/a.jpg")).toEqual({ text: "Photo: art-forum.be", url: "https://www.art-forum.be/" });
+    expect(venueCredit("Official website (project13.be)", null, "https://project13.be/wp-content/x.jpg")).toEqual({ text: "Photo: project13.be", url: "https://project13.be" });
+    expect(venueCredit("Wikimedia Commons", "https://x.be", "https://upload.wikimedia.org/a.jpg")).toBeNull();
+    expect(venueCredit(null, "https://x.be", "https://x.be/a.jpg")).toBeNull();
+    const dto = toActivityDTO(activityFixture({ imageUrl: "https://venue.be/p.jpg", imageSource: "Official website (venue.be)", imageAttribution: null, websiteUrl: "https://venue.be/" }));
+    expect([dto.imageAttribution, dto.imageCreditUrl]).toEqual(["Photo: venue.be", "https://venue.be/"]);
   });
 });

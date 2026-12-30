@@ -3,6 +3,7 @@ import { usePoll } from "../lib/usePoll";
 import { api } from "../lib/api";
 import { Avatar } from "./ui";
 import { IconSend } from "./icons";
+import { ReportButton } from "./ReportButton";
 import { relativeTime } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { localizeServerText } from "../lib/server-text";
@@ -100,17 +101,18 @@ export function GroupChat({
                     </p>
                   )}
                   <p
-                    className={`inline-block px-3.5 py-2 text-sm leading-relaxed ${
+                    className={`inline-block px-3.5 py-2 text-sm leading-relaxed ${m.meta.removed === true ? "italic opacity-70 " : ""}${
                       m.isYou
                         ? "rounded-2xl rounded-br-md bg-brand-500 text-white"
                         : "rounded-2xl rounded-bl-md border border-paper-line bg-paper-card text-navy"
                     }`}
                   >
-                    {m.body}
+                    {m.meta.removed === true ? localizeServerText(m.body) : m.body}
                   </p>
-                  <p className="mt-1 px-1 text-[10px] text-navy-400">
-                    {relativeTime(m.createdAt)}
-                  </p>
+                  <div className="flex items-center gap-1 px-1 text-[10px] text-navy-400">
+                    <span>{relativeTime(m.createdAt)}</span>
+                    {!m.isYou && m.meta.removed !== true && <ReportButton targetType="message" targetId={m.id} label={t("chat.report")} modalTitle={t("chat.reportTitle")} />}
+                  </div>
                 </div>
               </div>
             ),

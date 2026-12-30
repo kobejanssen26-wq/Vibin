@@ -2,7 +2,7 @@
  * The catalogue rules the owner asked for, as the app serves them (API, on a throw-away local copy, never production):
  *
  * [1] no photo of the venue itself, no card: a stock picture, an empty picture and no picture are never dealt, listed or swiped
- * [2] "Who's coming?": the youngest person in a group decides which activities are dealt (and the setting is checked)
+ * [2] "Who's coming?": the youngest person in a group decides which activities are dealt (and the setting is checked), alcohol included
  * [3] the same, changed while the group is already swiping
  * [4] retired categories are not offered
  *
@@ -89,6 +89,19 @@ async function main() {
   }
   const none = await deck(U, { youngestAge: null });
   ok("no age chosen: no filter (all five)", none.ids.join() === "own1,own2,own3,own4,own5" && none.settings.data?.group?.settings?.youngestAge === null, none.ids);
+  // alcohol without a minimum age in the data: its kind decides for a group with someone under age
+  h.sql(
+    [act("wine1", "Wijngaard Test"), act("gin1", "Gin Atelier"), act("casino1", "Circus Casino Test")].join("\n") +
+      `UPDATE activities SET subcategory = 'Wine tasting' WHERE id = 'wine1'; UPDATE activities SET subcategory = 'Gin tasting' WHERE id = 'gin1';`,
+  );
+  const extra = async (age) => (await deck(U, { youngestAge: age })).ids.filter((i) => /wine1|gin1|casino1/.test(i)).join();
+  ok("with a 12-year-old: no wine and no spirits", (await extra(12)) === "", await extra(12));
+  ok("with a 16-year-old: wine yes, spirits no", (await extra(16)) === "wine1", await extra(16));
+  ok("adults only: both", (await extra(18)) === "gin1,wine1", await extra(18));
+  ok("no age chosen: both (the venue checks ages at the door)", (await extra(null)) === "gin1,wine1", await extra(null));
+  const casinoList = await U("GET", "/activities?limit=100");
+  ok("a casino is never dealt or listed, whatever its photo", !(await deck(U, { youngestAge: 18 })).ids.includes("casino1") && !casinoList.data.activities.some((a) => a.id === "casino1"));
+  h.sql(`DELETE FROM activities WHERE id IN ('wine1','gin1','casino1')`);
   const omitted = await deck(U, {});
   ok("an app that does not send the setting (an older screen) is not refused", omitted.settings.status === 200, omitted.settings.status);
   for (const bad of [7, 0, 1.5, -3, 99, "12", true, {}, []]) {

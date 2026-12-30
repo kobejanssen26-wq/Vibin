@@ -48,8 +48,9 @@ jobs:
           # local D1 (workerd "statementCache" error) before a single test has run.
           npm run db:seed:local
           # Production has structured opening hours (backfilled from the OSM cache, which CI doesn't have).
-          # Give the one venue the "smart time availability" test uses its real hours (Mo-Sa 13:00-01:00, Su 13:00-00:00).
-          npx wrangler d1 execute vibin-db --local --command "UPDATE activities SET opening_hours = '{\"Mon\":\"13:00-01:00\",\"Tue\":\"13:00-01:00\",\"Wed\":\"13:00-01:00\",\"Thu\":\"13:00-01:00\",\"Fri\":\"13:00-01:00\",\"Sat\":\"13:00-01:00\",\"Sun\":\"13:00-00:00\"}' WHERE title = 'Bowling Leuven'"
+          # Give the one venue the "smart time availability" test uses its real hours (Mo-Sa 13:00-01:00, Su 13:00-00:00),
+          # and a stand-in photo: users only see places with a photo of their own (lib/visibility.ts), so without one those checks are skipped.
+          npx wrangler d1 execute vibin-db --local --command "UPDATE activities SET opening_hours = '{\"Mon\":\"13:00-01:00\",\"Tue\":\"13:00-01:00\",\"Wed\":\"13:00-01:00\",\"Thu\":\"13:00-01:00\",\"Fri\":\"13:00-01:00\",\"Sat\":\"13:00-01:00\",\"Sun\":\"13:00-00:00\"}', image_url = COALESCE(NULLIF(image_url, ''), '/og.png'), image_is_generic = 0 WHERE title = 'Bowling Leuven'"
           npx wrangler dev --port 8787 --local &
           for i in $(seq 1 40); do
             curl -sf http://127.0.0.1:8787/api/health && break
@@ -76,6 +77,10 @@ jobs:
       # Boots its own staging-mode `wrangler dev` on :8806 (rate limits on, nothing is sent anywhere).
       - name: Whole-site security suite
         run: node tests/web-security.mjs
+
+      # Reporting, removing content and suspending accounts (EU Digital Services Act art. 16 and 17). Boots its own `wrangler dev` on :8906.
+      - name: Reporting and moderation suite
+        run: node tests/moderation.mjs
 
   deploy:
     name: Deploy to Cloudflare

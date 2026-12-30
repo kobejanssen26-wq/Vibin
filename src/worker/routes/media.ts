@@ -13,9 +13,9 @@ const app = new Hono<Ctx>();
  * A real, specific photo of one activity's exact location, sourced from
  * Google's Street View Static API — server-side only, so GOOGLE_MAPS_API_KEY
  * never reaches the browser (it's never in a URL a client sees, unlike a
- * redirect would leak it). Cached hard at Cloudflare's edge (a given
- * coordinate's street view doesn't change day to day), so after the first
- * viewer in a region, this stops costing API calls entirely.
+ * redirect would leak it). Nothing is stored on our side: the Google Maps
+ * Platform terms do not allow caching its content. The viewer's own browser may
+ * keep it for an hour. (Each view after that costs an API call, hence the limit.)
  *
  * Only serves activities the backfill has already confirmed have real
  * coverage (image_source = 'Google Street View' on that row) — this is a
@@ -30,12 +30,6 @@ app.get("/streetview/:id", async (c) => {
   if (!c.env.GOOGLE_MAPS_API_KEY) throw notFound();
   rateLimitLocal("streetview", clientIp(c.req.raw), 60, 60, c.env);
   const id = c.req.param("id");
-  // Every upstream call is billed by Google. The edge cache is keyed on the activity ONLY, so a query string
-  // (?x=1, ?x=2, ...) can't be used to pay for the same picture over and over.
-  const cache = (caches as unknown as { default: Cache }).default;
-  const cacheKey = new Request(new URL(`/api/media/streetview/${encodeURIComponent(id)}`, c.req.url).toString());
-  const cached = await cache.match(cacheKey);
-  if (cached) return cached;
   const db = createDb(c.env);
   const a = await db.query.activities.findFirst({
     where: eq(activities.id, id),
@@ -50,15 +44,13 @@ app.get("/streetview/:id", async (c) => {
     `https://maps.googleapis.com/maps/api/streetview?size=1280x800&fov=90&location=${lat},${lng}&key=${c.env.GOOGLE_MAPS_API_KEY}`,
   );
   if (!upstream.ok || !upstream.body) throw notFound();
-  const response = new Response(upstream.body, {
+  return new Response(upstream.body, {
     headers: {
       "content-type": upstream.headers.get("content-type") ?? "image/jpeg",
-      "cache-control": "public, max-age=31536000, immutable",
+      "cache-control": "private, max-age=3600",
       "x-content-type-options": "nosniff",
     },
   });
-  c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
-  return response;
 });
 
 /**

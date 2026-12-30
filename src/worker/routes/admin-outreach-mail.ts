@@ -20,16 +20,7 @@ import { parseBody } from "../lib/validate";
 import { buildFooter, messageHash, sha256Hex, signOptOut, type Reason } from "../lib/outreach-core";
 import { messageContext, prepareDraft } from "../lib/outreach-draft";
 import { liveReadiness, loadConfig } from "../lib/outreach-config";
-import {
-  approveMessage,
-  checkMessage,
-  optOutUrl,
-  drainCampaigns,
-  warmMx,
-  sendTestEmail,
-  sendMessageNow,
-  type Actor,
-} from "../lib/outreach-send";
+import { approveMessage, checkMessage, optOutUrl, drainCampaigns, warmMx, sendTestEmail, sendMessageNow, type Actor, privacyUrl } from "../lib/outreach-send";
 import { pageParam } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
@@ -94,6 +85,7 @@ async function fullText(env: Env, row: MsgRow, identity: string): Promise<string
     identity,
     sourceUrl: row.c_src,
     optoutUrl: optOutUrl(env, token || "…"),
+    privacyUrl: privacyUrl(env),
   });
   return `${row.body_text}\n${footer}`;
 }

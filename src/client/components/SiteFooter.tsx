@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Wordmark } from "./Logo";
 import { useLang, LANGUAGES } from "../lib/i18n";
+import { companyLine, CONTACT } from "@shared/company";
 import { IconGlobe } from "./icons";
 
 /**
@@ -41,9 +42,23 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col items-center gap-4 border-t border-paper-line pt-6 sm:flex-row sm:justify-between">
-          <p className="text-xs text-navy-400">
-            © {new Date().getFullYear()} VIBIN. {t("footer.rights")}
-          </p>
+          <div className="text-xs leading-relaxed text-navy-500">
+            <p>
+              © {new Date().getFullYear()} VIBIN. {t("footer.rights")}
+            </p>
+            <p>
+              {companyLine() && `${companyLine()} · `}
+              <a className="underline" href={`mailto:${CONTACT.general}`}>
+                {CONTACT.general}
+              </a>
+            </p>
+            <p>
+              {t("footer.osm")}{" "}
+              <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+                © OpenStreetMap contributors
+              </a>
+            </p>
+          </div>
           <div className="flex items-center gap-4">
             <LanguageSwitcher />
             <Link to="/login" className="inline-flex min-h-[44px] items-center px-2 text-xs font-semibold text-navy-500 hover:text-navy">

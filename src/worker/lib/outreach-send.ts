@@ -47,6 +47,8 @@ export function optOutUrl(env: Env, token: string): string {
   return `${env.APP_URL.replace(/\/$/, "")}/optout/${token}`;
 }
 
+export const privacyUrl = (env: Env): string => `${env.APP_URL.replace(/\/$/, "")}/privacy?lang=nl`;
+
 /** Suppressed if the exact address, its domain or its registrable domain is listed. */
 export async function isSuppressed(env: Env, email: string): Promise<boolean> {
   const e = normalizeEmail(email);
@@ -331,6 +333,7 @@ export async function sendMessageNow(
     identity: config.senderIdentity,
     sourceUrl: row.c_src,
     optoutUrl: optOutUrl(env, token || "niet-beschikbaar-in-test"),
+    privacyUrl: privacyUrl(env),
   });
   let text = `${row.body_text}\n${footer}`;
   const optoutLink = optOutUrl(env, token || "niet-beschikbaar-in-test");
@@ -357,7 +360,7 @@ export async function sendMessageNow(
     replyTo: config.replyTo || config.contactAddress || config.fromEmail,
     subject,
     text,
-    html: buildHtml({ body: row.body_text, identity: config.senderIdentity, optoutUrl: optoutLink, banner }),
+    html: buildHtml({ body: row.body_text, identity: config.senderIdentity, sourceUrl: row.c_src, optoutUrl: optoutLink, privacyUrl: privacyUrl(env), banner }),
     headers: token
       ? {
           "List-Unsubscribe": `<${optOutUrl(env, token)}>${config.contactAddress ? `, <mailto:${config.contactAddress}?subject=stop>` : ""}`,

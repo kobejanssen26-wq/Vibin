@@ -15,6 +15,7 @@ export function Signup() {
   const [form, setForm] = useState({ displayName: "", email: "", password: "" });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -72,21 +73,24 @@ export function Signup() {
           value={form.password}
           onChange={(e) => setForm({ ...form, password: e.target.value })}
         />
-        {err && <p className="text-sm font-medium text-danger-600">{err}</p>}
+        <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-navy-500">
+          <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-brand-500" />
+          <span>
+            {t("auth.signup.terms")}{" "}
+            <Link to="/terms" className="font-semibold underline">
+              {t("auth.signup.termsLink")}
+            </Link>
+            . {t("auth.signup.and")}{" "}
+            <Link to="/privacy" className="font-semibold underline">
+              {t("auth.signup.privacyLink")}
+            </Link>
+            .
+          </span>
+        </label>
+        {err && <p role="alert" className="text-sm font-medium text-danger-600">{err}</p>}
         <Button type="submit" loading={busy} className="w-full">
           {t("auth.signup.submit")}
         </Button>
-        <p className="text-center text-xs text-navy-400">
-          {t("auth.signup.terms")}{" "}
-          <Link to="/terms" className="underline">
-            {t("auth.signup.termsLink")}
-          </Link>{" "}
-          {t("auth.signup.and")}{" "}
-          <Link to="/privacy" className="underline">
-            {t("auth.signup.privacyLink")}
-          </Link>
-          .
-        </p>
       </form>
     </AuthLayout>
   );

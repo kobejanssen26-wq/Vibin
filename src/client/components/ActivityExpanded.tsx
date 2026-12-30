@@ -1,3 +1,4 @@
+import { PhotoCredit } from "./PhotoCredit";
 import { DescriptionCredit } from "./DescriptionCredit";
 import { useEffect, useState } from "react";
 import { Overlay } from "./Overlay";
@@ -117,14 +118,7 @@ export function ActivityExpanded({
             <span className="chip absolute left-3 top-3 border-white/20 bg-white/90 backdrop-blur">
               {a.categoryIcon} {a.categoryLabel}
             </span>
-            {a.imageAttribution && (
-              <span
-                className="absolute bottom-2 right-3 max-w-[70%] truncate rounded bg-navy/45 px-1.5 py-0.5 text-[10px] font-medium text-white/80"
-                title={a.imageAttribution}
-              >
-                {a.imageAttribution}
-              </span>
-            )}
+            <PhotoCredit text={a.imageAttribution} url={a.imageCreditUrl} className="absolute bottom-2 right-3 max-w-[70%]" />
           </div>
 
           <div className="p-4">
@@ -200,6 +194,14 @@ export function ActivityExpanded({
           </div>
 
             <p className="mt-4 text-xs text-navy-400">{localizeNote(a.availabilityNote)}</p>
+            {a.source === "osm" && (
+              <p className="mt-1 text-xs text-navy-400">
+                {t("footer.osm")}{" "}
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">
+                  © OpenStreetMap
+                </a>
+              </p>
+            )}
           </div>
         </div>
 

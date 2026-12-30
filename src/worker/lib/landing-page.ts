@@ -22,6 +22,7 @@
  * Everything a visitor can influence (the owner's notice, the flash message, the advertisement tags, the referrer) passes through `esc()`
  * or a whitelist before it reaches the HTML.
  */
+import { companyLine } from "@shared/company";
 import { CONTACT_EMAIL, socialProofText, type Attribution } from "./signups";
 import { copyFor, DEFAULT_LANG, fill, INTEREST_KEYS, LANG_LABEL, LANGS, OG_LOCALE, type Lang, type LandingCopy } from "./landing-i18n";
 
@@ -124,7 +125,8 @@ const successBusiness = (c: LandingCopy): string =>
   `<div class="ok" role="status" tabindex="-1"><p class="ok-title">${tx(c.bizOkTitle)}</p><p>${tx(c.bizOkText)}</p></div>`;
 
 /** "…read our <a>privacy statement</a>." */
-const withPrivacy = (text: string, c: LandingCopy): string => tx(text).replace("{privacy}", `<a href="/privacy">${tx(c.privacy)}</a>`);
+const legalHref = (page: "privacy" | "terms", lang: Lang): string => `/${page}${lang === DEFAULT_LANG ? "" : `?lang=${lang}`}`;
+const withPrivacy = (text: string, c: LandingCopy, lang: Lang): string => tx(text).replace("{privacy}", `<a href="${legalHref("privacy", lang)}">${tx(c.privacy)}</a>`);
 
 /** The e-mail form. */
 function userBox(o: LandingOptions, c: LandingCopy): string {
@@ -139,7 +141,7 @@ ${hidden("user", o.attribution, o.referrer, o.lang, c)}
 <label class="sr" for="email">${tx(c.emailLabel)}</label>
 <div class="row"><input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="${tx(c.emailPlaceholder)}" required maxlength="254" aria-describedby="email-msg"><button class="btn" type="submit">${tx(c.button)}</button></div>
 <p class="msg${err ? " err" : ""}" id="email-msg" ${err ? 'role="alert"' : 'aria-live="polite"'}>${esc(err)}</p>
-<p class="fine">${withPrivacy(c.fine, c)}</p>${proof ? `\n<p class="fine">${tx(proof)}.</p>` : ""}
+<p class="fine">${withPrivacy(c.fine, c, o.lang)}</p>${proof ? `\n<p class="fine">${tx(proof)}.</p>` : ""}
 </form></div>`;
 }
 
@@ -160,7 +162,7 @@ ${hidden("business", o.attribution, o.referrer, o.lang, c)}
 <label class="l" for="biz-message">${tx(c.bizMessage)}${opt}</label><textarea id="biz-message" name="message" maxlength="2000" rows="3"></textarea>
 <p class="msg${err ? " err" : ""}" id="biz-msg" ${err ? 'role="alert"' : 'aria-live="polite"'}>${esc(err)}</p>
 <button class="btn" type="submit">${tx(c.bizButton)}</button>
-<p class="fine">${withPrivacy(c.bizFine, c)}</p>
+<p class="fine">${withPrivacy(c.bizFine, c, o.lang)}</p>
 </form></div>`;
 }
 
@@ -261,7 +263,7 @@ ${businessBox(o, c)}
 </section>
 </main>
 <footer class="foot">
-<div class="links"><a href="/privacy">${tx(c.privacy.charAt(0).toUpperCase() + c.privacy.slice(1))}</a><a href="/terms">${tx(c.terms)}</a><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></div>
+<div class="links"><a href="${legalHref("privacy", o.lang)}">${tx(c.privacy.charAt(0).toUpperCase() + c.privacy.slice(1))}</a><a href="${legalHref("terms", o.lang)}">${tx(c.terms)}</a><a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></div>
 <nav class="langs" aria-label="${tx(c.languageLabel)}">${switcher}</nav>
 <details class="access"${o.gate ? " open" : ""}><summary>${tx(c.accessSummary)}</summary>
 <form method="post" action="/api/access" autocomplete="off">
@@ -269,7 +271,7 @@ ${businessBox(o, c)}
 <input name="code" type="password" placeholder="${tx(c.accessPlaceholder)}" aria-label="${tx(c.accessPlaceholder)}" autocomplete="off" autocapitalize="off" required maxlength="128"${o.gate ? " autofocus" : ""}>
 <button class="btn" type="submit">${tx(c.accessButton)}</button>
 </form>${gateNote ? `<p class="err" role="alert">${tx(gateNote)}</p>` : ""}</details>
-<p class="copy">© ${o.year} VIBIN · <a href="/admin">Admin</a></p>
+${companyLine() ? `<p class="copy">${tx(companyLine())}</p>\n` : ""}<p class="copy">© ${o.year} VIBIN · <a href="/admin">Admin</a></p>
 </footer>
 </div>
 <template id="tpl-user-ok">${successUser(c, { origin: o.origin, lang: o.lang, token: "", answered: false })}</template>

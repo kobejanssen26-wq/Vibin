@@ -1,9 +1,12 @@
 # Bedrijfsgegevens (één keer invullen)
 
-> Status: **invullen** · Laatst bijgewerkt: 2026-12-09
+> Status: **invullen** · Laatst bijgewerkt: 2026-12-29
 
 Deze gegevens komen in bijna elk document terug. Vul ze hier één keer in en kopieer ze naar het document dat je nodig hebt.
 Vervang de gegevens tussen `[haken]`. Wat al zeker is, staat er al.
+
+**Belangrijk:** de website haalt naam, adres, ondernemingsnummer en btw-nummer uit `src/shared/company.ts`. Die moeten daar ook
+ingevuld worden (en daarna opnieuw uitrollen), anders staan ze niet op de site. Zonder die gegevens mag je niet live (Belgische wet).
 
 | Gegeven | Waarde |
 |---|---|

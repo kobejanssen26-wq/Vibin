@@ -80,8 +80,7 @@ Ondertekende contracten met persoonsgegevens horen niet in GitHub maar in een af
 ## Wat ontbreekt nog vóór de echte lancering?
 
 - [ ] Bedrijfsgegevens invullen in `company-details.md`.
-- [ ] Privacyverklaring en gebruiksvoorwaarden door een jurist laten nakijken, daarna de korte teksten in de app
-      (`src/client/pages/Legal.tsx`) vervangen door de definitieve versies.
+- [ ] De privacyverklaring en voorwaarden op de site (`src/client/pages/legal/`) door een jurist laten nakijken.
 - [ ] Beslissen of VIBIN een functionaris voor gegevensbescherming (DPO) nodig heeft (meestal niet bij deze omvang).
 - [ ] Het verwerkingsregister (`policies/processors-register.md`) controleren: staan alle diensten erin die echt aan staan?
 - [ ] De e-mailadressen `privacy@`, `security@`, `hello@` en `contact@vibin.be` laten doorsturen naar een mailbox die gelezen wordt.

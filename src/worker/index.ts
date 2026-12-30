@@ -3,6 +3,7 @@ import { cors } from "hono/cors";
 import { getCookie, setCookie } from "hono/cookie";
 import type { Env, Vars } from "./env";
 import { AppError, toResponse } from "./lib/errors";
+import { runRetentionTick } from "./lib/retention";
 import { trackNow } from "./lib/analytics";
 import { redactRoute } from "./lib/redact";
 import { getSetting, SETTINGS } from "./lib/system-settings";
@@ -482,6 +483,12 @@ export default {
     ctx.waitUntil(
       runWelcomeTick(env).catch((e) => {
         console.error("welcome mail tick failed", e);
+      }),
+    );
+    // the storage periods the privacy statement promises
+    ctx.waitUntil(
+      runRetentionTick(env).catch((e) => {
+        console.error("retention tick failed", e);
       }),
     );
     // milestones reached since the last look (100 sign-ups, 1,000 visits, ...): written down once, celebrated in the admin

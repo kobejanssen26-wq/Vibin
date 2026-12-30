@@ -14,6 +14,8 @@
 | **Google LLC** | Straatbeelden (Street View Static API) voor foto's van locaties | Coördinaten van **activiteiten** (geen persoonsgegevens van gebruikers) | VS | Alleen als `GOOGLE_MAPS_API_KEY` is ingesteld | Google Cloud DPA |
 | **GitHub, Inc.** | Opslag van de programmacode en documenten; de File Manager | Geen gebruikersgegevens (zet die nooit in de repository) | VS | Ja | GitHub DPA |
 | **Wikimedia Commons** | Afbeeldingen die rechtstreeks door de browser worden geladen | IP-adres van de bezoeker bij het laden | VS/EU | Ja (foto's met bronvermelding) | n.v.t. (de bezoeker laadt zelf) |
+| **Unsplash** | Algemene sfeerfoto's, rechtstreeks door de browser geladen | IP-adres van de bezoeker | VS | Ja | n.v.t. |
+| **Websites van aanbieders** (en hun fotodiensten) | Foto van de plek, rechtstreeks door de browser geladen, met bronvermelding | IP-adres van de bezoeker | verschillend | Ja (zie privacyverklaring) | n.v.t. |
 | **Domeinregistrar / DNS** | Domeinnaam vibin.be | Gegevens van de domeinhouder | `[registrar]` | Ja | Voorwaarden van de registrar |
 
 ## Wat we níet gebruiken

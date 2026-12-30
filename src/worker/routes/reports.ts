@@ -6,6 +6,9 @@ import { reports } from "../db/schema";
 import { parseBody } from "../lib/validate";
 import { newId } from "../lib/id";
 import { rateLimit } from "../lib/ratelimit";
+import { notifyUsers } from "../lib/notify";
+import { sendEmail } from "../lib/email";
+import { reportReceivedNotice } from "../lib/moderation";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -24,8 +27,9 @@ app.post("/", async (c) => {
     }),
   );
   const db = createDb(c.env);
+  const id = newId();
   await db.insert(reports).values({
-    id: newId(),
+    id,
     reporterId: uid(c),
     targetType: body.targetType,
     targetId: body.targetId,
@@ -34,6 +38,17 @@ app.post("/", async (c) => {
     status: "open",
     createdAt: Math.floor(Date.now() / 1000),
   });
+  // A receipt for the person who reports, and a heads-up so the team acts in time. Neither may fail the report itself.
+  try {
+    await notifyUsers(db, [uid(c)], reportReceivedNotice());
+    await sendEmail(c.env, {
+      to: c.env.SUPPORT_EMAIL || c.env.EMAIL_FROM || "hello@vibin.be",
+      subject: `[VIBIN report] ${body.reason} (${body.targetType})`,
+      text: `Somebody reported a ${body.targetType} for "${body.reason}".\n\nOpen it in the Command Center: ${c.env.APP_URL ?? ""}/admin/reports/${id}`,
+    });
+  } catch (err) {
+    console.error("report follow-up failed", err instanceof Error ? err.message : String(err));
+  }
   return c.json({ ok: true, message: "Thanks — our team will take a look." }, 201);
 });
 

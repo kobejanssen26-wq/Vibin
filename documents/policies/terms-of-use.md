@@ -1,8 +1,9 @@
 # Gebruiksvoorwaarden van VIBIN
 
-> Status: **concept — laat juridisch nakijken vóór publicatie** · Versie: 1.0-concept · Laatst bijgewerkt: 2026-12-09
+> Status: **oud concept** · Versie: 1.0-concept · Laatst bijgewerkt: 2026-12-29
 >
-> Uitgebreider dan de korte tekst in de app (`src/client/pages/Legal.tsx`). Vul `[plaatshouders]` in (zie `company-details.md`).
+> **De geldende tekst is die op de site** (vibin.be/terms, in het Nederlands, Engels, Frans en Duits; bestanden in `src/client/pages/legal/`).
+> Dit oudere concept is niet bijgewerkt: gebruik het niet als bron en publiceer het niet.
 
 ## 1. Wie zijn wij en wat is VIBIN?
 

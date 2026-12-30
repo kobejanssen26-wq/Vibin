@@ -12,7 +12,7 @@ import { activities, activityVotes, groupActivityPool } from "../db/schema";
 import { LIMITS } from "@shared/constants";
 import type { Activity, GroupSettings } from "../db/schema";
 import { rankActivities, type RankContext } from "./rank";
-import { userVisible } from "../lib/visibility";
+import { noAlcoholUnderAge, userVisible } from "../lib/visibility";
 
 /**
  * Personalization is a suggestion, not a decision: only this many leading
@@ -82,8 +82,9 @@ function baseWhere(settings: GroupSettings) {
   return [
     // active, and with a photo of the venue itself (lib/visibility.ts)
     userVisible()!,
-    // "Who's coming?": nothing the youngest person may not do (an activity without a minimum age is for everybody)
+    // "Who's coming?": nothing the youngest person may not do (an activity without a minimum age is for everybody, except alcohol)
     ...(settings.youngestAge != null ? [or(isNull(activities.minAge), lte(activities.minAge, settings.youngestAge))!] : []),
+    ...(settings.youngestAge != null && settings.youngestAge < 18 ? [noAlcoholUnderAge(settings.youngestAge)!] : []),
     ne(activities.status, "outdated"),
     ne(activities.status, "inactive"),
     inArray(activities.priceBand, bands as Activity["priceBand"][]),

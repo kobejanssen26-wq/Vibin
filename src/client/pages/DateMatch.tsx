@@ -143,6 +143,7 @@ export function DateMatch() {
           <p className="truncate text-sm text-navy-400">
             {state.activity.locationLabel}
           </p>
+          {state.activity.imageAttribution && <p className="truncate text-[10px] text-navy-400">{state.activity.imageAttribution}</p>}
         </div>
         <span className="shrink-0 text-xs font-semibold text-brand-600">
           {t("date.details")}

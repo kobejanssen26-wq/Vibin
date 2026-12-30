@@ -407,7 +407,8 @@ function UserActions({
             {statusAction === "suspended" ? (
               <>
                 Ban <strong>{email}</strong>. They will be unable to sign in until
-                reactivated.
+                reactivated, and they get an e-mail with the reason you type here
+                and how to disagree (EU Digital Services Act).
               </>
             ) : (
               <>
@@ -420,7 +421,7 @@ function UserActions({
             <Field
               label={
                 statusAction === "suspended"
-                  ? "Reason (required, visible in the audit log)"
+                  ? "Reason (required; mailed to this person and kept in the audit log)"
                   : "Reason (optional, visible in the audit log)"
               }
             >

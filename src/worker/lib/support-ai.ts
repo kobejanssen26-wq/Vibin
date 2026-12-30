@@ -34,7 +34,8 @@ Real, current product facts you may rely on:
   preferences, data export, delete account) live under Profile & settings.
   There is currently no self-service email or password change screen.
 - Users can report an individual activity as inappropriate/spam/incorrect
-  info via "Report a problem" on its plan page.
+  info via "Report a problem" on its plan page, and another member's chat
+  message with the report button next to that message.
 - VIBIN never fabricates activity data, prices, images or bookings; an
   outbound click to a partner site is not itself proof of a completed
   booking.

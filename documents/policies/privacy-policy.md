@@ -1,9 +1,9 @@
 # Privacyverklaring van VIBIN
 
-> Status: **concept — laat juridisch nakijken vóór publicatie** · Versie: 1.0-concept · Laatst bijgewerkt: 2026-12-09
+> Status: **oud concept** · Versie: 1.0-concept · Laatst bijgewerkt: 2026-12-29
 >
-> Dit is de uitgebreide versie van de korte privacytekst die nu in de app staat (`src/client/pages/Legal.tsx`).
-> Vul de `[plaatshouders]` in (zie `company-details.md`) en controleer elke zin tegen wat de app echt doet.
+> **De geldende tekst is die op de site** (vibin.be/privacy, in het Nederlands, Engels, Frans en Duits; bestanden in `src/client/pages/legal/`).
+> Dit oudere concept is niet bijgewerkt: gebruik het niet als bron en publiceer het niet.
 
 ## 1. Wie is verantwoordelijk voor jouw gegevens?
 

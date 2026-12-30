@@ -9,6 +9,7 @@
  * - Never in a test or development setup: outside production no external system is contacted (see deliverEmail), the result is mocked.
  * - The owner can switch it off (Admin → Aanmeldingen), send themselves a test copy and send the waiting mails right away.
  */
+import { companyLine } from "@shared/company";
 import type { Env } from "../env";
 import { deliverEmail } from "./email";
 import { signOptOut, verifyOptOut } from "./outreach-core";
@@ -58,6 +59,7 @@ export function renderWelcomeMail(o: { email: string; optoutUrl: string; siteUrl
     "",
     "--",
     `${why} ${m.remove} ${m.removeHere}: ${o.optoutUrl}`,
+    ...(companyLine() ? [companyLine()] : []),
     "",
   ].join("\n");
 
@@ -83,7 +85,7 @@ ${para(tx(m.bye))}
 <p style="margin:0 0 6px;font-weight:700;color:#0b0e1c">${tx(m.team)}</p>
 </td></tr>
 <tr><td style="padding:18px 28px 26px;font:12px/1.55 ${font};color:#6b7194;border-top:1px solid #eceff8">
-${esc(why).replace("vibin.be", `<a href="${esc(site)}" style="color:#3155ff">vibin.be</a>`)} ${tx(m.remove)} <a href="${esc(o.optoutUrl)}" style="color:#3155ff">${tx(m.removeHere)}</a>.
+${esc(why).replace("vibin.be", `<a href="${esc(site)}" style="color:#3155ff">vibin.be</a>`)} ${tx(m.remove)} <a href="${esc(o.optoutUrl)}" style="color:#3155ff">${tx(m.removeHere)}</a>.${companyLine() ? `<br>${tx(companyLine())}` : ""}
 </td></tr>
 </table></td></tr></table></body></html>`;
   return { subject, text, html };

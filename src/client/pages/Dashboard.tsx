@@ -10,7 +10,7 @@ import { formatWhen } from "../lib/format";
 import { useLang } from "../lib/i18n";
 
 const STATUS_TONE: Record<string, { tone: string; edge: string }> = {
-  configuring: { tone: "bg-amber-400/15 text-amber-600", edge: "bg-amber-400" },
+  configuring: { tone: "bg-amber-400/15 text-amber-700", edge: "bg-amber-400" },
   swiping: { tone: "bg-brand-500/10 text-brand-600", edge: "bg-brand-500" },
   date_matching: { tone: "bg-brand-500/10 text-brand-600", edge: "bg-brand-500" },
   planned: { tone: "bg-lime-400/25 text-lime-700", edge: "bg-lime-400" },

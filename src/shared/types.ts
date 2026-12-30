@@ -141,6 +141,8 @@ export interface ActivityDTO {
   imageSource: string | null;
   /** author + licence credit for imageUrl — shown as a caption when required */
   imageAttribution: string | null;
+  /** The photo's source page (with its licence), when it is known. */
+  imageCreditUrl?: string | null;
   tags: string[];
   // provenance
   source: string;

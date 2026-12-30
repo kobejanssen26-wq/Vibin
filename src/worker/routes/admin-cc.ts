@@ -49,6 +49,8 @@ import { OWNER_ONLY_ACTIVITY_FIELDS } from "../lib/activity-input";
 import { destroyAllSessions } from "../lib/session";
 import { rateLimit } from "../lib/ratelimit";
 import { audit } from "../lib/audit";
+import { sendEmail } from "../lib/email";
+import { accountStatusMail } from "../lib/moderation";
 import { ROLE_PRESETS, isDelegatedRole, normalizePermissions } from "@shared/constants";
 import { makeDeveloper, removeDeveloper } from "../lib/developer-access";
 import { loadPermissions } from "../lib/admin-rbac";
@@ -599,7 +601,7 @@ app.post("/users/:id/status", async (c) => {
   const db = createDb(c.env);
   const target = await db.query.users.findFirst({
     where: eq(users.id, id),
-    columns: { id: true, role: true },
+    columns: { id: true, role: true, email: true, status: true },
   });
   if (!target) throw notFound("User not found.");
   if (target.role === "owner") throw badRequest("The owner account cannot be suspended.");
@@ -611,6 +613,11 @@ app.post("/users/:id/status", async (c) => {
   // A suspended account must be locked out NOW, not whenever its session happens to expire (sessions slide
   // for as long as someone keeps using them): end every normal and admin session of that account.
   if (status === "suspended") await destroyAllSessions(c.env, id);
+  // A suspended person cannot sign in any more, so the statement of reasons goes by mail (EU DSA art. 17); the reason typed here is in it.
+  if (status !== target.status && (status === "suspended" || target.status === "suspended")) {
+    const mail = accountStatusMail(status, reason ?? "", c.env.APP_URL ?? "https://vibin.be");
+    await sendEmail(c.env, { to: target.email, ...mail });
+  }
   await audit(c, {
     action: status === "suspended" ? "user.suspended" : "user.reactivated",
     targetType: "user",

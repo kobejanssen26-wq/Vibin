@@ -1,0 +1,63 @@
+# Mag VIBIN live? Controle van 29 december 2026
+
+Dit is geen advies van een advocaat. Laat de teksten en de open punten nog door een jurist nakijken.
+
+## Kort antwoord
+
+**Wat in de code kon, is gedaan. Maar ga nog niet live:** regel eerst punt 1 en 2, en kijk punt 3 na.
+
+## Wat jij moet doen vóór je live gaat
+
+1. **Ondernemingsnummer aanvragen** (ondernemingsloket; daarvoor moet je 18 zijn). Vul daarna je naam, adres,
+   ondernemingsnummer en btw-nummer in `src/shared/company.ts` en in `documents/company-details.md`.
+   De Belgische wet verplicht dit op de site.
+2. **E-mailadressen laten werken:** `hello@`, `privacy@`, `security@` en `contact@vibin.be` moeten aankomen in een
+   mailbox die je leest. Op een privacyvraag moet je binnen een maand antwoorden.
+3. **De naam "Vibin" (grootste kans op gedwongen stoppen).** Er bestaan al meerdere apps met die naam voor
+   uitstapjes en ontmoetingen. Ik vond geen geregistreerd merk, maar kon de officiële registers niet
+   doorzoeken. Kijk zelf even op [boip.int](https://www.boip.int) (Benelux) en
+   [tmdn.org/tmview](https://www.tmdn.org/tmview) (Europa). Is de naam vrij, registreer hem dan vóór je veel
+   reclame maakt (enkele honderden euro's).
+4. **Foto's van aanbieders.** Ongeveer 130 foto's worden rechtstreeks van de websites van de zaken getoond. Ze
+   worden niet gekopieerd en er staat nu "Photo: naam-van-de-site" bij. Europese rechters laten dat meestal toe,
+   maar het is een grijs gebied en geen toestemming. Vraag ze liefst toestemming
+   (brief: `documents/letters/photo-permission-request.md`) en haal een foto meteen weg als iemand erom vraagt.
+5. **Teksten laten nakijken** door een jurist: vibin.be/privacy en vibin.be/terms (4 talen).
+
+## Daarna
+
+- **Online zetten:** dubbelklik `deploy.bat` op je computer. Automatisch uitrollen staat niet aan.
+- De verwerkersovereenkomsten (DPA) van Cloudflare en Resend bewaren (online te vinden, gratis).
+- In Cloudflare: e-mailbeveiliging (DMARC) en de extra bescherming aanzetten, zie `docs/security-hardening.md`.
+- Na de lanceermail de wachtlijst verwijderen (dat beloof je in de privacyverklaring).
+- Regelmatig kijken in Admin → Reports (meldingen snel afhandelen) en Admin → Back-ups (staat alles op "ok"?).
+- Ga je geld vragen (partners, betaalde plekken)? Laat eerst btw, facturen en voorwaarden nakijken.
+- De mobiele app is apart en nog niet nagekeken op de regels van Apple en Google. Die moet ook de
+  "ik ben 13 of ouder"-vink krijgen.
+
+## Wat er nu is opgelost
+
+| Onderwerp | Wat er veranderd is |
+|---|---|
+| Privacy en voorwaarden | Volledig herschreven, in Nederlands, Engels, Frans en Duits |
+| Leeftijd | Bij inschrijven: vinkje "13 of ouder" en akkoord met de voorwaarden |
+| Wie zit erachter | Plaats voor je bedrijfsgegevens op de site en in de mails |
+| Meldingen (EU-wet DSA) | Knop bij chatberichten; melder en schrijver krijgen bericht met reden en bezwaarmogelijkheid |
+| AI (EU-wet AI Act) | De assistent zegt duidelijk dat het AI is |
+| Bewaartermijnen | Oude gegevens en back-ups worden nu echt automatisch verwijderd |
+| Gegevens downloaden | De download bevat nu veel meer (meldingen, supportvragen, aanmeldingen, enz.) |
+| Reclamemails aan bedrijven | Zichtbare uitschrijflink onderaan (verplicht) |
+| Bronvermeldingen | Fotografen, aanbiedersites en OpenStreetMap worden genoemd |
+| Startpagina | Voorbeeldkaarten noemen geen echte zaken meer, tonen niemand, en de belofte over prijzen is eerlijker |
+| Gokken en 18+ | Casino's, wedkantoren en erotiekzaken worden nooit aan leden getoond |
+| Alcohol | Is de jongste in de groep onder de 16: geen bier of wijn. Onder de 18: geen sterke drank |
+| Toegankelijkheid | De automatische controle (WCAG 2.2 AA) vindt geen fouten meer op de belangrijkste schermen |
+
+## Voor de techneut
+
+- Geen wijziging aan de database; `npm run deploy` volstaat.
+- `zod` heeft een bekende kwetsbaarheid die pas in versie 4 is opgelost. Risico laag door de limieten op de
+  grootte van een verzoek. Upgraden is een aparte klus.
+- Sommige back-ups blijven op "running" staan (ook vóór deze wijzigingen).
+- `tests/outreach.mjs` faalt al langer ("Owner setup is already complete") en draait niet in CI.
+- Geen cookiebanner nodig: alleen noodzakelijke cookies, geen trackers.

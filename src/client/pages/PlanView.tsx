@@ -27,6 +27,7 @@ import { track } from "../lib/track";
 import { AvailabilityNote } from "../components/AvailabilityNote";
 import { useLang } from "../lib/i18n";
 import type { PlanDTO } from "@shared/types";
+import { PhotoCredit } from "../components/PhotoCredit";
 
 export function PlanView() {
   const { t } = useLang();
@@ -118,6 +119,7 @@ export function PlanView() {
             }
           />
           <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-navy/75 to-transparent" />
+          <PhotoCredit text={a.imageAttribution} url={a.imageCreditUrl} className="absolute right-3 top-3 max-w-[50%]" />
           <span className="chip absolute left-3 top-3 border-white/20 bg-white/90 backdrop-blur">
             {a.categoryIcon} {a.categoryLabel}
           </span>

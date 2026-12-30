@@ -14,7 +14,7 @@ import {
   IconExternal,
   IconMapPin,
 } from "../components/icons";
-import { demoActivity, demoNextActivity } from "../lib/demo";
+import { DEMO_PHOTO, demoActivity, demoNextActivity } from "../lib/demo";
 import { ACTIVITY_CATEGORIES } from "@shared/constants";
 import { labelFor, useLang } from "../lib/i18n";
 
@@ -22,7 +22,7 @@ const CREW = [
   { initials: "KJ", tone: "bg-brand-500" },
   { initials: "LP", tone: "bg-brand-600" },
   { initials: "SD", tone: "bg-navy-700" },
-  { initials: "MV", tone: "bg-brand-400" },
+  { initials: "MV", tone: "bg-navy-600" },
   { initials: "EW", tone: "bg-navy-800" },
 ];
 
@@ -114,7 +114,7 @@ export function Landing() {
         <ol className="mt-12 grid gap-px overflow-hidden rounded-3xl border border-paper-line bg-paper-line md:grid-cols-3">
           {STEPS.map((k, i) => (
             <Reveal as="li" key={k} delay={i * 90} className="bg-paper-card p-7">
-              <span className="text-sm font-black tracking-widest text-brand-300">
+              <span className="text-sm font-black tracking-widest text-brand-500">
                 0{i + 1}
               </span>
               <h3 className="mt-3 text-lg font-extrabold">{t(`landing.steps.${k}.title` as never)}</h3>
@@ -140,8 +140,8 @@ export function Landing() {
             <div className="overflow-hidden rounded-3xl border border-paper-line bg-paper-card shadow-sm">
               <div className="relative h-40 w-full sm:h-48">
                 <SafeImage
-                  src="https://museumofillusions.be/wp-content/uploads/2024/08/moi-home-carousel5-Brussels-Belgium-1200x900-1.png"
-                  alt="Museum of Illusions, Brussels"
+                  src={DEMO_PHOTO}
+                  alt=""
                   className="h-full w-full object-cover"
                   loading="lazy"
                   fallback={<div className="h-full w-full bg-vibin-blue" aria-hidden="true" />}
@@ -152,9 +152,9 @@ export function Landing() {
               </div>
               <div className="p-6">
                 <p className="text-xs font-bold uppercase tracking-wide text-brand-500">
-                  Museum · Brussels
+                  Bowling · Ghent
                 </p>
-                <h3 className="mt-1 text-xl font-extrabold">Museum of Illusions</h3>
+                <h3 className="mt-1 text-xl font-extrabold">Bowling night</h3>
 
                 <div className="mt-4 space-y-2 text-sm text-navy-500">
                   <p className="flex items-center gap-2">
@@ -165,7 +165,7 @@ export function Landing() {
                   </p>
                   <p className="flex items-center gap-2">
                     <IconMapPin size={16} className="shrink-0 text-navy-400" />
-                    Rue du Lombard 27, Brussels · €17.50 / person
+                    Ghent · €12 / person
                   </p>
                 </div>
 
@@ -311,14 +311,14 @@ function HeroCard() {
       <div className="relative aspect-[3/4.05] w-full">
         {/* the next card waiting underneath — revealed when the top one is swiped away */}
         <div className="absolute inset-0 translate-y-3 rotate-[5deg]">
-          <SwipeCard activity={next} interactive={false} />
+          <SwipeCard activity={next} interactive={false} display />
         </div>
         <div className="absolute inset-0 -rotate-2">
           {/* the product's own core moment on a loop: a card gets swiped
               right, then the group matches. Motion-reduced users get the
               still composition. */}
           <div className="hero-swipe absolute inset-0">
-            <SwipeCard activity={activity} interactive={false} />
+            <SwipeCard activity={activity} interactive={false} display />
             <span className="hero-yes pointer-events-none absolute left-4 top-6 z-20 rounded-xl border-[3px] border-brand-500 bg-white/80 px-3 py-1 text-2xl font-extrabold uppercase tracking-wider text-brand-500 backdrop-blur">
               YES
             </span>

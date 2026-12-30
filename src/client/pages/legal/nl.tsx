@@ -1,0 +1,202 @@
+import { COMPANY, CONTACT, companyKnown, companyLine } from "@shared/company";
+import { Ext, H, Mail, P, Table, UL } from "./parts";
+
+const UPDATED = "29 december 2026";
+
+const Who = () =>
+  companyKnown() ? (
+    <P>
+      VIBIN wordt aangeboden door {companyLine()}
+      {COMPANY.phone ? ` · tel. ${COMPANY.phone}` : ""} (“VIBIN”, “wij”).
+    </P>
+  ) : (
+    <P>VIBIN (vibin.be) wordt ontwikkeld in België (“VIBIN”, “wij”). Je bereikt ons via onderstaande e-mailadressen.</P>
+  );
+
+export function PrivacyNl() {
+  return (
+    <>
+      <h1 className="text-2xl font-extrabold">Privacyverklaring en cookies</h1>
+      <P>Laatst bijgewerkt: {UPDATED}</P>
+
+      <H>1. Wie is verantwoordelijk?</H>
+      <Who />
+      <P>
+        Wij zijn de verwerkingsverantwoordelijke volgens de AVG (GDPR). Vragen over privacy: <Mail to={CONTACT.privacy} />.
+      </P>
+
+      <H>2. Leeftijd</H>
+      <P>Je moet minstens 13 jaar zijn om een account te maken. Merken we dat een account van een jonger kind is, dan verwijderen we het.</P>
+
+      <H>3. Wat we verwerken, waarom en op welke grond</H>
+      <Table
+        head={["Gegevens", "Waarvoor", "Grond (art. 6 AVG)"]}
+        rows={[
+          ["Account: e-mailadres, versleuteld wachtwoord (hash)", "Inloggen en beveiligen, mails over je account", "Overeenkomst (6.1.b)"],
+          ["Profiel: naam en, als je wilt, foto, leeftijd, plaats en bio", "Je herkenbaar maken in je groepen", "Overeenkomst"],
+          ["Groepen, instellingen, swipes, stemmen, datums, plannen, chatberichten", "De dienst leveren", "Overeenkomst"],
+          ["Meldingen en (in de mobiele app) het pushtoken van je toestel", "Je op de hoogte houden", "Overeenkomst; toestemming voor pushberichten"],
+          ["Wachtlijst: e-mailadres, taal, tijdstip, via welke advertentie of link je kwam, en je optionele antwoorden", "Je op de hoogte houden van VIBIN", "Toestemming (6.1.a)"],
+          ["Zakelijke aanvraag: bedrijf, contactpersoon, e-mail, website, bericht", "Antwoorden en opvolgen", "Stappen vóór een overeenkomst, gerechtvaardigd belang (6.1.b/f)"],
+          ["Contactformulier, supportvragen en meldingen van inhoud", "Je vraag of melding behandelen", "Overeenkomst, gerechtvaardigd belang, wettelijke plicht"],
+          ["Gebruik: welke activiteiten je bekijkt en op welke links je klikt, foutmeldingen", "Verbeteren en fouten oplossen", "Gerechtvaardigd belang (6.1.f)"],
+          ["Technisch: IP-adres, type browser, tijdstip", "Beveiliging en misbruik tegengaan", "Gerechtvaardigd belang"],
+          ["Zakelijke contactgegevens van aanbieders die openbaar op hun website staan", "Organisaties contacteren over hun vermelding", "Gerechtvaardigd belang"],
+        ]}
+      />
+      <P>
+        Je hoeft niets te geven dat niet nodig is; zonder e-mailadres en wachtwoord kunnen we geen account maken. Welke kaarten je eerst ziet, hangt
+        deels af van je eerdere keuzes. We nemen geen automatische beslissingen met gevolgen voor jou. We verkopen geen persoonsgegevens en gebruiken
+        geen advertentietrackers.
+      </P>
+      <P>Je groep ziet nooit wie “nee” stemde op een activiteit; ze ziet alleen het gezamenlijke resultaat.</P>
+
+      <H>4. Wie krijgt je gegevens?</H>
+      <UL>
+        <li>Je groepsleden zien je naam, foto, berichten en het gezamenlijke resultaat.</li>
+        <li>Cloudflare (hosting, database en beveiliging), Resend (e-mail), Expo (pushberichten in de mobiele app) en, alleen als de supportassistent aan staat, Anthropic (de tekst van je supportvraag).</li>
+        <li>Foto's van activiteiten worden deels rechtstreeks geladen van Wikimedia Commons, Unsplash of de website van de aanbieder. Die servers zien dan je IP-adres.</li>
+        <li>Klik je op een link naar een aanbieder, dan verlaat je VIBIN en geldt hun privacybeleid. Wij geven hen je naam of e-mailadres niet door.</li>
+        <li>Overheden, alleen wanneer de wet dat verplicht.</li>
+      </UL>
+
+      <H>5. Buiten de Europese Economische Ruimte</H>
+      <P>
+        Enkele van deze diensten zijn Amerikaans. Doorgifte gebeurt met de waarborgen van de AVG: het EU-US Data Privacy Framework of de
+        standaardcontractbepalingen van de Europese Commissie.
+      </P>
+
+      <H>6. Hoe lang bewaren we ze?</H>
+      <UL>
+        <li>Account en profiel: tot je je account verwijdert, dan meteen weg. Je chatberichten blijven anoniem staan zodat de groep leesbaar blijft.</li>
+        <li>Wachtlijst: tot VIBIN open is en we je dat lieten weten, of tot je vraagt om verwijderd te worden. Na uitschrijven bewaren we enkel je adres met de vermelding “niet mailen”.</li>
+        <li>Gebruiksstatistieken: ten hoogste 25 maanden. Foutmeldingen: ten hoogste 12 maanden.</li>
+        <li>Afgesloten supportvragen: ten hoogste 24 maanden.</li>
+        <li>Zakelijke aanvragen en contactberichten: zolang nodig voor de opvolging, ten hoogste 24 maanden na het laatste contact.</li>
+        <li>Contactgegevens van organisaties die we aanschreven: zolang hun vermelding in VIBIN staat of tot ze vragen te stoppen. Na bezwaar bewaren we enkel het adres op een “niet mailen”-lijst.</li>
+        <li>Veiligheidslogboek van wat medewerkers deden (met IP-adres): ten hoogste 24 maanden.</li>
+        <li>Reservekopieën: ten hoogste 3 maanden. Verwijderde gegevens verdwijnen daar tegen dan ook uit.</li>
+      </UL>
+
+      <H id="rechten">7. Jouw rechten</H>
+      <P>
+        Je mag je gegevens inzien, verbeteren, laten wissen, de verwerking beperken, ze meenemen, bezwaar maken tegen verwerking op basis van
+        gerechtvaardigd belang en je toestemming op elk moment intrekken. In de app kan je onder <em>Profiel &amp; instellingen</em> zelf je gegevens
+        downloaden en je account verwijderen. Of mail <Mail to={CONTACT.privacy} />; we antwoorden binnen een maand.
+      </P>
+      <P>
+        Niet tevreden? Je kan klacht indienen bij de Gegevensbeschermingsautoriteit, Drukpersstraat 35, 1000 Brussel,{" "}
+        <Ext href="https://www.gegevensbeschermingsautoriteit.be">gegevensbeschermingsautoriteit.be</Ext>.
+      </P>
+
+      <H id="cookies">8. Cookies en opslag op je toestel</H>
+      <P>
+        We gebruiken alleen wat strikt nodig is om de site te laten werken. Daarvoor is geen toestemming nodig, daarom zie je geen cookiebanner. Er
+        zijn geen advertentie- of analysecookies van derden.
+      </P>
+      <Table
+        head={["Naam", "Waarvoor", "Hoe lang"]}
+        rows={[
+          ["vibin_session (cookie)", "Ingelogd blijven", "14 dagen na je laatste bezoek"],
+          ["vibin_csrf (cookie)", "Bescherming tegen vervalste verzoeken", "14 dagen na je laatste bezoek"],
+          ["vibin_preview (cookie)", "Toegang met een testcode vóór de lancering", "30 dagen"],
+          ["vibin_admin, vibin_admin_csrf (cookies)", "Alleen voor medewerkers van VIBIN", "12 uur"],
+          ["vibin_lang (lokale opslag)", "De taal die je koos", "Tot je ze wist"],
+          ["vibin-maint-reload (sessieopslag)", "Eén keer herladen na onderhoud", "Tot je het tabblad sluit"],
+          ["Cache van de app (service worker)", "Sneller laden en offline een scherm tonen", "Wordt vervangen bij een nieuwe versie"],
+        ]}
+      />
+
+      <H>9. Beveiliging en wijzigingen</H>
+      <P>
+        Verkeer verloopt versleuteld, wachtwoorden worden niet leesbaar bewaard en toegang voor medewerkers is beperkt, gelogd en beschermd met een
+        tweede inlogstap. Vond je een kwetsbaarheid? Mail <Mail to={CONTACT.security} />. Bij belangrijke wijzigingen van deze verklaring laten we dat
+        in de app of per mail weten.
+      </P>
+    </>
+  );
+}
+
+export function TermsNl() {
+  return (
+    <>
+      <h1 className="text-2xl font-extrabold">Gebruiksvoorwaarden</h1>
+      <P>Laatst bijgewerkt: {UPDATED}</P>
+
+      <H>1. Wie zijn wij?</H>
+      <Who />
+      <P>
+        Contactpunt voor gebruikers en overheden (ook volgens de Digital Services Act), in het Nederlands of Engels: <Mail to={CONTACT.general} />.
+      </P>
+
+      <H>2. De dienst</H>
+      <P>
+        VIBIN helpt een groep kiezen wat ze samen gaat doen. Gegevens over activiteiten (adres, prijs, openingsuren) komen van aanbieders en openbare
+        bronnen en zijn ter informatie: geen garantie, geen live beschikbaarheid. Controleer altijd bij de aanbieder voor je gaat of boekt. VIBIN
+        verwerkt geen boekingen of betalingen; wat je bij een aanbieder koopt, valt onder diens voorwaarden. VIBIN is gratis. Komt er ooit een betaalde
+        dienst, dan zie je de prijs en voorwaarden vooraf en ga je er uitdrukkelijk mee akkoord.
+      </P>
+      <P>
+        De volgorde van de kaarten hangt af van de instellingen van de groep (zoals afstand, budget, categorie en leeftijd), van eerdere keuzes en van
+        toeval. Aanbieders kunnen niet betalen voor een hogere plaats. Doen we dat ooit toch, dan wordt het duidelijk als advertentie gemarkeerd.
+      </P>
+
+      <H>3. Je account</H>
+      <P>
+        Je moet minstens 13 jaar zijn. Geef juiste gegevens op en hou je wachtwoord geheim. Je kan je account op elk moment verwijderen onder{" "}
+        <em>Profiel &amp; instellingen</em>.
+      </P>
+
+      <H id="regels">4. Gedragsregels</H>
+      <P>Niet toegelaten: pesten, bedreigen, haat of discriminatie, seksuele inhoud (zeker met minderjarigen), illegale inhoud, spam, je voordoen als iemand anders, andermans rechten schenden, de dienst aanvallen of geautomatiseerd leegtrekken.</P>
+
+      <H id="melden">5. Melden en modereren</H>
+      <P>
+        Activiteiten, groepen, personen en chatberichten kan je melden met de meldknop in de app. Zonder account, of bij inbreuk op auteursrecht of
+        andere rechten, mail je <Mail to={CONTACT.general} /> met het adres van de pagina, wat er mis is en waarom, en je naam en e-mailadres (niet
+        nodig bij seksueel misbruik van kinderen). Een mens bekijkt elke melding en beslist zo snel als redelijk kan. Je krijgt een ontvangstbevestiging en onze beslissing.
+      </P>
+      <P>
+        Bij overtredingen kunnen we inhoud verbergen of verwijderen, een account schorsen of verwijderen. We zeggen wat we deden en waarom. Ben je het
+        niet eens, mail dan binnen zes maanden <Mail to={CONTACT.general} />; iemand bekijkt het opnieuw. Je kan ook naar de rechter.
+      </P>
+
+      <H>6. Jouw inhoud en die van anderen</H>
+      <P>
+        Wat je plaatst blijft van jou. Je geeft ons enkel de toestemming die nodig is om het aan je groep te tonen en de dienst te laten werken. Je
+        staat ervoor in dat je het mag plaatsen. Namen, logo's, teksten en foto's van aanbieders blijven van hun eigenaars.
+      </P>
+      <P>
+        Een deel van de activiteitengegevens komt van{" "}
+        <Ext href="https://www.openstreetmap.org/copyright">© OpenStreetMap-bijdragers</Ext> (ODbL). Teksten van Wikipedia staan onder CC BY-SA 4.0 en
+        foto's van Wikimedia Commons onder de licentie die bij de foto staat. Het deel van onze activiteitendatabank dat op OpenStreetMap steunt, is
+        beschikbaar onder de Open Database License: vraag het via <Mail to={CONTACT.general} />.
+      </P>
+      <P>
+        Sta je als organisatie in VIBIN en wil je iets verbeteren, een foto laten weghalen of niet vermeld worden? Mail{" "}
+        <Mail to={CONTACT.business} />; we passen het aan.
+      </P>
+
+      <H>7. Aansprakelijkheid</H>
+      <P>
+        We leveren VIBIN met zorg, maar kunnen niet garanderen dat het altijd werkt of dat alle gegevens kloppen. Voor zover de wet het toelaat zijn
+        we niet aansprakelijk voor mislukte plannen, foute activiteitsgegevens of het handelen van aanbieders en andere gebruikers. Dit beperkt nooit
+        onze aansprakelijkheid voor opzet, zware fout, overlijden of lichamelijk letsel, en niet je dwingende rechten als consument.
+      </P>
+
+      <H>8. Wijzigingen en einde</H>
+      <P>
+        Belangrijke wijzigingen kondigen we minstens 30 dagen vooraf aan in de app of per mail. Ga je niet akkoord, dan kan je je account
+        verwijderen. Wij mogen de dienst stopzetten en zeggen dat dan redelijk op voorhand.
+      </P>
+
+      <H>9. Recht en geschillen</H>
+      <P>
+        Belgisch recht is van toepassing, zonder de bescherming te beperken die je krijgt in het land waar je woont. Klacht? Mail ons eerst. Kom je er
+        niet uit, dan kan je als consument gratis terecht bij de{" "}
+        <Ext href="https://consumentenombudsdienst.be">Consumentenombudsdienst</Ext>, North Gate II, Koning Albert II-laan 8 bus 1, 1000 Brussel, of
+        bij de bevoegde rechtbank.
+      </P>
+    </>
+  );
+}

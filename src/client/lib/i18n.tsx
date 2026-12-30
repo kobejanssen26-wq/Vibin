@@ -38,6 +38,9 @@ const EN = {
   "footer.legal": "Legal",
   "footer.privacy": "Privacy",
   "footer.terms": "Terms",
+  "chat.report": "Report",
+  "chat.reportTitle": "Report this message",
+  "footer.osm": "Includes data from",
   "footer.language": "Language",
   "footer.login": "Log in",
   "footer.tagline": "Group plans, minus the group chat chaos.",
@@ -69,7 +72,7 @@ const EN = {
   "landing.hero.title1": "Find your vibe.",
   "landing.hero.title2": "Make a plan.",
   "landing.hero.subhead":
-    "Your group swipes on real activities. It only matches when everyone's in. Then VIBIN locks the time and the booking.",
+    "Your group swipes on real activities. It only matches when everyone's in. Then VIBIN settles the time and links you to where you book.",
   "landing.hero.cta.create": "Create a group",
   "landing.hero.cta.join": "Join a group",
   "landing.hero.disclaimer": "Free to use. No card. Built in the EU.",
@@ -100,9 +103,9 @@ const EN = {
   "landing.why.2.title": "Nobody sees who passed",
   "landing.why.2.body":
     "VIBIN shows the group result, never the individual votes. So people swipe honestly instead of politely.",
-  "landing.why.3.title": "Real places, real prices",
+  "landing.why.3.title": "Real places, clear prices",
   "landing.why.3.body":
-    "A curated Belgian catalogue with real providers, honest pricing and booking links. Nothing invented to fill a card.",
+    "A Belgian catalogue of real places. Prices and opening hours are for planning: where a price is an estimate we say so, and you check with the provider before you book.",
   "landing.faq.title": "Good to know",
   "landing.faq.1.q": "Is this a dating app?",
   "landing.faq.1.a": "No. VIBIN matches activities and dates for a group you already have. It never matches people.",
@@ -140,8 +143,8 @@ const EN = {
   "auth.signup.passwordHint": "At least {min} characters.",
   "auth.signup.submit": "Create account",
   "auth.signup.error": "Could not create account.",
-  "auth.signup.terms": "By continuing you agree to our",
-  "auth.signup.and": "and",
+  "auth.signup.terms": "I am at least 13 years old and I accept the",
+  "auth.signup.and": "I have read the",
   "auth.signup.termsLink": "Terms",
   "auth.signup.privacyLink": "Privacy Policy",
   "auth.forgot.title": "Reset your password",
@@ -529,7 +532,9 @@ const EN = {
   // Help.tsx
   "help.title": "Help & support",
   "help.back": "Settings",
-  "help.assistant": "VIBIN assistant",
+  "help.assistant": "VIBIN AI assistant",
+  "help.aiNotice": "An AI assistant may answer first: your question is then processed by our AI provider. A person from VIBIN can take over, just reply on the ticket.",
+  "help.aiGenerated": "Written by AI, so it can be wrong. Not solved? Reply on your ticket and a person will help.",
   "help.common": "Common questions",
   "help.faq.1.q": "How do I join a group?",
   "help.faq.1.a": "Paste the invite code or link on your dashboard's \"Join a group\" box, or just open the invite link — vibin.be/join/CODE.",
@@ -562,7 +567,7 @@ const EN = {
 
   // HelpTicket.tsx
   "ticket.author.user": "You",
-  "ticket.author.ai": "VIBIN assistant",
+  "ticket.author.ai": "VIBIN AI assistant",
   "ticket.author.admin": "VIBIN support",
   "ticket.author.system": "System",
   "ticket.back": "Help",
@@ -640,7 +645,6 @@ const EN = {
   "profile.passwordError": "Could not change password.",
 
   // Legal.tsx / SwipeSkeleton.tsx
-  "legal.englishOnly": "The full text below is currently available in English only.",
   "swipe.skeletonLabel": "Loading activities",
 
   // Filter option labels (ids from @shared/constants — client-side display only)
@@ -707,6 +711,19 @@ const EN = {
   "srv.n.swipingStartedBody": "Open VIBIN and start swiping.",
   "srv.n.memberJoined": "{name} joined {group}",
   "srv.n.chatMessage": "{name} in the group chat",
+  "srv.n.reportReceivedTitle": "We received your report",
+  "srv.n.reportReceivedBody": "We'll look at it and tell you what we decided.",
+  "srv.n.reportHandledTitle": "Your report has been handled",
+  "srv.n.reportActed": "We reviewed what you reported and took the steps we found necessary. Disagree? Email {mail} within 6 months. You can also go to court.",
+  "srv.n.reportKept": "We reviewed what you reported and found it doesn't break our rules, so we left it as it is. Disagree? Email {mail} within 6 months. You can also go to court.",
+  "srv.n.messageRemovedTitle": "We removed one of your chat messages",
+  "srv.n.messageRemovedBody": "It was reported for {why}: \"{excerpt}\". It breaks our rules (vibin.be/terms). A person made this decision. Disagree? Email {mail} within 6 months, or go to court.",
+  "srv.messageRemoved": "Message removed by VIBIN",
+  "srv.why.harassment": "harassment or bullying",
+  "srv.why.inappropriate": "inappropriate content",
+  "srv.why.spam": "spam",
+  "srv.why.incorrect": "incorrect information",
+  "srv.why.other": "breaking our rules",
 } satisfies Record<string, string>;
 
 export type Key = keyof typeof EN;
@@ -721,6 +738,9 @@ const NL: Partial<Record<Key, string>> = {
   "footer.legal": "Juridisch",
   "footer.privacy": "Privacy",
   "footer.terms": "Voorwaarden",
+  "chat.report": "Melden",
+  "chat.reportTitle": "Dit bericht melden",
+  "footer.osm": "Bevat gegevens van",
   "footer.language": "Taal",
   "footer.login": "Inloggen",
   "footer.tagline": "Groepsplannen, zonder de chaos van de groepschat.",
@@ -749,7 +769,7 @@ const NL: Partial<Record<Key, string>> = {
   "landing.hero.title1": "Vind je vibe.",
   "landing.hero.title2": "Maak een plan.",
   "landing.hero.subhead":
-    "Je groep swipet op echte activiteiten. Er is pas een match als iedereen mee is. Daarna legt VIBIN het tijdstip en de boeking vast.",
+    "Je groep swipet op echte activiteiten. Er is pas een match als iedereen mee is. Daarna legt VIBIN het tijdstip vast en verwijst je door om te boeken.",
   "landing.hero.cta.create": "Maak een groep",
   "landing.hero.cta.join": "Sluit je aan bij een groep",
   "landing.hero.disclaimer": "Gratis te gebruiken. Geen kaart nodig. Gebouwd in de EU.",
@@ -780,9 +800,9 @@ const NL: Partial<Record<Key, string>> = {
   "landing.why.2.title": "Niemand ziet wie er nee zei",
   "landing.why.2.body":
     "VIBIN toont het groepsresultaat, nooit de individuele stemmen. Zo swipet iedereen eerlijk in plaats van beleefd.",
-  "landing.why.3.title": "Echte plekken, echte prijzen",
+  "landing.why.3.title": "Echte plekken, duidelijke prijzen",
   "landing.why.3.body":
-    "Een uitgekozen Belgische catalogus met echte aanbieders, eerlijke prijzen en boekingslinks. Niets verzonnen om een kaart te vullen.",
+    "Een Belgische catalogus met echte plekken. Prijzen en openingsuren dienen om te plannen: bij een schatting zeggen we dat, en je checkt bij de aanbieder voor je boekt.",
   "landing.faq.title": "Goed om te weten",
   "landing.faq.1.q": "Is dit een datingapp?",
   "landing.faq.1.a": "Nee. VIBIN matcht activiteiten en data voor een groep die je al hebt. Het matcht nooit mensen.",
@@ -819,10 +839,10 @@ const NL: Partial<Record<Key, string>> = {
   "auth.signup.passwordHint": "Minstens {min} tekens.",
   "auth.signup.submit": "Account aanmaken",
   "auth.signup.error": "Account aanmaken is niet gelukt.",
-  "auth.signup.terms": "Door verder te gaan ga je akkoord met onze",
-  "auth.signup.and": "en ons",
-  "auth.signup.termsLink": "Voorwaarden",
-  "auth.signup.privacyLink": "Privacybeleid",
+  "auth.signup.terms": "Ik ben minstens 13 jaar en ik aanvaard de",
+  "auth.signup.and": "Ik las de",
+  "auth.signup.termsLink": "gebruiksvoorwaarden",
+  "auth.signup.privacyLink": "privacyverklaring",
   "auth.forgot.title": "Wachtwoord opnieuw instellen",
   "auth.forgot.subtitle": "We mailen je een link om een nieuw wachtwoord in te stellen.",
   "auth.forgot.backToLogin": "Terug naar inloggen",
@@ -1202,7 +1222,9 @@ const NL: Partial<Record<Key, string>> = {
   // Help.tsx
   "help.title": "Hulp & support",
   "help.back": "Instellingen",
-  "help.assistant": "VIBIN-assistent",
+  "help.assistant": "VIBIN AI-assistent",
+  "help.aiNotice": "Een AI-assistent kan eerst antwoorden: je vraag wordt dan verwerkt door onze AI-leverancier. Iemand van VIBIN kan het overnemen, antwoord gewoon op het ticket.",
+  "help.aiGenerated": "Geschreven door AI, dus het kan fout zijn. Niet opgelost? Antwoord op je ticket, dan helpt iemand je verder.",
   "help.common": "Veelgestelde vragen",
   "help.faq.1.q": "Hoe sluit ik aan bij een groep?",
   "help.faq.1.a": "Plak de uitnodigingscode of -link in het vak ‘Sluit je aan bij een groep’ op je dashboard, of open gewoon de uitnodigingslink — vibin.be/join/CODE.",
@@ -1235,7 +1257,7 @@ const NL: Partial<Record<Key, string>> = {
 
   // HelpTicket.tsx
   "ticket.author.user": "Jij",
-  "ticket.author.ai": "VIBIN-assistent",
+  "ticket.author.ai": "VIBIN AI-assistent",
   "ticket.author.admin": "VIBIN-support",
   "ticket.author.system": "Systeem",
   "ticket.back": "Hulp",
@@ -1313,7 +1335,6 @@ const NL: Partial<Record<Key, string>> = {
   "profile.passwordError": "Kon het wachtwoord niet wijzigen.",
 
   // Legal.tsx / SwipeSkeleton.tsx
-  "legal.englishOnly": "De volledige tekst hieronder is voorlopig alleen in het Engels beschikbaar.",
   "swipe.skeletonLabel": "Activiteiten laden",
 
   // Filter option labels (ids from @shared/constants — client-side display only)
@@ -1380,6 +1401,19 @@ const NL: Partial<Record<Key, string>> = {
   "srv.n.swipingStartedBody": "Open VIBIN en begin met swipen.",
   "srv.n.memberJoined": "{name} is bij {group} gekomen",
   "srv.n.chatMessage": "{name} in de groepschat",
+  "srv.n.reportReceivedTitle": "We hebben je melding ontvangen",
+  "srv.n.reportReceivedBody": "We bekijken ze en laten je weten wat we beslisten.",
+  "srv.n.reportHandledTitle": "Je melding is afgehandeld",
+  "srv.n.reportActed": "We bekeken wat je meldde en namen de stappen die we nodig vonden. Niet akkoord? Mail binnen 6 maanden naar {mail}. Je kan ook naar de rechtbank stappen.",
+  "srv.n.reportKept": "We bekeken wat je meldde en vonden geen inbreuk op onze regels, dus het blijft staan. Niet akkoord? Mail binnen 6 maanden naar {mail}. Je kan ook naar de rechtbank stappen.",
+  "srv.n.messageRemovedTitle": "We hebben een chatbericht van jou verwijderd",
+  "srv.n.messageRemovedBody": "Het werd gemeld wegens {why}: \"{excerpt}\". Het gaat in tegen onze regels (vibin.be/terms). Een mens nam deze beslissing. Niet akkoord? Mail binnen 6 maanden naar {mail}, of stap naar de rechtbank.",
+  "srv.messageRemoved": "Bericht verwijderd door VIBIN",
+  "srv.why.harassment": "pesten of intimidatie",
+  "srv.why.inappropriate": "ongepaste inhoud",
+  "srv.why.spam": "spam",
+  "srv.why.incorrect": "foute informatie",
+  "srv.why.other": "een inbreuk op onze regels",
 };
 
 const FR: Partial<Record<Key, string>> = {
@@ -1392,10 +1426,37 @@ const FR: Partial<Record<Key, string>> = {
   "footer.legal": "Mentions légales",
   "footer.privacy": "Confidentialité",
   "footer.terms": "Conditions",
+  "help.assistant": "Assistant IA VIBIN",
+  "help.aiNotice": "Un assistant IA peut répondre en premier : votre question est alors traitée par notre fournisseur d'IA. Une personne de VIBIN peut prendre le relais, répondez simplement au ticket.",
+  "help.aiGenerated": "Réponse écrite par une IA, elle peut se tromper. Pas résolu ? Répondez à votre ticket, une personne vous aidera.",
+  "ticket.author.ai": "Assistant IA VIBIN",
+  "srv.n.reportReceivedTitle": "Nous avons bien reçu votre signalement",
+  "srv.n.reportReceivedBody": "Nous l'examinons et vous dirons ce que nous avons décidé.",
+  "srv.n.reportHandledTitle": "Votre signalement a été traité",
+  "srv.n.reportActed": "Nous avons examiné votre signalement et pris les mesures nécessaires. Pas d'accord ? Écrivez à {mail} dans les 6 mois. Vous pouvez aussi saisir les tribunaux.",
+  "srv.n.reportKept": "Nous avons examiné votre signalement et n'avons constaté aucune infraction à nos règles : rien n'a été retiré. Pas d'accord ? Écrivez à {mail} dans les 6 mois. Vous pouvez aussi saisir les tribunaux.",
+  "srv.n.messageRemovedTitle": "Nous avons supprimé l'un de vos messages",
+  "srv.n.messageRemovedBody": "Il a été signalé pour {why} : « {excerpt} ». Il enfreint nos règles (vibin.be/terms). La décision a été prise par une personne. Pas d'accord ? Écrivez à {mail} dans les 6 mois, ou saisissez les tribunaux.",
+  "srv.messageRemoved": "Message supprimé par VIBIN",
+  "srv.why.harassment": "harcèlement ou intimidation",
+  "srv.why.inappropriate": "contenu inapproprié",
+  "srv.why.spam": "spam",
+  "srv.why.incorrect": "informations incorrectes",
+  "srv.why.other": "infraction à nos règles",
+  "chat.report": "Signaler",
+  "chat.reportTitle": "Signaler ce message",
+  "footer.osm": "Contient des données de",
   "footer.language": "Langue",
   "footer.login": "Connexion",
   "footer.tagline": "Des plans de groupe, sans le chaos du chat de groupe.",
   "footer.rights": "Tous droits réservés.",
+  "auth.signup.terms": "J'ai au moins 13 ans et j'accepte les",
+  "auth.signup.and": "J'ai lu la",
+  "auth.signup.termsLink": "conditions d'utilisation",
+  "auth.signup.privacyLink": "politique de confidentialité",
+  "landing.hero.subhead": "Votre groupe swipe sur de vraies activités. Il n'y a match que si tout le monde est partant. VIBIN fixe ensuite le moment et vous renvoie vers la réservation.",
+  "landing.why.3.title": "De vrais lieux, des prix clairs",
+  "landing.why.3.body": "Un catalogue belge de vrais lieux. Les prix et horaires servent à planifier : quand un prix est estimé, nous le disons, et vérifiez auprès du prestataire avant de réserver.",
 };
 
 export const DICTIONARIES: Record<LangCode, Partial<Record<Key, string>>> = { en: EN, nl: NL, fr: FR };

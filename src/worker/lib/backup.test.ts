@@ -26,6 +26,14 @@ describe("pickPrunable", () => {
     expect(kept.filter((i) => i.kind === "pre_restore")).toHaveLength(RETENTION.preRestore);
     expect(kept.filter((i) => i.kind === "imported")).toHaveLength(RETENTION.imported);
   });
+  it("drops anything older than three months, whatever its kind, but never the newest good one", () => {
+    const fresh = snap("manual", RETENTION.maxDays - 1);
+    const old = [snap("manual", RETENTION.maxDays + 1), snap("pre_change", RETENTION.maxDays + 30), snap("imported", 400)];
+    const drop = new Set(pickPrunable([snap("daily", 0), fresh, ...old], NOW, GB));
+    expect(drop.has(fresh.id)).toBe(false);
+    for (const o of old) expect(drop.has(o.id)).toBe(true);
+    expect(pickPrunable([old[2]!], NOW, GB)).toEqual([]);
+  });
   it("keeps the newest 5 safety back-ups taken before a risky change (access given, a list wiped)", () => {
     const items = [...Array.from({ length: 9 }, (_, i) => snap("pre_change", i)), snap("daily", 0)];
     const drop = new Set(pickPrunable(items, NOW, GB));

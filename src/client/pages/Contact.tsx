@@ -4,6 +4,7 @@ import { IconArrowLeft } from "../components/icons";
 import { Button, Field } from "../components/ui";
 import { api, ApiRequestError } from "../lib/api";
 import { useLang, type Key } from "../lib/i18n";
+import { CONTACT } from "@shared/company";
 
 const REASONS = ["problem", "idea", "business", "activity_correction", "question", "other"] as const;
 
@@ -116,6 +117,12 @@ export function Contact() {
           >
             {t("contact.send")}
           </Button>
+          <p className="text-center text-xs text-navy-500">
+            <Link to="/privacy" className="underline">
+              {t("footer.privacy")}
+            </Link>{" "}
+            · <a className="underline" href={`mailto:${CONTACT.general}`}>{CONTACT.general}</a>
+          </p>
         </div>
       )}
     </div>

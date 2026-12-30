@@ -6,6 +6,7 @@ import { AvatarStack, Button } from "./ui";
 import { formatWhen, localizePrice } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import type { MatchDTO } from "@shared/types";
+import { PhotoCredit } from "./PhotoCredit";
 
 /**
  * The defining VIBIN moment (§9): everyone in the group liked the same thing.
@@ -88,16 +89,19 @@ export function MatchCelebration({
         <div
           className={`mx-auto my-6 overflow-hidden rounded-3xl ring-1 ring-white/15 ${stage >= 2 ? "animate-pop-in" : "opacity-0 scale-90"}`}
         >
-          <SafeImage
-            src={match.activity.imageUrl}
-            alt={match.activity.title}
-            className="h-40 w-full object-cover"
-            fallback={
-              <div className="grid h-40 w-full place-items-center bg-vibin-blue text-6xl">
-                {match.activity.categoryIcon}
-              </div>
-            }
-          />
+          <div className="relative">
+            <SafeImage
+              src={match.activity.imageUrl}
+              alt={match.activity.title}
+              className="h-40 w-full object-cover"
+              fallback={
+                <div className="grid h-40 w-full place-items-center bg-vibin-blue text-6xl">
+                  {match.activity.categoryIcon}
+                </div>
+              }
+            />
+            <PhotoCredit text={match.activity.imageAttribution} url={match.activity.imageCreditUrl} className="absolute bottom-2 right-3 max-w-[70%]" />
+          </div>
           <div className="bg-white/5 px-4 py-3 backdrop-blur">
             <p className="text-lg font-extrabold">{match.activity.title}</p>
             <p className="text-sm text-white/70">

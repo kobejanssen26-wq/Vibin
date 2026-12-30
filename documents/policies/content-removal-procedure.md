@@ -1,10 +1,18 @@
 # Verzoeken van organisaties en derden: corrigeren of verwijderen
 
-> Status: **concept** · Versie: 1.0-concept · Laatst bijgewerkt: 2026-12-09
+> Status: **concept** · Versie: 1.1 · Laatst bijgewerkt: 2026-12-29
 
 VIBIN toont activiteiten van aanbieders (gebaseerd op hun openbare gegevens). Een aanbieder — of iemand anders — kan vragen om een
 vermelding **te corrigeren** of **te verwijderen**, of kan melden dat iets niet klopt of inbreuk maakt (foto's, merknaam). Behandel dat
 **snel** (richtlijn: binnen **5 werkdagen**) en **vriendelijk**.
+
+## Meldingen van gebruikers (knop "Melden" in de app)
+
+Die komen in **Admin → Reports** en ook per mail bij het team. De melder krijgt automatisch een ontvangstbericht. Behandel ze snel:
+
+- Zet de melding op **opgelost** of **afgewezen**: de melder krijgt dan automatisch de beslissing.
+- Een chatbericht weghalen: knop **"Remove this message"** bij de melding. De schrijver krijgt dan de reden en kan bezwaar maken.
+- Een account schorsen: **Admin → Users**. Vul altijd de reden in; die wordt aan de persoon gemaild (verplicht door de EU-wet DSA).
 
 ## Stap 1 — Binnenkomst en controle
 

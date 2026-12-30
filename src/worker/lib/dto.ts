@@ -225,11 +225,37 @@ function displayImageAttribution(raw: string | null, imageSource: string | null)
   return cleaned.trim() || null;
 }
 
+/** The Wikimedia Commons page of a photo: author, licence and original. */
+export function commonsPage(url: string | null): string | null {
+  const m = url?.match(/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?#]+)/);
+  return m ? `https://commons.wikimedia.org/wiki/File:${m[1]}` : null;
+}
+
+/**
+ * A photo that loads straight from the venue's own website says so, with a link there: whoever made it should not look like ours, and the
+ * venue can ask us to take it down.
+ */
+export function venueCredit(imageSource: string | null, websiteUrl: string | null, imageUrl: string | null): { text: string; url: string } | null {
+  if (!imageSource?.startsWith("Official website")) return null;
+  for (const candidate of [websiteUrl, imageUrl]) {
+    try {
+      const u = new URL(candidate ?? "");
+      const host = u.hostname.replace(/^www\./, "");
+      if (host) return { text: `Photo: ${host}`, url: candidate === websiteUrl ? u.href : u.origin };
+    } catch {
+      /* not an address: try the next one */
+    }
+  }
+  return null;
+}
+
 export function toActivityDTO(
   a: Activity,
   extraImages: string[] = [],
   distanceKm: number | null = null,
 ): ActivityDTO {
+  const credit = displayImageAttribution(a.imageAttribution, a.imageSource);
+  const venue = credit ? null : venueCredit(a.imageSource, a.websiteUrl, a.imageUrl);
   const images = [a.imageUrl, ...extraImages].filter(
     (x): x is string => typeof x === "string" && x.length > 0,
   );
@@ -278,7 +304,8 @@ export function toActivityDTO(
     imageUrl: a.imageUrl,
     images,
     imageSource: a.imageSource,
-    imageAttribution: displayImageAttribution(a.imageAttribution, a.imageSource),
+    imageAttribution: credit ?? venue?.text ?? null,
+    imageCreditUrl: commonsPage(a.imageUrl) ?? venue?.url ?? null,
     tags: displayTags(safeJson<string[]>(a.tags, [])).slice(0, 5),
     source: a.source,
     sourceUrl: a.sourceUrl,

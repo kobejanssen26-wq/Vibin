@@ -6,6 +6,8 @@
  * the frontend is never the only gate.
  */
 
+import { companyLine } from "@shared/company";
+
 /* -------------------------------------------------------------------------- */
 /*  Domains & addresses                                                       */
 /* -------------------------------------------------------------------------- */
@@ -433,20 +435,29 @@ export interface FooterVars {
   identity: string;
   sourceUrl: string | null;
   optoutUrl: string;
+  /** where the recipient reads what happens with their address (GDPR art. 14) */
+  privacyUrl?: string;
 }
 
-/** Always appended; not part of the editable template so it cannot be removed. */
+/**
+ * Always appended; not part of the editable template so it cannot be removed. Belgian law (WER art. XII.13) requires every advertising mail to
+ * say how to stop further mails, with an electronic way to do it, and to say who sends it.
+ */
+export const OPT_OUT_TEXT = "Liever geen berichten meer van VIBIN?";
+
 export function buildFooter(f: FooterVars): string {
-  // Owner's choice: no opt-out sentence or link in the visible mail. The one-click
-  // List-Unsubscribe header (invisible in the body) still carries the opt-out URL.
-  return f.identity.trim() ? `
-${f.identity.trim()}` : "";
+  const who = [f.identity.trim(), companyLine()].filter(Boolean).join("\n");
+  const source = f.sourceUrl ? `We vonden dit algemene adres op ${f.sourceUrl}. ` : "";
+  return `
+${who}
+
+${source}${OPT_OUT_TEXT} Meld je af: ${f.optoutUrl}${f.privacyUrl ? `\nHoe we met gegevens omgaan: ${f.privacyUrl}` : ""}`;
 }
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Plain text → a clean, single-column HTML mail (links, paragraphs, small grey footer). */
-export function buildHtml(f: { body: string; identity: string; optoutUrl: string; banner?: string }): string {
+export function buildHtml(f: { body: string; identity: string; optoutUrl: string; sourceUrl?: string | null; privacyUrl?: string; banner?: string }): string {
   const link = (s: string) =>
     escapeHtml(s).replace(
       /(https?:\/\/[^\s<]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\b(?:[a-z0-9-]+\.)+(?:be|com|eu)\b)/gi,
@@ -463,11 +474,13 @@ export function buildHtml(f: { body: string; identity: string; optoutUrl: string
   const banner = f.banner
     ? `<p style="margin:0 0 18px;padding:8px 12px;background:#fff6d6;border-radius:6px;font-size:13px;color:#6b5600">${escapeHtml(f.banner)}</p>`
     : "";
-  const identity = f.identity.trim() ? escapeHtml(f.identity.trim()) : "";
+  const who = [f.identity.trim(), companyLine()].filter(Boolean).map(escapeHtml).join("<br>");
+  const source = f.sourceUrl ? `We vonden dit algemene adres op ${escapeHtml(f.sourceUrl)}. ` : "";
+  const privacy = f.privacyUrl ? `<br><a href="${escapeHtml(f.privacyUrl)}" style="color:#3155ff">Hoe we met gegevens omgaan</a>` : "";
   return `<!doctype html><html lang="nl"><body style="margin:0;padding:24px;background:#ffffff">
 <div style="max-width:560px;margin:0 auto;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1f36">
 ${banner}${paras}
-${identity ? `<div style="margin-top:28px;padding-top:12px;border-top:1px solid #e6e8f0;font-size:12px;line-height:1.5;color:#8a90a8">${identity}</div>` : ""}
+<div style="margin-top:28px;padding-top:12px;border-top:1px solid #e6e8f0;font-size:12px;line-height:1.5;color:#5b6178">${who ? `${who}<br><br>` : ""}${source}${OPT_OUT_TEXT} <a href="${escapeHtml(f.optoutUrl)}" style="color:#3155ff">Meld je af</a>.${privacy}</div>
 </div></body></html>`;
 }
 

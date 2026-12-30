@@ -38,6 +38,16 @@ export function ReportDetail() {
       setBusy(null);
     }
   };
+  const removeMessage = async () => {
+    if (!window.confirm("Remove this chat message? Its author gets the reason and how to disagree; the person who reported it hears the decision.")) return;
+    setBusy("remove");
+    try {
+      await cc(`/reports/${id}/remove-message`, { method: "POST" });
+      reload();
+    } finally {
+      setBusy(null);
+    }
+  };
   const saveNotes = async () => {
     setBusy("notes");
     try {
@@ -103,6 +113,14 @@ export function ReportDetail() {
                 </Btn>
               ))}
             </div>
+            {data.report.targetType === "message" && data.target && data.target.body !== "Message removed by VIBIN" && (
+              <Btn variant="danger" className="!text-xs" loading={busy === "remove"} onClick={removeMessage}>
+                Remove this message
+              </Btn>
+            )}
+            <p className="text-xs text-slate-500">
+              Resolving or dismissing tells the person who reported what was decided and how to disagree.
+            </p>
             <div>
               <p className="mb-1 text-xs font-semibold text-slate-700">Internal notes</p>
               <textarea

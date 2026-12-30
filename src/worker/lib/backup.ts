@@ -488,7 +488,7 @@ export interface PruneItem {
   createdAt: number;
   sizeBytes: number;
 }
-export const RETENTION = { daily: 7, weekly: 4, manual: 10, preRestore: 5, preChange: 5, imported: 5, failedDays: 14 } as const;
+export const RETENTION = { daily: 7, weekly: 4, manual: 10, preRestore: 5, preChange: 5, imported: 5, failedDays: 14, maxDays: 90 } as const;
 
 /** Which snapshots may be deleted now. The newest good one is never among them. Pure: easy to test. */
 export function pickPrunable(items: PruneItem[], now: number, maxTotalBytes: number): string[] {
@@ -520,6 +520,8 @@ export function pickPrunable(items: PruneItem[], now: number, maxTotalBytes: num
   keepNewest("pre_restore", RETENTION.preRestore);
   keepNewest("pre_change", RETENTION.preChange);
   keepNewest("imported", RETENTION.imported);
+  // the privacy statement promises that deleted data leaves the back-ups too: nothing older than three months stays (but the newest good one)
+  for (const i of good) if (now - i.createdAt > RETENTION.maxDays * 86400) drop.add(i.id);
   // too much in total: remove the oldest of what is left (automatic first), never the protected one
   let total = good.filter((i) => !drop.has(i.id)).reduce((n, i) => n + i.sizeBytes, 0);
   if (total > maxTotalBytes) {

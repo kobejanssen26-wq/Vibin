@@ -1,182 +1,81 @@
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { IconArrowLeft } from "../components/icons";
 import { useLang } from "../lib/i18n";
+import { PrivacyDe, TermsDe } from "./legal/de";
+import { PrivacyEn, TermsEn } from "./legal/en";
+import { PrivacyFr, TermsFr } from "./legal/fr";
+import { PrivacyNl, TermsNl } from "./legal/nl";
 
-/** Date these documents were last revised. Bump when the text below changes. */
-const LAST_UPDATED = "2026-09-09";
-/** The privacy statement changed on its own (the waiting list and business enquiries were added). */
-const PRIVACY_UPDATED = "2026-12-29";
+/**
+ * The legal texts in the four languages of the coming-soon page. German exists here only (the app itself is EN/NL/FR), so these pages keep their own
+ * choice; picking EN, NL or FR also sets the language of the rest of the app.
+ */
+const LANGS = {
+  en: { name: "English", privacy: "Privacy", terms: "Terms", back: "Back", Privacy: PrivacyEn, Terms: TermsEn },
+  nl: { name: "Nederlands", privacy: "Privacy", terms: "Voorwaarden", back: "Terug", Privacy: PrivacyNl, Terms: TermsNl },
+  fr: { name: "Français", privacy: "Confidentialité", terms: "Conditions", back: "Retour", Privacy: PrivacyFr, Terms: TermsFr },
+  de: { name: "Deutsch", privacy: "Datenschutz", terms: "Bedingungen", back: "Zurück", Privacy: PrivacyDe, Terms: TermsDe },
+} as const;
+type LegalLang = keyof typeof LANGS;
+const isLegalLang = (v: string | null): v is LegalLang => v !== null && v in LANGS;
 
 export function Legal({ tab }: { tab: "privacy" | "terms" }) {
-  const { t, lang } = useLang();
+  const { lang, setLang } = useLang();
+  const [params] = useSearchParams();
+  const { hash } = useLocation();
+  // The sign-up page and the coming-soon page link here with ?lang=…, so the text opens in the language the visitor was reading.
+  const asked = params.get("lang");
+  const [view, setView] = useState<LegalLang>(() => (isLegalLang(asked) ? asked : lang));
+  const choose = (l: LegalLang) => {
+    setView(l);
+    if (l !== "de") setLang(l);
+  };
+  useEffect(() => {
+    if (isLegalLang(asked)) choose(asked);
+  }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
+  // links like /terms#regels (the suspension mail) land on their section
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash, view, tab]);
+
+  const { Privacy, Terms, back } = LANGS[view];
   return (
     <div className="mx-auto max-w-2xl px-5 py-10">
-      <Link
-        to="/"
-        className="-ml-2 mb-6 inline-flex min-h-[44px] items-center gap-1 px-2 text-sm font-semibold text-navy-500 hover:text-navy"
-      >
-        <IconArrowLeft size={16} /> {t("contact.back")}
+      <Link to="/" className="-ml-2 mb-6 inline-flex min-h-[44px] items-center gap-1 px-2 text-sm font-semibold text-navy-500 hover:text-navy">
+        <IconArrowLeft size={16} /> {back}
       </Link>
 
-      <div className="mb-8 inline-flex gap-1 rounded-2xl border border-paper-line bg-paper-soft p-1 text-sm font-semibold">
-        <Link
-          to="/privacy"
-          className={`rounded-xl px-4 py-2 transition-colors ${
-            tab === "privacy"
-              ? "bg-paper-card text-navy shadow-sm"
-              : "text-navy-400 hover:text-navy"
-          }`}
-        >
-          {t("footer.privacy")}
-        </Link>
-        <Link
-          to="/terms"
-          className={`rounded-xl px-4 py-2 transition-colors ${
-            tab === "terms"
-              ? "bg-paper-card text-navy shadow-sm"
-              : "text-navy-400 hover:text-navy"
-          }`}
-        >
-          {t("footer.terms")}
-        </Link>
+      <nav className="mb-3 inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-paper-line bg-paper-soft p-1 text-sm font-semibold" lang={view}>
+        {(["privacy", "terms"] as const).map((k) => (
+          <Link
+            key={k}
+            to={`/${k}`}
+            aria-current={tab === k ? "page" : undefined}
+            className={`rounded-xl px-4 py-2 transition-colors ${tab === k ? "bg-paper-card text-navy shadow-sm" : "text-navy-500 hover:text-navy"}`}
+          >
+            {LANGS[view][k]}
+          </Link>
+        ))}
+      </nav>
+      <div className="mb-8 flex flex-wrap gap-1 text-sm font-semibold" role="group" aria-label="Language">
+        {(Object.keys(LANGS) as LegalLang[]).map((l) => (
+          <button
+            key={l}
+            type="button"
+            lang={l}
+            aria-pressed={view === l}
+            onClick={() => choose(l)}
+            className={`min-h-[36px] rounded-xl px-3 transition-colors ${view === l ? "bg-paper-soft text-navy" : "text-navy-500 hover:text-navy"}`}
+          >
+            {LANGS[l].name}
+          </button>
+        ))}
       </div>
 
-      {lang !== "en" && (
-        <p className="mb-4 rounded-xl bg-paper-soft px-4 py-3 text-sm text-navy-500">
-          {t("legal.englishOnly")}
-        </p>
-      )}
-
-      <article className="card p-6 sm:p-8">
+      <article className="card p-6 sm:p-8" lang={view}>
         {tab === "privacy" ? <Privacy /> : <Terms />}
       </article>
-
-      <p className="mt-6 px-1 text-xs text-navy-400">
-        This is a template covering VIBIN's actual data practices for the MVP.
-        Have a lawyer review it before a public launch.
-      </p>
     </div>
-  );
-}
-
-const P = ({ children }: { children: React.ReactNode }) => (
-  <p className="mt-3 text-sm leading-relaxed text-navy-500">{children}</p>
-);
-const H = ({ children }: { children: React.ReactNode }) => (
-  <h2 className="mt-7 text-base font-bold first:mt-0">{children}</h2>
-);
-
-function Privacy() {
-  return (
-    <article>
-      <h1 className="text-2xl font-extrabold">Privacy Policy</h1>
-      <P>Last updated: {PRIVACY_UPDATED}</P>
-      <H>What we collect</H>
-      <P>
-        Account data: your email address and a hashed password. Profile data you
-        choose to add: display name, photo, and optionally age, location label
-        and a short bio. Usage data needed to run the product: the groups you
-        belong to, your swipes and votes, and messages you send in a group.
-      </P>
-      <H>What we do not collect</H>
-      <P>
-        We do not track your precise location continuously. Location is only a
-        text label or coordinates you enter for a group. We do not sell personal
-        data and we do not use third-party advertising trackers.
-      </P>
-      <H>Waiting list and business enquiries</H>
-      <P>
-        If you put your email address on the waiting list on our home page, we
-        store it with the time, the advertisement or link that brought you (its
-        campaign tags and the name of the website you came from) and the
-        version of the notice you saw. We use it only to keep you informed about
-        VIBIN, for example when it opens, on the basis of your consent
-        (Art. 6(1)(a)). We send you one welcome email to confirm the sign-up.
-        We set no cookies for this and we do not store your IP address. You can
-        withdraw at any time: every email from us has a link that removes your
-        address from the list (we then keep only that address, marked &ldquo;do
-        not mail&rdquo;, so that nobody can add it again), or email
-        privacy@vibin.be and we delete it completely.
-      </P>
-      <P>
-        If a company contacts us through the form for businesses, we store what
-        it filled in (company, contact person, email, website and message) to
-        answer it and follow it up (steps before a contract and our legitimate
-        interest, Art. 6(1)(b) and (f)). Only the owner of VIBIN can see these
-        details.
-      </P>
-      <H>How votes are used</H>
-      <P>
-        Your individual activity votes are used only to compute the group
-        result. VIBIN shows the collective outcome to the group — it does not
-        reveal who voted “no”.
-      </P>
-      <H>Legal basis (GDPR)</H>
-      <P>
-        We process your data to perform the service you asked for (Art. 6(1)(b))
-        and, for security and abuse prevention, on the basis of our legitimate
-        interest (Art. 6(1)(f)).
-      </P>
-      <H>Your rights</H>
-      <P>
-        You can export all your data as JSON and permanently delete your account
-        from Profile &amp; settings. Deletion removes your profile, memberships,
-        votes and tokens. You may also contact us to exercise any GDPR right.
-      </P>
-      <H>Retention</H>
-      <P>
-        Data is kept while your account is active. When you delete your account,
-        personal data is removed immediately; group content you created may be
-        retained in anonymised form so other members’ plans stay intact.
-        Waiting-list addresses are kept until VIBIN has opened and we have told
-        you, or until you ask us to delete them.
-      </P>
-      <H>Contact</H>
-      <P>privacy@vibin.be</P>
-    </article>
-  );
-}
-
-function Terms() {
-  return (
-    <article>
-      <h1 className="text-2xl font-extrabold">Terms of Service</h1>
-      <P>Last updated: {LAST_UPDATED}</P>
-      <H>The service</H>
-      <P>
-        VIBIN helps groups decide what to do together. Activity information in
-        VIBIN is provided for planning only and is not a live availability or
-        pricing guarantee. Always confirm with the provider before booking.
-      </P>
-      <H>Your account</H>
-      <P>
-        You are responsible for keeping your login secure and for activity in
-        your groups. Don’t use VIBIN to harass others, post illegal content, or
-        abuse the platform.
-      </P>
-      <H>Content</H>
-      <P>
-        You keep ownership of messages and content you post. You grant VIBIN the
-        licence needed to display it to your group members.
-      </P>
-      <H>Bookings and payments</H>
-      <P>
-        VIBIN does not process payments or bookings. Any purchase happens on the
-        provider’s own website under their terms.
-      </P>
-      <H>Liability</H>
-      <P>
-        VIBIN is provided “as is” during this early phase. To the extent
-        permitted by law, we are not liable for plans that fall through,
-        inaccurate activity data, or third-party providers.
-      </P>
-      <H>Changes</H>
-      <P>
-        We may update these terms as the product develops. Material changes will
-        be announced in the app.
-      </P>
-      <H>Contact</H>
-      <P>hello@vibin.be</P>
-    </article>
   );
 }

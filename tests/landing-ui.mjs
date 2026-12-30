@@ -255,7 +255,8 @@ async function main() {
     await Promise.all([page.waitForURL(/\/privacy$/), page.locator("footer a[href='/privacy']").click()]);
     await page.locator("#root").getByText(/privacy/i).first().waitFor({ timeout: 10000 });
     ok("the privacy statement opens while the site is switched off", /privacy/i.test(await page.locator("#root").innerText()) && !(await page.locator("#root").innerText()).includes("Back shortly"));
-    ok("…and it covers the wait list and company enquiries", /Waiting list and business enquiries/.test(await page.locator("#root").innerText()));
+    const legal = await page.locator("#root").innerText();
+    ok("…and it covers the wait list and company enquiries", /Waiting list/.test(legal) && /Business enquiry/.test(legal));
     // the app reloads itself once when its service worker takes over (first visit): let that settle before looking at the page
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(1500);

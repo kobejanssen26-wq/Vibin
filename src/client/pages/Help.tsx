@@ -69,6 +69,7 @@ export function Help() {
         <div className="card border-lime-200 bg-lime-50 p-4">
           <p className="text-xs font-bold uppercase tracking-wide text-lime-700">{t("help.assistant")}</p>
           <p className="mt-1.5 text-sm text-navy">{aiAnswer}</p>
+          <p className="mt-2 text-xs text-navy-400">{t("help.aiGenerated")}</p>
         </div>
       )}
 
@@ -134,7 +135,8 @@ export function Help() {
                 onChange={(e) => setForm({ ...form, body: e.target.value })}
               />
             </label>
-            {err && <p className="text-sm font-medium text-danger-600">{err}</p>}
+            <p className="text-xs text-navy-400">{t("help.aiNotice")}</p>
+            {err && <p className="text-sm font-medium text-danger-600" role="alert">{err}</p>}
             <div className="flex gap-2">
               <Button type="submit" loading={busy} className="flex-1">
                 {t("help.send")}

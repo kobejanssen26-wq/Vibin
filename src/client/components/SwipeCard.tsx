@@ -1,3 +1,4 @@
+import { PhotoCredit } from "./PhotoCredit";
 import { DescriptionCredit } from "./DescriptionCredit";
 import { useCallback, useRef, useState } from "react";
 import type { ActivityDTO } from "@shared/types";
@@ -36,6 +37,7 @@ export function SwipeCard({
   onSwipe,
   onExpand,
   interactive = true,
+  display = false,
   z = 1,
   offset = 0,
 }: {
@@ -44,6 +46,8 @@ export function SwipeCard({
   /** tap (not drag) on the card — opens the expanded detail view */
   onExpand?: () => void;
   interactive?: boolean;
+  /** a picture of a card (the landing page): nothing to swipe, but everything on it shows */
+  display?: boolean;
   z?: number;
   offset?: number;
 }) {
@@ -139,7 +143,7 @@ export function SwipeCard({
       <article
         className={`card-raised group relative h-full overflow-hidden ${
           // the card BEHIND the top one only has to look like a card: its text would otherwise peek out under the top card
-          interactive ? "" : "[&>*]:invisible"
+          interactive || display ? "" : "[&>*]:invisible"
         }`}
         aria-hidden={interactive ? undefined : true}
       >
@@ -204,15 +208,8 @@ export function SwipeCard({
               <IconInfo size={16} />
             </button>
           )}
-          {showImage && activity.imageAttribution && (
-            <span
-              className={`pointer-events-none absolute right-2 max-w-[55%] truncate rounded bg-navy/45 px-1.5 py-0.5 text-[10px] font-medium text-white/80 backdrop-blur-sm ${
-                onExpand ? "top-[46px]" : "top-2"
-              }`}
-              title={activity.imageAttribution}
-            >
-              {activity.imageAttribution}
-            </span>
+          {showImage && (
+            <PhotoCredit text={activity.imageAttribution} url={activity.imageCreditUrl} className={`absolute right-2 max-w-[55%] ${onExpand ? "top-[46px]" : "top-2"}`} />
           )}
 
           <Stamp text={t("swipeCard.stampYes")} cls="text-brand-500 border-brand-500" op={likeOp} rotate={-13} pos="left-4 top-6" />

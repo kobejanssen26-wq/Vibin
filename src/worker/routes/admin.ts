@@ -8,6 +8,7 @@ import {
   activities,
   activityCategories,
   groups,
+  messages,
   providers,
   reports,
   users,
@@ -19,6 +20,8 @@ import { activityInput, scaleLatLng, withoutOwnerOnlyFields } from "../lib/activ
 import { allowedStatus, essentialFieldsChanged, QUALITY_RULE } from "../lib/activity-quality";
 import { assessInput, findLookalikes, insertAdminActivity } from "../lib/activity-create";
 import { audit } from "../lib/audit";
+import { notifyUsers } from "../lib/notify";
+import { REMOVED_MESSAGE, messageRemovedNotice, reportDecidedNotice } from "../lib/moderation";
 import { pageParam } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
@@ -338,7 +341,7 @@ async function resolveReportTarget(
   }
   if (targetType === "message") {
     const row = await c.env.DB.prepare(
-      `SELECT id, group_id AS groupId, body, created_at AS createdAt FROM messages WHERE id = ?1`,
+      `SELECT id, group_id AS groupId, user_id AS authorId, body, created_at AS createdAt FROM messages WHERE id = ?1`,
     )
       .bind(targetId)
       .first();
@@ -371,6 +374,8 @@ app.patch("/reports/:id", async (c) => {
     }),
   );
   if (Object.keys(body).length === 0) throw badRequest("Nothing to update.");
+  const current = await db.query.reports.findFirst({ where: eq(reports.id, c.req.param("id")) });
+  if (!current) throw notFound("Report not found.");
   await db
     .update(reports)
     .set({
@@ -382,7 +387,46 @@ app.patch("/reports/:id", async (c) => {
           ? { resolverId: null, resolvedAt: null }
           : {}),
     })
-    .where(eq(reports.id, c.req.param("id")));
+    .where(eq(reports.id, current.id));
+  // the person who reported hears the decision (and a changed decision), with how to disagree
+  if ((body.status === "resolved" || body.status === "dismissed") && body.status !== current.status) {
+    await notifyUsers(db, [current.reporterId], reportDecidedNotice(body.status));
+  }
+  return c.json({ ok: true });
+});
+
+/**
+ * Take a reported chat message offline. The text is replaced (also in the notifications that carried its first words), the original stays in the
+ * audit trail, the author gets a statement of reasons and the person who reported hears the decision.
+ */
+app.post("/reports/:id/remove-message", async (c) => {
+  const db = createDb(c.env);
+  const report = await db.query.reports.findFirst({ where: eq(reports.id, c.req.param("id")) });
+  if (!report) throw notFound("Report not found.");
+  if (report.targetType !== "message") throw badRequest("Only a reported chat message can be removed here.");
+  const message = await db.query.messages.findFirst({ where: eq(messages.id, report.targetId) });
+  if (!message || message.kind !== "text") throw notFound("Message not found (it may be gone already).");
+  if (message.body === REMOVED_MESSAGE) throw badRequest("This message was already removed.");
+
+  await db
+    .update(messages)
+    .set({ body: REMOVED_MESSAGE, meta: JSON.stringify({ removed: true }) })
+    .where(eq(messages.id, message.id));
+  await c.env.DB.prepare(`UPDATE notifications SET body = ?1 WHERE kind = 'message' AND json_extract(data, '$.messageId') = ?2`)
+    .bind(REMOVED_MESSAGE, message.id)
+    .run();
+  await db
+    .update(reports)
+    .set({ status: "resolved", resolverId: c.get("adminUserId"), resolvedAt: Math.floor(Date.now() / 1000) })
+    .where(eq(reports.id, report.id));
+  await audit(c, {
+    action: "message.removed",
+    targetType: "message",
+    targetId: message.id,
+    meta: { reportId: report.id, reason: report.reason, removedText: message.body },
+  });
+  if (message.userId) await notifyUsers(db, [message.userId], messageRemovedNotice(report.reason, message.body));
+  if (report.status !== "resolved") await notifyUsers(db, [report.reporterId], reportDecidedNotice("resolved"));
   return c.json({ ok: true });
 });
 

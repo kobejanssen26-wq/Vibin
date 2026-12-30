@@ -1,0 +1,193 @@
+import { COMPANY, CONTACT, companyKnown, companyLine } from "@shared/company";
+import { Ext, H, Mail, P, Table, UL } from "./parts";
+
+const UPDATED = "29 décembre 2026";
+
+const Who = () =>
+  companyKnown() ? (
+    <P>
+      VIBIN est proposé par {companyLine()}
+      {COMPANY.phone ? ` · tél. ${COMPANY.phone}` : ""} (« VIBIN », « nous »).
+    </P>
+  ) : (
+    <P>VIBIN (vibin.be) est développé en Belgique (« VIBIN », « nous »). Vous pouvez nous joindre aux adresses e-mail ci-dessous.</P>
+  );
+
+export function PrivacyFr() {
+  return (
+    <>
+      <h1 className="text-2xl font-extrabold">Déclaration de confidentialité et cookies</h1>
+      <P>Dernière mise à jour : {UPDATED}</P>
+
+      <H>1. Qui est responsable ?</H>
+      <Who />
+      <P>
+        Nous sommes le responsable du traitement au sens du RGPD. Questions sur la vie privée : <Mail to={CONTACT.privacy} />.
+      </P>
+
+      <H>2. Âge</H>
+      <P>Il faut avoir au moins 13 ans pour créer un compte. Si nous apprenons qu'un compte appartient à un enfant plus jeune, nous le supprimons.</P>
+
+      <H>3. Ce que nous traitons, pourquoi et sur quelle base</H>
+      <Table
+        head={["Données", "Finalité", "Base (art. 6 RGPD)"]}
+        rows={[
+          ["Compte : adresse e-mail, mot de passe haché", "Connexion, sécurité, e-mails liés au compte", "Contrat (6.1.b)"],
+          ["Profil : nom et, si vous le souhaitez, photo, âge, lieu et bio", "Vous reconnaître dans vos groupes", "Contrat"],
+          ["Groupes, réglages, swipes, votes, dates, plans, messages du chat", "Fournir le service", "Contrat"],
+          ["Notifications et (application mobile) le jeton push de votre appareil", "Vous tenir informé", "Contrat ; consentement pour le push"],
+          ["Liste d'attente : e-mail, langue, moment, la publicité ou le lien qui vous a amené, vos réponses facultatives", "Vous tenir au courant de VIBIN", "Consentement (6.1.a)"],
+          ["Demande professionnelle : entreprise, personne de contact, e-mail, site web, message", "Répondre et assurer le suivi", "Mesures précontractuelles, intérêt légitime (6.1.b/f)"],
+          ["Formulaire de contact, questions d'assistance et signalements de contenu", "Traiter votre question ou signalement", "Contrat, intérêt légitime, obligation légale"],
+          ["Utilisation : activités consultées, liens cliqués, rapports d'erreur", "Améliorer et corriger", "Intérêt légitime (6.1.f)"],
+          ["Données techniques : adresse IP, type de navigateur, moment", "Sécurité et prévention des abus", "Intérêt légitime"],
+          ["Coordonnées professionnelles que les prestataires publient sur leur site", "Contacter les organisations au sujet de leur fiche", "Intérêt légitime"],
+        ]}
+      />
+      <P>
+        Vous ne devez fournir que le nécessaire ; sans adresse e-mail ni mot de passe, nous ne pouvons pas créer de compte. Les cartes que vous voyez
+        en premier dépendent en partie de vos choix précédents. Nous ne prenons aucune décision automatisée ayant des effets pour vous. Nous ne vendons
+        pas de données personnelles et n'utilisons aucun traceur publicitaire.
+      </P>
+      <P>Votre groupe ne voit jamais qui a voté « non » pour une activité ; il ne voit que le résultat commun.</P>
+
+      <H>4. Qui reçoit vos données ?</H>
+      <UL>
+        <li>Les membres de votre groupe voient votre nom, votre photo, vos messages et le résultat commun.</li>
+        <li>Cloudflare (hébergement, base de données, sécurité), Resend (e-mail), Expo (notifications push dans l'application mobile) et, seulement lorsque l'assistant d'aide est activé, Anthropic (le texte de votre question).</li>
+        <li>Certaines photos d'activités se chargent directement depuis Wikimedia Commons, Unsplash ou le site du prestataire. Ces serveurs voient alors votre adresse IP.</li>
+        <li>Lorsque vous cliquez vers un prestataire, vous quittez VIBIN et sa politique de confidentialité s'applique. Nous ne lui transmettons ni votre nom ni votre adresse e-mail.</li>
+        <li>Les autorités, uniquement lorsque la loi l'exige.</li>
+      </UL>
+
+      <H>5. Hors de l'Espace économique européen</H>
+      <P>Certains de ces services sont américains. Les transferts reposent sur les garanties du RGPD : le cadre de protection des données UE-États-Unis ou les clauses contractuelles types de la Commission européenne.</P>
+
+      <H>6. Combien de temps conservons-nous les données ?</H>
+      <UL>
+        <li>Compte et profil : jusqu'à la suppression de votre compte, puis supprimés immédiatement. Vos messages restent de façon anonyme pour que le groupe reste lisible.</li>
+        <li>Liste d'attente : jusqu'à l'ouverture de VIBIN et notre annonce, ou jusqu'à votre demande de suppression. Après désinscription, nous ne gardons que votre adresse avec la mention « ne pas envoyer d'e-mail ».</li>
+        <li>Statistiques d'utilisation : 25 mois au maximum. Rapports d'erreur : 12 mois au maximum.</li>
+        <li>Questions d'assistance clôturées : 24 mois au maximum.</li>
+        <li>Demandes professionnelles et messages de contact : le temps du suivi, au maximum 24 mois après le dernier contact.</li>
+        <li>Coordonnées des organisations contactées : tant que leur fiche figure dans VIBIN ou jusqu'à ce qu'elles demandent d'arrêter. Après opposition, nous ne gardons que l'adresse sur une liste « ne pas contacter ».</li>
+        <li>Journal de sécurité des actions du personnel (avec adresse IP) : 24 mois au maximum.</li>
+        <li>Sauvegardes : 3 mois au maximum. Les données supprimées en disparaissent à ce terme.</li>
+      </UL>
+
+      <H id="rechten">7. Vos droits</H>
+      <P>
+        Vous pouvez accéder à vos données, les rectifier, les effacer, en limiter le traitement et les emporter, vous opposer au traitement fondé sur
+        l'intérêt légitime et retirer votre consentement à tout moment. Sous <em>Profil et paramètres</em>, vous pouvez télécharger vos données et
+        supprimer votre compte vous-même, ou écrivez à <Mail to={CONTACT.privacy} /> ; nous répondons dans un délai d'un mois.
+      </P>
+      <P>
+        Vous pouvez introduire une plainte auprès de l'Autorité de protection des données, rue de la Presse 35, 1000 Bruxelles,{" "}
+        <Ext href="https://www.autoriteprotectiondonnees.be">autoriteprotectiondonnees.be</Ext>, ou de l'autorité de votre lieu de résidence.
+      </P>
+
+      <H id="cookies">8. Cookies et stockage sur votre appareil</H>
+      <P>Nous utilisons uniquement ce qui est strictement nécessaire au fonctionnement du site. Cela ne demande pas de consentement, c'est pourquoi il n'y a pas de bandeau cookies. Aucun cookie publicitaire ou d'analyse de tiers.</P>
+      <Table
+        head={["Nom", "Finalité", "Durée"]}
+        rows={[
+          ["vibin_session (cookie)", "Rester connecté", "14 jours après votre dernière visite"],
+          ["vibin_csrf (cookie)", "Protection contre les requêtes falsifiées", "14 jours après votre dernière visite"],
+          ["vibin_preview (cookie)", "Accès avec un code test avant le lancement", "30 jours"],
+          ["vibin_admin, vibin_admin_csrf (cookies)", "Réservés au personnel de VIBIN", "12 heures"],
+          ["vibin_lang (stockage local)", "La langue choisie", "Jusqu'à ce que vous l'effaciez"],
+          ["vibin-maint-reload (stockage de session)", "Recharger une fois après une maintenance", "Jusqu'à la fermeture de l'onglet"],
+          ["Cache de l'application (service worker)", "Chargement plus rapide et écran hors ligne", "Remplacé à chaque nouvelle version"],
+        ]}
+      />
+
+      <H>9. Sécurité et modifications</H>
+      <P>
+        Les échanges sont chiffrés, les mots de passe ne sont jamais conservés en clair et l'accès du personnel est limité, journalisé et protégé par
+        une seconde étape de connexion. Vous avez trouvé une faille ? Écrivez à <Mail to={CONTACT.security} />. Nous annonçons les modifications
+        importantes de cette déclaration dans l'application ou par e-mail.
+      </P>
+    </>
+  );
+}
+
+export function TermsFr() {
+  return (
+    <>
+      <h1 className="text-2xl font-extrabold">Conditions d'utilisation</h1>
+      <P>Dernière mise à jour : {UPDATED}</P>
+
+      <H>1. Qui sommes-nous ?</H>
+      <Who />
+      <P>
+        Point de contact pour les utilisateurs et les autorités (également au sens du règlement sur les services numériques), en néerlandais ou en
+        anglais : <Mail to={CONTACT.general} />.
+      </P>
+
+      <H>2. Le service</H>
+      <P>
+        VIBIN aide un groupe à choisir quoi faire ensemble. Les informations sur les activités (adresse, prix, horaires) viennent de prestataires et de
+        sources publiques et sont indicatives : aucune garantie, pas de disponibilité en direct. Vérifiez toujours auprès du prestataire avant de vous
+        déplacer ou de réserver. VIBIN ne gère ni réservations ni paiements ; vos achats auprès d'un prestataire sont soumis à ses conditions. VIBIN
+        est gratuit. Si un service payant était ajouté un jour, vous verriez d'abord le prix et les conditions et devriez les accepter expressément.
+      </P>
+      <P>
+        L'ordre des cartes dépend des réglages du groupe (distance, budget, catégorie, âge, par exemple), des choix précédents et du hasard. Les
+        prestataires ne peuvent pas payer pour être mieux placés. Si cela changeait un jour, ce serait clairement signalé comme publicité.
+      </P>
+
+      <H>3. Votre compte</H>
+      <P>
+        Vous devez avoir au moins 13 ans. Donnez des informations exactes et gardez votre mot de passe secret. Vous pouvez supprimer votre compte à tout
+        moment sous <em>Profil et paramètres</em>.
+      </P>
+
+      <H id="regels">4. Règles de conduite</H>
+      <P>Sont interdits : le harcèlement, les menaces, la haine ou la discrimination, les contenus sexuels (surtout impliquant des mineurs), les contenus illégaux, le spam, l'usurpation d'identité, l'atteinte aux droits d'autrui, l'attaque ou l'extraction automatisée du service.</P>
+
+      <H id="melden">5. Signalement et modération</H>
+      <P>
+        Vous pouvez signaler des activités, des groupes, des personnes et des messages avec le bouton de signalement dans l'application. Sans compte, ou
+        pour le droit d'auteur et d'autres droits, écrivez à <Mail to={CONTACT.general} /> avec l'adresse de la page, ce qui ne va pas et pourquoi,
+        ainsi que votre nom et e-mail (non requis pour des abus sexuels sur des enfants). Une personne examine chaque signalement et décide dès que
+        raisonnablement possible. Vous recevez un accusé de réception et notre décision.
+      </P>
+      <P>
+        En cas de non-respect des règles, nous pouvons masquer ou retirer un contenu, suspendre ou supprimer un compte. Nous disons ce que nous avons
+        fait et pourquoi. Si vous n'êtes pas d'accord, écrivez à <Mail to={CONTACT.general} /> dans les six mois et quelqu'un réexaminera. Vous pouvez
+        aussi saisir les tribunaux.
+      </P>
+
+      <H>6. Votre contenu et celui des autres</H>
+      <P>Ce que vous publiez reste à vous. Vous nous accordez seulement l'autorisation nécessaire pour l'afficher à votre groupe et faire fonctionner le service, et vous confirmez avoir le droit de le publier. Les noms, logos, textes et photos des prestataires leur appartiennent.</P>
+      <P>
+        Certaines données d'activités proviennent des <Ext href="https://www.openstreetmap.org/copyright">© contributeurs d'OpenStreetMap</Ext> (ODbL).
+        Les textes de Wikipédia sont sous licence CC BY-SA 4.0 et les photos de Wikimedia Commons sous la licence indiquée près de la photo. La partie de
+        notre base d'activités issue d'OpenStreetMap est disponible sous licence ODbL : demandez-la à <Mail to={CONTACT.general} />.
+      </P>
+      <P>
+        Votre organisation figure dans VIBIN et vous voulez une correction, retirer une photo ou ne plus être mentionné ? Écrivez à{" "}
+        <Mail to={CONTACT.business} /> ; nous l'adaptons.
+      </P>
+
+      <H>7. Responsabilité</H>
+      <P>
+        Nous gérons VIBIN avec soin mais ne pouvons garantir qu'il fonctionne toujours ni que toutes les données sont exactes. Dans la mesure permise par
+        la loi, nous ne sommes pas responsables des plans qui échouent, des données erronées sur les activités, ni des actes des prestataires et des
+        autres utilisateurs. Cela ne limite jamais la responsabilité en cas de faute intentionnelle, de faute lourde, de décès ou de dommage corporel, ni
+        vos droits impératifs de consommateur.
+      </P>
+
+      <H>8. Modifications et fin</H>
+      <P>Nous annonçons les changements importants au moins 30 jours à l'avance, dans l'application ou par e-mail. Si vous n'êtes pas d'accord, vous pouvez supprimer votre compte. Nous pouvons arrêter le service et l'annoncerons dans un délai raisonnable.</P>
+
+      <H>9. Droit et litiges</H>
+      <P>
+        Le droit belge s'applique, sans limiter la protection dont vous bénéficiez dans votre pays de résidence. Une plainte ? Écrivez-nous d'abord. À
+        défaut d'accord, les consommateurs peuvent s'adresser gratuitement au{" "}
+        <Ext href="https://mediationconsommateur.be">Service de Médiation pour le Consommateur</Ext>, North Gate II, boulevard du Roi Albert II 8 bte 1,
+        1000 Bruxelles, ou au tribunal compétent.
+      </P>
+    </>
+  );
+}

@@ -4,7 +4,7 @@ import { translate, type Key } from "./i18n";
  * The worker stores group-chat system messages and notification titles/bodies
  * as final English strings built from a small fixed set of templates
  * (engine-run.ts, groups.ts, invites.ts, votes.ts, messages.ts, dates.ts,
- * admin-support.ts). Each rule below mirrors one of those templates; on a
+ * admin-support.ts, moderation.ts). Each rule below mirrors one of those templates; on a
  * match the text is re-rendered in the active language, otherwise it is shown
  * exactly as stored. If a server template changes, its rule simply stops
  * matching and the English text keeps showing — never a wrong translation.
@@ -33,12 +33,31 @@ const RULES: [RegExp, Key, string[]][] = [
   [/^Open VIBIN and start swiping\.$/, "srv.n.swipingStartedBody", []],
   [/^(.+) joined (.+)$/, "srv.n.memberJoined", ["name", "group"]],
   [/^(.+) in the group chat$/, "srv.n.chatMessage", ["name"]],
+
+  // moderation notices (worker/lib/moderation.ts)
+  [/^We received your report$/, "srv.n.reportReceivedTitle", []],
+  [/^We'll look at it and tell you what we decided\.$/, "srv.n.reportReceivedBody", []],
+  [/^Your report has been handled$/, "srv.n.reportHandledTitle", []],
+  [/^We reviewed what you reported and took the steps we found necessary\. Disagree\? Email (\S+) within 6 months\. You can also go to court\.$/, "srv.n.reportActed", ["mail"]],
+  [/^We reviewed what you reported and found it doesn't break our rules, so we left it as it is\. Disagree\? Email (\S+) within 6 months\. You can also go to court\.$/, "srv.n.reportKept", ["mail"]],
+  [/^We removed one of your chat messages$/, "srv.n.messageRemovedTitle", []],
+  [/^It was reported for (.+?): "([\s\S]*)"\. It breaks our rules \(vibin\.be\/terms\)\. A person made this decision\. Disagree\? Email (\S+) within 6 months, or go to court\.$/, "srv.n.messageRemovedBody", ["why", "excerpt", "mail"]],
+  [/^Message removed by VIBIN$/, "srv.messageRemoved", []],
 ];
+
+/** The reason words in a removal notice (moderation.ts, WHY). */
+const WHY: Record<string, Key> = {
+  "harassment or bullying": "srv.why.harassment",
+  "inappropriate content": "srv.why.inappropriate",
+  spam: "srv.why.spam",
+  "incorrect information": "srv.why.incorrect",
+  "breaking our rules": "srv.why.other",
+};
 
 export function localizeServerText(text: string): string {
   for (const [re, key, names] of RULES) {
     const m = re.exec(text);
-    if (m) return translate(key, Object.fromEntries(names.map((n, i) => [n, m[i + 1]!])));
+    if (m) return translate(key, Object.fromEntries(names.map((n, i) => [n, n === "why" ? translate(WHY[m[i + 1]!] ?? "srv.why.other") : m[i + 1]!])));
   }
   return text;
 }

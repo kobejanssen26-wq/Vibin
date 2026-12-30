@@ -127,18 +127,24 @@ describe("template and footer", () => {
     const noName = renderTemplate("Beste {{provider}},\n\nX", { provider: "", website: "", contact: "" });
     expect(noName).toBe("Beste,\n\nX");
   });
-  it("footer is only the identity line: no opt-out sentence, no links, no source sentence", () => {
+  it("footer says who sends it and how to stop (WER art. XII.13)", () => {
     const f = buildFooter({ identity: "VIBIN", sourceUrl: "https://bowling.be/contact", optoutUrl: "https://vibin.be/optout/abc" });
-    expect(f.trim()).toBe("VIBIN");
-    expect(buildFooter({ identity: "", sourceUrl: null, optoutUrl: "x" })).toBe("");
+    expect(f).toContain("VIBIN");
+    expect(f).toContain("https://bowling.be/contact");
+    expect(f).toContain("Meld je af: https://vibin.be/optout/abc");
+    expect(buildFooter({ identity: "", sourceUrl: null, optoutUrl: "x" })).toContain("Meld je af: x");
   });
-  it("html mail: paragraphs, links, escaped content, no footer links", () => {
+  it("footer links to the privacy statement (GDPR art. 14), in text and html", () => {
+    const f = { identity: "VIBIN", sourceUrl: null, optoutUrl: "x", privacyUrl: "https://vibin.be/privacy?lang=nl" };
+    expect(buildFooter(f)).toContain("Hoe we met gegevens omgaan: https://vibin.be/privacy?lang=nl");
+    expect(buildHtml({ body: "Hallo", ...f })).toContain('href="https://vibin.be/privacy?lang=nl"');
+  });
+  it("html mail: paragraphs, links, escaped content and a visible opt-out link", () => {
     const h = buildHtml({ body: "Hallo <b>X</b>,\n\nBezoek vibin.be of mail hello@vibin.be", identity: "VIBIN", optoutUrl: "https://vibin.be/optout/tok.en" });
     expect(h).toContain("&lt;b&gt;X&lt;/b&gt;");
     expect(h).toContain('href="https://vibin.be"');
     expect(h).toContain('href="mailto:hello@vibin.be"');
-    expect(h).not.toContain('optout');
-    expect(h).not.toContain('stop');
+    expect(h).toContain('href="https://vibin.be/optout/tok.en"');
     expect(h).not.toContain("<b>X</b>");
   });
 });
