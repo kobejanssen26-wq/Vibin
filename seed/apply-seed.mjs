@@ -41,14 +41,6 @@ chunks.push([
   "UPDATE activities SET active = 0 WHERE active = 1 AND id IN (SELECT activity_id FROM activity_audits WHERE hidden = 1);",
 ]);
 
-// The app only deals activities with a photo of the venue itself (src/worker/lib/visibility.ts). The demo seed has stock pictures, so on a developer's
-// computer (and in CI) they are treated as venue pictures; otherwise the swipe deck would be empty. NEVER for --remote: production keeps the real rule.
-if (mode === "--local") {
-  chunks.push([
-    "UPDATE activities SET image_url = COALESCE(NULLIF(image_url, ''), 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'), image_is_generic = 0;",
-  ]);
-}
-
 const tmp = mkdtempSync(join(tmpdir(), "vibin-seed-"));
 console.log(
   `Applying ${statements.length} statements to ${mode.slice(2)} D1 in ${chunks.length} chunk(s) of <=${CHUNK_SIZE}...`,
