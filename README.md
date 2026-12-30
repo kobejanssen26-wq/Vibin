@@ -264,8 +264,10 @@ git push -u origin main --tags
 - On push to `main` it additionally runs D1 migrations and `wrangler deploy`,
   using repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
   (Settings → Secrets and variables → Actions).
-- Create the API token from the Cloudflare dashboard (*Edit Cloudflare Workers*
-  template + **D1 Edit** + **Workers KV Storage Edit**).
+- Create the API token from the Cloudflare dashboard as a custom token with four account permissions:
+  **Workers Scripts Edit**, **D1 Edit**, **Workers KV Storage Edit**, **Account Settings Read**. Step by step (in Dutch, for the owner),
+  with how to pause and how to go back: [docs/automatic-deploy.md](docs/automatic-deploy.md). A roll-out that has started on `main` is never
+  cancelled by a newer push (`src/worker/lib/ci-workflow.test.ts` keeps it that way).
 - `.gitignore` excludes `dist/`, `.wrangler/`, `.dev.vars`, `.env*`,
   `seed/seed.sql`, `node_modules/`. No secret has ever been committed
   (history-scanned); see [`SECURITY.md`](SECURITY.md).
