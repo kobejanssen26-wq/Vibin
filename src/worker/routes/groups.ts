@@ -23,8 +23,12 @@ import { chunk, rowsPerInsert } from "../lib/chunk";
 import { rateLimit } from "../lib/ratelimit";
 import { track } from "../lib/analytics";
 import { systemMessage, notifyGroup, clearGroupNotifications } from "../lib/notify";
-import { buildDeck } from "../engine/deck";
-import { rebuildPoolTail, contextForGroup } from "./votes";
+import { buildDeckBatch } from "../engine/deck";
+import { rebuildPoolTail, contextForGroup, extendPool, trimPool } from "./votes";
+import { DEFAULT_ROUND_SIZE, ROUND_SIZES, roundLimit } from "../lib/rounds";
+import { resolveDeadline } from "../lib/deadline";
+import { closeDeadline } from "../lib/deadline-run";
+import { cardTallies } from "../lib/near";
 import { activityVoteProgress } from "../engine/match";
 import { activePlanDTO } from "../lib/plan-view";
 import {
@@ -79,7 +83,7 @@ app.post("/", async (c) => {
     }),
     // Default a new group to "all activities" so the creator can start swiping
     // in one tap; they can narrow it down on the config screen.
-    db.insert(groupSettings).values({ groupId, allActivities: 1, updatedAt: now }),
+    db.insert(groupSettings).values({ groupId, allActivities: 1, roundSize: DEFAULT_ROUND_SIZE, updatedAt: now }),
     db.insert(groupInvites).values({
       id: newId(),
       groupId,
@@ -186,7 +190,110 @@ app.get("/:id", async (c) => {
   if (c.get("isGuest") && (membership.lastActiveAt ?? 0) < Math.floor(Date.now() / 1000) - 3600) {
     await touchMember(db, group.id, uid(c), "guest");
   }
+  // normally the cron does this; whoever looks first after the deadline does it too
+  await closeDeadline(db, c.env, group.id);
+  const fresh = (await db.query.groups.findFirst({ where: eq(groups.id, group.id) })) ?? group;
+  return c.json({ group: await buildGroupDTO(db, fresh, uid(c), c.env.APP_URL) });
+});
+
+/* ------------------------- round and deadline ------------------------- */
+const roundSchema = z.object({
+  roundSize: z.number().refine((n) => (ROUND_SIZES as readonly number[]).includes(n)).optional(),
+  deadline: z
+    .object({ choice: z.enum(["tonight", "friday", "custom", "none"]), at: z.string().max(30).optional() })
+    .optional(),
+  majorityWins: z.boolean().optional(),
+});
+
+app.put("/:id/round", async (c) => {
+  const db = createDb(c.env);
+  const groupId = c.req.param("id");
+  const { group } = await requireGroupCreator(db, groupId, uid(c));
+  if (group.status !== "configuring" && group.status !== "swiping") throw conflict("Settings are locked once a plan is in progress.");
+  const body = await parseBody(c, roundSchema);
+  const now = Math.floor(Date.now() / 1000);
+  const set: Partial<typeof groupSettings.$inferInsert> = {};
+  if (body.roundSize !== undefined) set.roundSize = body.roundSize;
+  if (body.majorityWins !== undefined) set.majorityWins = body.majorityWins ? 1 : 0;
+  if (body.deadline) {
+    if (body.deadline.choice === "none") set.deadlineAt = null;
+    else {
+      const at = resolveDeadline(body.deadline.choice, body.deadline.at, now);
+      if (at == null) throw badRequest("Pick a deadline that is still to come, at most two months ahead.");
+      set.deadlineAt = at;
+    }
+    set.finaleAt = null;
+  }
+  if (Object.keys(set).length) await db.update(groupSettings).set(set).where(eq(groupSettings.groupId, groupId));
+  if (body.roundSize !== undefined && group.status === "swiping") {
+    const settings = await db.query.groupSettings.findFirst({ where: eq(groupSettings.groupId, groupId) });
+    const limit = roundLimit(settings!)!;
+    await trimPool(db, groupId, limit);
+    await extendPool(db, groupId, { batchLimit: limit, rank: await contextForGroup(db, groupId, uid(c)) });
+    await db.update(groupMembers).set({ doneAt: null }).where(eq(groupMembers.groupId, groupId));
+    await markDone(db, groupId);
+  }
+  track(c, "round_set", {
+    userId: uid(c),
+    groupId,
+    props: { roundSize: body.roundSize ?? 0, deadline: body.deadline?.choice ?? "", majority: !!body.majorityWins },
+  });
   return c.json({ group: await buildGroupDTO(db, group, uid(c), c.env.APP_URL) });
+});
+
+/** Everyone who has already swiped the whole (new) round is finished. */
+async function markDone(db: ReturnType<typeof createDb>, groupId: string) {
+  const pool = await db.select({ n: sql<number>`count(*)` }).from(groupActivityPool).where(eq(groupActivityPool.groupId, groupId));
+  const n = pool[0]?.n ?? 0;
+  if (!n) return;
+  await db.run(sql`update group_members set done_at = unixepoch() where group_id = ${groupId} and done_at is null
+    and (select count(*) from activity_votes v where v.group_id = group_members.group_id and v.user_id = group_members.user_id) >= ${n}`);
+}
+
+/* another round of cards */
+app.post("/:id/round/more", async (c) => {
+  const db = createDb(c.env);
+  const groupId = c.req.param("id");
+  const { group } = await requireGroupCreator(db, groupId, uid(c));
+  if (group.status !== "swiping" && group.status !== "date_matching") throw conflict("This group isn't swiping right now.");
+  const settings = await db.query.groupSettings.findFirst({ where: eq(groupSettings.groupId, groupId) });
+  if (!settings?.roundSize) throw badRequest("This group swipes without rounds.");
+  if (settings.rounds >= 10) throw badRequest("That's enough rounds for one group.");
+  const rounds = settings.rounds + 1;
+  await db.update(groupSettings).set({ rounds }).where(eq(groupSettings.groupId, groupId));
+  const added = await extendPool(db, groupId, { batchLimit: settings.roundSize, rank: await contextForGroup(db, groupId, uid(c)) });
+  if (added.added === 0) throw badRequest("There are no more activities with these filters.");
+  await db.update(groupMembers).set({ doneAt: null }).where(eq(groupMembers.groupId, groupId));
+  return c.json({ group: await buildGroupDTO(db, group, uid(c), c.env.APP_URL) });
+});
+
+/* ------------------------- almost a match ----------------------------- */
+/** After the deadline without a match: the three closest cards. Names only once you voted on that card yourself. */
+app.get("/:id/near", async (c) => {
+  const db = createDb(c.env);
+  const groupId = c.req.param("id");
+  const { group } = await requireGroupMember(db, groupId, uid(c));
+  const settings = await db.query.groupSettings.findFirst({ where: eq(groupSettings.groupId, groupId) });
+  const finale = settings?.finaleAt != null && group.status === "swiping";
+  if (!finale) return c.json({ finale: false, cards: [] });
+  const top = (await cardTallies(db, groupId)).slice(0, 3);
+  const mine = new Map(
+    (await db.select({ a: activityVotes.activityId, v: activityVotes.value }).from(activityVotes).where(and(eq(activityVotes.groupId, groupId), eq(activityVotes.userId, uid(c))))).map((r) => [r.a, r.v]),
+  );
+  const people = await buildGroupDTO(db, group, uid(c), c.env.APP_URL);
+  const name = new Map(people.members.map((m) => [m.id, m.displayName]));
+  const cards = top.map((card) => {
+    const myVote = mine.get(card.activityId) ?? null;
+    return {
+      activityId: card.activityId,
+      title: card.title,
+      yes: card.yes.length,
+      total: card.total,
+      names: myVote ? card.yes.map((id) => name.get(id) ?? "?") : null,
+      myVote,
+    };
+  });
+  return c.json({ finale, cards });
 });
 
 /* ------------------------------ settings ------------------------------ */
@@ -293,12 +400,13 @@ app.post("/:id/start", async (c) => {
   });
   if (!settings) throw badRequest("Configure the group first.");
 
-  const deck = await buildDeck(
-    db,
-    settings,
-    groupId,
-    await contextForGroup(db, groupId, uid(c)),
-  );
+  const deck = (
+    await buildDeckBatch(db, settings, {
+      groupId,
+      limit: roundLimit(settings) ?? LIMITS.deckSize,
+      rank: await contextForGroup(db, groupId, uid(c)),
+    })
+  ).ids;
   if (deck.length === 0) {
     throw badRequest(
       "No activities match those filters. Widen the radius, budget or categories.",

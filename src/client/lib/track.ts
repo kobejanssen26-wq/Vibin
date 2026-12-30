@@ -12,7 +12,8 @@ type ClientEvent =
   | "booking_clicked"
   | "calendar_action"
   | "client_error"
-  | "activity_maps_fallback_clicked";
+  | "activity_maps_fallback_clicked"
+  | "reminder_whatsapp";
 
 interface Payload {
   name: ClientEvent;

@@ -2,7 +2,7 @@
  * Guests: people who vote through an invite link with only a first name. A guest is a normal `users` row with is_guest = 1,
  * a fake ".invalid" address (mail refuses it) and no usable password, so groups, votes and matches work unchanged.
  */
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { DB } from "../db/client";
 import type { Env } from "../env";
 import {
@@ -46,7 +46,12 @@ export async function createGuestUser(db: DB, name: string): Promise<string> {
 export async function createGuestLink(db: DB, appUrl: string, userId: string, email: string | null = null): Promise<string> {
   const token = `${newSessionId()}${newSessionId().slice(0, 8)}`;
   await db.insert(guestTokens).values({ id: newId(), userId, tokenHash: await sha256Hex(token), email, createdAt: nowS() });
-  const all = await db.select({ id: guestTokens.id }).from(guestTokens).where(eq(guestTokens.userId, userId)).orderBy(asc(guestTokens.createdAt));
+  // links sent by mail and links copied by hand are trimmed apart: a row of reminder mails never kills a saved link
+  const all = await db
+    .select({ id: guestTokens.id })
+    .from(guestTokens)
+    .where(and(eq(guestTokens.userId, userId), email ? isNotNull(guestTokens.email) : isNull(guestTokens.email)))
+    .orderBy(asc(guestTokens.createdAt));
   const old = all.slice(0, Math.max(0, all.length - MAX_LINKS_PER_GUEST)).map((t) => t.id);
   if (old.length) await db.delete(guestTokens).where(inArray(guestTokens.id, old));
   // the code sits after "#": browsers never send that part to a server, so it stays out of logs and referrers

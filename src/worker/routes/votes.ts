@@ -8,6 +8,7 @@ import {
   activityImages,
   activityVotes,
   groupActivityPool,
+  groupMembers,
   groupSettings,
   groups,
   matches,
@@ -36,6 +37,7 @@ import { settingsToDTO } from "../lib/group-view";
 import { toActivityDTO } from "../lib/dto";
 import { userVisible } from "../lib/visibility";
 import { LIMITS } from "@shared/constants";
+import { roundLimit } from "../lib/rounds";
 import type { DB } from "../db/client";
 import type { SwipeCardDTO, SwipeStateDTO } from "@shared/types";
 
@@ -206,7 +208,8 @@ async function buildSwipeState(
   }
 
   // is there another batch to pull? (anything the group hasn't pooled/voted on)
-  const hasMore = settings
+  const limit = settings ? roundLimit(settings) : null;
+  const hasMore = settings && (limit == null || deckSize < limit)
     ? (await countEligibleActivities(db, settings, groupId)) > 0
     : false;
 
@@ -225,6 +228,7 @@ async function buildSwipeState(
     newMatch: latestMatch ? await matchDTO(db, latestMatch.id) : null,
     hasMore,
     swipedByYou,
+    roundSize: limit,
     filters: settingsToDTO(settings),
     canChangeFilters: group.creatorId === userId,
     finished: deckSize > 0 && queue.length === 0 && !hasMore,
@@ -252,11 +256,18 @@ export async function extendPool(
   groupId: string,
   opts: { batchLimit?: number; rank?: RankContext | null } = {},
 ): Promise<{ added: number; hasMore: boolean }> {
-  const batchLimit = opts.batchLimit ?? LIMITS.deckSize;
   const settings = await db.query.groupSettings.findFirst({
     where: eq(groupSettings.groupId, groupId),
   });
   if (!settings) return { added: 0, hasMore: false };
+  let batchLimit = opts.batchLimit ?? LIMITS.deckSize;
+  // with rounds the stack stops at the round's last card
+  const limit = roundLimit(settings);
+  if (limit != null) {
+    const pooled = await db.select({ n: sql<number>`count(*)` }).from(groupActivityPool).where(eq(groupActivityPool.groupId, groupId));
+    batchLimit = Math.min(batchLimit, limit - (pooled[0]?.n ?? 0));
+    if (batchLimit <= 0) return { added: 0, hasMore: false };
+  }
 
   const maxSortRow = await db
     .select({ m: sql<number>`coalesce(max(${groupActivityPool.sort}), -1)` })
@@ -312,6 +323,22 @@ export async function rebuildPoolTail(
     );
 
   await extendPool(db, groupId, { rank: await contextForGroup(db, groupId, userId) });
+}
+
+/** A smaller round was chosen: drop the unvoted cards beyond it (voted cards always stay). */
+export async function trimPool(db: DB, groupId: string, limit: number): Promise<void> {
+  const rows = await db
+    .select({ activityId: groupActivityPool.activityId })
+    .from(groupActivityPool)
+    .where(eq(groupActivityPool.groupId, groupId))
+    .orderBy(asc(groupActivityPool.sort));
+  const voted = new Set(
+    (await db.select({ a: activityVotes.activityId }).from(activityVotes).where(eq(activityVotes.groupId, groupId))).map((v) => v.a),
+  );
+  const drop = rows.slice(limit).map((r) => r.activityId).filter((id) => !voted.has(id));
+  for (const b of chunk(drop, 50)) {
+    await db.delete(groupActivityPool).where(and(eq(groupActivityPool.groupId, groupId), inArray(groupActivityPool.activityId, b)));
+  }
 }
 
 /* --------------------------- swipe state ----------------------------- */
@@ -549,8 +576,9 @@ app.post("/:id/swipe/reset", async (c) => {
   await db.delete(matches).where(and(eq(matches.groupId, groupId), eq(matches.status, "activity_matched")));
   await db
     .update(groupSettings)
-    .set({ filterGeneration: sql`${groupSettings.filterGeneration} + 1` })
+    .set({ filterGeneration: sql`${groupSettings.filterGeneration} + 1`, rounds: 1, finaleAt: null })
     .where(eq(groupSettings.groupId, groupId));
+  await db.update(groupMembers).set({ doneAt: null }).where(eq(groupMembers.groupId, groupId));
   await db.update(groups).set({ status: "swiping", updatedAt: now }).where(eq(groups.id, groupId));
 
   await systemMessage(db, groupId, "The swipe session was restarted. Everyone can vote again.", { kind: "swipe_reset" });

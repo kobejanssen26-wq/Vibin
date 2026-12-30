@@ -27,13 +27,16 @@ export interface MemberStats {
   convertedAt: number | null;
   convertedVia: string | null;
   notifications: number;
+  /** e-mails and web push messages actually sent */
+  reminders: number;
+  messagesSent: number;
 }
 
 /** Per member, for one group (`groupId`) or for every group. */
 export async function memberStats(env: Env, groupId: string | null, limit = 50_000): Promise<MemberStats[]> {
   const bind = (sql: string) => (groupId ? env.DB.prepare(sql).bind(groupId) : env.DB.prepare(sql));
   const only = (col: string) => (groupId ? `WHERE ${col} = ?1` : "");
-  const [members, swipes, dates, notes] = await Promise.all([
+  const [members, swipes, dates, notes, sent] = await Promise.all([
     bind(
       `SELECT gm.group_id AS groupId, gm.user_id AS userId, gm.status, u.is_guest AS isGuest, gm.joined_via AS joinedVia, gm.last_via AS lastVia,
               gm.joined_at AS joinedAt, gm.first_swipe_at AS firstSwipeAt, gm.last_active_at AS lastActiveAt, gm.counted_at AS countedAt,
@@ -48,6 +51,10 @@ export async function memberStats(env: Env, groupId: string | null, limit = 50_0
       `SELECT json_extract(data, '$.groupId') AS g, user_id AS u, COUNT(*) AS n FROM notifications
         ${groupId ? "WHERE json_extract(data, '$.groupId') = ?1" : ""} GROUP BY g, u`,
     ).all<{ g: string; u: string; n: number }>(),
+    bind(
+      `SELECT group_id AS g, user_id AS u, SUM(kind = 'deadline') AS reminders, COUNT(*) AS n FROM outbox
+        WHERE sent_at IS NOT NULL ${groupId ? "AND group_id = ?1" : ""} GROUP BY group_id, user_id`,
+    ).all<{ g: string; u: string; reminders: number; n: number }>(),
   ]);
   const key = (g: string, u: string) => `${g}|${u}`;
   const swipeMap = new Map<string, Record<Channel, number>>();
@@ -58,7 +65,8 @@ export async function memberStats(env: Env, groupId: string | null, limit = 50_0
   }
   const dateMap = new Map(dates.results.map((r) => [key(r.g, r.u), r.n]));
   const noteMap = new Map(notes.results.map((r) => [key(r.g, r.u), r.n]));
-  return (members.results as unknown as (Omit<MemberStats, "swipes" | "isGuest" | "counts" | "joinedVia" | "lastVia"> & { isGuest: number; joinedVia: string | null; lastVia: string | null })[]).map((m) => ({
+  const sentMap = new Map(sent.results.map((r) => [key(r.g, r.u), r]));
+  return (members.results as unknown as (Omit<MemberStats, "reminders" | "messagesSent" | "swipes" | "isGuest" | "counts" | "joinedVia" | "lastVia"> & { isGuest: number; joinedVia: string | null; lastVia: string | null })[]).map((m) => ({
     ...m,
     isGuest: m.isGuest === 1,
     joinedVia: channel(m.joinedVia),
@@ -67,6 +75,8 @@ export async function memberStats(env: Env, groupId: string | null, limit = 50_0
     swipes: swipeMap.get(key(m.groupId, m.userId)) ?? zero(),
     dateVotes: dateMap.get(key(m.groupId, m.userId)) ?? 0,
     notifications: noteMap.get(key(m.groupId, m.userId)) ?? 0,
+    reminders: sentMap.get(key(m.groupId, m.userId))?.reminders ?? 0,
+    messagesSent: sentMap.get(key(m.groupId, m.userId))?.n ?? 0,
   }));
 }
 

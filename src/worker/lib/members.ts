@@ -5,7 +5,8 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import type { DB } from "../db/client";
 import type { Env, Vars } from "../env";
-import { activityVotes, groupActivityPool, groupMembers } from "../db/schema";
+import { activityVotes, groupActivityPool, groupMembers, groupSettings } from "../db/schema";
+import { roundLimit } from "./rounds";
 import { CLIENT_HEADER, CLIENT_MOBILE, GUEST_MIN_SWIPES, LIMITS, type MemberChannel } from "@shared/constants";
 import { recomputeMatches } from "./engine-run";
 import { track } from "./analytics";
@@ -42,6 +43,8 @@ export async function swipeCount(db: DB, groupId: string, userId: string): Promi
 export async function afterSwipe(c: Ctx, db: DB, groupId: string, userId: string) {
   const row = await db.query.groupMembers.findFirst({ where: member(groupId, userId) });
   if (!row) return { newMatch: null, swiped: 0 };
+  const settings = await db.query.groupSettings.findFirst({ where: eq(groupSettings.groupId, groupId) });
+  const limit = settings ? roundLimit(settings) : null;
   const [swiped, pool] = await Promise.all([
     swipeCount(db, groupId, userId),
     db.select({ n: sql<number>`count(*)` }).from(groupActivityPool).where(eq(groupActivityPool.groupId, groupId)),
@@ -50,7 +53,7 @@ export async function afterSwipe(c: Ctx, db: DB, groupId: string, userId: string
   const now = nowS();
   const via = channelOf(c);
   const startsCounting = c.get("isGuest") && row.countedAt == null && swiped >= Math.min(GUEST_MIN_SWIPES, Math.max(1, poolSize));
-  const finished = row.doneAt == null && poolSize > 0 && swiped >= Math.min(LIMITS.deckSize, poolSize);
+  const finished = row.doneAt == null && poolSize > 0 && swiped >= Math.min(limit ?? LIMITS.deckSize, poolSize);
   await db
     .update(groupMembers)
     .set({

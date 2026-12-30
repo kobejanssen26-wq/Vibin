@@ -16,6 +16,7 @@ import {
   profiles,
   pushTokens,
   users,
+  webPushSubs,
 } from "../db/schema";
 import { emailSchema, parseBody, passwordSchema } from "../lib/validate";
 import { loadMe } from "../lib/me";
@@ -25,7 +26,8 @@ import { hashPassword, sha256Hex, verifyPassword } from "../lib/password";
 import { destroyAllSessions } from "../lib/session";
 import { clearSessionCookie } from "../lib/cookies";
 import { newId } from "../lib/id";
-import { changeEmailVerifyBody, emailChangedNoticeBody, passwordChangedBody, sendEmail } from "../lib/email";
+import { changeEmailVerifyBody, emailChangedNoticeBody, passwordChangedBody, sendEmail, verifyEmailBody } from "../lib/email";
+import { isPushEndpoint, vapidKeys } from "../lib/webpush";
 import { rateLimit } from "../lib/ratelimit";
 import { sniffImageType } from "../lib/image-sniff";
 import type { NotificationDTO } from "@shared/types";
@@ -141,16 +143,62 @@ app.get("/notification-prefs", async (c) => {
 });
 
 app.put("/notification-prefs", async (c) => {
-  const body = await parseBody(c, z.record(z.string(), z.boolean()));
+  const body = await parseBody(c, z.record(z.string().max(40), z.boolean()));
   const db = createDb(c.env);
+  const row = await db.query.notificationPrefs.findFirst({ where: eq(notificationPrefs.userId, uid(c)) });
+  // merged, so an app that doesn't know the newer switches leaves them alone
+  const next: Record<string, boolean> = { ...(JSON.parse(row?.channels ?? "{}") as Record<string, boolean>), ...body };
+  // switching a kind back on also undoes an "unsubscribe" from a mail
+  for (const [k, v] of Object.entries(body)) if (v && k.startsWith("n_")) delete next[`mail_${k.slice(2)}`];
+  const channels = JSON.stringify(next);
   await db
-    .update(notificationPrefs)
-    .set({
-      channels: JSON.stringify(body),
-      updatedAt: Math.floor(Date.now() / 1000),
-    })
-    .where(eq(notificationPrefs.userId, uid(c)));
-  return c.json({ prefs: body });
+    .insert(notificationPrefs)
+    .values({ userId: uid(c), channels, updatedAt: Math.floor(Date.now() / 1000) })
+    .onConflictDoUpdate({ target: notificationPrefs.userId, set: { channels, updatedAt: Math.floor(Date.now() / 1000) } });
+  return c.json({ prefs: next });
+});
+
+/* --------------------------- web push (browser) --------------------- */
+app.get("/push-key", async (c) => c.json({ publicKey: (await vapidKeys(c.env))?.publicKey ?? null }));
+
+app.post("/web-push", async (c) => {
+  await rateLimit(c.env, "web-push", uid(c), 30, 3600);
+  const body = await parseBody(
+    c,
+    z.object({ endpoint: z.string().max(600), keys: z.object({ p256dh: z.string().min(80).max(100), auth: z.string().min(16).max(40) }) }),
+  );
+  if (!isPushEndpoint(body.endpoint)) throw badRequest("This browser's notification service isn't supported.");
+  const db = createDb(c.env);
+  const row = { userId: uid(c), p256dh: body.keys.p256dh, auth: body.keys.auth };
+  await db
+    .insert(webPushSubs)
+    .values({ id: newId(), endpoint: body.endpoint, ...row })
+    .onConflictDoUpdate({ target: webPushSubs.endpoint, set: row });
+  // at most a handful of browsers per person
+  const mine = await db.select({ id: webPushSubs.id }).from(webPushSubs).where(eq(webPushSubs.userId, uid(c))).orderBy(desc(webPushSubs.createdAt));
+  if (mine.length > 8) await db.delete(webPushSubs).where(inArray(webPushSubs.id, mine.slice(8).map((s) => s.id)));
+  return c.json({ ok: true });
+});
+
+app.delete("/web-push", async (c) => {
+  const body = await parseBody(c, z.object({ endpoint: z.string().max(600) }));
+  await createDb(c.env).delete(webPushSubs).where(and(eq(webPushSubs.endpoint, body.endpoint), eq(webPushSubs.userId, uid(c))));
+  return c.json({ ok: true });
+});
+
+/* Messages only go to a confirmed address: ask for the confirmation mail again. */
+app.post("/verify-email", async (c) => {
+  await rateLimit(c.env, "verify-again", uid(c), 3, 3600);
+  const db = createDb(c.env);
+  const user = await db.query.users.findFirst({ where: eq(users.id, uid(c)) });
+  if (!user) throw notFound();
+  if (user.emailVerifiedAt == null) {
+    const now = Math.floor(Date.now() / 1000);
+    const token = crypto.randomUUID();
+    await db.insert(emailTokens).values({ id: newId(), userId: user.id, kind: "verify", tokenHash: await sha256Hex(token), expiresAt: now + 24 * 3600, createdAt: now });
+    await sendEmail(c.env, { to: user.email, subject: "Confirm your VIBIN account", text: verifyEmailBody(`${c.env.APP_URL}/verify-email?token=${token}`) });
+  }
+  return c.json({ ok: true });
 });
 
 /* ----------------------- push notification tokens ------------------- */

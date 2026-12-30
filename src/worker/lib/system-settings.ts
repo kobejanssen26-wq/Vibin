@@ -15,6 +15,10 @@ export const SETTINGS = {
   signupWelcomeMail: "signup_welcome_mail",
   /** The owner's milestone lists per metric, as JSON (see lib/milestones.ts). Absent = the defaults. */
   milestoneRules: "milestone_rules",
+  /** "0" stops every notification mail (match, deadline, plan …). Sign-in mails are not affected. */
+  notificationMails: "notification_mails",
+  /** The site's Web Push key pair, sealed (see lib/webpush.ts). */
+  vapidKeys: "web_push_keys",
 } as const;
 
 export async function getSetting(

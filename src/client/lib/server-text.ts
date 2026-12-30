@@ -35,6 +35,12 @@ const RULES: [RegExp, Key, string[]][] = [
   [/^Open VIBIN and start swiping\.$/, "srv.n.swipingStartedBody", []],
   [/^(.+) joined (.+)$/, "srv.n.memberJoined", ["name", "group"]],
   [/^(.+) in the group chat$/, "srv.n.chatMessage", ["name"]],
+  [/^Time is up: the activity with the most yes votes wins\.$/, "srv.timeMajority", []],
+  [/^Time is up: here is the final with the closest activities\.$/, "srv.timeFinale", []],
+  [/^The final for (.+)$/, "srv.n.finaleTitle", ["name"]],
+  [/^Choose from the closest activities\.$/, "srv.n.finaleBody", []],
+  [/^2 hours left to swipe for (.+)$/, "srv.n.hoursLeft", ["name"]],
+  [/^One day left to swipe for (.+)$/, "srv.n.dayLeft", ["name"]],
 ];
 
 export function localizeServerText(text: string): string {
