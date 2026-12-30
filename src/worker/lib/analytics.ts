@@ -51,7 +51,9 @@ export type EventName =
   | "round_set"
   | "deadline_passed"
   | "reminder_whatsapp"
-  | "notifications_off";
+  | "notifications_off"
+  | "near_match"
+  | "ok_after_all";
 
 export interface TrackOpts {
   userId?: string | null;

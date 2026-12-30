@@ -31,6 +31,10 @@ app.get("/guest-stats/export", async (c) => {
     for (const [k, v] of Object.entries(o.averageSwipes)) lines.push(toCsvLine(["gemiddeld aantal swipes", k, v]));
     for (const [k, v] of Object.entries(o.withGuests)) lines.push(toCsvLine(["groepen met gasten", k, v]));
     for (const [k, v] of Object.entries(o.withoutGuests)) lines.push(toCsvLine(["groepen zonder gasten", k, v]));
+    const extra = await c.env.DB.prepare(
+      "SELECT name, COUNT(*) AS n FROM analytics_events WHERE name IN ('near_match','ok_after_all','deadline_passed','reminder_whatsapp','notifications_off') GROUP BY name",
+    ).all<{ name: string; n: number }>();
+    for (const r of extra.results) lines.push(toCsvLine(["gebeurtenissen", r.name, r.n]));
   } else if (set === "groups") {
     lines.push(toCsvLine(["groep", "status", "gemaakt", "leden", "gasten", "tellen_mee", "swipes", "matches", "plannen"]));
     for (const g of await groupRows(c.env, await memberStats(c.env, null))) {

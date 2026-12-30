@@ -284,6 +284,12 @@ export const LIMITS = {
 
 /** A guest only counts for "everyone agrees" after this many swipes. */
 export const GUEST_MIN_SWIPES = 5;
+/**
+ * "Almost a match": how many yes votes a card needs among n members who count, while not everyone said yes.
+ * Never for two people (one yes would name the other).
+ */
+export const nearThreshold = (n: number): number | null => (n < 3 ? null : Math.ceil((3 * n) / 5));
+export const NEAR_MAX = 5;
 /** Unused guests are anonymised after this many days. */
 export const GUEST_KEEP_DAYS = 30;
 /** Fake address domain of guests: ".invalid" can never receive mail. */
