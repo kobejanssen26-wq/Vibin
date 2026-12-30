@@ -11,6 +11,14 @@
  *  - a removed member cannot vote
  *  - an unknown / used invite code is rejected
  */
+import { execFileSync } from "node:child_process";
+
+/** Groups made before voting rounds existed have an endless stack; turn a test group into one (local database only). */
+function withoutRounds(groupId) {
+  const win = process.platform === "win32";
+  execFileSync(win ? "npx.cmd" : "npx", ["wrangler", "d1", "execute", "vibin-db", "--local", "--command", `UPDATE group_settings SET round_size = NULL WHERE group_id = '${groupId}'`], { stdio: "ignore", shell: win });
+}
+
 const BASE = (process.env.BASE ?? "http://127.0.0.1:8787").replace(/\/$/, "");
 let passed = 0;
 let failed = 0;
@@ -471,6 +479,7 @@ async function run() {
     timeBand: "evening",
     timeSpecific: null,
   });
+  withoutRounds(sg.id);
   await sw("POST", `/groups/${sg.id}/start`, {});
 
   const seenIds = new Set();
@@ -714,6 +723,7 @@ async function run() {
     await signup(cl, "Taste");
     const grp = (await cl("POST", "/groups", { name: `Taste ${uniq()}` })).json.group;
     await cl("PUT", `/groups/${grp.id}/settings`, baseCfg);
+    withoutRounds(grp.id);
     await cl("POST", `/groups/${grp.id}/start`, {});
     let st = (await cl("GET", `/groups/${grp.id}/swipe`)).json;
     // like up to 10 cards of the target category, pass the rest, for ~3 batches

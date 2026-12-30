@@ -10,7 +10,7 @@ import type { GroupDTO, GroupMemberDTO } from "@shared/types";
 
 export function Crew({ group, actions }: { group: GroupDTO; actions: (m: GroupMemberDTO) => ReactNode }) {
   const { t } = useLang();
-  const round = LIMITS.deckSize;
+  const round = group.roundSize ?? LIMITS.deckSize;
   const swiping = group.status !== "configuring";
   return (
     <div className="hairline">
@@ -24,9 +24,9 @@ export function Crew({ group, actions }: { group: GroupDTO; actions: (m: GroupMe
           if (m.counts === false) parts.push(t("crew.notCounting"));
         }
         return (
-          <div key={m.id} className="flex items-center gap-3 p-3.5">
+          <div key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3.5">
             <Avatar name={m.displayName} url={m.avatarUrl} size={36} tone={m.tone} />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-[11rem] flex-1">
               <p className="truncate text-sm font-semibold">
                 {m.displayName}
                 {m.isYou && t("group.you")}
@@ -38,7 +38,7 @@ export function Crew({ group, actions }: { group: GroupDTO; actions: (m: GroupMe
               </p>
               <p className="text-xs text-navy-400">{parts.join(" · ")}</p>
             </div>
-            {actions(m)}
+            <div className="ml-auto">{actions(m)}</div>
           </div>
         );
       })}

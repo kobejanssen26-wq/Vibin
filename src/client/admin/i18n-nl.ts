@@ -242,6 +242,9 @@ export const NL: Record<string, string> = {
   "Cancel": "Annuleren",
   "Made a change ({method} {path})": "Voerde een wijziging uit ({method} {path})",
   // guests and where people come from
+  "in app": "in app",
+  "mail/push": "mail/push",
+  "reminders": "herinneringen",
   "Guests & origin": "Gasten & herkomst",
   "Guest link": "Gastlink",
   "Website": "Website",

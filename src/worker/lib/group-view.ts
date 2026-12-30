@@ -12,6 +12,7 @@ import type { GroupDTO, GroupMemberDTO, GroupSettingsDTO } from "@shared/types";
 import { toGroupMemberDTO } from "./dto";
 import { groupHasKnownDate } from "../engine/match";
 import { swipeCounts } from "./members";
+import { roundLimit } from "./rounds";
 import type { CategoryId } from "@shared/constants";
 
 export function settingsToDTO(
@@ -102,6 +103,11 @@ export async function buildGroupDTO(
     activeMemberCount: members.filter((m) => m.status === "active").length,
     settings: settingsToDTO(settingsRow),
     members,
+    roundSize: settingsRow ? roundLimit(settingsRow) : null,
+    roundStep: settingsRow?.roundSize ?? null,
+    deadlineAt: settingsRow?.deadlineAt ?? null,
+    majorityWins: settingsRow?.majorityWins === 1,
+    finale: settingsRow?.finaleAt != null && group.status === "swiping",
     countingCount: members.filter((m) => m.counts).length,
     expectedMembers: settingsRow?.expectedMembers ?? null,
     // a guest can't invite others: sharing the link is the organiser's and the members' call

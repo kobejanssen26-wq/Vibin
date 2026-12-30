@@ -27,6 +27,7 @@ const CLIENT_EVENTS = [
   "client_error",
   "activity_maps_fallback_clicked",
   "deal_invite_clicked",
+  "reminder_whatsapp",
 ] as const;
 
 const eventSchema = z.object({

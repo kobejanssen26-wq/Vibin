@@ -1,7 +1,7 @@
 import { CSRF_COOKIE, CSRF_HEADER } from "@shared/constants";
 import type { ApiError } from "@shared/types";
 import { localizeApiError } from "./api-errors";
-import { translate } from "./i18n";
+import { getActiveLang, translate } from "./i18n";
 
 export class ApiRequestError extends Error {
   constructor(
@@ -47,6 +47,8 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   }
   if (method !== "GET" && method !== "HEAD") {
     headers.set(CSRF_HEADER, csrfToken());
+    // the language of the messages we send later
+    headers.set("x-vibin-lang", getActiveLang());
   }
 
   const res = await fetch(`/api${path}`, {

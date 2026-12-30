@@ -31,6 +31,8 @@ const KIND_TO_PREF: Record<string, string> = {
   activity_match: "activityMatch",
   date_voting_started: "dateVoting",
   plan_confirmed: "dateMatch",
+  deadline_reminder: "n_deadline",
+  finale: "n_deadline",
   message: "messages",
 };
 

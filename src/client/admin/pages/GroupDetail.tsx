@@ -36,6 +36,8 @@ interface MemberStats {
   convertedAt: number | null;
   convertedVia: string | null;
   notifications: number;
+  reminders: number;
+  messagesSent: number;
 }
 
 const perChannel = (r: Record<Channel, number>) =>
@@ -178,7 +180,9 @@ export function GroupDetail() {
                         <Td className="text-xs text-slate-500">{s?.lastActiveAt ? fmtDate(s.lastActiveAt) : "—"}</Td>
                         <Td className="text-xs">{s ? perChannel(s.swipes) : "—"}</Td>
                         <Td className="text-xs text-slate-500">{s?.convertedAt ? `${fmtDate(s.convertedAt)} (${s.convertedVia})` : "—"}</Td>
-                        <Td className="text-xs">{s?.notifications ?? 0}</Td>
+                        <Td className="text-xs">
+                          {s ? `${s.notifications} ${t("in app")} · ${s.messagesSent} ${t("mail/push")} · ${s.reminders} ${t("reminders")}` : "—"}
+                        </Td>
                       </Tr>
                     );
                   })}

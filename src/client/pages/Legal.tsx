@@ -89,6 +89,16 @@ function Privacy() {
         A guest who is not seen for 30 days loses the name and address; the votes
         stay, without them. You can also delete your data yourself from the menu.
       </P>
+      <H>Messages</H>
+      <P>
+        VIBIN can tell you about your own groups by e-mail and, if you switch it
+        on, by notifications in your browser: a match, an almost-match, a
+        deadline, a plan, and one question after the activity. E-mail only goes
+        to an address you confirmed, at most twice a day and not at night, never
+        with advertising. Every mail has a link to stop them. We keep which
+        messages were sent and when. For browser notifications we store the
+        address your browser gives us for them.
+      </P>
       <H>How people use VIBIN</H>
       <P>
         To improve VIBIN we record what happens in the product: that an invite

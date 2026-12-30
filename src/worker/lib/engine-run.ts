@@ -18,6 +18,7 @@ import {
   dateOptions,
   dateVotes,
   groupActivityPool,
+  groupMembers,
   groupSettings,
   groups,
   matches,
@@ -36,6 +37,7 @@ import { trackNow } from "./analytics";
 import { matchDTO } from "./match-view";
 import { activeMemberIds as activeIds } from "./access";
 import { userVisible } from "./visibility";
+import { enqueue } from "./outbox";
 import type { MatchDTO } from "@shared/types";
 
 /** "We are N": no match until that many members count. */
@@ -99,11 +101,12 @@ export async function runActivityMatch(
   env: Env,
   groupId: string,
   activityId: string,
-  actingUserId: string,
-  opts: { quiet?: boolean } = {},
+  actingUserId: string | null,
+  /** quiet: no messages. force: the vote is over and this card won, unanimous or not. */
+  opts: { quiet?: boolean; force?: boolean } = {},
 ): Promise<MatchDTO | null> {
   const members = await activeIds(db, groupId);
-  if (!(await enoughPeople(db, groupId, members.length))) return null;
+  if (!opts.force && !(await enoughPeople(db, groupId, members.length))) return null;
   const votes = await db
     .select({ userId: activityVotes.userId, value: activityVotes.value })
     .from(activityVotes)
@@ -115,7 +118,7 @@ export async function runActivityMatch(
     );
 
   const result = evaluateActivityMatch(members, votes);
-  if (result.status !== "matched") return null;
+  if (!opts.force && result.status !== "matched") return null;
 
   const now = Math.floor(Date.now() / 1000);
   const created = await db
@@ -178,6 +181,22 @@ export async function runActivityMatch(
   const knownStartClosed =
     knownStart != null && isKnownClosed(activity?.openingHours, knownStart);
 
+  // "match" or "plan is set" by mail / web push, for everyone who is not looking at it right now
+  const tell = async (kind: "match" | "plan") => {
+    if (opts.quiet) return;
+    const to = await db
+      .select({ userId: groupMembers.userId })
+      .from(groupMembers)
+      .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.status, "active")));
+    await enqueue(db, {
+      userIds: to.map((m) => m.userId).filter((id) => id !== actingUserId),
+      groupId,
+      kind,
+      key: `${kind}:${match.id}`,
+      data: { title: activity?.title },
+    });
+  };
+
   if (knownStart != null && !knownStartClosed) {
     // §10 — the group already knows when, and the venue is open (or hours
     // aren't known either way). Skip date voting, complete the plan.
@@ -220,6 +239,7 @@ export async function runActivityMatch(
       body: "Everyone's going. Open the plan for details.",
       data: { matchId: match.id },
     });
+    await tell("plan");
   } else {
     // Start the second matching phase — date/time voting. Opening-hours-aware
     // when the activity's real hours are known (see generateDateOptions).
@@ -261,6 +281,7 @@ export async function runActivityMatch(
       body: "Say which times work for you.",
       data: { matchId: match.id },
     });
+    await tell("match");
   }
 
   return matchDTO(db, match.id);
@@ -365,6 +386,17 @@ export async function runDateMatch(
     title: `Date locked: ${chosen.label}`,
     body: `${activity?.title ?? "Your activity"} is fully planned.`,
     data: { matchId },
+  });
+  const going = await db
+    .select({ userId: groupMembers.userId })
+    .from(groupMembers)
+    .where(and(eq(groupMembers.groupId, match.groupId), eq(groupMembers.status, "active")));
+  await enqueue(db, {
+    userIds: going.map((m) => m.userId).filter((id) => id !== actingUserId),
+    groupId: match.groupId,
+    kind: "plan",
+    key: `plan:${matchId}`,
+    data: { title: activity?.title },
   });
   return { completed: true };
 }

@@ -48,6 +48,10 @@ export type EventName =
   | "guest_converted"
   | "member_removed"
   | "invite_revoked"
+  | "round_set"
+  | "deadline_passed"
+  | "reminder_whatsapp"
+  | "notifications_off"
   // group deals, points, "who does what" and the rainy-day swap
   | "deal_viewed"
   | "deal_invite_clicked"

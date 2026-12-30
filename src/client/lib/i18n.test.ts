@@ -57,6 +57,12 @@ const SERVER_SAMPLES = [
   "Open VIBIN and start swiping.",
   "Sam joined Team BBQ",
   "Sam in the group chat",
+  "Time is up: the activity with the most yes votes wins.",
+  "Time is up: here is the final with the closest activities.",
+  "The final for Team BBQ",
+  "Choose from the closest activities.",
+  "2 hours left to swipe for Team BBQ",
+  "One day left to swipe for Team BBQ",
 ];
 
 // Earlier wording that is still stored in the database, next to what it reads as now in English.

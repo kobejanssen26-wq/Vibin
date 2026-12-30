@@ -21,6 +21,8 @@ import { formatWhen } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
 import { Crew, ExpectedStepper } from "../components/Crew";
+import { RoundCard } from "../components/RoundCard";
+import { NearBlock } from "../components/NearBlock";
 import type { GroupDTO, MatchDTO, PlanDTO } from "@shared/types";
 
 export function GroupHome() {
@@ -126,6 +128,10 @@ export function GroupHome() {
                 : undefined
             }
           />
+
+          <RoundCard group={group} onDone={refetch} />
+
+          {group.status === "swiping" && <NearBlock groupId={id} onChange={() => { void refetch(); void matches.refetch(); }} />}
 
           {group.isCreator && group.status !== "archived" && <ExpectedStepper group={group} onDone={refetch} />}
 

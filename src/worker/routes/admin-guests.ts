@@ -38,11 +38,11 @@ app.get("/guest-stats/export", async (c) => {
     }
   } else {
     lines.push(
-      toCsvLine(["groep", "lid", "status", "binnen_via", "gebruikt_nu", "erbij_sinds", "eerste_swipe", "laatst_actief", "swipes", "swipes_gastlink", "swipes_website", "swipes_app", "datumstemmen", "telt_mee", "ronde_klaar", "account_gemaakt", "account_via", "meldingen"]),
+      toCsvLine(["groep", "lid", "status", "binnen_via", "gebruikt_nu", "erbij_sinds", "eerste_swipe", "laatst_actief", "swipes", "swipes_gastlink", "swipes_website", "swipes_app", "datumstemmen", "telt_mee", "ronde_klaar", "account_gemaakt", "account_via", "meldingen_in_app", "herinneringen_verstuurd", "mails_en_push_verstuurd"]),
     );
     for (const m of await memberStats(c.env, null)) {
       lines.push(
-        toCsvLine([m.groupId, m.userId, m.status, m.joinedVia, m.lastVia, day(m.joinedAt), day(m.firstSwipeAt), day(m.lastActiveAt), swipeTotal(m), m.swipes.guest, m.swipes.web, m.swipes.app, m.dateVotes, m.counts ? "ja" : "nee", day(m.doneAt), day(m.convertedAt), m.convertedVia ?? "", m.notifications]),
+        toCsvLine([m.groupId, m.userId, m.status, m.joinedVia, m.lastVia, day(m.joinedAt), day(m.firstSwipeAt), day(m.lastActiveAt), swipeTotal(m), m.swipes.guest, m.swipes.web, m.swipes.app, m.dateVotes, m.counts ? "ja" : "nee", day(m.doneAt), day(m.convertedAt), m.convertedVia ?? "", m.notifications, m.reminders, m.messagesSent]),
       );
     }
   }

@@ -101,7 +101,9 @@ export function Swipe() {
     setQueue((prev) => {
       if (replace || !initialised.current) {
         initialised.current = true;
-        return serverQueue.filter((c) => !votedLocally.current.has(c.activity.id));
+        const open = serverQueue.filter((c) => !votedLocally.current.has(c.activity.id));
+        const first = new URLSearchParams(window.location.search).get("first");
+        return first ? [...open.filter((c) => c.activity.id === first), ...open.filter((c) => c.activity.id !== first)] : open;
       }
       // Poll / prefetch merge: keep the local queue and its order untouched,
       // only append cards the server has that we don't (a new batch, or another
@@ -249,7 +251,7 @@ export function Swipe() {
     }
   };
 
-  const roundDone = !!meta && meta.deckSize > 0 && meta.swipedByYou >= Math.min(LIMITS.deckSize, meta.deckSize);
+  const roundDone = !!meta && meta.deckSize > 0 && meta.swipedByYou >= Math.min(meta.roundSize ?? LIMITS.deckSize, meta.deckSize);
   const allSwiped = !!meta && queue.length === 0 && !meta.hasMore;
   useEffect(() => {
     if (guest && !celebrate && (roundDone || allSwiped)) askSave();
@@ -357,14 +359,16 @@ export function Swipe() {
               ? t("swipe.planTitle")
               : meta.status === "date_matching"
                 ? t("swipe.dateMatchingTitle")
-                : t("swipe.doneTitle")
+                : meta.roundSize ? t("round.doneTitle") : t("swipe.doneTitle")
           }
           message={
             meta.status === "date_matching"
               ? t("swipe.dateMatchingMessage")
               : meta.status === "planned"
                 ? t("swipe.planMessage")
-                : meta.canChangeFilters
+                : meta.roundSize
+                  ? t("round.doneMessage")
+                  : meta.canChangeFilters
                   ? t("swipe.doneMessageCanChange")
                   : t("swipe.doneMessage")
           }
@@ -451,8 +455,10 @@ export function Swipe() {
             </CircleBtn>
           </div>
           <p className="swipe-count mt-2 shrink-0 text-center text-xs text-navy-400">
-            {meta.swipedByYou > 0 && t("swipe.swipedCount", { n: meta.swipedByYou })}
-            {t("swipe.toGo", { n: `${queue.length}${meta.hasMore ? "+" : ""}` })}
+            {!meta.roundSize && meta.swipedByYou > 0 && t("swipe.swipedCount", { n: meta.swipedByYou })}
+            {meta.roundSize
+              ? t("round.progress", { done: Math.min(meta.swipedByYou + 1, meta.deckSize), total: meta.deckSize })
+              : t("swipe.toGo", { n: `${queue.length}${meta.hasMore ? "+" : ""}` })}
           </p>
         </>
       )}

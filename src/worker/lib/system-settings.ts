@@ -17,6 +17,10 @@ export const SETTINGS = {
   milestoneRules: "milestone_rules",
   /** How many points each thing earns, as JSON (see lib/points.ts). Absent = the defaults in shared/rewards.ts. */
   pointsRules: "points_rules",
+  /** "0" stops every notification mail (match, deadline, plan …). Sign-in mails are not affected. */
+  notificationMails: "notification_mails",
+  /** The site's Web Push key pair, sealed (see lib/webpush.ts). */
+  vapidKeys: "web_push_keys",
 } as const;
 
 export async function getSetting(

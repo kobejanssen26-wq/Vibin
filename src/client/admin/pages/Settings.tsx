@@ -16,6 +16,7 @@ import {
 interface SettingsResp {
   maintenanceMode: boolean;
   maintenanceMessage: string;
+  notificationMails: boolean;
   previewAccessSet: boolean;
   encryptionConfigured: boolean;
   recoveryConfigured: boolean;
@@ -99,6 +100,15 @@ export function Settings() {
                 onClick={() => put("maintenance_message", msg)}
               >
                 Save message
+              </Btn>
+            </div>
+          </Panel>
+
+          <Panel title="Meldingsmails" subtitle="Match, deadline, plan en 'hoe was het'. Aanmeld- en wachtwoordmails blijven altijd werken. Hoogstens 60 per dag, niet tussen 22u en 8u.">
+            <div className="flex items-center gap-3">
+              <Badge tone={(data.notificationMails ? "green" : "red") as never}>{data.notificationMails ? "aan" : "UIT"}</Badge>
+              <Btn variant="neutral" loading={busy === "notification_mails"} onClick={() => put("notification_mails", data.notificationMails ? "0" : "1")}>
+                {data.notificationMails ? "Alle meldingsmails uitzetten" : "Weer aanzetten"}
               </Btn>
             </div>
           </Panel>
