@@ -11,6 +11,8 @@ import type { NotificationDTO } from "@shared/types";
 import { api } from "../lib/api";
 import { useLang } from "../lib/i18n";
 import { localizeServerText } from "../lib/server-text";
+import { useConfirm } from "./Confirm";
+import { GuestSave } from "./GuestSave";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useLang();
@@ -19,6 +21,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [panel, setPanel] = useState<"none" | "bell" | "menu">("none");
   const wrapRef = useRef<HTMLDivElement>(null);
+  const confirm = useConfirm();
+  const [save, setSave] = useState(false);
+  const guest = !!user?.isGuest;
 
   const { data, refetch } = usePoll<{
     notifications: NotificationDTO[];
@@ -74,13 +79,19 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Wordmark />
           </NavLink>
           <div className="flex items-center gap-1">
-            <NavLink
-              to="/help"
-              aria-label={t("shell.help")}
-              className="grid h-10 w-10 place-items-center rounded-full text-navy-500 transition hover:bg-navy/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-            >
-              <IconHelp />
-            </NavLink>
+            {guest ? (
+              <button type="button" onClick={() => setSave(true)} className="min-h-[40px] rounded-full bg-lime-400 px-3 text-xs font-bold text-navy">
+                {t("guest.saveOpen")}
+              </button>
+            ) : (
+              <NavLink
+                to="/help"
+                aria-label={t("shell.help")}
+                className="grid h-10 w-10 place-items-center rounded-full text-navy-500 transition hover:bg-navy/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              >
+                <IconHelp />
+              </NavLink>
+            )}
             <div className="relative">
               <button
                 type="button"
@@ -160,13 +171,35 @@ export function AppShell({ children }: { children: ReactNode }) {
 
               {panel === "menu" && (
                 <div className="animate-float-up absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-paper-line bg-paper-card p-2 text-sm shadow-lg">
-                  <MenuLink to="/settings" onClick={() => setPanel("none")}>
-                    {t("shell.profileSettings")}
-                  </MenuLink>
+                  {guest ? (
+                    <>
+                      <p className="px-3 py-2 text-xs font-bold text-navy-400">{user?.displayName} · {t("guest.badge")}</p>
+                      <MenuLink to="/signup" onClick={() => setPanel("none")}>
+                        {t("guest.makeAccount")}
+                      </MenuLink>
+                      <button
+                        type="button"
+                        className="block w-full rounded-xl px-3 py-2.5 text-left font-medium text-navy hover:bg-navy/5"
+                        onClick={async () => {
+                          setPanel("none");
+                          if (!(await confirm({ title: t("guest.deleteTitle"), message: t("guest.deleteBody"), confirmLabel: t("guest.deleteData"), tone: "danger" }))) return;
+                          await api("/guest/delete", { method: "POST", body: {} }).catch(() => {});
+                          window.location.assign("/");
+                        }}
+                      >
+                        {t("guest.deleteData")}
+                      </button>
+                    </>
+                  ) : (
+                    <MenuLink to="/settings" onClick={() => setPanel("none")}>
+                      {t("shell.profileSettings")}
+                    </MenuLink>
+                  )}
                   <button
                     type="button"
                     className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left font-medium text-danger-600 hover:bg-danger-50"
                     onClick={async () => {
+                      if (guest && !(await confirm({ title: t("guest.logoutTitle"), message: t("guest.logoutBody"), confirmLabel: t("shell.logout"), tone: "danger" }))) return;
                       await logout();
                       nav("/");
                     }}
@@ -185,6 +218,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </div>
       </main>
+      {save && guest && <GuestSave onClose={() => setSave(false)} />}
     </div>
   );
 }

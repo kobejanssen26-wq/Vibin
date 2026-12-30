@@ -49,6 +49,14 @@ export const users = sqliteTable(
     status: text("status", { enum: ["active", "suspended", "deleted"] })
       .notNull()
       .default("active"),
+    /** 1 = votes through an invite link with only a first name: no usable e-mail address (…@gast.invalid) or password. */
+    isGuest: integer("is_guest").notNull().default(0),
+    /** An address a guest left behind to get their personal link / messages. Only mailed to once confirmed. */
+    contactEmail: text("contact_email"),
+    contactEmailVerifiedAt: integer("contact_email_verified_at"),
+    /** Set when a guest made an account: when, and from where ("web" / "app"). */
+    convertedAt: integer("converted_at"),
+    convertedVia: text("converted_via"),
     createdAt: integer("created_at").notNull().default(now),
     updatedAt: integer("updated_at").notNull().default(now),
   },
@@ -139,6 +147,28 @@ export const notificationPrefs = sqliteTable("notification_prefs", {
   updatedAt: integer("updated_at").notNull().default(now),
 });
 
+/**
+ * A guest's personal link: a long random code (only its SHA-256 is stored) that signs them in again, later or in another browser.
+ * `email` = the address this link was mailed to; opening it confirms that address.
+ */
+export const guestTokens = sqliteTable(
+  "guest_tokens",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    email: text("email"),
+    createdAt: integer("created_at").notNull().default(now),
+    lastUsedAt: integer("last_used_at"),
+  },
+  (t) => ({
+    hashUnq: uniqueIndex("guest_tokens_hash_unq").on(t.tokenHash),
+    userIdx: index("guest_tokens_user_idx").on(t.userId),
+  }),
+);
+
 /* -------------------------------------------------------------------------- */
 /*  Groups                                                                   */
 /* -------------------------------------------------------------------------- */
@@ -214,6 +244,8 @@ export const groupSettings = sqliteTable("group_settings", {
     .notNull()
     .default("unknown"),
   timeSpecific: text("time_specific"), // "HH:MM"
+  /** "We are N people": no match until this many members count. null = not set. */
+  expectedMembers: integer("expected_members"),
   /** Bumped on every settings save. Votes are stamped with the generation
    *  active when cast (see activityVotes.filterGeneration) so undo/lastVoted
    *  can tell "this filter session" from "an earlier one" with an exact
@@ -247,6 +279,16 @@ export const groupMembers = sqliteTable(
       .notNull()
       .default("active"),
     joinedAt: integer("joined_at").notNull().default(now),
+    /** "guest" / "web" / "app" (see MEMBER_CHANNELS); null = joined before this was recorded. */
+    joinedVia: text("joined_via"),
+    /** What they used last. */
+    lastVia: text("last_via"),
+    lastActiveAt: integer("last_active_at"),
+    firstSwipeAt: integer("first_swipe_at"),
+    /** Guests only: when they reached enough swipes to count for "everyone agrees". */
+    countedAt: integer("counted_at"),
+    /** When they finished their round of cards. */
+    doneAt: integer("done_at"),
   },
   (t) => ({
     memberUnq: uniqueIndex("group_members_group_user_unq").on(
@@ -751,6 +793,7 @@ export const activityVotes = sqliteTable(
      *  occasionally let undo reach into the previous filter session. An
      *  integer generation number can't tie like that. */
     filterGeneration: integer("filter_generation").notNull().default(0),
+    via: text("via"),
     createdAt: integer("created_at").notNull().default(now),
     updatedAt: integer("updated_at").notNull().default(now),
   },
@@ -840,6 +883,7 @@ export const dateVotes = sqliteTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     value: text("value", { enum: ["yes", "no", "maybe"] }).notNull(),
+    via: text("via"),
     createdAt: integer("created_at").notNull().default(now),
     updatedAt: integer("updated_at").notNull().default(now),
   },

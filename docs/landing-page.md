@@ -20,6 +20,8 @@ Het adres `/` geeft een gewone, werkende pagina (status 200): advertentieplatfor
 "niet indexeren". De privacyverklaring (`/privacy`) en de voorwaarden (`/terms`) blijven leesbaar. Na het aan- of uitzetten van de binnenkort-modus duurt het hooguit 15 seconden voor de pagina verschijnt of de echte app het overneemt.
 
 > **Zelf bekijken:** ben je ingelogd als beheerder (Admin), dan zie je op vibin.be altijd de echte site, nooit deze pagina. Open vibin.be daarom in een **privévenster** (of een andere browser).
+>
+> **Naar het beheer:** typ `vibin.be/admin` in de adresbalk. Er staat bewust geen linkje op de pagina.
 
 **De tekst veranderen** kan alleen in de code (`src/worker/lib/landing-page.ts`): vraag het aan Claude. Voor een tijdelijk bericht (bv. "We zijn terug op 1 maart") gebruik je Admin → Settings.
 

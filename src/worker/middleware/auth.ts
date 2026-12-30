@@ -36,6 +36,7 @@ function bearer(c: { req: { header: (n: string) => string | undefined } }) {
 export const withSession: MiddlewareHandler<Ctx> = async (c, next) => {
   c.set("userId", null);
   c.set("sessionId", null);
+  c.set("isGuest", false);
 
   // The Owner Command Center has its own session + CSRF scheme
   // (vibin_admin / x-vibin-admin-csrf). Don't let a normal-user vibin_session
@@ -55,6 +56,7 @@ export const withSession: MiddlewareHandler<Ctx> = async (c, next) => {
     if (session) {
       c.set("userId", session.userId);
       c.set("sessionId", sid);
+      c.set("isGuest", session.guest === true);
       // Double-submit CSRF check — only for cookie (ambient) credentials.
       const method = c.req.method.toUpperCase();
       if (

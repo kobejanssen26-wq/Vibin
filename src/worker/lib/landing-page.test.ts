@@ -46,6 +46,9 @@ describe("the landing page", () => {
     expect(html).toContain('rel="canonical" href="https://vibin.be/"');
     expect(html).toContain('property="og:image" content="https://vibin.be/og.png"');
   });
+  it("has no link to the admin area: the team types vibin.be/admin", () => {
+    expect(page()).not.toContain('href="/admin');
+  });
   it("shows the contact address contact@vibin.be (not hello@)", () => {
     const html = page();
     expect(html).toContain('href="mailto:contact@vibin.be"');

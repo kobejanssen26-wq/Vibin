@@ -31,6 +31,7 @@ import { loadRankContext, rankingWorthwhile } from "../engine/rank-context";
 import type { RankContext } from "../engine/rank";
 import { runActivityMatch } from "../lib/engine-run";
 import { matchDTO } from "../lib/match-view";
+import { afterSwipe, channelOf, swipeCount, touchMember } from "../lib/members";
 import { settingsToDTO } from "../lib/group-view";
 import { toActivityDTO } from "../lib/dto";
 import { userVisible } from "../lib/visibility";
@@ -317,7 +318,11 @@ export async function rebuildPoolTail(
 app.get("/:id/swipe", async (c) => {
   const db = createDb(c.env);
   const groupId = c.req.param("id");
-  const { group } = await requireGroupMember(db, groupId, uid(c));
+  const { group, membership } = await requireGroupMember(db, groupId, uid(c));
+  // "last used": at most one write every five minutes for someone who only looks
+  if ((membership.lastActiveAt ?? 0) < Math.floor(Date.now() / 1000) - 300 || membership.lastVia !== channelOf(c)) {
+    await touchMember(db, groupId, uid(c), channelOf(c));
+  }
   return c.json(await buildSwipeState(db, group, uid(c)));
 });
 
@@ -393,6 +398,7 @@ app.post("/:id/swipe", async (c) => {
       userId: uid(c),
       value: body.value,
       filterGeneration,
+      via: channelOf(c),
       createdAt: now,
       updatedAt: now,
     })
@@ -402,7 +408,7 @@ app.post("/:id/swipe", async (c) => {
         activityVotes.activityId,
         activityVotes.userId,
       ],
-      set: { value: body.value, updatedAt: now, filterGeneration },
+      set: { value: body.value, updatedAt: now, filterGeneration, via: channelOf(c) },
     });
 
   track(
@@ -416,12 +422,14 @@ app.post("/:id/swipe", async (c) => {
       userId: uid(c),
       groupId,
       activityId: body.activityId,
+      props: { via: channelOf(c) },
       dedupeKey: `swipe:${groupId}:${body.activityId}:${uid(c)}`,
     },
   );
 
-  let newMatch = null;
-  if (!already && body.value !== "nope") {
+  const after = await afterSwipe(c, db, groupId, uid(c));
+  let newMatch = after.newMatch;
+  if (!newMatch && !already && body.value !== "nope") {
     newMatch = await runActivityMatch(db, c.env, groupId, body.activityId, uid(c));
   }
 
@@ -441,6 +449,7 @@ app.post("/:id/swipe", async (c) => {
     ok: true,
     progress: { voted: progress.voted, total: progress.total },
     newMatch,
+    swiped: await swipeCount(db, groupId, uid(c)),
   });
 });
 

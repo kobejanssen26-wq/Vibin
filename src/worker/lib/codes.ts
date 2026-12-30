@@ -84,8 +84,15 @@ export function codeDTO(r: RedemptionRow, now = nowSec()): CodeDTO {
   };
 }
 
+/** Same rule as the match itself (lib/access.ts): active members, and guests only once they have swiped enough. `m`, `u` = aliases. */
+export const COUNTING = "m.status = 'active' AND (u.is_guest = 0 OR m.counted_at IS NOT NULL)";
+
 export const activeMemberCount = async (env: Env, groupId: string): Promise<number> =>
-  (await env.DB.prepare("SELECT COUNT(*) AS n FROM group_members WHERE group_id = ?1 AND status = 'active'").bind(groupId).first<{ n: number }>())?.n ?? 0;
+  (
+    await env.DB.prepare(`SELECT COUNT(*) AS n FROM group_members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ?1 AND ${COUNTING}`)
+      .bind(groupId)
+      .first<{ n: number }>()
+  )?.n ?? 0;
 
 export async function redemptionById(env: Env, id: string): Promise<RedemptionRow | null> {
   return env.DB.prepare(
@@ -264,7 +271,9 @@ export async function confirmCode(
   const rewardedUsers: string[] = [];
   if (row.kind === "deal" && row.group_id) {
     const members = (
-      await env.DB.prepare("SELECT user_id FROM group_members WHERE group_id = ?1 AND status = 'active'").bind(row.group_id).all<{ user_id: string }>()
+      await env.DB.prepare(`SELECT m.user_id FROM group_members m JOIN users u ON u.id = m.user_id WHERE m.group_id = ?1 AND ${COUNTING}`)
+        .bind(row.group_id)
+        .all<{ user_id: string }>()
     ).results;
     for (const m of members) if ((await awardPoints(env, m.user_id, "deal", row.id, now)) > 0) rewardedUsers.push(m.user_id);
   }

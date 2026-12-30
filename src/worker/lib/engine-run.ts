@@ -17,7 +17,7 @@ import {
   activityVotes,
   dateOptions,
   dateVotes,
-  groupMembers,
+  groupActivityPool,
   groupSettings,
   groups,
   matches,
@@ -34,16 +34,63 @@ import { newId } from "./id";
 import { notifyGroup, systemMessage } from "./notify";
 import { trackNow } from "./analytics";
 import { matchDTO } from "./match-view";
+import { activeMemberIds as activeIds } from "./access";
+import { userVisible } from "./visibility";
 import type { MatchDTO } from "@shared/types";
 
-async function activeIds(db: DB, groupId: string): Promise<string[]> {
-  const rows = await db
-    .select({ userId: groupMembers.userId })
-    .from(groupMembers)
-    .where(
-      and(eq(groupMembers.groupId, groupId), eq(groupMembers.status, "active")),
+/** "We are N": no match until that many members count. */
+async function enoughPeople(db: DB, groupId: string, counting: number): Promise<boolean> {
+  const s = await db.query.groupSettings.findFirst({
+    where: eq(groupSettings.groupId, groupId),
+    columns: { expectedMembers: true },
+  });
+  return counting >= (s?.expectedMembers ?? 0);
+}
+
+/** Most matches made in one recalculation (a long backlog must not flood the group). */
+const RECOMPUTE_MAX = 10;
+
+/**
+ * Matches are normally made by a vote. When WHO counts changes (a guest starts counting, someone is removed, "we are N" changes)
+ * cards that already have everyone's yes must match too: this checks them all, in deck order. Only the first one sends a notification.
+ */
+export async function recomputeMatches(db: DB, env: Env, groupId: string, actingUserId: string): Promise<MatchDTO[]> {
+  const group = await db.query.groups.findFirst({ where: eq(groups.id, groupId) });
+  if (!group || !["swiping", "date_matching", "planned"].includes(group.status)) return [];
+  const members = await activeIds(db, groupId);
+  const made: MatchDTO[] = [];
+  if (members.length > 0 && (await enoughPeople(db, groupId, members.length))) {
+    const rows = await db
+      .select({ activityId: activityVotes.activityId, userId: activityVotes.userId, value: activityVotes.value, sort: groupActivityPool.sort })
+      .from(activityVotes)
+      .innerJoin(groupActivityPool, and(eq(groupActivityPool.groupId, activityVotes.groupId), eq(groupActivityPool.activityId, activityVotes.activityId)))
+      .innerJoin(activities, eq(activities.id, activityVotes.activityId))
+      .where(and(eq(activityVotes.groupId, groupId), userVisible()))
+      .orderBy(asc(groupActivityPool.sort));
+    const matched = new Set(
+      (await db.select({ a: matches.activityId }).from(matches).where(eq(matches.groupId, groupId))).map((m) => m.a),
     );
-  return rows.map((r) => r.userId);
+    const byActivity = new Map<string, typeof rows>();
+    for (const r of rows) {
+      if (matched.has(r.activityId)) continue;
+      const list = byActivity.get(r.activityId) ?? [];
+      list.push(r);
+      byActivity.set(r.activityId, list);
+    }
+    for (const [activityId, votes] of byActivity) {
+      if (made.length >= RECOMPUTE_MAX) break;
+      if (evaluateActivityMatch(members, votes).status !== "matched") continue;
+      const m = await runActivityMatch(db, env, groupId, activityId, actingUserId, { quiet: made.length > 0 });
+      if (m) made.push(m);
+    }
+  }
+  // the date vote depends on who counts too
+  const open = await db
+    .select({ id: matches.id })
+    .from(matches)
+    .where(and(eq(matches.groupId, groupId), eq(matches.status, "activity_matched")));
+  for (const m of open) await runDateMatch(db, env, m.id, actingUserId);
+  return made;
 }
 
 /** Evaluate one activity for a group; create the match + transition if unanimous. */
@@ -53,8 +100,10 @@ export async function runActivityMatch(
   groupId: string,
   activityId: string,
   actingUserId: string,
+  opts: { quiet?: boolean } = {},
 ): Promise<MatchDTO | null> {
   const members = await activeIds(db, groupId);
+  if (!(await enoughPeople(db, groupId, members.length))) return null;
   const votes = await db
     .select({ userId: activityVotes.userId, value: activityVotes.value })
     .from(activityVotes)
@@ -165,7 +214,7 @@ export async function runActivityMatch(
       `It's a plan! ${activity?.title ?? "Activity"} is locked in.`,
       { type: "plan_confirmed", matchId: match.id },
     );
-    await notifyGroup(db, groupId, actingUserId, {
+    if (!opts.quiet) await notifyGroup(db, groupId, actingUserId, {
       kind: "plan_confirmed",
       title: `It's a plan: ${activity?.title ?? "your activity"}!`,
       body: "Everyone's going. Open the plan for details.",
@@ -206,7 +255,7 @@ export async function runActivityMatch(
         : `Now let's find a date for ${activity?.title ?? "it"}. Vote on the options.`,
       { type: "date_voting_started", matchId: match.id },
     );
-    await notifyGroup(db, groupId, actingUserId, {
+    if (!opts.quiet) await notifyGroup(db, groupId, actingUserId, {
       kind: "date_voting_started",
       title: `Date voting started for ${activity?.title ?? "your match"}`,
       body: "Say which times work for you.",
@@ -230,6 +279,7 @@ export async function runDateMatch(
   if (!match || match.status === "complete") return { completed: false };
 
   const members = await activeIds(db, match.groupId);
+  if (members.length === 0) return { completed: false };
   const opts = await db
     .select()
     .from(dateOptions)

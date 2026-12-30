@@ -11,6 +11,7 @@
  * data the response carries a null / zero and the client shows
  * "Not enough data yet" — nothing is invented.
  */
+import { channelTotals, memberStats } from "../lib/group-stats";
 import { Hono } from "hono";
 import { and, desc, gte, lt, sql, eq, ne, inArray } from "drizzle-orm";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
@@ -104,14 +105,15 @@ app.get("/overview", async (c) => {
     and(gte(col, r.prevFrom), lt(col, r.prevTo));
 
   /* users */
+  // accounts only: guests (invite link, first name) are counted apart on the guest page
   const usersTotal = await scalar(
-    db.select(COUNT).from(users).where(ne(users.status, "deleted")),
+    db.select(COUNT).from(users).where(and(ne(users.status, "deleted"), eq(users.isGuest, 0))),
   );
   const usersNewCur = await scalar(
-    db.select(COUNT).from(users).where(inCur(users.createdAt)),
+    db.select(COUNT).from(users).where(and(inCur(users.createdAt), eq(users.isGuest, 0))),
   );
   const usersNewPrev = await scalar(
-    db.select(COUNT).from(users).where(inPrev(users.createdAt)),
+    db.select(COUNT).from(users).where(and(inPrev(users.createdAt), eq(users.isGuest, 0))),
   );
   const activeCur = await scalar(
     db
@@ -417,7 +419,7 @@ app.get("/users", async (c) => {
   const orderSql = `${USER_SORT[sort]} ${order.toUpperCase()}`;
 
   const rows = await c.env.DB.prepare(
-    `SELECT u.id, u.email, u.role, u.status, u.created_at AS createdAt,
+    `SELECT u.id, CASE WHEN u.is_guest = 1 THEN 'gast (uitnodigingslink)' ELSE u.email END AS email, u.role, u.status, u.created_at AS createdAt,
             p.display_name AS displayName,
             (SELECT COUNT(*) FROM group_members gm WHERE gm.user_id = u.id AND gm.status IN ('active','inactive')) AS group_count,
             (SELECT COUNT(*) FROM activity_votes av WHERE av.user_id = u.id) AS vote_count,
@@ -855,7 +857,7 @@ app.get("/groups/:id", async (c) => {
 
   const members = await c.env.DB.prepare(
     `SELECT gm.user_id AS userId, gm.role, gm.status, gm.joined_at AS joinedAt,
-            u.email, p.display_name AS displayName
+            CASE WHEN u.is_guest = 1 THEN '' ELSE u.email END AS email, p.display_name AS displayName
      FROM group_members gm JOIN users u ON u.id = gm.user_id
      LEFT JOIN profiles p ON p.user_id = gm.user_id
      WHERE gm.group_id = ?1 ORDER BY gm.joined_at ASC`,
@@ -900,10 +902,14 @@ app.get("/groups/:id", async (c) => {
     .bind(id)
     .first<{ n: number }>();
 
+  const people = await memberStats(c.env, id);
+  const byUser = new Map(people.map((p) => [p.userId, p]));
+
   return c.json({
     group: g,
     settings,
-    members: members.results,
+    members: (members.results as { userId: string }[]).map((m) => ({ ...m, stats: byUser.get(m.userId) ?? null })),
+    channels: channelTotals(people),
     votes: {
       likes: vc.like ?? 0,
       passes: vc.nope ?? 0,

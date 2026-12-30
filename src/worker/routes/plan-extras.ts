@@ -23,7 +23,7 @@ import { activities, activityVotes, groupMembers, groupSettings } from "../db/sc
 import { indoorNearby } from "../engine/deck";
 import { requireActiveMember, requireGroupMember } from "../lib/access";
 import { track } from "../lib/analytics";
-import { activeMemberCount, codeDTO, countsSql, createDealCode, liveSql, type RedemptionRow } from "../lib/codes";
+import { activeMemberCount, codeDTO, COUNTING, countsSql, createDealCode, liveSql, type RedemptionRow } from "../lib/codes";
 import { toActivityDTO } from "../lib/dto";
 import { conflict, notFound } from "../lib/errors";
 import { notifyGroup, systemMessage } from "../lib/notify";
@@ -392,8 +392,9 @@ async function weatherState(env: Env, plan: PlanRow, userId: string): Promise<Pl
     rainAlternatives(env, plan),
     env.DB.prepare(
       `SELECT v.activity_id, v.user_id FROM plan_swap_votes v
-         JOIN group_members m ON m.group_id = ?2 AND m.user_id = v.user_id AND m.status = 'active'
-        WHERE v.plan_id = ?1`,
+         JOIN group_members m ON m.group_id = ?2 AND m.user_id = v.user_id
+         JOIN users u ON u.id = m.user_id
+        WHERE v.plan_id = ?1 AND ${COUNTING}`,
     )
       .bind(plan.id, plan.group_id)
       .all<{ activity_id: string; user_id: string }>(),
@@ -431,8 +432,9 @@ app.put("/plans/:planId/swap-choice", async (c) => {
     (
       await env.DB.prepare(
         `SELECT COUNT(*) AS n FROM plan_swap_votes v
-           JOIN group_members m ON m.group_id = ?2 AND m.user_id = v.user_id AND m.status = 'active'
-          WHERE v.plan_id = ?1 AND v.activity_id = ?3`,
+           JOIN group_members m ON m.group_id = ?2 AND m.user_id = v.user_id
+           JOIN users u ON u.id = m.user_id
+          WHERE v.plan_id = ?1 AND v.activity_id = ?3 AND ${COUNTING}`,
       )
         .bind(plan.id, plan.group_id, body.activityId)
         .first<{ n: number }>()

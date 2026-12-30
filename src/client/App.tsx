@@ -15,6 +15,8 @@ import { VerifyEmail } from "./pages/VerifyEmail";
 import { Dashboard } from "./pages/Dashboard";
 import { CreateGroup } from "./pages/CreateGroup";
 import { JoinGroup } from "./pages/JoinGroup";
+import { GuestJoin } from "./pages/GuestJoin";
+import { GuestResume } from "./pages/GuestResume";
 import { GroupConfig } from "./pages/GroupConfig";
 import { GroupHome } from "./pages/GroupHome";
 import { Swipe } from "./pages/Swipe";
@@ -33,19 +35,30 @@ const AdminApp = lazy(() =>
 );
 import { NotFound } from "./pages/NotFound";
 
-function Protected({ children }: { children: JSX.Element }) {
+function Protected({ children, account }: { children: JSX.Element; account?: boolean }) {
   const { user, loading } = useAuth();
   const loc = useLocation();
   if (loading) return <LoadingScreen />;
   if (!user)
     return <Navigate to="/login" state={{ from: loc.pathname }} replace />;
+  // pages that need a real account: a guest goes back to their groups
+  if (account && user.isGuest) return <Navigate to="/app" replace />;
   return <AppShell>{children}</AppShell>;
+}
+
+/** An invite link: with an account the usual "join" screen, without one the first-name screen. */
+function InviteRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <LoadingScreen />;
+  if (!user || user.isGuest) return <GuestJoin />;
+  return <AppShell><JoinGroup /></AppShell>;
 }
 
 function GuestOnly({ children }: { children: JSX.Element }) {
   const { user, loading } = useAuth();
   if (loading) return <LoadingScreen />;
-  if (user) return <Navigate to="/app" replace />;
+  // a guest may still sign up or sign in
+  if (user && !user.isGuest) return <Navigate to="/app" replace />;
   return children;
 }
 
@@ -85,6 +98,7 @@ const TITLE_RULES: [RegExp, Key][] = [
   [/^\/app$/, "title.app"],
   [/^\/groups\/new$/, "title.groupNew"],
   [/^\/join\/[^/]+$/, "title.join"],
+  [/^\/terug$/, "title.join"],
   [/^\/groups\/[^/]+$/, "title.group"],
   [/^\/groups\/[^/]+\/configure$/, "title.configure"],
   [/^\/groups\/[^/]+\/swipe$/, "title.swipe"],
@@ -160,17 +174,18 @@ export function App({ onReady }: { onReady?: () => void }) {
       <Route path="/contact" element={<Contact />} />
 
       <Route path="/app" element={<Protected><Dashboard /></Protected>} />
-      <Route path="/groups/new" element={<Protected><CreateGroup /></Protected>} />
-      <Route path="/join/:code" element={<Protected><JoinGroup /></Protected>} />
+      <Route path="/groups/new" element={<Protected account><CreateGroup /></Protected>} />
+      <Route path="/join/:code" element={<InviteRoute />} />
+      <Route path="/terug" element={<GuestResume />} />
       <Route path="/groups/:id" element={<Protected><GroupHome /></Protected>} />
-      <Route path="/groups/:id/configure" element={<Protected><GroupConfig /></Protected>} />
+      <Route path="/groups/:id/configure" element={<Protected account><GroupConfig /></Protected>} />
       <Route path="/groups/:id/swipe" element={<Protected><Swipe /></Protected>} />
       <Route path="/groups/:id/date" element={<Protected><DateMatch /></Protected>} />
       <Route path="/groups/:id/plan" element={<Protected><PlanView /></Protected>} />
       <Route path="/plans/:planId" element={<Protected><PlanView /></Protected>} />
-      <Route path="/settings" element={<Protected><Profile /></Protected>} />
-      <Route path="/help" element={<Protected><Help /></Protected>} />
-      <Route path="/help/:id" element={<Protected><HelpTicket /></Protected>} />
+      <Route path="/settings" element={<Protected account><Profile /></Protected>} />
+      <Route path="/help" element={<Protected account><Help /></Protected>} />
+      <Route path="/help/:id" element={<Protected account><HelpTicket /></Protected>} />
 
       {/* Owner Command Center — its own auth (admin session + MFA), never the
           normal-user gate. Server-side authorization is enforced independently

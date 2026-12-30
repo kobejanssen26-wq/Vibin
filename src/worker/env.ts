@@ -93,6 +93,8 @@ export interface Env {
 export interface Vars {
   userId: string | null;
   sessionId: string | null;
+  /** The signed-in user is a guest (invite link, first name only). */
+  isGuest: boolean;
   /** Set by the Owner Command Center admin-session middleware. */
   adminUserId: string | null;
   adminSessionId: string | null;

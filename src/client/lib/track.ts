@@ -3,6 +3,8 @@
  * (activity impressions, booking clicks, front-end errors). Fire-and-forget,
  * batched, deduped, and silent on failure. Never send anything sensitive.
  */
+import { CSRF_COOKIE, CSRF_HEADER } from "@shared/constants";
+
 type ClientEvent =
   | "activity_viewed"
   | "activity_expanded"
@@ -32,7 +34,8 @@ function flush() {
   // keepalive lets it survive a page navigation
   fetch("/api/events", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    // without the token the server refuses a signed-in write
+    headers: { "content-type": "application/json", [CSRF_HEADER]: document.cookie.match(new RegExp(`(?:^|; )${CSRF_COOKIE}=([^;]*)`))?.[1] ?? "" },
     body,
     credentials: "same-origin",
     keepalive: true,

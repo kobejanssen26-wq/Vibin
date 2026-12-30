@@ -63,7 +63,9 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
       })
       .catch(() => {});
 
-    let reloaded = false;
+    // A first visit has no worker yet: taking control then is not an update, and reloading would cut off what the
+    // visitor is doing (typing a name on an invite, a personal link being opened).
+    let reloaded = !navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (reloaded) return;
       reloaded = true;
