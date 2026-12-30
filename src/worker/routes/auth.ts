@@ -9,7 +9,8 @@ import {
 } from "../lib/validate";
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
-import { emailTokens, notificationPrefs, profiles, users } from "../db/schema";
+import { emailTokens, groupMembers, guestTokens, notificationPrefs, profiles, users } from "../db/schema";
+import { mergeGuest } from "../lib/guests";
 import { hashPassword, sha256Hex, verifyPassword } from "../lib/password";
 import {
   createSession,
@@ -78,6 +79,8 @@ app.post("/signup", async (c) => {
   );
   const db = createDb(c.env);
   const normalized = body.email;
+  if (normalized.endsWith(".invalid")) throw badRequest("Use a real e-mail address.");
+  const guestId = c.get("isGuest") ? c.get("userId") : null;
 
   const existing = await db.query.users.findFirst({
     where: eq(users.emailNormalized, normalized),
@@ -88,8 +91,37 @@ app.post("/signup", async (c) => {
   }
 
   const now = Math.floor(Date.now() / 1000);
-  const userId = newId();
-  await db.batch([
+  // A guest who makes an account stays the same person: groups and votes stay.
+  const guest = guestId ? await db.query.users.findFirst({ where: eq(users.id, guestId) }) : undefined;
+  const upgrading = !!guest && guest.isGuest === 1 && guest.status === "active";
+  const userId = upgrading ? guest.id : newId();
+  if (upgrading) {
+    const via = c.req.header(CLIENT_HEADER) === CLIENT_MOBILE ? "app" : "web";
+    await db.batch([
+      db
+        .update(users)
+        .set({
+          email: body.email,
+          emailNormalized: normalized,
+          passwordHash: await hashPassword(body.password),
+          isGuest: 0,
+          // already confirmed through the personal link in their mail
+          emailVerifiedAt: guest.contactEmail === normalized ? guest.contactEmailVerifiedAt : null,
+          contactEmail: null,
+          contactEmailVerifiedAt: null,
+          convertedAt: now,
+          convertedVia: via,
+          updatedAt: now,
+        })
+        .where(eq(users.id, userId)),
+      db.update(profiles).set({ displayName: body.displayName, updatedAt: now }).where(eq(profiles.userId, userId)),
+      db.delete(guestTokens).where(eq(guestTokens.userId, userId)),
+      db.update(groupMembers).set({ lastVia: via }).where(eq(groupMembers.userId, userId)),
+    ]);
+    // after the personal links are gone, so none can open a new guest session in between
+    await destroyAllSessions(c.env, userId);
+    track(c, "guest_converted", { userId, props: { via, existing: false }, dedupeKey: `guest_converted:${userId}` });
+  } else await db.batch([
     db.insert(users).values({
       id: userId,
       email: body.email,
@@ -171,6 +203,14 @@ app.post("/login", async (c) => {
       .update(users)
       .set({ passwordHash: await hashPassword(body.password) })
       .where(eq(users.id, user.id));
+  }
+
+  // signing in to an existing account while voting as a guest: groups and votes come along
+  const guestId = c.get("isGuest") ? c.get("userId") : null;
+  if (guestId && guestId !== user.id) {
+    await mergeGuest(db, c.env, guestId, user.id);
+    await destroyAllSessions(c.env, guestId);
+    track(c, "guest_converted", { userId: user.id, props: { existing: true }, dedupeKey: `guest_converted:${guestId}` });
   }
 
   const session = await startSession(c, user.id);

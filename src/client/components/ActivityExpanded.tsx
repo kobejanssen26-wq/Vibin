@@ -3,7 +3,7 @@ import { DescriptionCredit } from "./DescriptionCredit";
 import { useEffect, useState } from "react";
 import { Overlay } from "./Overlay";
 import type { ActivityDTO } from "@shared/types";
-import { CATEGORY_ICON } from "@shared/constants";
+import { CategoryIcon, categoryBg } from "./CategoryIcon";
 import { track } from "../lib/track";
 import { formatDuration, localizeNote, localizePrice } from "../lib/format";
 import { useLang } from "../lib/i18n";
@@ -110,13 +110,13 @@ export function ActivityExpanded({
             {a.imageUrl && imgOk ? (
               <img src={a.imageUrl} alt={a.title} className="h-full w-full object-cover" onError={() => setImgOk(false)} />
             ) : (
-              <div className="grid h-full w-full place-items-center bg-vibin-blue">
-                <span className="text-5xl">{CATEGORY_ICON[a.category] ?? "✨"}</span>
+              <div className={`grid h-full w-full place-items-center text-white/80 ${categoryBg(a.category)}`}>
+                <CategoryIcon category={a.category} size={56} />
               </div>
             )}
-            <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-navy/70 to-transparent" />
+            {a.imageUrl && imgOk && <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-navy/70 to-transparent" />}
             <span className="chip absolute left-3 top-3 border-white/20 bg-white/90 backdrop-blur">
-              {a.categoryIcon} {a.categoryLabel}
+              <CategoryIcon category={a.category} size={15} /> {a.categoryLabel}
             </span>
             <PhotoCredit text={a.imageAttribution} url={a.imageCreditUrl} className="absolute bottom-2 right-3 max-w-[70%]" />
           </div>

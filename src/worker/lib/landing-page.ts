@@ -241,6 +241,7 @@ ${alternates}
 <meta name="twitter:title" content="VIBIN">
 <meta name="twitter:description" content="${tx(c.shortDescription)}">
 <meta name="twitter:image" content="${esc(ogImage)}">
+<link rel="preload" href="${FONT_URL}" as="font" type="font/woff2" crossorigin>
 <style>${LANDING_CSS}</style></head>
 <body data-page="landing">
 <a class="skip" href="#main">${tx(c.skip)}</a>
@@ -271,7 +272,7 @@ ${businessBox(o, c)}
 <input name="code" type="password" placeholder="${tx(c.accessPlaceholder)}" aria-label="${tx(c.accessPlaceholder)}" autocomplete="off" autocapitalize="off" required maxlength="128"${o.gate ? " autofocus" : ""}>
 <button class="btn" type="submit">${tx(c.accessButton)}</button>
 </form>${gateNote ? `<p class="err" role="alert">${tx(gateNote)}</p>` : ""}</details>
-${companyLine() ? `<p class="copy">${tx(companyLine())}</p>\n` : ""}<p class="copy">© ${o.year} VIBIN · <a href="/admin">Admin</a></p>
+${companyLine() ? `<p class="copy">${tx(companyLine())}</p>\n` : ""}<p class="copy">© ${o.year} VIBIN</p>
 </footer>
 </div>
 <template id="tpl-user-ok">${successUser(c, { origin: o.origin, lang: o.lang, token: "", answered: false })}</template>
@@ -286,11 +287,16 @@ ${companyLine() ? `<p class="copy">${tx(companyLine())}</p>\n` : ""}<p class="co
  * Style: the dark VIBIN colours, flat, with a little life
  * ------------------------------------------------------------------------------------------ */
 
-const LANDING_CSS = String.raw`
+/** The brand font, one file for every weight, from our own site (public/fonts, licence next to it). */
+const FONT_URL = "/fonts/plus-jakarta-sans-latin.woff2";
+export const FONT_FACE = `@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:200 800;font-display:swap;src:url(${FONT_URL}) format("woff2")}`;
+
+const LANDING_CSS = `
+${FONT_FACE}
 :root{--navy:#101426;--ink:#f7f8fc;--muted:#aab1d3;--line:rgba(255,255,255,.26);--lime:#b8f23d;--blue:#3155ff;--blue2:#7d96ff;--red:#ff9aa8}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--navy);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;background:var(--navy);color:var(--ink);font:17px/1.6 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--blue2);outline-offset:3px;border-radius:6px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -311,7 +317,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 .mark .s1,.mark .s2{stroke-dasharray:35;animation:draw .55s cubic-bezier(.3,.7,.3,1) both}
 .mark .s2{animation-delay:.12s}
 .mark .dot{animation:drop .75s .6s both}
-h1{margin:0;font-size:clamp(2.3rem,8vw,4.1rem);line-height:1.04;letter-spacing:-.045em;font-weight:800;text-wrap:balance}
+h1{margin:0;font-size:clamp(2.3rem,8vw,4.1rem);line-height:1.06;letter-spacing:-.03em;font-weight:800;text-wrap:balance}
 .lede{max-width:28em;margin:18px auto 0;color:var(--muted);font-size:1.08rem;text-wrap:pretty}
 .box{margin:30px auto 0;max-width:32rem;text-align:left}
 .row{display:flex;gap:8px;padding:6px;border:1.5px solid var(--line);border-radius:16px;background:rgba(255,255,255,.07)}

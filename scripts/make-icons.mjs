@@ -4,6 +4,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { TAGLINE_PATH, WORDMARK_PATH } from "./og-text.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 mkdirSync(join(root, "public/icons"), { recursive: true });
@@ -40,18 +41,21 @@ const maskable = `
   </g>
 </svg>`;
 
+// The share image. Its text is drawn as outlines (scripts/og-text.mjs) so it is in the brand font on every computer.
+const ribbons = (dot) => `
+    <line x1="10" y1="8" x2="24" y2="40" stroke="${BLUE}" stroke-width="9" stroke-linecap="round"/>
+    <line x1="38" y1="8" x2="24" y2="40" stroke="${LIME}" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="24" cy="40" r="4.2" fill="${dot}"/>`;
 const og = `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
   <rect width="1200" height="630" fill="${NAVY}"/>
-  <circle cx="120" cy="90" r="420" fill="${BLUE}" opacity="0.16"/>
-  <circle cx="1120" cy="620" r="360" fill="${LIME}" opacity="0.14"/>
-  <g transform="translate(96 210) scale(3.1)">
-    <line x1="10" y1="8" x2="24" y2="40" stroke="${BLUE}" stroke-width="9" stroke-linecap="round"/>
-    <line x1="38" y1="8" x2="24" y2="40" stroke="${LIME}" stroke-width="9" stroke-linecap="round"/>
-    <circle cx="24" cy="40" r="4.2" fill="${WHITE}"/>
+  <!-- the mark once more, very large and faint, running off the edge -->
+  <g opacity="0.16" transform="translate(735 -45) scale(14.5)">${ribbons(WHITE)}
   </g>
-  <text x="270" y="300" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="120" font-weight="800" fill="${WHITE}" letter-spacing="-3">VIBIN</text>
-  <text x="272" y="372" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="42" font-weight="600" fill="${LIME}">Find your vibe. Make a plan.</text>
+  <g transform="translate(96 210) scale(3.1)">${ribbons(WHITE)}
+  </g>
+  <path transform="translate(270 300)" fill="${WHITE}" d="${WORDMARK_PATH}"/>
+  <path transform="translate(272 372)" fill="${LIME}" d="${TAGLINE_PATH}"/>
 </svg>`;
 
 async function png(svg, size, out) {

@@ -2,7 +2,7 @@ import type { EventDTO } from "@shared/types";
 import type { EventRow } from "../db/schema";
 
 const FRESHNESS_NOTE =
-  "Event details come from third-party sources and can change — check the organiser before you go.";
+  "Event details come from third-party sources and can change. Check with the organiser before you go.";
 
 function euro(cents: number): string {
   return cents % 100 === 0 ? `€${cents / 100}` : `€${(cents / 100).toFixed(2)}`;

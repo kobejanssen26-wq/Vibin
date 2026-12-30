@@ -20,6 +20,8 @@ Het adres `/` geeft een gewone, werkende pagina (status 200): advertentieplatfor
 "niet indexeren". De privacyverklaring (`/privacy`) en de voorwaarden (`/terms`) blijven leesbaar. Na het aan- of uitzetten van de binnenkort-modus duurt het hooguit 15 seconden voor de pagina verschijnt of de echte app het overneemt.
 
 > **Zelf bekijken:** ben je ingelogd als beheerder (Admin), dan zie je op vibin.be altijd de echte site, nooit deze pagina. Open vibin.be daarom in een **privévenster** (of een andere browser).
+>
+> **Naar het beheer:** typ `vibin.be/admin` in de adresbalk. Er staat bewust geen linkje op de pagina.
 
 **De tekst veranderen** kan alleen in de code (`src/worker/lib/landing-page.ts`): vraag het aan Claude. Voor een tijdelijk bericht (bv. "We zijn terug op 1 maart") gebruik je Admin → Settings.
 
@@ -116,7 +118,7 @@ Zet je de binnenkort-modus uit (Admin → Settings), dan neemt de echte app het 
 
 ## Cloudflare-limieten (belangrijk bij veel advertenties)
 
-Het gratis Cloudflare-plan staat 100.000 verzoeken per dag toe. Eén bezoek aan de pagina kost ongeveer 3 verzoeken (pagina, script, pictogram), dus ruim **30.000 bezoekers per dag** passen erin.
+Het gratis Cloudflare-plan staat 100.000 verzoeken per dag toe. Eén eerste bezoek aan de pagina kost ongeveer 4 verzoeken (pagina, script, lettertype, pictogram), dus ongeveer **25.000 nieuwe bezoekers per dag** passen erin.
 Verwacht je meer, neem dan het betaalde plan (ongeveer 5 dollar per maand).
 
 ## Voor ontwikkelaars

@@ -15,7 +15,7 @@ export const METRICS = [
   { key: "signups", sql: "SELECT COUNT(*) AS n FROM signups WHERE kind = 'user' AND unsubscribed_at IS NULL" },
   { key: "companies", sql: "SELECT COUNT(*) AS n FROM signups WHERE kind = 'business'" },
   { key: "visits", sql: "SELECT COALESCE(SUM(views), 0) AS n FROM landing_daily" },
-  { key: "users", sql: "SELECT COUNT(*) AS n FROM users WHERE status <> 'deleted'" },
+  { key: "users", sql: "SELECT COUNT(*) AS n FROM users WHERE status <> 'deleted' AND is_guest = 0" },
   { key: "groups", sql: "SELECT COUNT(*) AS n FROM groups" },
   { key: "swipes", sql: "SELECT COUNT(*) AS n FROM activity_votes" },
   { key: "matches", sql: "SELECT COUNT(*) AS n FROM matches" },

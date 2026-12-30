@@ -2,27 +2,12 @@ import { PhotoCredit } from "./PhotoCredit";
 import { DescriptionCredit } from "./DescriptionCredit";
 import { useCallback, useRef, useState } from "react";
 import type { ActivityDTO } from "@shared/types";
-import { CATEGORY_ICON } from "@shared/constants";
 import { IconMapPin, IconInfo } from "./icons";
+import { CategoryIcon, categoryBg } from "./CategoryIcon";
 import { formatDuration, localizePrice } from "../lib/format";
 import { useLang } from "../lib/i18n";
 
 export type SwipeDir = "like" | "nope" | "superlike";
-
-const CATEGORY_BG: Record<string, string> = {
-  sport: "from-brand-500 to-brand-700",
-  adventure: "from-brand-600 to-navy-800",
-  food_drinks: "from-brand-500 to-navy-700",
-  nightlife: "from-navy-800 to-brand-700",
-  creative: "from-brand-500 to-brand-400",
-  relaxation: "from-brand-400 to-brand-600",
-  culture: "from-navy-700 to-brand-600",
-  nature: "from-brand-600 to-lime-500",
-  gaming: "from-navy-800 to-brand-600",
-  entertainment: "from-brand-500 to-navy-800",
-  learning: "from-brand-600 to-brand-400",
-  other: "from-brand-500 to-navy-700",
-};
 
 const THRESHOLD = 108;
 const VELOCITY = 0.55; // px per ms
@@ -37,7 +22,7 @@ export function SwipeCard({
   onSwipe,
   onExpand,
   interactive = true,
-  display = false,
+  behind = false,
   z = 1,
   offset = 0,
 }: {
@@ -46,8 +31,8 @@ export function SwipeCard({
   /** tap (not drag) on the card — opens the expanded detail view */
   onExpand?: () => void;
   interactive?: boolean;
-  /** a picture of a card (the landing page): nothing to swipe, but everything on it shows */
-  display?: boolean;
+  /** the card waiting under the top one: it only has to look like a card, so its content is hidden */
+  behind?: boolean;
   z?: number;
   offset?: number;
 }) {
@@ -132,7 +117,8 @@ export function SwipeCard({
         transform: `translate(${pos.x}px, ${pos.y + offset}px) rotate(${rot}deg) scale(${1 - offset / 1100})`,
         opacity: exit ? 0 : 1,
         transition,
-        touchAction: "none",
+        // a card that cannot be swiped must not stop the page from scrolling under a finger
+        touchAction: interactive ? "none" : "auto",
         cursor: interactive ? (drag.active ? "grabbing" : "grab") : "default",
       }}
       onPointerDown={onDown}
@@ -142,10 +128,10 @@ export function SwipeCard({
     >
       <article
         className={`card-raised group relative h-full overflow-hidden ${
-          // the card BEHIND the top one only has to look like a card: its text would otherwise peek out under the top card
-          interactive || display ? "" : "[&>*]:invisible"
+          // its text would otherwise peek out under the top card
+          behind ? "[&>*]:invisible" : ""
         }`}
-        aria-hidden={interactive ? undefined : true}
+        aria-hidden={behind ? true : undefined}
       >
         {/* edge glow feedback */}
         <div
@@ -172,27 +158,13 @@ export function SwipeCard({
               onError={() => setImgOk(false)}
             />
           ) : (
-            <div
-              className={`relative grid h-full w-full place-items-center bg-gradient-to-br ${
-                CATEGORY_BG[activity.category] ?? CATEGORY_BG.other
-              }`}
-            >
-              <div
-                className="absolute inset-0 opacity-[0.14]"
-                style={{
-                  backgroundImage:
-                    "radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)",
-                  backgroundSize: "22px 22px",
-                }}
-              />
-              <span className="grid h-20 w-20 place-items-center rounded-full bg-white/12 text-4xl ring-1 ring-white/20 backdrop-blur-sm">
-                {CATEGORY_ICON[activity.category] ?? "✨"}
-              </span>
+            <div className={`grid h-full w-full place-items-center pb-10 text-white/80 ${categoryBg(activity.category)}`}>
+              <CategoryIcon category={activity.category} size={64} />
             </div>
           )}
-          <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-navy via-navy/70 to-transparent" />
+          {showImage && <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-navy via-navy/70 to-transparent" />}
           <span className="chip absolute left-3 top-3 border-white/20 bg-white/90 backdrop-blur">
-            {activity.categoryIcon} {activity.categoryLabel}
+            <CategoryIcon category={activity.category} size={15} /> {activity.categoryLabel}
           </span>
           {onExpand && (
             <button

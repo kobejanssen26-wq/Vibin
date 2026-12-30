@@ -62,7 +62,7 @@
     @apply btn bg-brand-500 text-white shadow-pop hover:bg-brand-600;
   }
   .btn-lime {
-    @apply btn bg-lime-400 text-navy shadow-lime hover:bg-lime-300;
+    @apply btn bg-lime-400 text-navy shadow-pop hover:bg-lime-300;
   }
   .btn-dark {
     @apply btn bg-navy text-white hover:bg-navy-800;
@@ -102,8 +102,9 @@
   }
 
   /* -------- labels -------- */
+  /* Small heading above a group of rows. Sentence case: wide-spaced capitals above every block read as a template. */
   .eyebrow {
-    @apply text-xs font-bold uppercase tracking-[0.18em] text-navy-400;
+    @apply text-sm font-bold text-navy-600;
   }
 
   /* -------- chips / pills -------- */
@@ -134,12 +135,6 @@
     );
     transform: translateX(-100%);
     animation: shimmer 1.6s infinite;
-  }
-
-  /* subtle dot texture for coloured fills (hero card, plan header, empties) */
-  .dot-grid {
-    background-image: radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0);
-    background-size: 22px 22px;
   }
 }
 

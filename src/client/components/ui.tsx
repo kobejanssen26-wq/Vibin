@@ -184,21 +184,20 @@ export function ErrorState({
 }
 
 export function EmptyState({
-  emoji = "✨",
+  icon,
   title,
   message,
   action,
 }: {
-  emoji?: string;
+  icon?: ReactNode;
   title: string;
   message?: string;
   action?: ReactNode;
 }) {
   return (
     <div className="mx-auto max-w-sm animate-float-up py-14 text-center">
-      <div className="relative mx-auto mb-4 grid h-16 w-16 place-items-center overflow-hidden rounded-3xl bg-brand-500 text-3xl text-white">
-        <span className="dot-grid absolute inset-0 opacity-[0.14]" />
-        <span className="relative">{emoji}</span>
+      <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-600">
+        {icon ?? <LogoMark className="h-8 w-8" />}
       </div>
       <h2 className="text-lg font-bold">{title}</h2>
       {message && (
@@ -276,12 +275,16 @@ export function Avatar({
   url,
   size = 40,
   className = "",
+  tone = 0,
 }: {
   name: string;
   url?: string | null;
   size?: number;
   className?: string;
+  /** > 0 for a second, third … person with the same first name */
+  tone?: number;
 }) {
+  const colour = ["bg-brand-500", "bg-rose-600", "bg-emerald-700", "bg-purple-600", "bg-orange-700"][tone % 5];
   const s = { width: size, height: size, fontSize: size * 0.38 };
   const ini = name
     .trim()
@@ -293,7 +296,7 @@ export function Avatar({
   const initials = (
     <span
       style={s}
-      className={`grid shrink-0 place-items-center rounded-full bg-brand-500 font-bold text-white ${className}`}
+      className={`grid shrink-0 place-items-center rounded-full ${colour} font-bold text-white ${className}`}
       aria-label={name}
     >
       {ini}

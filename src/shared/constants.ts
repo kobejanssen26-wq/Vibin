@@ -279,6 +279,20 @@ export const LIMITS = {
 } as const;
 
 /* -------------------------------------------------------------------------- */
+/* Guests (vote through an invite link with only a first name)                */
+/* -------------------------------------------------------------------------- */
+
+/** A guest only counts for "everyone agrees" after this many swipes. */
+export const GUEST_MIN_SWIPES = 5;
+/** Unused guests are anonymised after this many days. */
+export const GUEST_KEEP_DAYS = 30;
+/** Fake address domain of guests: ".invalid" can never receive mail. */
+export const GUEST_EMAIL_DOMAIN = "gast.invalid";
+/** How someone came in / what they use: invite link with a name only, account in a browser, the app. */
+export const MEMBER_CHANNELS = ["guest", "web", "app"] as const;
+export type MemberChannel = (typeof MEMBER_CHANNELS)[number];
+
+/* -------------------------------------------------------------------------- */
 /* Developer access (role-based access control for the admin panel)           */
 /* -------------------------------------------------------------------------- */
 

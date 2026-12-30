@@ -13,6 +13,7 @@ import { track } from "../lib/analytics";
 import { dateMatchStateDTO } from "../lib/match-view";
 import { formatWhen } from "../lib/dates";
 import { systemMessage } from "../lib/notify";
+import { channelOf, touchMember } from "../lib/members";
 import { isOpenAt, localDayKey, parseDisplayHours } from "../lib/opening-hours";
 
 type Ctx = { Bindings: Env; Variables: Vars };
@@ -79,18 +80,20 @@ app.post("/:id/date-match/vote", async (c) => {
       matchId: option.matchId,
       userId: uid(c),
       value: body.value,
+      via: channelOf(c),
       createdAt: now,
       updatedAt: now,
     })
     .onConflictDoUpdate({
       target: [dateVotes.dateOptionId, dateVotes.userId],
-      set: { value: body.value, updatedAt: now },
+      set: { value: body.value, updatedAt: now, via: channelOf(c) },
     });
+  await touchMember(db, groupId, uid(c), channelOf(c));
 
   track(c, "date_vote_cast", {
     userId: uid(c),
     groupId: c.req.param("id"),
-    props: { value: body.value },
+    props: { value: body.value, via: channelOf(c) },
     dedupeKey: `date_vote:${body.optionId}:${uid(c)}`,
   });
 
@@ -142,7 +145,7 @@ app.post("/:id/date-match/options", async (c) => {
       const hoursThatDay = display[dayKey];
       throw badRequest(
         hoursThatDay
-          ? `${activity.title} is closed at that time — it's open ${dayKey} ${hoursThatDay}.`
+          ? `${activity.title} is closed at that time. It's open ${dayKey} ${hoursThatDay}.`
           : `${activity.title} is closed at that time.`,
       );
     }
@@ -152,7 +155,7 @@ app.post("/:id/date-match/options", async (c) => {
     .select()
     .from(dateOptions)
     .where(eq(dateOptions.matchId, matchId));
-  if (existing.length >= 8) throw badRequest("That's enough options — vote on these.");
+  if (existing.length >= 8) throw badRequest("That's enough options. Vote on these.");
   if (existing.some((o) => o.startsAt === body.startsAt)) {
     throw badRequest("That time is already an option.");
   }

@@ -74,7 +74,7 @@ export function SiteFooter() {
 function FooterCol({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="text-xs font-bold uppercase tracking-wide text-navy-400">{title}</h3>
+      <h3 className="text-sm font-bold text-navy">{title}</h3>
       <ul className="mt-2 space-y-0">{children}</ul>
     </div>
   );

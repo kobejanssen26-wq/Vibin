@@ -1,0 +1,45 @@
+/**
+ * A guest (invite link + first name) may only: look at the groups they joined, swipe, vote on a date, see the plan, read
+ * their own notifications and manage their own guest data. Everything else under the signed-in API is refused — deny by
+ * default, so a new route is closed to guests until it is listed here. (Membership of the group is still checked per route.)
+ */
+import type { MiddlewareHandler } from "hono";
+import type { Env, Vars } from "../env";
+import { AppError } from "../lib/errors";
+
+type Ctx = { Bindings: Env; Variables: Vars };
+
+const ID = "[A-Za-z0-9_-]+";
+const ALLOWED: [string, RegExp][] = (
+  [
+    ["GET", `/groups`],
+    ["GET", `/groups/${ID}`],
+    ["GET", `/groups/${ID}/swipe`],
+    ["POST", `/groups/${ID}/swipe`],
+    ["POST", `/groups/${ID}/swipe/(extend|undo)`],
+    ["GET", `/groups/${ID}/date-match`],
+    ["POST", `/groups/${ID}/date-match/vote`],
+    ["GET", `/groups/${ID}/(matches|plans)`],
+    ["POST", `/groups/${ID}/leave`],
+    ["GET", `/plans/${ID}`],
+    ["GET", `/plans/${ID}/calendar\\.ics`],
+    ["GET", `/activities/${ID}`],
+    ["POST", `/events`],
+    ["GET", `/me`],
+    ["GET", `/me/(notifications|notification-prefs|export)`],
+    ["PUT", `/me/notification-prefs`],
+    ["POST", `/me/notifications/read`],
+    ["(GET|POST)", `/guest(/(link|email|delete))?`],
+  ] as [string, string][]
+).map(([m, p]) => [m, new RegExp(`^/api${p}/?$`)]);
+
+export function guestMayUse(method: string, path: string): boolean {
+  return ALLOWED.some(([m, re]) => new RegExp(`^${m}$`).test(method) && re.test(path));
+}
+
+export const guestGate: MiddlewareHandler<Ctx> = async (c, next) => {
+  if (c.get("isGuest") && !guestMayUse(c.req.method === "HEAD" ? "GET" : c.req.method, new URL(c.req.url).pathname)) {
+    throw new AppError(403, "guest_not_allowed", "Make an account to do this.");
+  }
+  await next();
+};

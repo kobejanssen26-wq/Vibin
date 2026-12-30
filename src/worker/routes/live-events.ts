@@ -96,7 +96,7 @@ app.get("/nearby", async (c) => {
 
   return c.json({
     events: withDist.map(({ e, d }) => toEventDTO(e, d, now)),
-    note: "Event info is third-party and can change — confirm with the organiser.",
+    note: "Event info is third-party and can change, so check with the organiser.",
   });
 });
 

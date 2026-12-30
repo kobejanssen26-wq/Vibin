@@ -5,11 +5,13 @@ import { api, ApiRequestError } from "../lib/api";
 import {
   AvatarStack,
   Button,
+  EmptyState,
   ErrorState,
   LoadingScreen,
 } from "../components/ui";
 import { PageHeader } from "../components/PageHeader";
 import { ReportButton } from "../components/ReportButton";
+import { useAuth } from "../lib/auth";
 import { SafeImage } from "../components/SafeImage";
 import {
   IconCalendar,
@@ -22,6 +24,7 @@ import {
   IconShare,
   IconTag,
 } from "../components/icons";
+import { CategoryIcon, categoryBg } from "../components/CategoryIcon";
 import { formatDay, formatDuration, formatWhen, localizeNote, localizePrice } from "../lib/format";
 import { track } from "../lib/track";
 import { AvailabilityNote } from "../components/AvailabilityNote";
@@ -32,6 +35,7 @@ import { PhotoCredit } from "../components/PhotoCredit";
 export function PlanView() {
   const { t } = useLang();
   const { id, planId } = useParams();
+  const guest = !!useAuth().user?.isGuest;
   const [plan, setPlan] = useState<PlanDTO | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -58,9 +62,11 @@ export function PlanView() {
 
   if (loading) return <LoadingScreen />;
   if (err) return <ErrorState message={err} />;
+  // no plan yet is a normal state of a group, not an error
   if (!plan)
     return (
-      <ErrorState
+      <EmptyState
+        icon={<IconCalendar size={28} />}
         title={t("plan.noneTitle")}
         message={t("plan.noneBody")}
       />
@@ -103,25 +109,15 @@ export function PlanView() {
             alt={a.title}
             className="h-full w-full object-cover"
             fallback={
-            <div className="relative grid h-full w-full place-items-center bg-vibin-blue">
-              <div
-                className="absolute inset-0 opacity-[0.12]"
-                style={{
-                  backgroundImage:
-                    "radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)",
-                  backgroundSize: "22px 22px",
-                }}
-              />
-              <span className="grid h-16 w-16 place-items-center rounded-2xl bg-white/12 text-3xl ring-1 ring-white/20">
-                {a.categoryIcon}
-              </span>
-            </div>
+              <div className={`grid h-full w-full place-items-center pb-8 text-white/80 ${categoryBg(a.category)}`}>
+                <CategoryIcon category={a.category} size={56} />
+              </div>
             }
           />
           <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-navy/75 to-transparent" />
           <PhotoCredit text={a.imageAttribution} url={a.imageCreditUrl} className="absolute right-3 top-3 max-w-[50%]" />
           <span className="chip absolute left-3 top-3 border-white/20 bg-white/90 backdrop-blur">
-            {a.categoryIcon} {a.categoryLabel}
+            <CategoryIcon category={a.category} size={15} /> {a.categoryLabel}
           </span>
           <div className="absolute inset-x-4 bottom-3 text-white">
             <h2 className="text-xl font-extrabold leading-tight drop-shadow-sm">
@@ -230,14 +226,14 @@ export function PlanView() {
         )}
       </p>
 
-      <div className="text-center">
+      {!guest && <div className="text-center">
         <ReportButton
           targetType="activity"
           targetId={a.id}
           label={t("plan.reportLabel")}
           modalTitle={t("plan.reportTitle")}
         />
-      </div>
+      </div>}
       </div>
       </div>
     </div>

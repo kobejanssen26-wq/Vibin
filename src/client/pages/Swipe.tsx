@@ -17,13 +17,18 @@ import { useConfirm } from "../components/Confirm";
 import { labelFor, useLang } from "../lib/i18n";
 import {
   IconArrowLeft,
+  IconCalendar,
+  IconCheck,
   IconClose,
   IconHeart,
   IconRestart,
   IconStar,
+  IconTag,
   IconUndo,
 } from "../components/icons";
-import { BUDGET_BANDS } from "@shared/constants";
+import { useAuth } from "../lib/auth";
+import { GuestSave } from "../components/GuestSave";
+import { BUDGET_BANDS, GUEST_MIN_SWIPES, LIMITS } from "@shared/constants";
 import type {
   MatchDTO,
   SwipeCardDTO,
@@ -40,6 +45,28 @@ export function Swipe() {
   const { id = "" } = useParams();
   const nav = useNavigate();
   const confirm = useConfirm();
+  const guest = !!useAuth().user?.isGuest;
+  const guestRef = useRef(guest);
+  guestRef.current = guest;
+  /** "Don't miss anything?" — asked once per group, after the first match or the end of the round. */
+  const [saveOpen, setSaveOpen] = useState(false);
+  const afterSave = useRef<(() => void) | null>(null);
+  const askSave = useCallback(
+    (then?: () => void) => {
+      const key = `vibin_save_asked_${id}`;
+      let asked = true;
+      try {
+        asked = !guest || !!localStorage.getItem(key);
+        if (!asked) localStorage.setItem(key, "1");
+      } catch {
+        /* storage unavailable: don't nag */
+      }
+      if (asked) return then?.();
+      afterSave.current = then ?? null;
+      setSaveOpen(true);
+    },
+    [guest, id],
+  );
 
   const [meta, setMeta] = useState<Meta | null>(null);
   const [queue, setQueue] = useState<SwipeCardDTO[]>([]);
@@ -60,6 +87,8 @@ export function Swipe() {
     const { queue: serverQueue, ...rest } = s;
     setMeta(rest);
 
+    // a guest who just walked in is not thrown a party for a match made before they took part
+    if (guestRef.current && s.swipedByYou < GUEST_MIN_SWIPES && s.newMatch) seenMatchIds.current.add(s.newMatch.id);
     if (
       s.newMatch &&
       !seenMatchIds.current.has(s.newMatch.id) &&
@@ -220,6 +249,12 @@ export function Swipe() {
     }
   };
 
+  const roundDone = !!meta && meta.deckSize > 0 && meta.swipedByYou >= Math.min(LIMITS.deckSize, meta.deckSize);
+  const allSwiped = !!meta && queue.length === 0 && !meta.hasMore;
+  useEffect(() => {
+    if (guest && !celebrate && (roundDone || allSwiped)) askSave();
+  }, [guest, celebrate, roundDone, allSwiped, askSave]);
+
   if (loading && !meta) return <SwipeSkeleton />;
   if (err && !meta) return <ErrorState message={err} onRetry={() => load(true)} />;
   if (!meta) return null;
@@ -227,7 +262,7 @@ export function Swipe() {
   if (meta.status === "configuring") {
     return (
       <EmptyState
-        emoji="⚙️"
+        icon={<IconTag size={28} />}
         title={t("swipe.notSwipingTitle")}
         message={t("swipe.notSwipingMessage")}
         action={
@@ -304,14 +339,18 @@ export function Swipe() {
         />
       )}
 
+      {guest && meta.swipedByYou < Math.min(GUEST_MIN_SWIPES, meta.deckSize || GUEST_MIN_SWIPES) ? (
+        <p className="mb-2 self-start rounded-full bg-paper-soft px-3 py-1.5 text-xs font-bold text-navy-500" role="status">
+          {meta.swipedByYou === GUEST_MIN_SWIPES - 1 ? t("guest.untilCountOne") : t("guest.untilCount", { n: GUEST_MIN_SWIPES - meta.swipedByYou })}
+        </p>
+      ) : guest ? (
+        <p className="mb-2 self-start rounded-full bg-lime-400 px-3 py-1.5 text-xs font-bold text-navy" role="status">{t("guest.counts")}</p>
+      ) : null}
+
       {trulyDone ? (
         <EmptyState
-          emoji={
-            meta.status === "planned"
-              ? "🎉"
-              : meta.status === "date_matching"
-                ? "📅"
-                : "✓"
+          icon={
+            meta.status === "planned" || meta.status === "date_matching" ? <IconCalendar size={28} /> : <IconCheck size={28} />
           }
           title={
             meta.status === "planned"
@@ -368,6 +407,7 @@ export function Swipe() {
                   key={next.activity.id}
                   activity={next.activity}
                   interactive={false}
+                  behind
                   z={1}
                   offset={16}
                 />
@@ -425,15 +465,27 @@ export function Swipe() {
         />
       )}
 
+      {saveOpen && !celebrate && (
+        <GuestSave
+          onClose={() => {
+            setSaveOpen(false);
+            afterSave.current?.();
+            afterSave.current = null;
+          }}
+        />
+      )}
+
       {celebrate && (
         <MatchCelebration
           match={celebrate}
           onContinue={() => {
             const m = celebrate;
             setCelebrate(null);
-            if (m.status === "complete") nav(`/groups/${id}/plan`);
-            else if (m.needsDateMatch) nav(`/groups/${id}/date`);
-            else void load(false);
+            askSave(() => {
+              if (m.status === "complete") nav(`/groups/${id}/plan`);
+              else if (m.needsDateMatch) nav(`/groups/${id}/date`);
+              else void load(false);
+            });
           }}
         />
       )}
@@ -525,7 +577,7 @@ function CircleBtn({
   const toneCls: Record<Tone, string> = {
     pass: "bg-white text-navy hover:text-danger-500",
     like: "bg-brand-500 text-white shadow-pop hover:bg-brand-600",
-    lime: "bg-lime-400 text-navy shadow-lime hover:bg-lime-300",
+    lime: "bg-lime-400 text-navy shadow-pop hover:bg-lime-300",
     plain: "bg-white text-navy-400 hover:text-navy",
   };
   return (

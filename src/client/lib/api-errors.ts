@@ -10,6 +10,13 @@ import { getActiveLang } from "./i18n";
  */
 const NL: Record<string, string> = {
   "You need to sign in.": "Je moet inloggen.",
+  "This browser is already used by another guest.": "Deze browser wordt al door een andere gast gebruikt.",
+  "Make an account to do this.": "Maak een account om dit te doen.",
+  "You're already signed in.": "Je bent al ingelogd.",
+  "Fill in your first name.": "Vul je voornaam in.",
+  "Pick another name.": "Kies een andere naam.",
+  "This personal link doesn't work any more.": "Deze persoonlijke link werkt niet meer.",
+  "Use a real e-mail address.": "Gebruik een echt e-mailadres.",
   "You don't have access to this.": "Je hebt hier geen toegang toe.",
   "Not found.": "Niet gevonden.",
   "Too many requests. Slow down a little.": "Te veel verzoeken. Doe het even rustiger aan.",
@@ -47,16 +54,16 @@ const NL: Record<string, string> = {
   "This group isn't swiping right now.": "Deze groep is momenteel niet aan het swipen.",
   "This group has already moved past swiping.": "Deze groep is al voorbij het swipen.",
   "Nothing to undo.": "Niets om ongedaan te maken.",
-  "That card already matched — it can't be undone.": "Die kaart is al gematcht — dat kan niet ongedaan worden gemaakt.",
+  "That card already matched, so it can't be undone.": "Die kaart is al gematcht, dus dat kan niet meer ongedaan worden gemaakt.",
   "That activity isn't in this group's deck.": "Die activiteit zit niet in de stapel van deze groep.",
-  "This group already has a plan — restarting would lose it.": "Deze groep heeft al een plan — opnieuw beginnen zou dat kwijtmaken.",
+  "This group already has a plan. Restarting would lose it.": "Deze groep heeft al een plan. Opnieuw beginnen zou dat kwijtmaken.",
   "Activity not found.": "Activiteit niet gevonden.",
   "Plan not found.": "Plan niet gevonden.",
   "This plan doesn't have a confirmed date yet.": "Dit plan heeft nog geen bevestigde datum.",
   "Choose a specific date.": "Kies een specifieke datum.",
   "Pick a time at least an hour from now.": "Kies een tijdstip minstens een uur vanaf nu.",
   "That time is already an option.": "Dat tijdstip is al een optie.",
-  "That's enough options — vote on these.": "Dat zijn genoeg opties — stem over deze.",
+  "That's enough options. Vote on these.": "Dat zijn genoeg opties. Stem op een van deze.",
   "The date is already decided.": "De datum ligt al vast.",
   "The date is already locked in for this plan.": "De datum ligt al vast voor dit plan.",
   "No match is waiting on a date yet.": "Er wacht nog geen match op een datum.",
@@ -74,7 +81,7 @@ const NL: Record<string, string> = {
   "Account not found.": "Account niet gevonden.",
   "User not found.": "Account niet gevonden.",
   "Nothing to update.": "Niets om bij te werken.",
-  "Thanks — our team will take a look.": "Bedankt — ons team kijkt ernaar.",
+  "Thanks, our team will take a look.": "Bedankt, ons team kijkt ernaar.",
 };
 
 const PATTERNS_NL: [RegExp, (m: RegExpExecArray) => string][] = [

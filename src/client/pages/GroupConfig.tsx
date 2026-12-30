@@ -4,6 +4,7 @@ import { api, ApiRequestError } from "../lib/api";
 import { Button, ErrorState, Field, LoadingScreen } from "../components/ui";
 import { InviteBox } from "../components/InviteBox";
 import { PageHeader } from "../components/PageHeader";
+import { CategoryIcon } from "../components/CategoryIcon";
 import type { GroupDTO, GroupSettingsDTO } from "@shared/types";
 import {
   ACTIVITY_CATEGORIES,
@@ -202,7 +203,7 @@ export function GroupConfig() {
               className={draft.categories.includes(c.id as never) ? "chip-on" : "chip"}
               onClick={() => toggleCat(c.id)}
             >
-              {c.icon} {labelFor(t, "cat", c.id, c.label)}
+              <CategoryIcon category={c.id} size={16} /> {labelFor(t, "cat", c.id, c.label)}
             </button>
           ))}
         </div>

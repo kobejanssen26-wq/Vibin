@@ -5,7 +5,7 @@ import type { ActivityDTO } from "@shared/types";
  * business is named and nobody is shown: the bowling photo is free to use (Unsplash licence) and the second picture is our own drawing. Both are
  * served from vibin.be, so a visitor's browser does not have to call anybody else.
  */
-export const DEMO_PHOTO = "/demo/bowling.jpg";
+const DEMO_PHOTO = "/demo/bowling.jpg";
 export function demoActivity(): ActivityDTO {
   return {
     id: "demo",
@@ -25,7 +25,7 @@ export function demoActivity(): ActivityDTO {
     country: "BE",
     lat: 51.0543,
     lng: 3.7174,
-    distanceKm: 1.8,
+    distanceKm: null, // "1.8 km" from whom? The visitor is not in a group yet.
     priceCents: 1200,
     priceType: "per_person",
     priceBand: "10_25",

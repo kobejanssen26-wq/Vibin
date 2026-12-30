@@ -49,7 +49,7 @@ app.post("/", async (c) => {
   } catch (err) {
     console.error("report follow-up failed", err instanceof Error ? err.message : String(err));
   }
-  return c.json({ ok: true, message: "Thanks — our team will take a look." }, 201);
+  return c.json({ ok: true, message: "Thanks, our team will take a look." }, 201);
 });
 
 export default app;

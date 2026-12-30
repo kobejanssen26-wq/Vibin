@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import { z } from "zod";
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
@@ -287,14 +287,15 @@ app.post("/delete", async (c) => {
     .from(groups)
     .where(eq(groups.creatorId, userId));
   for (const g of owned) {
-    const nextCreator = await db.query.groupMembers.findFirst({
-      where: and(
-        eq(groupMembers.groupId, g.id),
-        eq(groupMembers.status, "active"),
-      ),
-      columns: { userId: true },
-    });
-    if (nextCreator && nextCreator.userId !== userId) {
+    // never a guest: they can't manage a group. Nor the person who is leaving.
+    const [nextCreator] = await db
+      .select({ userId: groupMembers.userId })
+      .from(groupMembers)
+      .innerJoin(users, eq(users.id, groupMembers.userId))
+      .where(and(eq(groupMembers.groupId, g.id), eq(groupMembers.status, "active"), eq(users.isGuest, 0), ne(users.id, userId)))
+      .orderBy(groupMembers.joinedAt)
+      .limit(1);
+    if (nextCreator) {
       await db.batch([
         db
           .update(groups)

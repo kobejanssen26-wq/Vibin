@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
@@ -37,6 +37,9 @@ import {
   YOUNGEST_AGE_OPTIONS,
 } from "@shared/constants";
 import { resolvePlace } from "../lib/be-places";
+import { channelOf, touchMember } from "../lib/members";
+import { recomputeMatches } from "../lib/engine-run";
+import { activeMemberIds } from "../lib/access";
 import type { GroupSummaryDTO } from "@shared/types";
 
 type Ctx = { Bindings: Env; Variables: Vars };
@@ -70,6 +73,9 @@ app.post("/", async (c) => {
       role: "creator",
       status: "active",
       joinedAt: now,
+      joinedVia: channelOf(c),
+      lastVia: channelOf(c),
+      lastActiveAt: now,
     }),
     // Default a new group to "all activities" so the creator can start swiping
     // in one tap; they can narrow it down on the config screen.
@@ -125,9 +131,7 @@ app.get("/", async (c) => {
     const visible = allMembers.filter(
       (m) => m.status === "active" || m.status === "inactive",
     );
-    const activeIds = allMembers
-      .filter((m) => m.status === "active")
-      .map((m) => m.userId);
+    const activeIds = await activeMemberIds(db, group.id);
 
     const settingsRow = await db.query.groupSettings.findFirst({
       where: eq(groupSettings.groupId, group.id),
@@ -177,7 +181,11 @@ app.get("/", async (c) => {
 /* -------------------------------- read -------------------------------- */
 app.get("/:id", async (c) => {
   const db = createDb(c.env);
-  const { group } = await requireGroupMember(db, c.req.param("id"), uid(c));
+  const { group, membership } = await requireGroupMember(db, c.req.param("id"), uid(c));
+  // a guest who only looks is still around (unused guests are anonymised)
+  if (c.get("isGuest") && (membership.lastActiveAt ?? 0) < Math.floor(Date.now() / 1000) - 3600) {
+    await touchMember(db, group.id, uid(c), "guest");
+  }
   return c.json({ group: await buildGroupDTO(db, group, uid(c), c.env.APP_URL) });
 });
 
@@ -313,7 +321,7 @@ app.post("/:id/start", async (c) => {
   await systemMessage(
     db,
     groupId,
-    `Swiping has started — ${deck.length} activities in the deck. Everyone needs to like the same one for it to match. 🔥`,
+    `Swiping has started: ${deck.length} activities in the deck. Everyone needs to like the same one for it to match.`,
   );
   await notifyGroup(db, groupId, uid(c), {
     kind: "swiping_started",
@@ -359,14 +367,45 @@ app.patch("/:id/members/:memberId", async (c) => {
     );
   if (body.status === "removed") {
     await clearGroupNotifications(db, memberId, groupId);
+    track(c, "member_removed", { userId: uid(c), groupId });
   }
   await db
     .update(groups)
     .set({ updatedAt: Math.floor(Date.now() / 1000) })
     .where(eq(groups.id, groupId));
+  // who counts just changed: cards everybody left agrees on match now
+  await recomputeMatches(db, c.env, groupId, uid(c));
 
   const group = await db.query.groups.findFirst({ where: eq(groups.id, groupId) });
   return c.json({ group: await buildGroupDTO(db, group!, uid(c), c.env.APP_URL) });
+});
+
+/* --------------------------- "we are with N" ------------------------- */
+app.put("/:id/expected", async (c) => {
+  const db = createDb(c.env);
+  const groupId = c.req.param("id");
+  await requireGroupCreator(db, groupId, uid(c));
+  const { expected } = await parseBody(c, z.object({ expected: z.number().int().min(2).max(LIMITS.maxActiveMembers).nullable() }));
+  await db.update(groupSettings).set({ expectedMembers: expected }).where(eq(groupSettings.groupId, groupId));
+  await recomputeMatches(db, c.env, groupId, uid(c));
+  const group = await db.query.groups.findFirst({ where: eq(groups.id, groupId) });
+  return c.json({ group: await buildGroupDTO(db, group!, uid(c), c.env.APP_URL) });
+});
+
+/* -------------------- withdraw the invite link ------------------------ */
+/** The old link and code stop working at once; a new one takes their place. */
+app.post("/:id/invite/renew", async (c) => {
+  const db = createDb(c.env);
+  const groupId = c.req.param("id");
+  const { group } = await requireGroupCreator(db, groupId, uid(c));
+  await rateLimit(c.env, "invite-renew", uid(c), 20, 3600);
+  const now = Math.floor(Date.now() / 1000);
+  await db.batch([
+    db.update(groupInvites).set({ revokedAt: now }).where(and(eq(groupInvites.groupId, groupId), isNull(groupInvites.revokedAt))),
+    db.insert(groupInvites).values({ id: newId(), groupId, code: newInviteCode(), createdBy: uid(c), createdAt: now }),
+  ]);
+  track(c, "invite_revoked", { userId: uid(c), groupId });
+  return c.json({ group: await buildGroupDTO(db, group, uid(c), c.env.APP_URL) });
 });
 
 /* ------------------------------- leave -------------------------------- */
@@ -376,7 +415,7 @@ app.post("/:id/leave", async (c) => {
   const { group, isCreator } = await requireGroupMember(db, groupId, uid(c));
   if (isCreator) {
     throw badRequest(
-      "Transfer the group or archive it before leaving — you're the creator.",
+      "Transfer the group or archive it before leaving, because you're the creator.",
     );
   }
   await db
@@ -387,6 +426,7 @@ app.post("/:id/leave", async (c) => {
     );
   await clearGroupNotifications(db, uid(c), groupId);
   await systemMessage(db, groupId, `Someone left the group.`);
+  await recomputeMatches(db, c.env, groupId, uid(c));
   return c.json({ ok: true });
 });
 

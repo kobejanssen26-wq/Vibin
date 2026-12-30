@@ -3,6 +3,8 @@ import { Confetti } from "./Confetti";
 import { Overlay } from "./Overlay";
 import { SafeImage } from "./SafeImage";
 import { AvatarStack, Button } from "./ui";
+import { IconCalendar, IconCheck, IconMapPin } from "./icons";
+import { CategoryIcon, categoryBg } from "./CategoryIcon";
 import { formatWhen, localizePrice } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import type { MatchDTO } from "@shared/types";
@@ -15,11 +17,10 @@ import { PhotoCredit } from "./PhotoCredit";
  *
  * Sequence (each step ~180–260ms apart, skipped under reduced-motion):
  *   1. dark → blue background settles
- *   2. a lime sweep crosses the screen
- *   3. the activity image scales into focus
- *   4. "EVERYONE'S IN" headline drops in
- *   5. member avatars pop in one by one
- *   6. details + CTA slide up
+ *   2. the activity image scales into focus
+ *   3. the "Everyone's in" headline drops in, with confetti
+ *   4. member avatars pop in one by one
+ *   5. details + CTA slide up
  */
 type Stage = 0 | 1 | 2 | 3 | 4 | 5;
 
@@ -54,24 +55,18 @@ export function MatchCelebration({
       dismissOnEscape={false}
       backdropClassName="transition-colors duration-500"
       style={{
-        background: stage >= 1
-          ? "linear-gradient(160deg, #101426 0%, #1c2a6b 55%, #3155ff 100%)"
-          : "#101426",
+        // one flat change of colour, from navy to deep blue, when the moment starts
+        background: stage >= 1 ? "#1a2c78" : "#101426",
       }}
       label={complete ? t("matchCelebration.planLabel") : t("matchCelebration.matchLabel")}
     >
       <Confetti fire={stage >= 3} />
 
-      {/* lime sweep */}
-      {stage >= 1 && !reduce && (
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-1/2 animate-lime-sweep bg-lime-400/40 blur-2xl" />
-      )}
-
       {/* m-auto: centred when there is room, and scrollable from its top edge when the screen is shorter than the
           content (landscape phone) — the "continue" button can never end up out of reach. */}
       <div className="relative m-auto w-full max-w-sm p-5 text-center text-white">
         <p
-          className={`text-sm font-extrabold uppercase tracking-[0.2em] text-lime-400 ${stage >= 3 ? "animate-float-up" : "opacity-0"}`}
+          className={`text-base font-extrabold text-lime-400 ${stage >= 3 ? "animate-float-up" : "opacity-0"}`}
         >
           {complete ? t("matchCelebration.planLabel") : t("matchCelebration.matchLabel")}
         </p>
@@ -90,22 +85,22 @@ export function MatchCelebration({
           className={`mx-auto my-6 overflow-hidden rounded-3xl ring-1 ring-white/15 ${stage >= 2 ? "animate-pop-in" : "opacity-0 scale-90"}`}
         >
           <div className="relative">
-            <SafeImage
-              src={match.activity.imageUrl}
-              alt={match.activity.title}
-              className="h-40 w-full object-cover"
-              fallback={
-                <div className="grid h-40 w-full place-items-center bg-vibin-blue text-6xl">
-                  {match.activity.categoryIcon}
-                </div>
-              }
-            />
+          <SafeImage
+            src={match.activity.imageUrl}
+            alt={match.activity.title}
+            className="h-40 w-full object-cover"
+            fallback={
+              <div className={`grid h-40 w-full place-items-center text-white/80 ${categoryBg(match.activity.category)}`}>
+                <CategoryIcon category={match.activity.category} size={60} />
+              </div>
+            }
+          />
             <PhotoCredit text={match.activity.imageAttribution} url={match.activity.imageCreditUrl} className="absolute bottom-2 right-3 max-w-[70%]" />
           </div>
-          <div className="bg-white/5 px-4 py-3 backdrop-blur">
+          <div className="bg-white/10 px-4 py-3">
             <p className="text-lg font-extrabold">{match.activity.title}</p>
-            <p className="text-sm text-white/70">
-              📍 {match.activity.locationLabel}
+            <p className="flex items-center justify-center gap-1 text-sm text-white/70">
+              <IconMapPin size={15} className="shrink-0" /> {match.activity.locationLabel}
             </p>
           </div>
         </div>
@@ -126,11 +121,11 @@ export function MatchCelebration({
           </div>
           <div className="flex flex-wrap justify-center gap-2 text-sm text-white/80">
             <span className="rounded-full bg-white/10 px-3 py-1">
-              💶 {localizePrice(match.activity.priceLabel)}
+              {localizePrice(match.activity.priceLabel)}
             </span>
             {complete && match.startsAt && (
-              <span className="rounded-full bg-lime-400/20 px-3 py-1 font-semibold text-lime-300">
-                📅 {formatWhen(match.startsAt)}
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-lime-400/20 px-3 py-1 font-semibold text-lime-300">
+                <IconCalendar size={15} /> {formatWhen(match.startsAt)}
               </span>
             )}
           </div>
@@ -172,8 +167,8 @@ function MemberBubble({ name, url }: { name: string; url: string | null }) {
       >
         <SafeImage src={url} alt={name} className="h-full w-full rounded-full object-cover" fallback={ini} />
       </span>
-      <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-lime-400 text-[11px] font-black text-navy ring-2 ring-navy">
-        ✓
+      <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-lime-400 text-navy ring-2 ring-navy">
+        <IconCheck size={12} />
       </span>
     </div>
   );

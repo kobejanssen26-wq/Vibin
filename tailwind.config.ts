@@ -96,16 +96,8 @@ export default {
       },
       boxShadow: {
         card: "0 18px 48px -18px rgba(16, 20, 38, 0.28)",
-        pop: "0 14px 40px -12px rgba(49, 85, 255, 0.45)",
-        lime: "0 14px 40px -12px rgba(184, 242, 61, 0.5)",
+        pop: "0 1px 2px rgba(16, 20, 38, 0.16), 0 6px 16px -10px rgba(16, 20, 38, 0.35)",
         focus: "0 0 0 3px rgba(49, 85, 255, 0.35)",
-      },
-      backgroundImage: {
-        "vibin-blue": "linear-gradient(135deg, #3155ff 0%, #5b6bff 55%, #6f80ff 100%)",
-        "vibin-hero":
-          "radial-gradient(1200px 600px at 12% -10%, rgba(49,85,255,0.16), transparent 60%), radial-gradient(900px 500px at 100% 0%, rgba(184,242,61,0.16), transparent 55%)",
-        "vibin-match":
-          "linear-gradient(160deg, #101426 0%, #1c2a6b 55%, #3155ff 100%)",
       },
       keyframes: {
         "fade-in": {
@@ -130,11 +122,6 @@ export default {
           "70%": { transform: "translateY(-3px) scale(1.06)", opacity: "1" },
           "100%": { transform: "translateY(0) scale(1)", opacity: "1" },
         },
-        "lime-sweep": {
-          "0%": { transform: "translateX(-120%) skewX(-12deg)", opacity: "0" },
-          "40%": { opacity: "1" },
-          "100%": { transform: "translateX(120%) skewX(-12deg)", opacity: "0" },
-        },
         "ring-pulse": {
           "0%": { transform: "scale(0.9)", opacity: "0.7" },
           "100%": { transform: "scale(1.8)", opacity: "0" },
@@ -156,7 +143,6 @@ export default {
         "float-up": "float-up 0.32s ease-out backwards",
         "slide-up": "slide-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards",
         "avatar-in": "avatar-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards",
-        "lime-sweep": "lime-sweep 0.9s ease-out both",
         "ring-pulse": "ring-pulse 1.4s ease-out infinite",
         shimmer: "shimmer 1.6s infinite",
       },

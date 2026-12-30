@@ -7,9 +7,12 @@ import { PageHeader } from "../components/PageHeader";
 import { ActivityExpanded } from "../components/ActivityExpanded";
 import { SafeImage } from "../components/SafeImage";
 import { IconCheck, IconPlus } from "../components/icons";
+import { CategoryIcon, categoryBg } from "../components/CategoryIcon";
 import { formatDay, formatTime } from "../lib/format";
 import { AvailabilityNote } from "../components/AvailabilityNote";
 import { useLang, type Key } from "../lib/i18n";
+import { useAuth } from "../lib/auth";
+import { GUEST_MIN_SWIPES } from "@shared/constants";
 import type { DateMatchStateDTO } from "@shared/types";
 
 const VOTES: { v: "yes" | "maybe" | "no"; key: Key; cls: string }[] = [
@@ -21,6 +24,7 @@ const VOTES: { v: "yes" | "maybe" | "no"; key: Key; cls: string }[] = [
 export function DateMatch() {
   const { t } = useLang();
   const { id = "" } = useParams();
+  const guest = !!useAuth().user?.isGuest;
   const nav = useNavigate();
   const [state, setState] = useState<DateMatchStateDTO | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -131,8 +135,8 @@ export function DateMatch() {
           alt={state.activity.title}
           className="h-14 w-14 shrink-0 rounded-xl object-cover"
           fallback={
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-vibin-blue text-2xl">
-              {state.activity.categoryIcon}
+            <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-xl text-white ${categoryBg(state.activity.category)}`}>
+              <CategoryIcon category={state.activity.category} size={28} />
             </span>
           }
         />
@@ -220,7 +224,9 @@ export function DateMatch() {
         ))}
       </ul>
 
-      {adding ? (
+      {guest ? (
+        <p className="text-center text-xs text-navy-400">{t("guest.needSwipes", { n: GUEST_MIN_SWIPES })}</p>
+      ) : adding ? (
         <div className="card p-4">
           <label className="mb-1.5 block text-sm font-semibold">
             {t("date.suggest")}

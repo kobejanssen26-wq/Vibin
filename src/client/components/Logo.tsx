@@ -40,3 +40,17 @@ export function Wordmark({
     </span>
   );
 }
+
+/**
+ * A very large, very faint mark behind a page: what gives the homepage and the sign-in screens their own face instead of
+ * a glow or a dot pattern. The parent has to be `relative` and clip its overflow.
+ */
+export function BrandBackdrop({ className = "", onDark = false }: { className?: string; onDark?: boolean }) {
+  return (
+    <LogoMark
+      onDark={onDark}
+      // the blue ribbon all but disappears on navy at the light-page strength
+      className={`pointer-events-none absolute ${onDark ? "opacity-[0.14]" : "opacity-[0.07]"} ${className}`}
+    />
+  );
+}
