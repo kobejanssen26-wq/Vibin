@@ -27,7 +27,7 @@ Dit is geen advies van een advocaat. Laat de teksten en de open punten nog door 
 ## Daarna
 
 - **Online zetten:** dubbelklik `deploy.bat` op je computer. Automatisch uitrollen staat niet aan. Het werkt ook de
-  database bij (nodig voor deals, punten en weer).
+  database bij (nodig voor deals, punten en weer). Wil je dat het vanzelf gaat: zie `docs/automatic-deploy.md`.
 - **Vóór de eerste deal:** laat het bedrijf het partnercontract tekenen uit Admin (versie 1.1: geen alcohol, tabak of
   gokken, en wat het bedrijf van een klant ziet). Oudere concepten zeggen dat VIBIN niets deelt; dat klopt niet meer.
 - De verwerkersovereenkomsten (DPA) van Cloudflare en Resend bewaren (online te vinden, gratis).
