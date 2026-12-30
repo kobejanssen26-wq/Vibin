@@ -159,6 +159,8 @@ async function main() {
       "GET /api/live-events/:id", "GET /api/live-events/nearby", "GET /api/media/:key{.+}", "GET /api/media/streetview/:id", "GET /api/status", "POST /api/waitlist",
       // voting without an account (an invite link and a first name; rate-limited per address, per day and per group, capped per group) and signing back in with a personal link
       "GET /api/public/invites/:code", "POST /api/public/invites/:code/open", "POST /api/public/invites/:code/join", "POST /api/public/guest/resume",
+      // the company page (/zaak): opening its secret link (rate-limited per address; a wrong token gets nothing) and forgetting it on that device
+      "POST /api/zaak/session", "POST /api/zaak/logout",
       "GET /optout/:token", "POST /optout/:token", "GET /optout/s/:token", "POST /optout/s/:token", "GET /optout/n/:token", "POST /optout/n/:token", "POST /api/waitlist/answers", "GET /answers/:token", "POST /answers/:token",
     ]);
     const unexpected = open.filter((o) => !EXPECTED_OPEN.has(`${o.split(" ")[0]} ${routes.find((x) => `${x.method} ${x.path}` === o)?.path}`));

@@ -20,6 +20,7 @@ import { audit } from "../lib/audit";
 import { brusselsMonth } from "../lib/deadline";
 import { confirmCode, countsSql, newVenueToken, redemptionById, statusOf, tokenHash, type RedemptionRow } from "../lib/codes";
 import { toCsvLine } from "../lib/csv";
+import { likeContains, pageParam } from "../lib/query";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
 import { newId } from "../lib/id";
 import { systemMessage } from "../lib/notify";
@@ -150,7 +151,7 @@ app.get("/overview", async (c) => {
 /** For the forms: find the activity and the company. */
 app.get("/pickers", async (c) => {
   const q = (c.req.query("q") ?? "").trim().slice(0, 80);
-  const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+  const like = likeContains(q, true);
   const [activities, companies] = await c.env.DB.batch([
     c.env.DB.prepare(
       `SELECT id, title, city FROM activities WHERE active = 1 AND (?1 = '' OR title LIKE ?2 ESCAPE '\\' OR city LIKE ?2 ESCAPE '\\')
@@ -278,9 +279,9 @@ async function listRedemptions(env: Env, f: z.infer<typeof redemptionFilters>, l
 }
 
 app.get("/redemptions", async (c) => {
-  const f = redemptionFilters.parse(Object.fromEntries(Object.entries(c.req.query()).filter(([k, v]) => ["companyId", "kind", "status"].includes(k) && v)));
-  const page = Math.max(1, Math.trunc(Number(c.req.query("page")) || 1));
-  return c.json(await listRedemptions(c.env, f, 25, (page - 1) * 25));
+  const f = redemptionFilters.safeParse(Object.fromEntries(Object.entries(c.req.query()).filter(([k, v]) => ["companyId", "kind", "status"].includes(k) && v)));
+  if (!f.success) throw badRequest("Invalid query parameters.", f.error.flatten());
+  return c.json(await listRedemptions(c.env, f.data, 25, (pageParam(c.req.query("page")) - 1) * 25));
 });
 
 app.get("/redemptions.csv", async (c) => {

@@ -282,8 +282,9 @@ app.put("/plans/:planId/roles/ride", async (c) => {
 
 app.delete("/plans/:planId/roles/:role", async (c) => {
   const plan = await planFor(c, c.req.param("planId"), true);
-  const role = z.enum(["book", "drive", "ride"]).parse(c.req.param("role"));
-  await c.env.DB.prepare("DELETE FROM plan_roles WHERE plan_id = ?1 AND user_id = ?2 AND role = ?3").bind(plan.id, uid(c), role).run();
+  const role = z.enum(["book", "drive", "ride"]).safeParse(c.req.param("role"));
+  if (!role.success) throw notFound("Plan not found.");
+  await c.env.DB.prepare("DELETE FROM plan_roles WHERE plan_id = ?1 AND user_id = ?2 AND role = ?3").bind(plan.id, uid(c), role.data).run();
   await prune(c.env, plan); // a stopped driver takes the riders' choice with them
   return rolesResponse(c, plan);
 });
