@@ -59,8 +59,9 @@ async function planned(activityId) {
   await api("POST", `/groups/${g.id}/start`, {});
   let card = (await api("GET", `/groups/${g.id}/swipe`)).json.queue[0].activity.id;
   if (activityId) {
-    // the deck order is random: the wanted activity may already be in this pool (it has a unique slot per group)
-    if (card !== activityId) {
+    // the wanted activity may already sit further down this group's pool (the order of a deck differs a little per group):
+    // that row has to go first, or the swap trips over the primary key (group_id, activity_id)
+    if (activityId !== card) {
       sql(`DELETE FROM group_activity_pool WHERE group_id='${g.id}' AND activity_id='${activityId}'`);
       sql(`UPDATE group_activity_pool SET activity_id='${activityId}' WHERE group_id='${g.id}' AND activity_id='${card}'`);
     }
