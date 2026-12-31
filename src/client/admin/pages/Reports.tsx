@@ -3,7 +3,7 @@ import { cc } from "../api";
 import { useResource } from "../lib";
 import { Badge, ErrorNote, Loading, Pager, Panel, PageTitle, Select, Table, Td, Th, Tr, fmtDay } from "../ui";
 
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 interface Row {
   id: string;
   targetType: string;
@@ -105,7 +105,7 @@ export function Reports() {
                     </Td>
                     <Td className="text-xs text-slate-600">{r.reason}</Td>
                     <Td>
-                      <Badge tone={(STATUS_TONE[r.status] ?? "slate") as never}>{r.status}</Badge>
+                      <Badge tone={(STATUS_TONE[r.status] ?? "slate") as never}>{word(r.status)}</Badge>
                     </Td>
                     <Td className="text-xs text-slate-600">{r.reporterEmail ?? "—"}</Td>
                     <Td className="text-xs text-slate-500">{fmtDay(r.createdAt)}</Td>

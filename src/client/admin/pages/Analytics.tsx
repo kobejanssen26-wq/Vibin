@@ -15,7 +15,7 @@ import {
   fmtPct,
 } from "../ui";
 
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 interface Ranked {
   id: string;
   title: string;
@@ -87,7 +87,7 @@ export function Analytics() {
                   >
                     {r.title}
                   </Link>
-                  <span className="ml-1 text-xs text-slate-400">{r.category}</span>
+                  <span className="ml-1 text-xs text-slate-400">{word(r.category)}</span>
                 </Td>
                 <Td className="text-right font-medium tabular-nums">
                   {metric(r)}
@@ -146,7 +146,7 @@ export function Analytics() {
                 .sort((a, b) => b.likes - a.likes)
                 .map((c) => (
                   <Tr key={c.category}>
-                    <Td className="font-medium">{c.category}</Td>
+                    <Td className="font-medium">{word(c.category)}</Td>
                     <Td>{fmtNum(c.views)}</Td>
                     <Td>{fmtNum(c.likes)}</Td>
                     <Td>{fmtNum(c.passes)}</Td>

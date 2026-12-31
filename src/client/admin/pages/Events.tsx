@@ -23,7 +23,7 @@ import {
   ACTIVITY_CATEGORIES,
 } from "@shared/constants";
 
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 interface EventRow {
   id: string;
   title: string;
@@ -209,7 +209,7 @@ function SourcesPanel() {
                     {s.trust} {t("· every")} {Math.round(s.syncEveryMin / 60)} h
                   </div>
                 </Td>
-                <Td>{s.kind}</Td>
+                <Td>{word(s.kind)}</Td>
                 <Td>{s.eventCount}</Td>
                 <Td className="text-xs text-slate-500">
                   {s.lastRunAt ? fmtDate(s.lastRunAt) : "—"}
@@ -357,7 +357,7 @@ function EventsPanel() {
                   </div>
                 </Td>
                 <Td className="text-xs">{fmtDate(e.startsAt)}</Td>
-                <Td>{e.kind}</Td>
+                <Td>{word(e.kind)}</Td>
                 <Td>
                   <Badge tone={(sTone[e.status] ?? "slate") as never}>
                     {e.status}

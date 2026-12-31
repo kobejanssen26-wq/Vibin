@@ -15,7 +15,7 @@ import {
   fmtNum,
 } from "../ui";
 
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 interface Row {
   id: string;
   name: string;
@@ -75,12 +75,12 @@ export function Providers() {
                       {p.name}
                     </Link>
                     <div className="font-mono text-[11px] text-slate-400">
-                      {p.kind} · {p.id}
+                      {word(p.kind)} · {p.id}
                     </div>
                   </Td>
                   <Td>
                     <Badge tone={(CRM_TONE[p.crmStatus] ?? "slate") as never}>
-                      {p.crmStatus.replace(/_/g, " ")}
+                      {word(p.crmStatus)}
                     </Badge>
                   </Td>
                   <Td>{fmtNum(p.contactCount)}</Td>

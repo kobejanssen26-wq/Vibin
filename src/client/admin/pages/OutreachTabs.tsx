@@ -4,7 +4,7 @@ import { useResource } from "../lib";
 import { MSG_LABEL, MSG_TONE } from "./OutreachShared";
 import { Badge, Btn, ErrorNote, Field, Input, Loading, Pager, Panel, Select, Table, Td, Th, Tr, fmtDate, fmtNum } from "../ui";
 
-import { t, tr } from "../i18n";
+import { t, tr, word } from "../i18n";
 function errText(e: unknown): string {
   if (e instanceof AdminApiError) {
     const d = e.details as { blockers?: string[]; reasons?: { message: string }[] } | undefined;
@@ -149,7 +149,7 @@ export function OutreachCampaign({ onChanged }: { onChanged: () => void }) {
               {list.data.rows.map((r) => (
                 <Tr key={r.id}>
                   <Td>{r.name} {r.testMode && <Badge tone="blue">test</Badge>}</Td>
-                  <Td><Badge tone={r.status === "running" ? "lime" : r.status === "done" ? "green" : "slate"}>{r.status}</Badge></Td>
+                  <Td><Badge tone={r.status === "running" ? "lime" : r.status === "done" ? "green" : "slate"}>{word(r.status)}</Badge></Td>
                   <Td>{r.sent} / {r.total}</Td>
                   <Td>{r.pending}</Td>
                   <Td>{r.failed}</Td>

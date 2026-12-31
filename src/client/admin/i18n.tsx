@@ -48,6 +48,14 @@ export function t(en: string, vars?: Record<string, string | number>): string {
  * For text that comes from the server (which writes its messages and descriptions in Dutch): in English the screen translates it with SERVER_EN,
  * exact or by pattern ("... {name} ..." stands for the part that changes); in Dutch it is shown as it is. Text that has no translation shows as it is.
  */
+/** A value from the data shown as a word ("needs_review" -> "needs review"), in the language of the admin. */
+export const word = (value: unknown): string => {
+  if (value == null || value === "") return "";
+  const pretty = String(value).replace(/_/g, " ");
+  // the words of the data have their own "word:" lines, so a status "open" never clashes with the verb "open"
+  return DICTIONARIES[active]?.["word:" + pretty] ?? tr(pretty);
+};
+
 /** The locale for dates and numbers: Belgian Dutch in Dutch, British English in English. */
 export const adminLocale = (): string => (active === "nl" ? "nl-BE" : "en-GB");
 

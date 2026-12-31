@@ -22,7 +22,7 @@ import {
   fmtPct,
 } from "../ui";
 
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 interface Quality {
   total: number;
   withWebsite: number;
@@ -272,7 +272,7 @@ export function DataQuality() {
                         <Link to={`/admin/activities/${r.id}`} className="font-medium text-brand-600 hover:underline">
                           {r.title}
                         </Link>
-                        <div className="text-xs text-slate-500">{r.category} · {r.city || "—"}</div>
+                        <div className="text-xs text-slate-500">{word(r.category)} · {r.city || "—"}</div>
                       </Td>
                       <Td>
                         {r.imageUrl ? (

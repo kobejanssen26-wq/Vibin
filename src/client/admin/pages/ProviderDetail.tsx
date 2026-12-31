@@ -23,7 +23,7 @@ import {
 } from "../ui";
 import { CRM_TONE } from "./Providers";
 
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 interface Contact {
   id: string;
   businessName: string | null;
@@ -123,7 +123,7 @@ export function ProviderDetail() {
           data && (
             <div className="flex items-center gap-2">
               <Badge tone={(CRM_TONE[crmStatus] ?? "slate") as never}>
-                {crmStatus.replace(/_/g, " ")}
+                {word(crmStatus)}
               </Badge>
               <Select
                 value={crmStatus}
@@ -131,7 +131,7 @@ export function ProviderDetail() {
               >
                 {CRM.map((s) => (
                   <option key={s} value={s}>
-                    {s.replace(/_/g, " ")}
+                    {word(s)}
                   </option>
                 ))}
               </Select>
@@ -187,10 +187,10 @@ export function ProviderDetail() {
                         {a.title}
                       </Link>
                       <div className="text-xs text-slate-500">
-                        {a.category} · {a.city || "—"}
+                        {word(a.category)} · {a.city || "—"}
                       </div>
                     </Td>
-                    <Td className="text-xs">{a.status}</Td>
+                    <Td className="text-xs">{word(a.status)}</Td>
                     <Td>{fmtNum(a.metrics.views)}</Td>
                     <Td>{fmtNum(a.metrics.likes + a.metrics.superlikes)}</Td>
                     <Td>{fmtNum(a.metrics.passes)}</Td>
@@ -522,7 +522,7 @@ function Communications({
                   {fmtDate(c.occurredAt)}
                 </Td>
                 <Td>
-                  <Badge tone="slate">{c.kind}</Badge>
+                  <Badge tone="slate">{word(c.kind)}</Badge>
                 </Td>
                 <Td>
                   {c.subject || "—"}

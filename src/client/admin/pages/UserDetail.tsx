@@ -23,7 +23,7 @@ import {
   fmtNum,
 } from "../ui";
 
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 interface Detail {
   user: {
     id: string;
@@ -190,7 +190,7 @@ export function UserDetail() {
                         {g.name}
                       </Link>
                     </Td>
-                    <Td>{g.status}</Td>
+                    <Td>{word(g.status)}</Td>
                     <Td>{g.memberRole}</Td>
                     <Td>{g.memberStatus}</Td>
                     <Td className="text-xs text-slate-500">

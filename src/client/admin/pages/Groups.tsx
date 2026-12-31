@@ -21,7 +21,7 @@ import {
   fmtNum,
 } from "../ui";
 
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 interface Row {
   id: string;
   name: string;
@@ -360,7 +360,7 @@ export function Groups() {
                       <div className="font-mono text-[11px] text-slate-400">{g.id}</div>
                     </Td>
                     <Td>
-                      <Badge tone={(STATUS_TONE[g.status] ?? "slate") as never}>{g.status}</Badge>
+                      <Badge tone={(STATUS_TONE[g.status] ?? "slate") as never}>{word(g.status)}</Badge>
                     </Td>
                     <Td className="text-xs text-slate-600">{g.creatorName || "—"}</Td>
                     <Td>{fmtNum(g.memberCount)}</Td>

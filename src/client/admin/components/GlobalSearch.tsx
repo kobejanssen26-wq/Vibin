@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { cc } from "../api";
 import { useDebounced } from "../lib";
 
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 interface Results {
   users: { id: string; email: string; displayName: string | null }[];
   groups: { id: string; name: string; status: string }[];
@@ -102,7 +102,7 @@ export function GlobalSearch() {
                 {results.groups.map((g) => (
                   <Row key={g.id} onClick={() => go(`/admin/groups/${g.id}`)}>
                     <span className="font-medium text-slate-800">{g.name}</span>
-                    <span className="ml-2 text-slate-400">{g.status}</span>
+                    <span className="ml-2 text-slate-400">{word(g.status)}</span>
                   </Row>
                 ))}
               </Group>
@@ -120,7 +120,7 @@ export function GlobalSearch() {
                     <span className="font-medium text-slate-800">
                       {r.targetType} · {r.reason}
                     </span>
-                    <span className="ml-2 text-slate-400">{r.status}</span>
+                    <span className="ml-2 text-slate-400">{word(r.status)}</span>
                   </Row>
                 ))}
               </Group>

@@ -19,7 +19,7 @@ import {
 } from "../ui";
 import { safeHref } from "../../lib/safe-url";
 
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 const CATEGORIES = [
   "activity_provider",
   "development",
@@ -110,7 +110,7 @@ export function Vault() {
               <option value="">{t("All categories")}</option>
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
-                  {c.replace(/_/g, " ")}
+                  {word(c)}
                 </option>
               ))}
             </Select>
@@ -146,7 +146,7 @@ export function Vault() {
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>
-                    {c.replace(/_/g, " ")}
+                    {word(c)}
                   </option>
                 ))}
               </Select>
@@ -275,7 +275,7 @@ export function Vault() {
                       )}
                     </Td>
                     <Td>
-                      <Badge tone="slate">{c.category.replace(/_/g, " ")}</Badge>
+                      <Badge tone="slate">{word(c.category)}</Badge>
                     </Td>
                     <Td className="text-xs">
                       {c.username || "—"}

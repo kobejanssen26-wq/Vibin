@@ -28,7 +28,7 @@ import {
   fmtPct,
 } from "../ui";
 
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 const CATS = [
   "sport", "adventure", "food_drinks", "nightlife", "creative", "relaxation",
   "culture", "nature", "gaming", "entertainment", "learning", "other",
@@ -262,12 +262,12 @@ export function Activities() {
                         {a.title}
                       </Link>
                       <div className="text-xs text-slate-500">
-                        {a.category} · {a.city || "—"} · {a.provider || "—"}
+                        {word(a.category)} · {a.city || "—"} · {a.provider || "—"}
                       </div>
                     </Td>
                     <Td>
                       <Badge tone={(statusTone[a.status] ?? "slate") as never}>
-                        {a.status}
+                        {word(a.status)}
                       </Badge>
                     </Td>
                     <Td>{fmtNum(a.metrics.views)}</Td>

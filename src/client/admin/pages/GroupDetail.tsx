@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { cc } from "../api";
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 import { useResource } from "../lib";
 import {
   Badge,
@@ -169,7 +169,7 @@ export function GroupDetail() {
                           <div className="text-xs text-slate-500">{m.email || t("guest")} · {m.role}</div>
                         </Td>
                         <Td>
-                          <Badge tone={(m.status === "active" ? "green" : "slate") as never}>{m.status}</Badge>
+                          <Badge tone={(m.status === "active" ? "green" : "slate") as never}>{word(m.status)}</Badge>
                         </Td>
                         <Td className="text-xs">{s ? `${t(CHANNEL_LABEL[s.joinedVia])} / ${t(CHANNEL_LABEL[s.lastVia])}` : "—"}</Td>
                         <Td className="text-xs">
@@ -218,7 +218,7 @@ export function GroupDetail() {
                             (m.status === "complete" ? "green" : "blue") as never
                           }
                         >
-                          {m.status}
+                          {word(m.status)}
                         </Badge>
                       </Td>
                       <Td className="text-xs text-slate-500">

@@ -25,7 +25,7 @@ import {
   fmtPct,
 } from "../ui";
 
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 const STATUS_TONE: Record<string, string> = {
   verified: "green",
   needs_review: "amber",
@@ -379,7 +379,7 @@ export function ActivityDetail() {
                     to={`/admin/groups/${g.id}`}
                     className="rounded border border-slate-200 px-2 py-1 text-[13px] text-brand-600 hover:bg-slate-50"
                   >
-                    {g.name} · {g.status}
+                    {g.name} · {word(g.status)}
                   </Link>
                 ))}
               </div>

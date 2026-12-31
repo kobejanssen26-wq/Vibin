@@ -4,7 +4,7 @@ import { Badge } from "../ui";
 import type { SwipeCardData } from "./swipe-types";
 import { safeHref } from "../../lib/safe-url";
 
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 export type SwipeDir = "delete" | "keep" | "later";
 
 const THRESHOLD = 110;
@@ -174,7 +174,7 @@ export function SwipeCardView({
         <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-slate-950/80 to-transparent" />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-800 backdrop-blur">
-            {icon} {card.category}
+            {icon} {word(card.category)}
             {card.subcategory ? ` · ${card.subcategory}` : ""}
           </span>
           {card.imageIsGeneric && showImage && (

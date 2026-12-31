@@ -19,7 +19,7 @@ import {
   fmtNum,
 } from "../ui";
 
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 interface Row {
   id: string;
   subject: string;
@@ -153,12 +153,12 @@ export function Support() {
                       )}
                     </Td>
                     <Td>
-                      <Badge tone={(STATUS_TONE[tk.status] ?? "slate") as never}>{tk.status}</Badge>
+                      <Badge tone={(STATUS_TONE[tk.status] ?? "slate") as never}>{word(tk.status)}</Badge>
                     </Td>
                     <Td>
-                      <Badge tone={(PRIORITY_TONE[tk.priority] ?? "slate") as never}>{tk.priority}</Badge>
+                      <Badge tone={(PRIORITY_TONE[tk.priority] ?? "slate") as never}>{word(tk.priority)}</Badge>
                     </Td>
-                    <Td className="text-xs text-slate-600">{tk.category}</Td>
+                    <Td className="text-xs text-slate-600">{word(tk.category)}</Td>
                     <Td className="text-xs text-slate-600">{tk.userEmail}</Td>
                     <Td>{fmtNum(tk.messageCount)}</Td>
                     <Td className="text-xs text-slate-500">{fmtDay(tk.updatedAt)}</Td>

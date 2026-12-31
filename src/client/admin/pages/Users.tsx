@@ -23,7 +23,7 @@ import {
   fmtNum,
 } from "../ui";
 
-import { t } from "../i18n";
+import { t, word } from "../i18n";
 interface Row {
   id: string;
   email: string;
@@ -323,7 +323,7 @@ export function Users() {
                     </Td>
                     <Td>
                       <Badge tone={statusTone(u.status) as never}>
-                        {u.status}
+                        {word(u.status)}
                       </Badge>
                     </Td>
                     <Td>{fmtNum(u.groupCount)}</Td>

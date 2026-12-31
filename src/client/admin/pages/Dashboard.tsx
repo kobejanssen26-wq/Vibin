@@ -11,7 +11,7 @@ import {
   fmtPct,
 } from "../ui";
 
-import { t, tr } from "../i18n";
+import { t, tr, word } from "../i18n";
 interface Metric {
   value: number;
   delta: number | null;
@@ -194,7 +194,7 @@ export function Dashboard() {
                   <span className="text-slate-700">{s.name}</span>
                   <span className="flex items-center gap-2">
                     <span className="text-xs text-slate-400">{tr(s.detail)}</span>
-                    <Badge tone={statusTone(s.status) as never}>{s.status}</Badge>
+                    <Badge tone={statusTone(s.status) as never}>{word(s.status)}</Badge>
                   </span>
                 </div>
               ))}
