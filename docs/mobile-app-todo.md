@@ -1,5 +1,7 @@
 # Later te doen in de mobiele app (vibin-mobile)
 
+> Niet meer nodig zodra de nieuwe app (die de website zelf laat zien) in gebruik is.
+
 De website en server kunnen dit al; de app is nog niet aangepast.
 
 - **Gasten:** badge "Gast", voortgang "7/30", "telt nog niet mee" in de ledenlijst (`members[].isGuest/swiped/counts/done/tone`).

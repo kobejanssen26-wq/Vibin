@@ -41,9 +41,11 @@ export async function pushToUsers(
   db: DB,
   userIds: string[],
   payload: PushPayload,
-): Promise<void> {
+): Promise<boolean> {
+  // true when at least one phone was sent the message
+  let sent = false;
   const ids = [...new Set(userIds)].filter(Boolean);
-  if (ids.length === 0) return;
+  if (ids.length === 0) return sent;
   try {
     const prefKey = KIND_TO_PREF[payload.kind];
     const [tokens, prefs] = await Promise.all([
@@ -61,7 +63,7 @@ export async function pushToUsers(
             .where(inArray(notificationPrefs.userId, ids))
         : Promise.resolve([] as { userId: string; channels: string }[]),
     ]);
-    if (tokens.length === 0) return;
+    if (tokens.length === 0) return sent;
 
     const muted = new Set<string>();
     if (prefKey) {
@@ -86,7 +88,7 @@ export async function pushToUsers(
         channelId: "default",
         priority: "high" as const,
       }));
-    if (messages.length === 0) return;
+    if (messages.length === 0) return sent;
 
     // Expo accepts up to 100 messages per request.
     for (let i = 0; i < messages.length; i += 100) {
@@ -108,6 +110,7 @@ export async function pushToUsers(
       };
       const dead: string[] = [];
       json.data?.forEach((r, idx) => {
+        if (r.status === "ok") sent = true;
         if (
           r.status === "error" &&
           r.details?.error === "DeviceNotRegistered"
@@ -125,4 +128,5 @@ export async function pushToUsers(
       err instanceof Error ? err.message : String(err),
     );
   }
+  return sent;
 }

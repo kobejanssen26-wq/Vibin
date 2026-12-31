@@ -1,3 +1,4 @@
+import { forgetAppPush } from "./push";
 import {
   createContext,
   useCallback,
@@ -68,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout: AuthState["logout"] = async () => {
+    await forgetAppPush();
     await api("/auth/logout", { method: "POST" });
     setUser(null);
   };

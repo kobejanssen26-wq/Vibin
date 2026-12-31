@@ -387,7 +387,7 @@ app.get("/.well-known/apple-app-site-association", (c) => {
     applinks: {
       apps: [],
       details: [
-        { appID: appId, paths: ["/join/*", "/reset-password", "/verify-email", "/plans/*"] },
+        { appID: appId, paths: ["/join/*", "/terug", "/reset-password", "/verify-email", "/plans/*"] },
       ],
     },
     webcredentials: { apps: [appId] },

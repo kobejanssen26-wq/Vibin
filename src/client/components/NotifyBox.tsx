@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api, ApiRequestError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useLang, type Key } from "../lib/i18n";
+import { inApp } from "../lib/native";
 import { disablePush, enablePush, pushState, type PushState } from "../lib/push";
 
 const KINDS = ["match", "near", "deadline", "plan", "after"] as const;
@@ -15,6 +16,8 @@ export function NotifyBox() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // in the phone app the same sentences talk about the phone, not the browser
+  const app = inApp() ? "App" : "";
 
   useEffect(() => {
     void pushState().then(setState);
@@ -51,13 +54,13 @@ export function NotifyBox() {
         {state === "ios-install" ? (
           <p className="text-xs text-navy-500">{t("notify.iosInstall")}</p>
         ) : state === "unsupported" ? (
-          <p className="text-xs text-navy-500">{t("notify.unsupported")}</p>
+          <p className="text-xs text-navy-500">{t(`notify.unsupported${app}` as Key)}</p>
         ) : state === "blocked" ? (
-          <p className="text-xs text-navy-500">{t("notify.blocked")}</p>
+          <p className="text-xs text-navy-500">{t(`notify.blocked${app}` as Key)}</p>
         ) : state === "on" ? (
-          <button type="button" disabled={busy} className="btn-outline w-full text-sm" onClick={() => run(async () => setState(await disablePush()))}>{t("notify.pushOff")}</button>
+          <button type="button" disabled={busy} className="btn-outline w-full text-sm" onClick={() => run(async () => setState(await disablePush()))}>{t(`notify.pushOff${app}` as Key)}</button>
         ) : state === "off" ? (
-          <button type="button" disabled={busy} className="btn-primary w-full text-sm" onClick={() => run(async () => setState(await enablePush()))}>{t("notify.pushOn")}</button>
+          <button type="button" disabled={busy} className="btn-primary w-full text-sm" onClick={() => run(async () => setState(await enablePush()))}>{t(`notify.pushOn${app}` as Key)}</button>
         ) : null}
       </div>
       <Toggle label={t("notify.mail")} checked={prefs.mail_all !== false} onChange={(v) => save({ mail_all: v })} />

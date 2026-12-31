@@ -21,6 +21,7 @@ import { signOptOut } from "./outreach-core";
 import { createGuestLink } from "./guests";
 import { isMailableAddress } from "./signup-mail";
 import { sendWebPush } from "./webpush";
+import { pushToUsers } from "./push";
 import { composeMessage, type MessageData } from "./outbox-text";
 
 export type MessageKind = "match" | "near" | "deadline" | "plan" | "after";
@@ -150,10 +151,12 @@ export async function flushOutbox(env: Env, now = nowS()): Promise<{ sent: numbe
         if (r === "gone") gone.push(s.id);
       }
       if (gone.length) await db.delete(webPushSubs).where(inArray(webPushSubs.id, gone));
+      // the phone app, with the same words and the same page to open
+      if (await pushToUsers(db, [row.userId], { kind: row.kind, title: msg.title, body: msg.body, data: { groupId: row.groupId, url: msg.path } })) delivered = true;
       if (delivered) {
         result.sent++;
         await db.update(outbox).set({ sentAt: now, claimedAt: null }).where(eq(outbox.id, row.id));
-      } else await skip(row.id, "no browser");
+      } else await skip(row.id, "no browser or app");
       continue;
     }
 
