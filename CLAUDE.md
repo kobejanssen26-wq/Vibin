@@ -50,12 +50,10 @@ ordinary ship-it commits/pushes/deploys, not those.
 - **This repo (`mingo-1.2`)** is the website + backend: React/Vite client, Hono/Cloudflare
   Worker API, D1 database. This is what the policy above deploys — it's the entire live
   product at vibin.be.
-- **`../vibin-mobile`** (sibling directory, `C:\Users\Kobej\code\vibin-mobile`) is a
-  separate Expo/React Native project against the same backend. It does NOT auto-deploy the
-  same way — native app releases go through EAS builds and App Store/Play Store review, a
-  manual, multi-day process with no "just push it live" equivalent. If asked to build
-  something "for the app" without qualification, confirm whether that means this web
-  product or the native mobile project before assuming.
+- **`../vibin-mobile`** (repo `kobejanssen26-wq/vibin-mobile`) is the iPhone and Android app. It **shows this website
+  inside a phone app**, so a change to the website is in the app too, without a new store release. Only what the phone
+  does itself lives there (notifications, sharing, saving files, links, back button); the website's side of that is
+  `src/client/lib/native.ts`. A new app version goes through EAS builds and store review and is only made when asked.
 
 ## Verify before shipping
 

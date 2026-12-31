@@ -84,6 +84,7 @@ export function Profile() {
     setDelErr(null);
     try {
       await api("/me/delete", { method: "POST", body: { password: delPw } });
+      localStorage.removeItem("vibin.appPush");
       await logout();
       nav("/");
     } catch (e) {

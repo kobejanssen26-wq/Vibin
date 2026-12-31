@@ -33,6 +33,7 @@ import { track } from "../lib/track";
 import { AvailabilityNote } from "../components/AvailabilityNote";
 import { useLang } from "../lib/i18n";
 import type { PlanDTO } from "@shared/types";
+import { inApp, saveFileInApp } from "../lib/native";
 import { PhotoCredit } from "../components/PhotoCredit";
 
 export function PlanView() {
@@ -214,7 +215,20 @@ export function PlanView() {
           </a>
         )}
         {plan.startsAt && (
-          <a href={plan.calendar.icsUrl} className="btn-outline" download>
+          <a
+            href={plan.calendar.icsUrl}
+            className="btn-outline"
+            download
+            onClick={(e) => {
+              // inside the phone app a download does nothing by itself: hand the file to the app
+              if (!inApp()) return;
+              e.preventDefault();
+              void fetch(`/api/plans/${plan.id}/calendar.ics`, { credentials: "same-origin" })
+                .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
+                .then((ics) => saveFileInApp("vibin.ics", "text/calendar", ics))
+                .catch(() => {});
+            }}
+          >
             {t("plan.ics")}
           </a>
         )}
