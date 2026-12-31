@@ -1,4 +1,4 @@
-/** Dutch for pages/OutreachOrgPanel.tsx: English text -> Dutch (made with scripts/i18n). */
+/** Dutch for OutreachOrgPanel: English text -> Dutch (made with scripts/i18n). */
 export const nl: Record<string, string> = {
   "Reply received": "Antwoord ontvangen",
   "Note": "Notitie",
@@ -115,4 +115,7 @@ export const nl: Record<string, string> = {
   "found on:": "gevonden op:",
   "unknown": "onbekend",
   "Earlier contact with this provider:": "Eerder contact met deze aanbieder:",
+  "1 activity": "1 activiteit",
+  "{n} activities": "{n} activiteiten",
+  "none.": "geen.",
 };

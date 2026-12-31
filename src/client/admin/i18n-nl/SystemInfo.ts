@@ -1,4 +1,4 @@
-/** Dutch for pages/SystemInfo.tsx: English text -> Dutch (made with scripts/i18n). */
+/** Dutch for SystemInfo: English text -> Dutch (made with scripts/i18n). */
 export const nl: Record<string, string> = {
   "Overview": "Overzicht",
   "Technology": "Techniek",
@@ -304,4 +304,7 @@ export const nl: Record<string, string> = {
   "+ Activity": "+ Activiteit",
   "Import CSV": "CSV importeren",
   "System information": "Systeeminformatie",
+  "Website files": "Website-bestanden",
+  "KV memory": "KV-geheugen",
+  "R2 file storage": "R2-bestandsopslag",
 };

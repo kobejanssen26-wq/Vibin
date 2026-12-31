@@ -41,6 +41,8 @@ async function main() {
   browser.newContext = async (opts) => {
     const c = await _newContext(opts);
     await c.addInitScript(() => { if (localStorage.getItem("vibin.admin.lang") === null) localStorage.setItem("vibin.admin.lang", "nl"); });
+    // the milestone party has its own test (tests/milestones.mjs); here it would only get in the way of a click
+    await c.route("**/api/admin/cc/milestones", (route) => (route.request().method() === "GET" ? route.fulfill({ contentType: "application/json", body: JSON.stringify({ unseen: [], recent: [] }) }) : route.continue()));
     return c;
   };
 

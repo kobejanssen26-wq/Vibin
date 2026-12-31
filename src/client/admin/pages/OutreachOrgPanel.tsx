@@ -656,7 +656,7 @@ function MessageContext({ ctx }: { ctx: NonNullable<Preview["context"]> }) {
   return (
     <details open className="rounded-md border border-slate-200 bg-white p-2.5 text-[13px]">
       <summary className="cursor-pointer font-semibold text-slate-700">
-        {t("This message mentions")} {ctx.activities.length === 0 ? t("no specific activities") : `${ctx.activities.length} activiteit${ctx.activities.length === 1 ? "" : "en"}`}
+        {t("This message mentions")} {ctx.activities.length === 0 ? t("no specific activities") : ctx.activities.length === 1 ? t("1 activity") : t("{n} activities", { n: ctx.activities.length })}
       </summary>
       <div className="mt-2 space-y-2 text-slate-700">
         {ctx.scope && (
@@ -697,7 +697,7 @@ function MessageContext({ ctx }: { ctx: NonNullable<Preview["context"]> }) {
         </p>
         <p className="text-slate-600">
           {t("Earlier contact with this provider:")}{" "}
-          {prior.length === 0 ? "geen." : prior.map((m) => `${m.toEmail} (${MSG_LABEL[m.status] ?? m.status}${m.testMode ? ", test" : ""})`).join("; ")}
+          {prior.length === 0 ? t("none.") : prior.map((m) => `${m.toEmail} (${MSG_LABEL[m.status] ?? m.status}${m.testMode ? ", test" : ""})`).join("; ")}
         </p>
       </div>
     </details>

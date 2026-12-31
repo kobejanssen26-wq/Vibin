@@ -244,7 +244,7 @@ function Schema({ info, loading }: { info: Info | null; loading: boolean }) {
         <div className="rounded-xl border-2 border-brand-500/60 bg-brand-50/40 p-3">
           <p className="text-center text-[13px] font-bold text-brand-700">{t("VIBIN server (Cloudflare Worker)")}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <Node title="Website-bestanden" sub={t("React app + admin panel")} />
+            <Node title={t("Website files")} sub={t("React app + admin panel")} />
             <Node title="API (/api/…)" sub={t("Login, permissions, rules, answers")} />
             <Node title={t("Scheduled task")} sub={t("Every 30 min: live events")} />
           </div>
@@ -253,8 +253,8 @@ function Schema({ info, loading }: { info: Info | null; loading: boolean }) {
         <p className="mb-1 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-500">{t("Storage")}</p>
         <div className="flex flex-wrap gap-2">
           <Node title="Database (D1)" sub={t("All data and the private documents: users, groups, activities, contracts, log")} state={st("d1") ?? undefined} />
-          <Node title="KV-geheugen" sub={t("Sessions and counters against misuse")} state={st("kv") ?? undefined} />
-          <Node title="R2-bestandsopslag" sub={t("Profile photos (optional)")} state={st("r2")} dashed />
+          <Node title={t("KV memory")} sub={t("Sessions and counters against misuse")} state={st("kv") ?? undefined} />
+          <Node title={t("R2 file storage")} sub={t("Profile photos (optional)")} state={st("r2")} dashed />
         </div>
         <div className="my-3 border-t border-dashed border-slate-300" />
         <p className="mb-1 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-500">{t("External services (the server calls them)")}</p>

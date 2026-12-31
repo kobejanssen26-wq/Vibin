@@ -141,4 +141,7 @@ export const nl: Record<string, string> = {
   "for good. That cannot be undone. Download the CSV file first if you still need the list (e.g. to mail the launch).": "definitief. Dat kan niet ongedaan gemaakt worden. Download eerst het CSV-bestand als je de lijst nog nodig hebt (bv. om de lancering te mailen).",
   "ERASE": "WISSEN",
   "Type {word} to confirm": "Typ {word} om te bevestigen",
+  "{sent} sent": "{sent} verstuurd",
+  "1 sign-up erased.": "1 aanmelding gewist.",
+  "{n} sign-ups erased.": "{n} aanmeldingen gewist.",
 };

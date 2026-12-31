@@ -44,6 +44,8 @@ async function main() {
   browser.newContext = async (opts) => {
     const c = await _newContext(opts);
     await c.addInitScript(() => { if (localStorage.getItem("vibin.admin.lang") === null) localStorage.setItem("vibin.admin.lang", "nl"); });
+    // the milestone party has its own test (tests/milestones.mjs); here it would only get in the way of a click
+    await c.route("**/api/admin/cc/milestones", (route) => (route.request().method() === "GET" ? route.fulfill({ contentType: "application/json", body: JSON.stringify({ unseen: [], recent: [] }) }) : route.continue()));
     return c;
   };
   const open = async (w, hgt, touch) => {
@@ -834,6 +836,7 @@ async function main() {
     await page.screenshot({ path: path.join(SHOTS, "starter-banner-computer.png") });
     await banner.getByRole("button", { name: "Startbestanden toevoegen" }).click();
     await page.getByRole("status").filter({ hasText: /bestanden toegevoegd aan de mappen/ }).waitFor({ timeout: 90000 });
+    await page.getByRole("region", { name: "Startbestanden" }).waitFor({ state: "detached", timeout: 10000 }).catch(() => undefined); // the list is fetched again right after the message
     ok("one click adds them all, and the banner is gone", (await page.getByRole("region", { name: "Startbestanden" }).count()) === 0);
     await page.getByRole("navigation", { name: "Mappen" }).getByRole("button", { name: "Marketing", exact: true }).click();
     await page.getByRole("button", { name: /^Logo's/ }).first().click();

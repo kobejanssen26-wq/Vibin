@@ -168,7 +168,7 @@ function MailPanel({ info, onChange, onNotice }: { info: MailInfo | null; onChan
           onClick={() =>
             run("send", async () => {
               const out = await cc<{ sent: number; failed: number; skipped: number; left: number }>("/signups/mail/send-pending", { method: "POST", body: {} });
-              onNotice({ tone: out.failed > 0 ? "err" : "ok", text: `${out.sent} verstuurd${out.failed ? t(", {failed} failed", { failed: out.failed }) : ""}${out.skipped ? t(", {skipped} skipped", { skipped: out.skipped }) : ""}. ${out.left > 0 ? t("{left} to go: click again, or wait: they also go out by themselves.", { left: out.left }) : t("Everyone has been served.")}` });
+              onNotice({ tone: out.failed > 0 ? "err" : "ok", text: `${t("{sent} sent", { sent: out.sent })}${out.failed ? t(", {failed} failed", { failed: out.failed }) : ""}${out.skipped ? t(", {skipped} skipped", { skipped: out.skipped }) : ""}. ${out.left > 0 ? t("{left} to go: click again, or wait: they also go out by themselves.", { left: out.left }) : t("Everyone has been served.")}` });
             })
           }
         >
@@ -695,7 +695,7 @@ export function Signups() {
           onClose={() => setPurging(false)}
           onDone={(n) => {
             setPurging(false);
-            setNotice({ tone: "ok", text: `${n} ${n === 1 ? "aanmelding" : "aanmeldingen"} gewist.` });
+            setNotice({ tone: "ok", text: n === 1 ? t("1 sign-up erased.") : t("{n} sign-ups erased.", { n }) });
             setPage(1);
             refresh();
           }}

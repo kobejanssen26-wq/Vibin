@@ -266,8 +266,8 @@ export function SwipeCardView({
 
       {/* drag feedback */}
       <Stamp show={leftP} tone="rose" label={t("DELETE")} side="right" />
-      <Stamp show={rightP} tone="emerald" label={card.deleted ? "HERSTELLEN" : "BEHOUDEN"} side="left" />
-      <Stamp show={upP} tone="amber" label="LATER" side="center" />
+      <Stamp show={rightP} tone="emerald" label={card.deleted ? t("BRING BACK") : t("KEEP")} side="left" />
+      <Stamp show={upP} tone="amber" label={t("LATER")} side="center" />
     </article>
   );
 }

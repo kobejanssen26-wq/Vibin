@@ -380,7 +380,7 @@ export function OutreachSettings({ onChanged }: { onChanged: () => void }) {
 
       <Panel title={t("Test mail")} subtitle={t("Sends one ordinary test mail from the set sender address to the address you type here — that way you check that sending works.")}>
         <div className="flex flex-wrap items-center gap-2">
-          <Input value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="jouw@adres.be" className="w-64" />
+          <Input value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder={t("you@example.com")} className="w-64" />
           <Btn
             variant="primary"
             disabled={busy || !testTo.includes("@")}

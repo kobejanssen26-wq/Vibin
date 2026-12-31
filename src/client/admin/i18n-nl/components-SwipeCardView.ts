@@ -1,4 +1,4 @@
-/** Dutch for components/SwipeCardView.tsx: English text -> Dutch (made with scripts/i18n). */
+/** Dutch for components-SwipeCardView: English text -> Dutch (made with scripts/i18n). */
 export const nl: Record<string, string> = {
   "Verified": "Geverifieerd",
   "Still to check": "Nog te controleren",
@@ -27,4 +27,6 @@ export const nl: Record<string, string> = {
   "LATER": "LATER",
   "Website": "Website",
   "audit:": "controle:",
+  "BRING BACK": "HERSTELLEN",
+  "KEEP": "BEHOUDEN",
 };

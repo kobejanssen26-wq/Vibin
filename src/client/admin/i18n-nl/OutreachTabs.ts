@@ -135,4 +135,5 @@ export const nl: Record<string, string> = {
   "not set": "niet ingesteld",
   "± 1 day": "± 1 dag",
   "± {n} days": "± {n} dagen",
+  "you@example.com": "jouw@adres.be",
 };
