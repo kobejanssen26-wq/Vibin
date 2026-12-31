@@ -23,7 +23,7 @@ export function Reviews() {
       await cc(`/reviews/${id}/hidden`, { method: "POST", body: { hidden } });
       reload();
     } catch (e) {
-      setFailed(e instanceof Error ? e.message : "Failed.");
+      setFailed(e instanceof Error ? e.message : t("Failed."));
     } finally {
       setBusy(null);
     }
@@ -51,7 +51,7 @@ export function Reviews() {
               <Table>
                 <thead>
                   <tr>
-                    {["When", "Group", "Activity", "Who", "Went", "Thumb", "Labels and sentence", ""].map((h, i) => (
+                    {[t("When"), t("Group"), t("Activity"), t("Who"), t("Went"), t("Thumb"), t("Labels and sentence"), ""].map((h, i) => (
                       <Th key={i}>{h && t(h)}</Th>
                     ))}
                   </tr>

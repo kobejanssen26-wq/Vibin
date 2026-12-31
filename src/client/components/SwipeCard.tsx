@@ -5,6 +5,7 @@ import type { ActivityDTO } from "@shared/types";
 import type { DealDTO } from "@shared/rewards";
 import { IconMapPin, IconInfo, IconTag } from "./icons";
 import { CategoryIcon, categoryBg } from "./CategoryIcon";
+import { EventChip } from "./EventWhen";
 import { formatDuration, localizePrice } from "../lib/format";
 import { useLang } from "../lib/i18n";
 
@@ -171,6 +172,7 @@ export function SwipeCard({
             <span className="chip border-white/20 bg-white/90 backdrop-blur">
               <CategoryIcon category={activity.category} size={15} /> {activity.categoryLabel}
             </span>
+            <EventChip event={activity.event} />
             {deal && (
               <span className="chip chip-lime">
                 <IconTag size={14} /> {deal.sponsored ? t("deal.sponsored") : t("deal.chip")}

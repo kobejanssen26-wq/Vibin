@@ -23,6 +23,7 @@ import {
   fmtNum,
 } from "../ui";
 
+import { t, word } from "../i18n";
 interface Row {
   id: string;
   email: string;
@@ -115,8 +116,8 @@ export function Users() {
         { method: "POST", body: { ids: [...selected], password: pw } },
       );
       setBulkNote(
-        `Deleted ${r.deleted} account${r.deleted === 1 ? "" : "s"}` +
-          (r.skipped ? `, skipped ${r.skipped}.` : "."),
+        (r.deleted === 1 ? t("Deleted 1 account") : t("Deleted {deleted} accounts", { deleted: r.deleted })) +
+          (r.skipped ? t(", skipped {skipped}.", { skipped: r.skipped }) : "."),
       );
       setSelected(new Set());
       setBulkOpen(false);
@@ -150,7 +151,7 @@ export function Users() {
 
   return (
     <>
-      <PageTitle title="Users" />
+      <PageTitle title={t("Users")} />
       {bulkNote && (
         <p className="mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] text-emerald-700">
           {bulkNote}
@@ -160,7 +161,7 @@ export function Users() {
         right={
           <div className="flex flex-wrap items-center gap-2">
             <Input
-              placeholder="email, id or name…"
+              placeholder={t("email, id or name…")}
               value={qInput}
               onChange={(e) => {
                 setQInput(e.target.value);
@@ -172,21 +173,21 @@ export function Users() {
               value={status}
               onChange={(e) => setParam("status", e.target.value)}
             >
-              <option value="">All statuses</option>
-              <option value="active">Active</option>
-              <option value="suspended">Suspended</option>
-              <option value="deleted">Deleted</option>
+              <option value="">{t("All statuses")}</option>
+              <option value="active">{t("Active")}</option>
+              <option value="suspended">{t("Suspended")}</option>
+              <option value="deleted">{t("Deleted")}</option>
             </Select>
             <Select
               value={roleFilter}
               onChange={(e) => setParam("role", e.target.value)}
-              aria-label="Filter by role"
+              aria-label={t("Filter by role")}
             >
-              <option value="">All roles</option>
-              <option value="staff">Team (owner, admins, developers)</option>
-              <option value="admin">Admins</option>
-              <option value="developer">Developers</option>
-              <option value="user">Normal users</option>
+              <option value="">{t("All roles")}</option>
+              <option value="staff">{t("Team (owner, admins, developers)")}</option>
+              <option value="admin">{t("Admins")}</option>
+              <option value="developer">{t("Developers")}</option>
+              <option value="user">{t("Normal users")}</option>
             </Select>
           </div>
         }
@@ -199,34 +200,31 @@ export function Users() {
           <div className="border-b border-slate-200 bg-slate-50 p-3">
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-[13px] font-medium text-slate-700">
-                {selected.size} selected
+                {selected.size} {t("selected")}
               </span>
               <Btn
                 variant="ghost"
                 className="!py-1 !text-xs"
                 onClick={() => setSelected(new Set())}
               >
-                Clear
+                {t("Clear")}
               </Btn>
               <Btn
                 variant="danger"
                 className="!py-1"
                 onClick={() => setBulkOpen((v) => !v)}
               >
-                Delete selected…
+                {t("Delete selected…")}
               </Btn>
             </div>
             {bulkOpen && (
               <div className="mt-3 rounded-md border border-rose-200 bg-rose-50 p-3">
                 <p className="text-[13px] text-rose-800">
-                  Permanently delete <strong>{selected.size}</strong> account
-                  {selected.size === 1 ? "" : "s"} — including their memberships,
-                  votes, and any groups they created (with those groups' matches,
-                  plans and messages). The owner account is always skipped.
-                  Analytics and audit history are kept. This cannot be undone.
+                  {t("Permanently delete")} <strong>{selected.size}</strong> {t("account")}
+                  {selected.size === 1 ? "" : "s"} {t("— including their memberships, votes, and any groups they created (with those groups' matches, plans and messages). The owner account is always skipped. Analytics and audit history are kept. This cannot be undone.")}
                 </p>
                 <div className="mt-2 max-w-xs">
-                  <Field label="Confirm with your password">
+                  <Field label={t("Confirm with your password")}>
                     <Input
                       type="password"
                       value={pw}
@@ -247,7 +245,7 @@ export function Users() {
                       setBulkErr(null);
                     }}
                   >
-                    Cancel
+                    {t("Cancel")}
                   </Btn>
                   <Btn
                     variant="danger"
@@ -255,7 +253,7 @@ export function Users() {
                     disabled={!pw}
                     onClick={runBulkDelete}
                   >
-                    Delete {selected.size} permanently
+                    {t("Delete")} {selected.size} {t("permanently")}
                   </Btn>
                 </div>
               </div>
@@ -273,14 +271,14 @@ export function Users() {
                       type="checkbox"
                       checked={allOnPageSelected}
                       onChange={toggleAll}
-                      aria-label="Select all on page"
+                      aria-label={t("Select all on page")}
                     />
                   </Th>
                   {th("email", "User")}
-                  <Th>Role</Th>
-                  <Th>Status</Th>
+                  <Th>{t("Role")}</Th>
+                  <Th>{t("Status")}</Th>
                   {th("groups", "Groups")}
-                  <Th>Votes</Th>
+                  <Th>{t("Votes")}</Th>
                   {th("active", "Last active")}
                   {th("created", "Joined")}
                 </tr>
@@ -289,7 +287,7 @@ export function Users() {
                 {data.rows.length === 0 && (
                   <tr>
                     <Td className="py-6 text-center text-slate-400">
-                      No users match.
+                      {t("No users match.")}
                     </Td>
                   </tr>
                 )}
@@ -301,7 +299,7 @@ export function Users() {
                         checked={selected.has(u.id)}
                         disabled={u.role === "owner"}
                         onChange={() => toggle(u.id)}
-                        aria-label={`Select ${u.email}`}
+                        aria-label={t("Select {email}", { email: u.email })}
                       />
                     </Td>
                     <Td>
@@ -320,12 +318,12 @@ export function Users() {
                       {u.role !== "user" ? (
                         <RoleBadge role={u.role} />
                       ) : (
-                        <span className="text-slate-400">user</span>
+                        <span className="text-slate-400">{t("user")}</span>
                       )}
                     </Td>
                     <Td>
                       <Badge tone={statusTone(u.status) as never}>
-                        {u.status}
+                        {word(u.status)}
                       </Badge>
                     </Td>
                     <Td>{fmtNum(u.groupCount)}</Td>

@@ -24,6 +24,7 @@ import { MSG_LABEL, MSG_TONE, VERIFY_LABEL, VERIFY_TONE } from "./OutreachShared
 import { OutreachCampaign, OutreachImport, OutreachSent, OutreachSettings, OutreachSuppressions } from "./OutreachTabs";
 import { safeHref } from "../../lib/safe-url";
 
+import { t, tr } from "../i18n";
 export interface OrgRow {
   id: string;
   name: string;
@@ -72,13 +73,13 @@ interface ConfigResp {
   readiness: { ready: boolean; blockers: string[] };
 }
 
-const KIND_LABEL: Record<string, string> = { generic: "algemeen", personal: "persoonlijk", unknown: "onbekend" };
+const KIND_LABEL: Record<string, string> = { generic: "algemeen", personal: "persoonlijk", unknown: t("unknown") };
 const DISC_LABEL: Record<string, string> = {
-  pending: "Nog te controleren",
-  found: "Adres gevonden",
-  none: "Geen adres op site",
-  error: "Site niet bereikbaar",
-  skipped: "Overgeslagen",
+  pending: t("To be checked"),
+  found: t("Address found"),
+  none: t("No address on site"),
+  error: t("Site not reachable"),
+  skipped: t("Skipped"),
 };
 
 type Tab = "orgs" | "sent" | "campaign" | "suppress" | "settings" | "import";
@@ -90,12 +91,12 @@ export function Outreach() {
   const live = config.data?.config.mode === "live";
 
   const tabs: [Tab, string][] = [
-    ["orgs", "Aanbieders"],
-    ["sent", "Verzonden"],
-    ["campaign", "Campagne"],
-    ["suppress", "Uitsluitingen"],
-    ["settings", "Instellingen"],
-    ["import", "Import / export"],
+    ["orgs", t("Providers")],
+    ["sent", t("Sent out")],
+    ["campaign", t("Campaign")],
+    ["suppress", t("Exclusions")],
+    ["settings", t("Settings")],
+    ["import", t("Import / export")],
   ];
 
   return (
@@ -104,19 +105,19 @@ export function Outreach() {
         title="Outreach"
         right={
           <Badge tone={live ? "red" : "blue"}>
-            {live ? "LIVE — echte verzending aan" : "TESTMODUS — er gaat niets naar echte ontvangers"}
+            {live ? t("LIVE — real sending on") : t("TEST MODE — nothing goes to real recipients")}
           </Badge>
         }
       />
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5">
-        <StatTile label="Aanbieders" value={fmtNum(summary.data?.orgs ?? 0)} hint={`${fmtNum(summary.data?.discovery.pending ?? 0)} nog te controleren`} />
-        <StatTile label="Adres gevonden" value={fmtNum(summary.data?.discovery.found ?? 0)} />
-        <StatTile label="Bruikbaar" value={fmtNum(summary.data?.usableContacts ?? 0)} hint="algemeen + gecontroleerd" />
+        <StatTile label={t("Providers")} value={fmtNum(summary.data?.orgs ?? 0)} hint={t("{pending} still to check", { pending: fmtNum(summary.data?.discovery.pending ?? 0) })} />
+        <StatTile label={t("Address found")} value={fmtNum(summary.data?.discovery.found ?? 0)} />
+        <StatTile label={t("Usable")} value={fmtNum(summary.data?.usableContacts ?? 0)} hint={t("general + checked")} />
         <StatTile
-          label="Concept / goedgekeurd"
+          label={t("Draft / approved")}
           value={`${fmtNum(summary.data?.messages.draft ?? 0)} / ${fmtNum((summary.data?.messages.approved ?? 0) + (summary.data?.messages.queued ?? 0))}`}
         />
-        <StatTile label="Echt verzonden" value={fmtNum(summary.data?.sentLive ?? 0)} hint={`${fmtNum(summary.data?.sentLast24h ?? 0)} laatste 24 u`} />
+        <StatTile label={t("Really sent")} value={fmtNum(summary.data?.sentLive ?? 0)} hint={t("{sentLast24h} last 24 h", { sentLast24h: fmtNum(summary.data?.sentLast24h ?? 0) })} />
       </div>
 
       <div className="mb-3 flex flex-wrap gap-1 border-b border-slate-200">
@@ -172,7 +173,7 @@ function OrgsTab({ onChanged }: { onChanged: () => void }) {
       reload();
       onChanged();
     } catch (e) {
-      setNotice(e instanceof Error ? e.message : "Mislukt.");
+      setNotice(e instanceof Error ? e.message : t("Failed."));
     } finally {
       setBusy(null);
     }
@@ -197,20 +198,27 @@ function OrgsTab({ onChanged }: { onChanged: () => void }) {
       sampleSubject: string | null; sampleText: string | null;
       pace: { perRun: number; everyMinutes: number; dailyCap: number };
     }>("/outreach/send-selected/preview", { method: "POST", body: { orgIds } });
+    const more = (n: number) => `\n${t("… and {n} more", { n })}`;
     const blockedTxt = p.blocked.length
-      ? `\n\nNiet verzonden (${p.blocked.length}):\n` + p.blocked.slice(0, 8).map((b) => `• ${b.org}: ${b.reasons[0]}`).join("\n") + (p.blocked.length > 8 ? `\n… en ${p.blocked.length - 8} meer` : "")
+      ? `\n\n${t("Not sent ({n}):", { n: p.blocked.length })}\n` + p.blocked.slice(0, 8).map((b) => `• ${b.org}: ${tr(b.reasons[0] ?? "")}`).join("\n") + (p.blocked.length > 8 ? more(p.blocked.length - 8) : "")
       : "";
-    if (p.ready === 0) return `Niets om te verzenden.${blockedTxt}`;
-    const list = p.recipients.slice(0, 12).map((r) => `• ${r.org} → ${r.toEmail}${r.activities.length ? ` (${r.activities.length} act.)` : ""}`).join("\n");
-    const where = p.mode === "live" ? "ECHT verzenden" : `TEST: gaat naar ${p.testInbox ?? "niemand (dry-run)"}`;
-    const msg = `${where}\nVan: ${p.from.name} <${p.from.email}>\n\n${p.ready} mails:\n${list}${p.ready > 12 ? `\n… en ${p.ready - 12} meer` : ""}${blockedTxt}\n\nOnderwerp: ${p.sampleSubject}\n\nTempo: ${p.pace.perRun} per ${p.pace.everyMinutes} min, max ${p.pace.dailyCap} per dag.${p.mode === "live" ? (p.remainingToday >= p.ready ? `\nVandaag kunnen er nog ${p.remainingToday} weg.` : `\nDaglimiet: vandaag kunnen er nog ${p.remainingToday} weg; de overige ${p.ready - p.remainingToday} staan in de wachtrij en gaan automatisch morgen.`) : ""}\n\nVerzenden starten?${extra}`;
-    if (!window.confirm(msg)) return "Niet verzonden.";
+    if (p.ready === 0) return `${t("Nothing to send.")}${blockedTxt}`;
+    const list = p.recipients.slice(0, 12).map((r) => `• ${r.org} → ${r.toEmail}${r.activities.length ? ` (${t("{n} act.", { n: r.activities.length })})` : ""}`).join("\n");
+    const where = p.mode === "live" ? t("SEND FOR REAL") : t("TEST: goes to {inbox}", { inbox: p.testInbox ?? t("nobody (dry-run)") });
+    const tomorrow =
+      p.mode !== "live"
+        ? ""
+        : p.remainingToday >= p.ready
+          ? `\n${t("Today {n} more can go out.", { n: p.remainingToday })}`
+          : `\n${t("Daily limit: today {n} more can go out; the other {rest} are in the queue and go out automatically tomorrow.", { n: p.remainingToday, rest: p.ready - p.remainingToday })}`;
+    const msg = `${where}\n${t("From: {name} <{email}>", { name: p.from.name, email: p.from.email })}\n\n${t("{n} mails:", { n: p.ready })}\n${list}${p.ready > 12 ? more(p.ready - 12) : ""}${blockedTxt}\n\n${t("Subject: {subject}", { subject: p.sampleSubject ?? "" })}\n\n${t("Pace: {perRun} per {minutes} min, max {cap} per day.", { perRun: p.pace.perRun, minutes: p.pace.everyMinutes, cap: p.pace.dailyCap })}${tomorrow}\n\n${t("Start sending?")}${extra}`;
+    if (!window.confirm(msg)) return t("Not sent.");
     const r = await cc<{ queued: number; sent: number; failed: unknown[] }>("/outreach/send-selected", {
       method: "POST",
       body: { orgIds, fingerprint: p.fingerprint, expectedCount: p.ready },
     });
     setSelected(new Set());
-    return `${r.sent} nu verzonden, ${r.queued - r.sent} volgen op tempo${r.failed.length ? `, ${r.failed.length} geweigerd` : ""}. Zie het tabblad Verzonden.`;
+    return t("{sent} sent now, {queued} follow at the set pace{refused}. See the Sent out tab.", { sent: r.sent, queued: r.queued - r.sent, refused: r.failed.length ? t(", {n} refused", { n: r.failed.length }) : "" });
 
   };
 
@@ -226,11 +234,11 @@ function OrgsTab({ onChanged }: { onChanged: () => void }) {
               onClick={() =>
                 run("sync", async () => {
                   const r = await cc<{ orgs: number; added: number }>("/outreach/sync", { method: "POST", body: {} });
-                  return `${r.added} nieuwe aanbieders toegevoegd (totaal ${r.orgs}).`;
+                  return t("{added} new providers added (total {orgs}).", { added: r.added, orgs: r.orgs });
                 })
               }
             >
-              Aanbieders bijwerken
+              {t("Update providers")}
             </Btn>
             <Btn
               variant="primary"
@@ -238,12 +246,12 @@ function OrgsTab({ onChanged }: { onChanged: () => void }) {
               onClick={() =>
                 run("next", async () => {
                   const r = await cc<{ orgIds: string[]; total: number }>("/outreach/ready-orgs?limit=15");
-                  if (!r.orgIds.length) return "Geen aanbieders die klaar zijn om te sturen. De adressen worden automatisch verder gezocht.";
-                  return sendFlow(r.orgIds, `\n\n(Er zijn ${r.total} aanbieders klaar; dit zijn de beste ${r.orgIds.length}.)`);
+                  if (!r.orgIds.length) return t("No providers that are ready to send. The addresses keep being searched automatically.");
+                  return sendFlow(r.orgIds, t("(There are {total} providers ready; these are the best {orgIds}.)", { total: r.total, orgIds: r.orgIds.length }));
                 })
               }
             >
-              Verstuur naar de volgende 15 klare
+              {t("Send to the next 15 ready ones")}
             </Btn>
             <Btn
               variant="primary"
@@ -255,91 +263,91 @@ function OrgsTab({ onChanged }: { onChanged: () => void }) {
                     sample: { toEmail: string; org: string | null; subject: string; activities: number }[];
                     sampleText: string | null;
                   }>("/outreach/bulk-approve/preview");
-                  if (p.ready === 0) return `Geen concepten om goed te keuren (${p.blockedCount} geblokkeerd).`;
-                  const lines = p.sample.map((x) => `• ${x.org ?? x.toEmail} → ${x.toEmail} (${x.activities} activiteit${x.activities === 1 ? "" : "en"})`).join("\n");
-                  const msg = `${p.mode === "live" ? "ECHT" : "TEST"}: ${p.ready} concepten goedkeuren?\n\n${lines}${p.ready > p.sample.length ? `\n… en ${p.ready - p.sample.length} meer` : ""}\n\nVoorbeeldtekst:\n${(p.sampleText ?? "").slice(0, 600)}…\n\n${p.blockedCount} geblokkeerde concepten blijven liggen.${p.more ? "\nEr zijn er meer dan 300: doe dit daarna nog een keer." : ""}\nGoedkeuren verzendt niets; daarna start je de campagne.`;
-                  if (!window.confirm(msg)) return "Niet goedgekeurd.";
+                  if (p.ready === 0) return t("No drafts to approve ({n} blocked).", { n: p.blockedCount });
+                  const lines = p.sample.map((x) => `• ${x.org ?? x.toEmail} → ${x.toEmail} (${x.activities === 1 ? t("1 activity") : t("{n} activities", { n: x.activities })})`).join("\n");
+                  const msg = `${t("{mode}: approve {n} drafts?", { mode: p.mode === "live" ? t("REAL") : t("TEST"), n: p.ready })}\n\n${lines}${p.ready > p.sample.length ? `\n${t("… and {n} more", { n: p.ready - p.sample.length })}` : ""}\n\n${t("Sample text:")}\n${(p.sampleText ?? "").slice(0, 600)}…\n\n${t("{n} blocked drafts stay put.", { n: p.blockedCount })}${p.more ? `\n${t("There are more than 300: do this once more afterwards.")}` : ""}\n${t("Approving sends nothing; then you start the campaign.")}`;
+                  if (!window.confirm(msg)) return t("Not approved.");
                   const r = await cc<{ approved: number; failedCount: number }>("/outreach/bulk-approve", {
                     method: "POST",
                     body: { fingerprint: p.fingerprint, expectedCount: p.ready },
                   });
-                  return `${r.approved} goedgekeurd${r.failedCount ? `, ${r.failedCount} mislukt (open ze om te zien waarom)` : ""}. Start nu de campagne om te verzenden.`;
+                  return t("{approved} approved{why}. Start the campaign now to send.", { approved: r.approved, why: r.failedCount ? t(", {n} failed (open them to see why)", { n: r.failedCount }) : "" });
                 })
               }
             >
-              Alle klare concepten goedkeuren
+              {t("Approve all ready drafts")}
             </Btn>
             <Btn
               loading={busy === "discover"}
               onClick={() =>
                 run("discover", async () => {
                   const r = await cc<{ checked: number; found: number }>("/outreach/discover", { method: "POST", body: { limit: 8 } });
-                  return `${r.checked} websites gecontroleerd, bij ${r.found} een adres gevonden.`;
+                  return t("{checked} websites checked, an address found for {found}.", { checked: r.checked, found: r.found });
                 })
               }
             >
-              Zoek contactgegevens (8)
+              {t("Find contact details (8)")}
             </Btn>
           </div>
         }
       >
         <div className="flex flex-wrap items-center gap-2">
           <Input
-            placeholder="activiteit, aanbieder, e-mailadres…"
+            placeholder={t("activity, provider, e-mail address…")}
             value={qInput}
             onChange={(e) => { setQInput(e.target.value); setPage(1); }}
             className="w-64"
           />
           <Select value={verification} onChange={(e) => setF(setVerification)(e.target.value)}>
-            <option value="">Alle verificaties</option>
-            <option value="checked">Gecontroleerd</option>
-            <option value="uncertain">Onzeker</option>
-            <option value="unverified">Ongeverifieerd</option>
-            <option value="none">Geen adres</option>
+            <option value="">{t("All verifications")}</option>
+            <option value="checked">{t("Checked")}</option>
+            <option value="uncertain">{t("Uncertain")}</option>
+            <option value="unverified">{t("Unverified")}</option>
+            <option value="none">{t("No address")}</option>
           </Select>
           <Select value={emailStatus} onChange={(e) => setF(setEmailStatus)(e.target.value)}>
-            <option value="">Alle e-mailstatussen</option>
-            <option value="not_prepared">Nog niet voorbereid</option>
-            <option value="ready_for_review">Klaar voor controle</option>
-            <option value="approved">Goedgekeurd</option>
-            <option value="sent">Verzonden</option>
-            <option value="error">Fout</option>
+            <option value="">{t("All e-mail statuses")}</option>
+            <option value="not_prepared">{t("Not prepared yet")}</option>
+            <option value="ready_for_review">{t("Ready for check")}</option>
+            <option value="approved">{t("Approved")}</option>
+            <option value="sent">{t("Sent out")}</option>
+            <option value="error">{t("Error")}</option>
           </Select>
-          <Select value={group} onChange={(e) => setF(setGroup)(e.target.value)} title="Groepering van activiteiten">
-            <option value="">Alle groeperingen</option>
-            <option value="needs_confirm">Te bevestigen (onzeker)</option>
-            <option value="multi">Meerdere activiteiten</option>
-            <option value="low">Onzeker</option>
-            <option value="medium">Waarschijnlijk zeker</option>
-            <option value="high">Zeker</option>
+          <Select value={group} onChange={(e) => setF(setGroup)(e.target.value)} title={t("Grouping of activities")}>
+            <option value="">{t("All groupings")}</option>
+            <option value="needs_confirm">{t("To be confirmed (uncertain)")}</option>
+            <option value="multi">{t("Multiple activities")}</option>
+            <option value="low">{t("Uncertain")}</option>
+            <option value="medium">{t("Probably certain")}</option>
+            <option value="high">{t("Certain")}</option>
           </Select>
           <Select value={discovery} onChange={(e) => setF(setDiscovery)(e.target.value)}>
-            <option value="">Alle ontdekkingsstatussen</option>
+            <option value="">{t("All discovery statuses")}</option>
             {Object.entries(DISC_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </Select>
           <Select value={excluded} onChange={(e) => setF(setExcluded)(e.target.value)}>
-            <option value="hide">Uitgesloten verbergen</option>
-            <option value="only">Alleen uitgesloten</option>
-            <option value="all">Alles tonen</option>
+            <option value="hide">{t("Hide excluded")}</option>
+            <option value="only">{t("Only excluded")}</option>
+            <option value="all">{t("Show all")}</option>
           </Select>
           <label className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
             <input type="checkbox" checked={ready} onChange={(e) => setF(setReady)(e.target.checked)} />
-            Klaar om te sturen
+            {t("Ready to send")}
           </label>
           <label className="flex items-center gap-1.5 text-[13px] text-slate-700">
             <input type="checkbox" checked={uncontacted} onChange={(e) => setF(setUncontacted)(e.target.checked)} />
-            Nog niet gecontacteerd
+            {t("Not contacted yet")}
           </label>
           <label className="flex items-center gap-1.5 text-[13px] text-slate-700">
             <input type="checkbox" checked={usable} onChange={(e) => setF(setUsable)(e.target.checked)} />
-            Alleen bruikbaar
+            {t("Only usable")}
           </label>
         </div>
         {notice && <p className="mt-2 text-[13px] text-slate-700">{notice}</p>}
         {selected.size > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md bg-slate-50 px-3 py-2 text-[13px]">
-            <span className="font-semibold">{selected.size} geselecteerd.</span>
-            <span className="text-slate-500">Voorbereiden maakt alleen concepten; er wordt niets verzonden.</span>
+            <span className="font-semibold">{selected.size} {t("selected.")}</span>
+            <span className="text-slate-500">{t("Preparing only makes drafts; nothing is sent.")}</span>
             <Btn
               variant="primary"
               loading={busy === "prepare"}
@@ -350,11 +358,11 @@ function OrgsTab({ onChanged }: { onChanged: () => void }) {
                     body: { orgIds: [...selected].slice(0, 100) },
                   });
                   setSelected(new Set());
-                  return `Concepten: ${r.created} nieuw, ${r.updated} bijgewerkt, ${r.skipped.length} overgeslagen.`;
+                  return t("Drafts: {created} new, {updated} updated, {skipped} skipped.", { created: r.created, updated: r.updated, skipped: r.skipped.length });
                 })
               }
             >
-              Concepten voorbereiden
+              {t("Prepare drafts")}
             </Btn>
             <Btn
               variant="primary"
@@ -363,9 +371,9 @@ function OrgsTab({ onChanged }: { onChanged: () => void }) {
                 run("sendsel", async () => sendFlow([...selected].slice(0, 15)))
               }
             >
-              Verstuur naar geselecteerde
+              {t("Send to selected")}
             </Btn>
-            <Btn variant="ghost" onClick={() => setSelected(new Set())}>Selectie wissen</Btn>
+            <Btn variant="ghost" onClick={() => setSelected(new Set())}>{t("Clear selection")}</Btn>
           </div>
         )}
       </Panel>
@@ -379,41 +387,41 @@ function OrgsTab({ onChanged }: { onChanged: () => void }) {
               <thead>
                 <tr>
                   <Th />
-                  <Th>Activiteit</Th>
-                  <Th>Aanbieder</Th>
-                  <Th>Groep</Th>
-                  <Th>Website</Th>
+                  <Th>{t("Activity")}</Th>
+                  <Th>{t("Provider")}</Th>
+                  <Th>{t("Group")}</Th>
+                  <Th>{t("Website")}</Th>
                   <Th>E-mailadres</Th>
-                  <Th>Bron</Th>
-                  <Th>Verificatie</Th>
+                  <Th>{t("Source")}</Th>
+                  <Th>{t("Verification")}</Th>
                   <Th>E-mailstatus</Th>
-                  <Th>Laatste actie</Th>
-                  <Th>Acties</Th>
+                  <Th>{t("Last action")}</Th>
+                  <Th>{t("Actions")}</Th>
                 </tr>
               </thead>
               <tbody>
                 {data.rows.length === 0 && (
                   <tr>
                     <Td className="py-8 text-center text-slate-400">
-                      Geen aanbieders. Klik eerst op “Aanbieders bijwerken”, daarna op “Zoek contactgegevens”.
+                      {t("No providers. First click “Update providers”, then “Find contact details”.")}
                     </Td>
                   </tr>
                 )}
                 {data.rows.map((o) => (
                   <Tr key={o.id}>
                     <Td>
-                      <input type="checkbox" aria-label={`Selecteer ${o.name}`} checked={selected.has(o.id)} onChange={() => toggle(o.id)} />
+                      <input type="checkbox" aria-label={t("Select {name}", { name: o.name })} checked={selected.has(o.id)} onChange={() => toggle(o.id)} />
                     </Td>
                     <Td className="max-w-[220px] text-xs text-slate-600">
                       <div className="truncate" title={o.activities ?? ""}>{o.activities ?? "—"}</div>
-                      {o.activityCount > 3 && <div className="text-[11px] text-slate-400">+{o.activityCount - 3} meer</div>}
+                      {o.activityCount > 3 && <div className="text-[11px] text-slate-400">+{o.activityCount - 3} {t("more")}</div>}
                     </Td>
                     <Td>
                       <button type="button" className="text-left font-medium text-brand-600 hover:underline" onClick={() => setOpenId(o.id)}>
                         {o.name}
                       </button>
-                      {o.excluded && <div className="text-[11px] text-rose-600">uitgesloten: {o.excludedReason}</div>}
-                      {o.reviewFlag && <div className="text-[11px] text-amber-600">controleer: {({ many_names_one_domain: "veel namen, één domein", public_body: "overheids-, erfgoed- of bibliotheeksite", multiple_addresses: "meerdere adressen" } as Record<string, string>)[o.reviewFlag] ?? o.reviewFlag}</div>}
+                      {o.excluded && <div className="text-[11px] text-rose-600">{t("excluded:")} {o.excludedReason}</div>}
+                      {o.reviewFlag && <div className="text-[11px] text-amber-600">{t("check:")} {({ many_names_one_domain: t("many names, one domain"), public_body: t("government, heritage or library site"), multiple_addresses: t("multiple addresses") } as Record<string, string>)[o.reviewFlag] ?? o.reviewFlag}</div>}
                     </Td>
                     <Td className="text-xs">
                       {o.activityCount > 1 ? (
@@ -422,10 +430,10 @@ function OrgsTab({ onChanged }: { onChanged: () => void }) {
                             {({ high: "zeker", medium: "waarschijnlijk", low: "onzeker", unchecked: "?" } as Record<string, string>)[o.groupConfidence]}
                           </Badge>
                           <div className="mt-0.5 text-[11px] text-slate-400">
-                            {o.includedCount}/{o.activityCount} in mail{o.groupConfirmed ? " · bevestigd" : ""}
+                            {o.includedCount}/{o.activityCount} in mail{o.groupConfirmed ? t("· confirmed") : ""}
                           </div>
                         </>
-                      ) : <span className="text-slate-400">1 activiteit</span>}
+                      ) : <span className="text-slate-400">{t("1 activity")}</span>}
                     </Td>
                     <Td className="text-xs">
                       <a href={/^https?:/i.test(o.websiteUrl) ? o.websiteUrl : `https://${o.websiteUrl}`} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
@@ -460,12 +468,12 @@ function OrgsTab({ onChanged }: { onChanged: () => void }) {
                           {MSG_LABEL[o.messageStatus]}{o.messageTest ? " (test)" : ""}
                         </Badge>
                       ) : (
-                        <span className="text-xs text-slate-400">Nog niet voorbereid</span>
+                        <span className="text-xs text-slate-400">{t("Not prepared yet")}</span>
                       )}
                     </Td>
                     <Td className="text-xs text-slate-500">{fmtDate(o.lastAction)}</Td>
                     <Td>
-                      <Btn variant="neutral" className="!px-2 !py-1" onClick={() => setOpenId(o.id)}>Bekijken</Btn>
+                      <Btn variant="neutral" className="!px-2 !py-1" onClick={() => setOpenId(o.id)}>{t("View it")}</Btn>
                     </Td>
                   </Tr>
                 ))}

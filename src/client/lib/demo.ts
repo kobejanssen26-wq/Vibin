@@ -12,6 +12,7 @@ export function demoActivity(): ActivityDTO {
     title: "Bowling night",
     description: "Two lanes, rented shoes and the friend who claims to be out of practice.",
     fullDescription: "Two lanes, rented shoes and the friend who claims to be out of practice.",
+    event: null,
     descriptionCredit: null,
     category: "sport",
     subcategory: "Bowling",

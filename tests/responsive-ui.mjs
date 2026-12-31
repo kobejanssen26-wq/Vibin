@@ -164,6 +164,14 @@ async function main() {
     await sleep(700);
   }
   const browser = await chromium.launch();
+
+  // these checks read the admin in Dutch; English is the default, so ask for Dutch in every page this browser opens
+  const _newContext = browser.newContext.bind(browser);
+  browser.newContext = async (opts) => {
+    const c = await _newContext(opts);
+    await c.addInitScript(() => { if (localStorage.getItem("vibin.admin.lang") === null) localStorage.setItem("vibin.admin.lang", "nl"); });
+    return c;
+  };
   const newPage = async (api, w, h, touch) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: touchPhone(w, touch), hasTouch: touch });
     if (api) await ctx.addCookies(cookies(api));

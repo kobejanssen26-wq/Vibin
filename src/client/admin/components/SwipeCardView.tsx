@@ -4,6 +4,7 @@ import { Badge } from "../ui";
 import type { SwipeCardData } from "./swipe-types";
 import { safeHref } from "../../lib/safe-url";
 
+import { t, word } from "../i18n";
 export type SwipeDir = "delete" | "keep" | "later";
 
 const THRESHOLD = 110;
@@ -16,17 +17,17 @@ const STATUS_TONE: Record<string, "green" | "amber" | "red" | "slate"> = {
   inactive: "slate",
 };
 const STATUS_LABEL: Record<string, string> = {
-  verified: "Geverifieerd",
-  needs_review: "Nog te controleren",
-  outdated: "Verouderd",
-  inactive: "Inactief",
+  verified: t("Verified"),
+  needs_review: t("Still to check"),
+  outdated: t("Outdated"),
+  inactive: t("Inactive"),
 };
 const EVIDENCE_LABEL: Record<string, string> = {
   verified: "bevestigd",
   likely: "waarschijnlijk",
-  unverified: "niet bevestigd",
+  unverified: t("not confirmed"),
   invalid: "ongeldig",
-  not_found: "niet gevonden",
+  not_found: t("not found"),
   conflict: "tegenstrijdig",
 };
 const EVIDENCE_TONE: Record<string, "green" | "blue" | "amber" | "red" | "slate"> = {
@@ -38,9 +39,9 @@ const EVIDENCE_TONE: Record<string, "green" | "blue" | "amber" | "red" | "slate"
   conflict: "red",
 };
 const VERDICT_LABEL: Record<string, string> = {
-  approved: "goedgekeurd",
-  fix_data: "gegevens corrigeren",
-  manual: "handmatige controle",
+  approved: t("approved"),
+  fix_data: t("fix the data"),
+  manual: t("manual check"),
   exclude: "uitsluiten",
   duplicate: "dubbel",
   closed: "gesloten",
@@ -173,20 +174,20 @@ export function SwipeCardView({
         <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-slate-950/80 to-transparent" />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-800 backdrop-blur">
-            {icon} {card.category}
+            {icon} {word(card.category)}
             {card.subcategory ? ` · ${card.subcategory}` : ""}
           </span>
           {card.imageIsGeneric && showImage && (
-            <span className="rounded-full bg-amber-100/95 px-2.5 py-1 text-[11px] font-semibold text-amber-900">stockfoto</span>
+            <span className="rounded-full bg-amber-100/95 px-2.5 py-1 text-[11px] font-semibold text-amber-900">{t("stock photo")}</span>
           )}
         </div>
         <div className="absolute right-3 top-3 flex flex-col items-end gap-1.5">
-          {card.deleted && <span className="rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white">VERWIJDERD</span>}
+          {card.deleted && <span className="rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white">{t("DELETED")}</span>}
           {!card.deleted && !card.active && (
-            <span className="rounded-full bg-slate-800/90 px-2.5 py-1 text-[11px] font-bold text-white">verborgen door audit</span>
+            <span className="rounded-full bg-slate-800/90 px-2.5 py-1 text-[11px] font-bold text-white">{t("hidden by audit")}</span>
           )}
-          {card.decision === "keep" && <span className="rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white">BEHOUDEN</span>}
-          {card.decision === "later" && <span className="rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white">LATER</span>}
+          {card.decision === "keep" && <span className="rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white">{t("KEPT")}</span>}
+          {card.decision === "later" && <span className="rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white">{t("LATER")}</span>}
         </div>
         <h2 className="absolute inset-x-4 bottom-3 text-2xl font-extrabold leading-tight tracking-tight text-white drop-shadow">
           {card.title}
@@ -196,12 +197,12 @@ export function SwipeCardView({
       {/* facts */}
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4">
         <p className="line-clamp-3 text-[13px] leading-relaxed text-slate-700">
-          {card.description || <span className="italic text-slate-400">Geen beschrijving.</span>}
+          {card.description || <span className="italic text-slate-400">{t("No description.")}</span>}
         </p>
 
         <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 text-[12.5px] sm:grid-cols-2">
-          <Fact label="Adres">{place || "—"}</Fact>
-          <Fact label="Website">
+          <Fact label={t("Address")}>{place || "—"}</Fact>
+          <Fact label={t("Website")}>
             {card.websiteUrl ? (
               <a
                 href={safeHref(card.websiteUrl)}
@@ -230,41 +231,41 @@ export function SwipeCardView({
               "—"
             )}
           </Fact>
-          <Fact label="Organisatie">
+          <Fact label={t("Organisation")}>
             {card.organisation
-              ? `${card.organisation.name}${card.organisation.activityCount > 1 ? ` (${card.organisation.activityCount} activiteiten)` : ""}`
+              ? `${card.organisation.name}${card.organisation.activityCount > 1 ? t("({activityCount} activities)", { activityCount: card.organisation.activityCount }) : ""}`
               : card.provider || "—"}
           </Fact>
         </dl>
 
         <div className="mt-auto flex flex-wrap items-center gap-1.5">
           <Badge tone={STATUS_TONE[card.status] ?? "slate"}>{STATUS_LABEL[card.status] ?? card.status}</Badge>
-          {!verified && <span className="text-[11px] text-slate-400">behouden ≠ geverifieerd</span>}
+          {!verified && <span className="text-[11px] text-slate-400">{t("kept ≠ verified")}</span>}
           {card.research ? (
             <Badge tone={card.research.verdict === "approved" ? "green" : card.research.verdict === "manual" ? "amber" : "blue"}>
-              onderzoek: {VERDICT_LABEL[card.research.verdict] ?? card.research.verdict}
+              {t("research:")} {VERDICT_LABEL[card.research.verdict] ?? card.research.verdict}
             </Badge>
           ) : (
-            <Badge>nog niet onderzocht</Badge>
+            <Badge>{t("not researched yet")}</Badge>
           )}
           {card.audit && card.audit.outcome !== "approved" && !card.research && (
-            <Badge tone={card.audit.outcome === "manual" ? "amber" : "slate"}>audit: {VERDICT_LABEL[card.audit.outcome] ?? card.audit.outcome}</Badge>
+            <Badge tone={card.audit.outcome === "manual" ? "amber" : "slate"}>{t("audit:")} {VERDICT_LABEL[card.audit.outcome] ?? card.audit.outcome}</Badge>
           )}
           {card.research && card.research.pendingCorrections > 0 && (
-            <Badge tone="amber">{card.research.pendingCorrections} correctievoorstel(len)</Badge>
+            <Badge tone="amber">{card.research.pendingCorrections} {t("correction proposal(s)")}</Badge>
           )}
-          {card.reresearch && <Badge tone="blue">opnieuw onderzoeken gevraagd</Badge>}
+          {card.reresearch && <Badge tone="blue">{t("re-research requested")}</Badge>}
         </div>
         {card.research?.note && (
           <p className="line-clamp-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[12px] text-slate-600">
-            <span className="font-semibold text-slate-700">Onderzoeksnotitie: </span>
+            <span className="font-semibold text-slate-700">{t("Research note:")} </span>
             {card.research.note}
           </p>
         )}
       </div>
 
       {/* drag feedback */}
-      <Stamp show={leftP} tone="rose" label="VERWIJDEREN" side="right" />
+      <Stamp show={leftP} tone="rose" label={t("DELETE")} side="right" />
       <Stamp show={rightP} tone="emerald" label={card.deleted ? "HERSTELLEN" : "BEHOUDEN"} side="left" />
       <Stamp show={upP} tone="amber" label="LATER" side="center" />
     </article>

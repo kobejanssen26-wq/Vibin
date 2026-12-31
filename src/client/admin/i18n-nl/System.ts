@@ -1,0 +1,20 @@
+/** Dutch for pages/System.tsx: English text -> Dutch (made with scripts/i18n). */
+export const nl: Record<string, string> = {
+  "System health": "Systeemstatus",
+  "Deployment": "Uitrol",
+  "Environment": "Omgeving",
+  "App URL": "Link naar de app",
+  "Build": "Versie",
+  "Server time": "Tijd op de server",
+  "Migrations applied": "Uitgevoerde database-updates",
+  "Services": "Diensten",
+  "Status shown only for checks actually performed": "Status alleen getoond voor controles die echt zijn uitgevoerd",
+  "Table sizes": "Grootte van de tabellen",
+  "Table": "Tabel",
+  "Rows": "Rijen",
+  "Analytics events": "Gebeurtenissen voor statistieken",
+  "{total} total · {last24h} in last 24h": "{total} in totaal · {last24h} in de laatste 24 uur",
+  "Event": "Event",
+  "Count": "Aantal",
+  "No events recorded yet.": "Nog geen gebeurtenissen vastgelegd.",
+};

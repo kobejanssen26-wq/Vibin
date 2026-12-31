@@ -23,6 +23,7 @@ import {
 } from "../ui";
 import { CRM_TONE } from "./Providers";
 
+import { t, word } from "../i18n";
 interface Contact {
   id: string;
   businessName: string | null;
@@ -115,14 +116,14 @@ export function ProviderDetail() {
         title={(data?.provider.name as string) || "Provider"}
         crumbs={
           <Link to="/admin/providers" className="hover:underline">
-            ← Providers
+            {t("← Providers")}
           </Link>
         }
         right={
           data && (
             <div className="flex items-center gap-2">
               <Badge tone={(CRM_TONE[crmStatus] ?? "slate") as never}>
-                {crmStatus.replace(/_/g, " ")}
+                {word(crmStatus)}
               </Badge>
               <Select
                 value={crmStatus}
@@ -130,7 +131,7 @@ export function ProviderDetail() {
               >
                 {CRM.map((s) => (
                   <option key={s} value={s}>
-                    {s.replace(/_/g, " ")}
+                    {word(s)}
                   </option>
                 ))}
               </Select>
@@ -142,14 +143,14 @@ export function ProviderDetail() {
       {loading && !data && <Loading />}
       {data && (
         <div className="space-y-4">
-          <Panel title="Aggregated performance">
+          <Panel title={t("Aggregated performance")}>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              <StatTile label="Activities" value={fmtNum(data.activities.length)} />
-              <StatTile label="Views" value={fmtNum(data.totals.views)} />
-              <StatTile label="Likes" value={fmtNum(data.totals.likes)} />
-              <StatTile label="Passes" value={fmtNum(data.totals.passes)} />
-              <StatTile label="Matches" value={fmtNum(data.totals.matches)} />
-              <StatTile label="Plans" value={fmtNum(data.totals.plans)} />
+              <StatTile label={t("Activities")} value={fmtNum(data.activities.length)} />
+              <StatTile label={t("Views")} value={fmtNum(data.totals.views)} />
+              <StatTile label={t("Likes")} value={fmtNum(data.totals.likes)} />
+              <StatTile label={t("Passes")} value={fmtNum(data.totals.passes)} />
+              <StatTile label={t("Matches")} value={fmtNum(data.totals.matches)} />
+              <StatTile label={t("Plans")} value={fmtNum(data.totals.plans)} />
             </div>
           </Panel>
 
@@ -161,18 +162,18 @@ export function ProviderDetail() {
             onChange={reload}
           />
 
-          <Panel title={`Activities · ${data.activities.length}`} bodyClassName="">
+          <Panel title={t("Activities · {activities}", { activities: data.activities.length })} bodyClassName="">
             <Table>
               <thead>
                 <tr>
-                  <Th>Activity</Th>
-                  <Th>Status</Th>
-                  <Th>Views</Th>
-                  <Th>Likes</Th>
-                  <Th>Passes</Th>
-                  <Th>Like rate</Th>
-                  <Th>Matches</Th>
-                  <Th>Plans</Th>
+                  <Th>{t("Activity")}</Th>
+                  <Th>{t("Status")}</Th>
+                  <Th>{t("Views")}</Th>
+                  <Th>{t("Likes")}</Th>
+                  <Th>{t("Passes")}</Th>
+                  <Th>{t("Like rate")}</Th>
+                  <Th>{t("Matches")}</Th>
+                  <Th>{t("Plans")}</Th>
                 </tr>
               </thead>
               <tbody>
@@ -186,10 +187,10 @@ export function ProviderDetail() {
                         {a.title}
                       </Link>
                       <div className="text-xs text-slate-500">
-                        {a.category} · {a.city || "—"}
+                        {word(a.category)} · {a.city || "—"}
                       </div>
                     </Td>
-                    <Td className="text-xs">{a.status}</Td>
+                    <Td className="text-xs">{word(a.status)}</Td>
                     <Td>{fmtNum(a.metrics.views)}</Td>
                     <Td>{fmtNum(a.metrics.likes + a.metrics.superlikes)}</Td>
                     <Td>{fmtNum(a.metrics.passes)}</Td>
@@ -250,18 +251,18 @@ function Contacts({
     }
   };
   const del = async (cid: string) => {
-    if (!confirm("Delete this contact?")) return;
+    if (!confirm(t("Delete this contact?"))) return;
     await cc(`/contacts/${cid}`, { method: "DELETE" });
     onChange();
   };
 
   return (
     <Panel
-      title={`Business contacts · ${contacts.length}`}
-      subtitle="Business information only. Kept where legitimately obtained."
+      title={t("Business contacts · {contacts}", { contacts: contacts.length })}
+      subtitle={t("Business information only. Kept where legitimately obtained.")}
       right={
         <Btn variant="neutral" onClick={() => setAdding((v) => !v)}>
-          {adding ? "Cancel" : "Add contact"}
+          {adding ? "Cancel" : t("Add contact")}
         </Btn>
       }
       bodyClassName=""
@@ -270,14 +271,14 @@ function Contacts({
         <div className="grid gap-3 border-b border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
           {(
             [
-              ["businessName", "Business name"],
-              ["email", "Business email"],
+              ["businessName", t("Business name")],
+              ["email", t("Business email")],
               ["phone", "Phone"],
               ["website", "Website"],
-              ["contactPage", "Contact page URL"],
-              ["contactPerson", "Contact person"],
-              ["role", "Role / title"],
-              ["preferredMethod", "Preferred method"],
+              ["contactPage", t("Contact page URL")],
+              ["contactPerson", t("Contact person")],
+              ["role", t("Role / title")],
+              ["preferredMethod", t("Preferred method")],
               ["address", "Address"],
             ] as [keyof typeof form, string][]
           ).map(([k, label]) => (
@@ -290,7 +291,7 @@ function Contacts({
             </Field>
           ))}
           <div className="sm:col-span-2">
-            <Field label="Notes">
+            <Field label={t("Notes")}>
               <Input
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
@@ -307,14 +308,14 @@ function Contacts({
               }
               onClick={submit}
             >
-              Save contact
+              {t("Save contact")}
             </Btn>
           </div>
         </div>
       )}
       {contacts.length === 0 && !adding ? (
         <div className="py-6 text-center text-sm text-slate-400">
-          No contacts recorded.
+          {t("No contacts recorded.")}
         </div>
       ) : (
         <div className="divide-y divide-slate-100">
@@ -323,7 +324,7 @@ function Contacts({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold text-slate-800">
-                    {c.businessName || c.contactPerson || "Contact"}
+                    {c.businessName || c.contactPerson || t("Contact")}
                   </p>
                   {c.contactPerson && c.businessName && (
                     <p className="text-slate-500">
@@ -337,12 +338,12 @@ function Contacts({
                   className="!py-1 !text-xs"
                   onClick={() => del(c.id)}
                 >
-                  Delete
+                  {t("Delete")}
                 </Btn>
               </div>
               <dl className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
                 {c.email && (
-                  <Kv k="Email">
+                  <Kv k={t("Email")}>
                     <a
                       href={`mailto:${c.email}`}
                       className="text-brand-600 hover:underline"
@@ -351,9 +352,9 @@ function Contacts({
                     </a>
                   </Kv>
                 )}
-                {c.phone && <Kv k="Phone">{c.phone}</Kv>}
+                {c.phone && <Kv k={t("Phone")}>{c.phone}</Kv>}
                 {c.website && (
-                  <Kv k="Website">
+                  <Kv k={t("Website")}>
                     <a
                       href={c.website}
                       target="_blank"
@@ -365,20 +366,20 @@ function Contacts({
                   </Kv>
                 )}
                 {c.contactPage && (
-                  <Kv k="Contact page">
+                  <Kv k={t("Contact page")}>
                     <a
                       href={c.contactPage}
                       target="_blank"
                       rel="noreferrer"
                       className="break-all text-brand-600 hover:underline"
                     >
-                      open
+                      {t("open")}
                     </a>
                   </Kv>
                 )}
-                {c.address && <Kv k="Address">{c.address}</Kv>}
+                {c.address && <Kv k={t("Address")}>{c.address}</Kv>}
                 {c.preferredMethod && (
-                  <Kv k="Prefers">{c.preferredMethod}</Kv>
+                  <Kv k={t("Prefers")}>{c.preferredMethod}</Kv>
                 )}
               </dl>
               {c.notes && (
@@ -428,15 +429,15 @@ function Communications({
     }
   };
   const del = async (cid: string) => {
-    if (!confirm("Delete this log entry?")) return;
+    if (!confirm(t("Delete this log entry?"))) return;
     await cc(`/communications/${cid}`, { method: "DELETE" });
     onChange();
   };
 
   return (
-    <Panel title={`Communication log · ${comms.length}`} bodyClassName="">
+    <Panel title={t("Communication log · {comms}", { comms: comms.length })} bodyClassName="">
       <div className="grid gap-3 border-b border-slate-200 bg-slate-50 p-4 sm:grid-cols-4">
-        <Field label="Type">
+        <Field label={t("Type")}>
           <Select
             value={form.kind}
             onChange={(e) => setForm({ ...form, kind: e.target.value })}
@@ -449,22 +450,22 @@ function Communications({
             ))}
           </Select>
         </Field>
-        <Field label="Subject">
+        <Field label={t("Subject")}>
           <Input
             value={form.subject}
             onChange={(e) => setForm({ ...form, subject: e.target.value })}
             className="w-full"
           />
         </Field>
-        <Field label="Status">
+        <Field label={t("Status")}>
           <Input
             value={form.status}
             onChange={(e) => setForm({ ...form, status: e.target.value })}
-            placeholder="sent / replied / …"
+            placeholder={t("sent / replied / …")}
             className="w-full"
           />
         </Field>
-        <Field label="Contact">
+        <Field label={t("Contact")}>
           <Select
             value={form.contactId}
             onChange={(e) => setForm({ ...form, contactId: e.target.value })}
@@ -479,7 +480,7 @@ function Communications({
           </Select>
         </Field>
         <div className="sm:col-span-3">
-          <Field label="Notes">
+          <Field label={t("Notes")}>
             <Input
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
@@ -494,23 +495,23 @@ function Communications({
             disabled={!form.subject && !form.notes}
             onClick={submit}
           >
-            Log
+            {t("Log")}
           </Btn>
         </div>
       </div>
       {comms.length === 0 ? (
         <div className="py-6 text-center text-sm text-slate-400">
-          No communications logged.
+          {t("No communications logged.")}
         </div>
       ) : (
         <Table>
           <thead>
             <tr>
-              <Th>When</Th>
-              <Th>Type</Th>
-              <Th>Subject</Th>
-              <Th>Status</Th>
-              <Th>By</Th>
+              <Th>{t("When")}</Th>
+              <Th>{t("Type")}</Th>
+              <Th>{t("Subject")}</Th>
+              <Th>{t("Status")}</Th>
+              <Th>{t("By")}</Th>
               <Th />
             </tr>
           </thead>
@@ -521,7 +522,7 @@ function Communications({
                   {fmtDate(c.occurredAt)}
                 </Td>
                 <Td>
-                  <Badge tone="slate">{c.kind}</Badge>
+                  <Badge tone="slate">{word(c.kind)}</Badge>
                 </Td>
                 <Td>
                   {c.subject || "—"}
@@ -537,7 +538,7 @@ function Communications({
                     className="!py-1 !text-xs"
                     onClick={() => del(c.id)}
                   >
-                    Delete
+                    {t("Delete")}
                   </Btn>
                 </Td>
               </Tr>

@@ -36,6 +36,14 @@ async function main() {
   await fetch(`${BASE}/api/waitlist`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "user", email: "anna@welcome-tests.dev" }) });
   const browser = await chromium.launch();
 
+  // these checks read the admin in Dutch; English is the default, so ask for Dutch in every page this browser opens
+  const _newContext = browser.newContext.bind(browser);
+  browser.newContext = async (opts) => {
+    const c = await _newContext(opts);
+    await c.addInitScript(() => { if (localStorage.getItem("vibin.admin.lang") === null) localStorage.setItem("vibin.admin.lang", "nl"); });
+    return c;
+  };
+
   console.log("\n[1] The owner's Home");
   {
     const { ctx, page } = await open(browser, owner);
@@ -70,14 +78,14 @@ async function main() {
     // a section: tabs on top, current tab marked, breadcrumb
     await goto(page, "/admin");
     await page.locator("[data-home-sections]").getByRole("link", { name: /^Activiteiten/ }).click();
-    await page.getByRole("heading", { name: "Activities", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Activiteiten", exact: true }).waitFor();
     const tabs = page.getByRole("navigation", { name: "Onderdelen van Activiteiten" });
     ok("clicking a button opens the section with its tabs on top", page.url().endsWith("/admin/activities") && (await tabs.getByRole("link").count()) === 5, await tabs.innerText());
-    ok("…the current tab is marked and the breadcrumb names section and tab", (await tabs.getByRole("link", { name: "Activities" }).getAttribute("aria-current")) === "page" && (await page.locator("[data-crumb]").innerText()).includes("Activiteiten") && (await page.locator("[data-crumb]").innerText()).includes("Activities"));
+    ok("…the current tab is marked and the breadcrumb names section and tab", (await tabs.getByRole("link", { name: "Activiteiten" }).getAttribute("aria-current")) === "page" && (await page.locator("[data-crumb]").innerText()).includes("Activiteiten") && ((await page.locator("[data-crumb]").innerText()).match(/Activiteiten/g) ?? []).length === 2);
     ok("…and the section is marked in the menu", (await side.getByRole("link", { name: "Activiteiten" }).getAttribute("aria-current")) === "page");
-    await tabs.getByRole("link", { name: "Categories" }).click();
-    await page.getByRole("heading", { name: "Categories", exact: true }).waitFor();
-    ok("another tab opens its page and moves the mark", page.url().endsWith("/admin/categories") && (await tabs.getByRole("link", { name: "Categories" }).getAttribute("aria-current")) === "page");
+    await tabs.getByRole("link", { name: "Categorieën" }).click();
+    await page.getByRole("heading", { name: "Categorieën", exact: true }).waitFor();
+    ok("another tab opens its page and moves the mark", page.url().endsWith("/admin/categories") && (await tabs.getByRole("link", { name: "Categorieën" }).getAttribute("aria-current")) === "page");
     await goto(page, "/admin/partners");
     ok("a company page belongs to the Bedrijven section (five tabs for the owner)", (await page.getByRole("navigation", { name: "Onderdelen van Bedrijven" }).getByRole("link").count()) === 5);
     await goto(page, "/admin/dashboard");
@@ -95,9 +103,9 @@ async function main() {
     ok("only their own sections get a button", names.join("|") === "Activiteiten|Bedrijven|Bestanden|Support|Team en beveiliging", names);
     ok("no numbers and no attention panel for a team member", (await page.locator("[data-home-numbers]").count()) === 0 && (await page.getByText("Dit heeft aandacht nodig").count()) === 0);
     const tabsText = await page.locator("[data-home-sections]").innerText();
-    ok("the buttons list only the pages they may open", /Activities/.test(tabsText) && !/Swipe|Providers|Outreach|File access|Users|Settings|Credential/.test(tabsText), tabsText);
+    ok("the buttons list only the pages they may open", /Activiteiten/.test(tabsText) && !/Swipe|Providers|Aanbieders|Outreach|Bestandstoegang|Gebruikers|Instellingen|Kluis/.test(tabsText), tabsText);
     await goto(page, "/admin/users");
-    await page.getByText("No access").waitFor();
+    await page.getByText("Geen toegang").waitFor();
     ok("typing an owner-only address shows \"No access\"", true);
     await goto(page, "/admin/team");
     ok("a section with one page for them shows no tab bar", (await page.getByRole("navigation", { name: /Onderdelen van/ }).count()) === 0);
@@ -132,7 +140,7 @@ async function main() {
     await goto(page, "/admin/team");
     await page.locator("[data-owner-only]").waitFor();
     const only = await page.locator("[data-owner-only]").innerText();
-    ok("the owner sees what no team member can ever open", ["Back-ups", "Gebruikers", "Credential vault", "Settings", "Audit log", "Aanmeldingen", "Databasebeheer"].every((x) => only.includes(x)) && !/Activities|Support\b/.test(only), only);
+    ok("the owner sees what no team member can ever open", ["Back-ups", "Gebruikers", "Kluis", "Instellingen", "Logboek", "Aanmeldingen", "Databasebeheer"].every((x) => only.includes(x)) && !/Activities|Support\b/.test(only), only);
     const row = page.locator("tr", { hasText: "staff@test.local" });
     await row.getByRole("button", { name: "Pauzeer" }).click(); // (the confirm dialog is accepted below)
     await page.waitForTimeout(100);

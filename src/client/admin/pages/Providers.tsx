@@ -15,6 +15,7 @@ import {
   fmtNum,
 } from "../ui";
 
+import { t, word } from "../i18n";
 interface Row {
   id: string;
   name: string;
@@ -47,7 +48,7 @@ export function Providers() {
 
   return (
     <>
-      <PageTitle title="Providers" />
+      <PageTitle title={t("Providers")} />
       <Panel bodyClassName="">
         {error && <ErrorNote message={error} onRetry={reload} />}
         {loading && !data && <Loading />}
@@ -55,12 +56,12 @@ export function Providers() {
           <Table>
             <thead>
               <tr>
-                <Th>Provider</Th>
-                <Th>CRM status</Th>
-                <Th>Contacts</Th>
-                <Th>Last contact</Th>
-                <Th>Activities</Th>
-                <Th>Verified</Th>
+                <Th>{t("Provider")}</Th>
+                <Th>{t("CRM status")}</Th>
+                <Th>{t("Contacts")}</Th>
+                <Th>{t("Last contact")}</Th>
+                <Th>{t("Activities")}</Th>
+                <Th>{t("Verified")}</Th>
               </tr>
             </thead>
             <tbody>
@@ -74,12 +75,12 @@ export function Providers() {
                       {p.name}
                     </Link>
                     <div className="font-mono text-[11px] text-slate-400">
-                      {p.kind} · {p.id}
+                      {word(p.kind)} · {p.id}
                     </div>
                   </Td>
                   <Td>
                     <Badge tone={(CRM_TONE[p.crmStatus] ?? "slate") as never}>
-                      {p.crmStatus.replace(/_/g, " ")}
+                      {word(p.crmStatus)}
                     </Badge>
                   </Td>
                   <Td>{fmtNum(p.contactCount)}</Td>

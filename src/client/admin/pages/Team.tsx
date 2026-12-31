@@ -5,7 +5,7 @@ import { useResource } from "../lib";
 import { PermPicker, type Perm } from "../components/PermPicker";
 import { RoleBadge } from "../roles";
 import { HUBS } from "../nav";
-import { t } from "../i18n";
+import { t, tr } from "../i18n";
 import {
   Badge,
   Btn,
@@ -72,12 +72,12 @@ export function Team() {
   const [editPerms, setEditPerms] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
 
-  if (loading && !data) return <Loading label="Loading team…" />;
+  if (loading && !data) return <Loading label={t("Loading team…")} />;
   if (error && !data) return <ErrorNote message={error} onRetry={reload} />;
   if (!data) return null;
 
   const chosen = perms ?? data.defaults.filter((p) => data.assignable.includes(p));
-  const label = (key: string) => data.permissionCatalogue.find((p) => p.key === key)?.label ?? key;
+  const label = (key: string) => tr(data.permissionCatalogue.find((p) => p.key === key)?.label ?? key);
   const isOwner = data.you.role === "owner";
 
   const run = async (key: string, fn: () => Promise<void>) => {
@@ -107,7 +107,7 @@ export function Team() {
   const addExisting = () =>
     run("add", async () => {
       await cc("/team/developers", { method: "POST", body: { email, role: addRole, permissions: chosen } });
-      setMsg({ tone: "ok", text: `${email} is now ${addRole === "admin" ? "an admin" : "a developer"}. They sign in at /admin with their normal VIBIN password and set up an authenticator.` });
+      setMsg({ tone: "ok", text: t("{email} is now {role}. They sign in at /admin with their normal VIBIN password and set up an authenticator.", { email, role: addRole === "admin" ? t("an admin") : t("a developer") }) });
       setEmail("");
       setLink(null);
       reload();
@@ -117,15 +117,15 @@ export function Team() {
     run(`save:${m.id}`, async () => {
       await cc(`/team/developers/${m.id}`, { method: "PATCH", body: { permissions: editPerms } });
       setEditing(null);
-      setMsg({ tone: "ok", text: `Permissions updated for ${m.email}.` });
+      setMsg({ tone: "ok", text: t("Permissions updated for {email}.", { email: m.email }) });
       reload();
     });
 
   const remove = (m: Member) => {
-    if (!window.confirm(`Remove ${m.role} access for ${m.email}? They keep their normal VIBIN account but lose admin access immediately.`)) return;
+    if (!window.confirm(t("Remove {role} access for {email}? They keep their normal VIBIN account but lose admin access immediately.", { role: m.role, email: m.email }))) return;
     void run(`rm:${m.id}`, async () => {
       await cc(`/team/developers/${m.id}`, { method: "DELETE" });
-      setMsg({ tone: "ok", text: `${m.email} no longer has admin access.` });
+      setMsg({ tone: "ok", text: t("{email} no longer has admin access.", { email: m.email }) });
       reload();
     });
   };
@@ -167,7 +167,7 @@ export function Team() {
 
   return (
     <>
-      <PageTitle title="Team / Developers" />
+      <PageTitle title={t("Team / Developers")} />
       {msg && (
         <div
           role={msg.tone === "error" ? "alert" : "status"}
@@ -205,8 +205,8 @@ export function Team() {
       )}
 
       <Panel
-        title="People with admin access"
-        subtitle="The owner always has full control and can't be changed here. Admins and developers only get what is ticked. Roles are set per account under Users."
+        title={t("People with admin access")}
+        subtitle={t("The owner always has full control and can't be changed here. Admins and developers only get what is ticked. Roles are set per account under Users.")}
         bodyClassName="p-0"
         className="mb-5"
       >
@@ -214,10 +214,10 @@ export function Team() {
           <Table>
             <thead>
               <tr>
-                <Th>Person</Th>
-                <Th>Role</Th>
-                <Th>Can do</Th>
-                <Th>Since</Th>
+                <Th>{t("Person")}</Th>
+                <Th>{t("Role")}</Th>
+                <Th>{t("Can do")}</Th>
+                <Th>{t("Since")}</Th>
                 <Th>{""}</Th>
               </tr>
             </thead>
@@ -226,7 +226,7 @@ export function Team() {
                 <Tr key={m.id}>
                   <Td>
                     <div className="font-medium text-slate-900">
-                      {m.displayName} {m.isYou && <span className="text-xs font-normal text-slate-400">(you)</span>}
+                      {m.displayName} {m.isYou && <span className="text-xs font-normal text-slate-400">{t("(you)")}</span>}
                     </div>
                     <div className="text-xs text-slate-500">{m.email}</div>
                     {m.status !== "active" && (
@@ -240,7 +240,7 @@ export function Team() {
                   </Td>
                   <Td>
                     {m.role === "owner" ? (
-                      <span className="text-xs text-slate-500">Everything</span>
+                      <span className="text-xs text-slate-500">{t("Everything")}</span>
                     ) : editing === m.id ? (
                       <div className="min-w-[280px] py-1">
                         <PermPicker catalogue={data.permissionCatalogue} assignable={data.assignable} value={editPerms} onChange={setEditPerms} />
@@ -254,7 +254,7 @@ export function Team() {
                         ))}
                       </div>
                     ) : (
-                      <span className="text-xs text-slate-400">No permissions: can sign in but sees nothing</span>
+                      <span className="text-xs text-slate-400">{t("No permissions: can sign in but sees nothing")}</span>
                     )}
                   </Td>
                   <Td>{fmtDate(m.createdAt)}</Td>
@@ -264,10 +264,10 @@ export function Team() {
                         {editing === m.id ? (
                           <>
                             <Btn variant="primary" className="!py-1 !text-xs" loading={busy === `save:${m.id}`} onClick={() => void savePerms(m)}>
-                              Save
+                              {t("Save")}
                             </Btn>
                             <Btn className="!py-1 !text-xs" onClick={() => setEditing(null)}>
-                              Cancel
+                              {t("Cancel")}
                             </Btn>
                           </>
                         ) : (
@@ -279,7 +279,7 @@ export function Team() {
                                 setEditPerms(m.permissions);
                               }}
                             >
-                              Permissions
+                              {t("Permissions")}
                             </Btn>
                             {isOwner &&
                               (m.status === "active" ? (
@@ -292,7 +292,7 @@ export function Team() {
                                 </Btn>
                               ))}
                             <Btn variant="danger" className="!py-1 !text-xs" loading={busy === `rm:${m.id}`} onClick={() => remove(m)}>
-                              Remove
+                              {t("Remove")}
                             </Btn>
                           </>
                         )}
@@ -307,17 +307,17 @@ export function Team() {
       </Panel>
 
       <Panel
-        title="Invite or add a team member"
+        title={t("Invite or add a team member")}
         subtitle={
           isOwner
-            ? "Create a one-time link to send them, or add someone who already has a VIBIN account."
-            : "You can only hand out permissions you hold yourself."
+            ? t("Create a one-time link to send them, or add someone who already has a VIBIN account.")
+            : t("You can only hand out permissions you hold yourself.")
         }
         className="mb-5"
       >
         <div className="space-y-4">
           <div className="flex flex-wrap items-end gap-3">
-            <Field label="Email address">
+            <Field label={t("Email address")}>
               <Input
                 type="email"
                 value={email}
@@ -327,7 +327,7 @@ export function Team() {
                 autoComplete="off"
               />
             </Field>
-            <Field label="Role (for “Add existing account”)">
+            <Field label={t("Role (for “Add existing account”)")}>
               <Select
                 value={addRole}
                 onChange={(e) => {
@@ -336,58 +336,56 @@ export function Team() {
                   setPerms((data.presets[r] ?? []).filter((p) => data.assignable.includes(p)));
                 }}
               >
-                <option value="developer">Developer</option>
-                <option value="admin">Admin (beheerder)</option>
+                <option value="developer">{t("Developer")}</option>
+                <option value="admin">{t("Admin (beheerder)")}</option>
               </Select>
             </Field>
           </div>
           <div>
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">Permissions</p>
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("Permissions")}</p>
             <PermPicker catalogue={data.permissionCatalogue} assignable={data.assignable} value={chosen} onChange={setPerms} />
             <p className="mt-2 text-xs text-slate-500">
-              Admins and developers never get access to users, settings, the credential vault, outreach or analytics, and they
-              can't change the owner. Invitation links always create a developer; the owner can change anyone's role under Users. Protected files (login, permissions, deployment) stay owner-only even with "Files: edit".
+              {t("Admins and developers never get access to users, settings, the credential vault, outreach or analytics, and they can't change the owner. Invitation links always create a developer; the owner can change anyone's role under Users. Protected files (login, permissions, deployment) stay owner-only even with \"Files: edit\".")}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Btn variant="primary" disabled={!email.includes("@")} loading={busy === "invite"} onClick={() => void invite()}>
-              Create invite link
+              {t("Create invite link")}
             </Btn>
             <Btn disabled={!email.includes("@")} loading={busy === "add"} onClick={() => void addExisting()}>
-              Add existing account
+              {t("Add existing account")}
             </Btn>
           </div>
 
           {link && (
             <div className="rounded-md border border-brand-200 bg-brand-50 p-3 text-[13px]">
-              <p className="font-semibold text-slate-800">Invitation for {link.email}</p>
+              <p className="font-semibold text-slate-800">{t("Invitation for")} {link.email}</p>
               <p className="mt-0.5 text-xs text-slate-600">
-                Send them this link yourself. It is shown only once, works once and expires in 7 days. No email is sent
-                automatically.
+                {t("Send them this link yourself. It is shown only once, works once and expires in 7 days. No email is sent automatically.")}
               </p>
               <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                 <code className="block min-w-0 flex-1 break-all rounded bg-white px-2 py-1.5 font-mono text-xs ring-1 ring-slate-200">
                   {link.url}
                 </code>
-                <Btn onClick={() => void copy()}>{copied ? "Copied ✓" : "Copy link"}</Btn>
+                <Btn onClick={() => void copy()}>{copied ? t("Copied ✓") : "Copy link"}</Btn>
               </div>
             </div>
           )}
         </div>
       </Panel>
 
-      <Panel title="Pending invitations" bodyClassName="p-0">
+      <Panel title={t("Pending invitations")} bodyClassName="p-0">
         {data.invites.length === 0 ? (
-          <p className="px-4 py-6 text-center text-[13px] text-slate-500">No open invitations.</p>
+          <p className="px-4 py-6 text-center text-[13px] text-slate-500">{t("No open invitations.")}</p>
         ) : (
           <div className="overflow-x-auto">
             <Table>
               <thead>
                 <tr>
-                  <Th>Email</Th>
-                  <Th>Permissions</Th>
-                  <Th>Sent</Th>
-                  <Th>Expires</Th>
+                  <Th>{t("Email")}</Th>
+                  <Th>{t("Permissions")}</Th>
+                  <Th>{t("Sent")}</Th>
+                  <Th>{t("Expires")}</Th>
                   <Th>{""}</Th>
                 </tr>
               </thead>
@@ -409,7 +407,7 @@ export function Team() {
                     <Td>
                       <div className="flex justify-end">
                         <Btn className="!py-1 !text-xs" loading={busy === `inv:${i.id}`} onClick={() => void revokeInvite(i)}>
-                          Revoke
+                          {t("Revoke")}
                         </Btn>
                       </div>
                     </Td>

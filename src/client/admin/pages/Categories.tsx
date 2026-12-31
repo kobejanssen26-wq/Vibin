@@ -3,6 +3,7 @@ import { cc } from "../api";
 import { useResource } from "../lib";
 import { Badge, Btn, ErrorNote, Input, Loading, Panel, PageTitle, Table, Td, Th, Tr } from "../ui";
 
+import { t } from "../i18n";
 interface Cat {
   id: string;
   label: string;
@@ -59,9 +60,9 @@ export function Categories() {
 
   return (
     <>
-      <PageTitle title="Categories" />
+      <PageTitle title={t("Categories")} />
       <Panel
-        subtitle="Rename, reorder and activate/deactivate the swipe-filter categories — changes apply immediately, no deploy needed. The id set itself is fixed (icon/colour lookups for these ids live in several swipe-UI components)."
+        subtitle={t("Rename, reorder and activate/deactivate the swipe-filter categories — changes apply immediately, no deploy needed. The id set itself is fixed (icon/colour lookups for these ids live in several swipe-UI components).")}
         bodyClassName=""
       >
         {error && <ErrorNote message={error} onRetry={reload} />}
@@ -70,11 +71,11 @@ export function Categories() {
           <Table>
             <thead>
               <tr>
-                <Th>Order</Th>
-                <Th>Icon</Th>
-                <Th>Label</Th>
-                <Th>Id</Th>
-                <Th>Status</Th>
+                <Th>{t("Order")}</Th>
+                <Th>{t("Icon")}</Th>
+                <Th>{t("Label")}</Th>
+                <Th>{t("Id")}</Th>
+                <Th>{t("Status")}</Th>
                 <Th />
               </tr>
             </thead>
@@ -97,10 +98,10 @@ export function Categories() {
                       <div className="flex items-center gap-2">
                         <Input value={labelDraft} onChange={(e) => setLabelDraft(e.target.value)} className="w-40" />
                         <Btn variant="primary" className="!py-1 !text-xs" loading={busy === c.id} onClick={() => saveLabel(c.id)}>
-                          Save
+                          {t("Save")}
                         </Btn>
                         <Btn variant="ghost" className="!py-1 !text-xs" onClick={() => setEditingId(null)}>
-                          Cancel
+                          {t("Cancel")}
                         </Btn>
                       </div>
                     ) : (
@@ -117,11 +118,11 @@ export function Categories() {
                   </Td>
                   <Td className="font-mono text-xs text-slate-400">{c.id}</Td>
                   <Td>
-                    <Badge tone={c.active ? "green" : "slate"}>{c.active ? "Active" : "Inactive"}</Badge>
+                    <Badge tone={c.active ? "green" : "slate"}>{c.active ? t("Active") : t("Inactive")}</Badge>
                   </Td>
                   <Td>
                     <Btn variant="ghost" className="!py-1 !text-xs" loading={busy === c.id} onClick={() => toggleActive(c)}>
-                      {c.active ? "Deactivate" : "Activate"}
+                      {c.active ? t("Deactivate") : t("Activate")}
                     </Btn>
                   </Td>
                 </Tr>

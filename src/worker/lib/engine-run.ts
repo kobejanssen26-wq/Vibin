@@ -29,7 +29,8 @@ import {
   evaluateDateMatch,
   groupHasKnownDate,
 } from "../engine/match";
-import { generateDateOptions, resolveKnownStart } from "./dates";
+import { formatWhen, generateDateOptions, resolveKnownStart, sameDay } from "./dates";
+import { upcomingSessions } from "../events/sessions";
 import { isKnownClosed } from "./opening-hours";
 import { newId } from "./id";
 import { notifyGroup, systemMessage } from "./notify";
@@ -166,7 +167,7 @@ export async function runActivityMatch(
     { type: "activity_match", matchId: match.id, activityId },
   );
 
-  const knownStart =
+  const wanted =
     settings && groupHasKnownDate(settings.dateMode)
       ? resolveKnownStart(
           settings.dateMode,
@@ -175,6 +176,10 @@ export async function runActivityMatch(
           settings.timeSpecific,
         )
       : null;
+  // A live event can only be on its own moments, whatever day the group had in mind.
+  const sessions = activity?.eventEndsAt != null ? upcomingSessions(activity.eventSessions) : null;
+  const onWantedDay = sessions && wanted != null ? sessions.filter(([s]) => sameDay(s, wanted)) : [];
+  const knownStart = !sessions ? wanted : sessions.length === 1 ? sessions[0]![0] : onWantedDay.length === 1 ? onWantedDay[0]![0] : null;
   // Never silently lock in a plan for a time the venue is confirmed closed —
   // fall through to the date-voting phase instead so the group picks a real
   // time, exactly as if the date had been unknown to begin with.
@@ -230,7 +235,9 @@ export async function runActivityMatch(
     await systemMessage(
       db,
       groupId,
-      `It's a plan! ${activity?.title ?? "Activity"} is locked in.`,
+      sessions
+        ? `It's a plan! ${activity?.title} is a live event: it can only be on ${formatWhen(startsAt).replace(/,? (at )?00:00$/, "")}.`
+        : `It's a plan! ${activity?.title ?? "Activity"} is locked in.`,
       { type: "plan_confirmed", matchId: match.id },
     );
     if (!opts.quiet) await notifyGroup(db, groupId, actingUserId, {
@@ -243,7 +250,9 @@ export async function runActivityMatch(
   } else {
     // Start the second matching phase — date/time voting. Opening-hours-aware
     // when the activity's real hours are known (see generateDateOptions).
-    const options = generateDateOptions(now, activity?.openingHours);
+    const options = sessions
+      ? sessions.slice(0, 8).map(([startsAt]) => ({ startsAt, label: formatWhen(startsAt).replace(/,? (at )?00:00$/, "") }))
+      : generateDateOptions(now, activity?.openingHours);
     await db.batch([
       db
         .update(groups)
@@ -270,7 +279,9 @@ export async function runActivityMatch(
     await systemMessage(
       db,
       groupId,
-      knownStartClosed
+      sessions
+        ? `${activity?.title} is a live event: it can only be on the dates below.`
+        : knownStartClosed
         ? `${activity?.title ?? "It"} is closed at your usual time. Pick a real time below.`
         : `Now let's find a date for ${activity?.title ?? "it"}. Vote on the options.`,
       { type: "date_voting_started", matchId: match.id },
@@ -315,17 +326,19 @@ export async function runDateMatch(
     .from(dateVotes)
     .where(eq(dateVotes.matchId, matchId));
 
+  const activity = await db.query.activities.findFirst({
+    where: eq(activities.id, match.activityId),
+  });
+  // for a live event, a moment that is over can no longer win
+  const open = activity?.eventEndsAt != null ? new Set(upcomingSessions(activity.eventSessions).map(([s]) => s)) : null;
   const result = evaluateDateMatch(
     members,
-    opts.map((o) => ({ id: o.id, startsAt: o.startsAt })),
+    opts.filter((o) => !open || open.has(o.startsAt)).map((o) => ({ id: o.id, startsAt: o.startsAt })),
     votes,
   );
   if (result.status !== "matched") return { completed: false };
 
   const chosen = opts.find((o) => o.id === result.chosen.optionId)!;
-  const activity = await db.query.activities.findFirst({
-    where: eq(activities.id, match.activityId),
-  });
   const now = Math.floor(Date.now() / 1000);
 
   // Idempotency guard: plans.match_id is UNIQUE. Whoever inserts the plan row

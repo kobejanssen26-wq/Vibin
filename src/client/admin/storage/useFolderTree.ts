@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { AdminApiError, cc } from "../api";
 import type { TreeNode, TreeResp } from "./types";
 
+import { t } from "../i18n";
 /**
  * The folder tree on the left (and in the "Verplaatsen" picker). The server sends only what is needed to show the tree unfolded
  * along the way to one folder (`/storage/tree?open=ID`); folders unfolded later are fetched when they are opened, and merged in.
@@ -30,7 +31,7 @@ export function useFolderTree() {
       setExpanded((prev) => (opts.replace ? chain : new Set([...prev, ...chain])));
       setError(null);
     } catch (e) {
-      setError(e instanceof AdminApiError || e instanceof Error ? e.message : "De mappen konden niet geladen worden.");
+      setError(e instanceof AdminApiError || e instanceof Error ? e.message : t("The folders could not be loaded."));
     }
   }, []);
 

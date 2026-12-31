@@ -2,14 +2,15 @@ import { useState } from "react";
 import { Btn, Field, Input, Panel, Select } from "../ui";
 import { ACTIVITY_CATEGORIES, RETIRED_CATEGORY_IDS, SUBCATEGORIES } from "@shared/constants";
 
+import { t } from "../i18n";
 const DAYS: [string, string][] = [
-  ["mon", "Mon"],
-  ["tue", "Tue"],
-  ["wed", "Wed"],
-  ["thu", "Thu"],
-  ["fri", "Fri"],
-  ["sat", "Sat"],
-  ["sun", "Sun"],
+  ["mon", t("Mon")],
+  ["tue", t("Tue")],
+  ["wed", t("Wed")],
+  ["thu", t("Thu")],
+  ["fri", t("Fri")],
+  ["sat", t("Sat")],
+  ["sun", t("Sun")],
 ];
 
 export interface ActivityFormValues {
@@ -208,7 +209,7 @@ export function ActivityForm({
   const checkUrls = () => {
     if (value.websiteUrl && !value.bookingUrl && !value.ticketUrl) {
       setUrlWarning(
-        "Only a website URL is set — that's fine, but don't add a booking/ticket CTA unless that page genuinely sells tickets.",
+        t("Only a website URL is set — that's fine, but don't add a booking/ticket CTA unless that page genuinely sells tickets."),
       );
     } else {
       setUrlWarning(null);
@@ -217,24 +218,24 @@ export function ActivityForm({
 
   return (
     <div className="space-y-4">
-      <Panel title="A · Basic info">
+      <Panel title={t("A · Basic info")}>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <Field label="Title *">
+            <Field label={t("Title *")}>
               <Input value={value.title} onChange={(e) => set("title", e.target.value)} />
             </Field>
           </div>
-          <Field label="Category *">
+          <Field label={t("Category *")}>
             <Select value={value.categoryId} onChange={(e) => set("categoryId", e.target.value)}>
               {ACTIVITY_CATEGORIES.filter((c) => !RETIRED_CATEGORY_IDS.includes(c.id) || c.id === value.categoryId).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
-                  {RETIRED_CATEGORY_IDS.includes(c.id) ? " (no longer offered)" : ""}
+                  {RETIRED_CATEGORY_IDS.includes(c.id) ? t("(no longer offered)") : ""}
                 </option>
               ))}
             </Select>
           </Field>
-          <Field label="Subcategory" hint="what kind of place it is">
+          <Field label={t("Subcategory")} hint={t("what kind of place it is")}>
             <Select value={value.subcategory} onChange={(e) => set("subcategory", e.target.value)}>
               <option value="">—</option>
               {[...(SUBCATEGORIES[value.categoryId] ?? []), ...(value.subcategory && !(SUBCATEGORIES[value.categoryId] ?? []).includes(value.subcategory) ? [value.subcategory] : [])].map((s) => (
@@ -244,11 +245,11 @@ export function ActivityForm({
               ))}
             </Select>
           </Field>
-          <Field label="Provider / venue name">
+          <Field label={t("Provider / venue name")}>
             <Input value={value.provider} onChange={(e) => set("provider", e.target.value)} />
           </Field>
           <div className="sm:col-span-2">
-            <Field label="Description">
+            <Field label={t("Description")}>
               <textarea
                 className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-[13px] focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 rows={3}
@@ -260,63 +261,63 @@ export function ActivityForm({
         </div>
       </Panel>
 
-      <Panel title="B · Location" subtitle="Coordinates must be the real location — never a random guess">
+      <Panel title={t("B · Location")} subtitle={t("Coordinates must be the real location — never a random guess")}>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <Field label="Address">
+            <Field label={t("Address")}>
               <Input value={value.address} onChange={(e) => set("address", e.target.value)} />
             </Field>
           </div>
-          <Field label="City">
+          <Field label={t("City")}>
             <Input value={value.city} onChange={(e) => set("city", e.target.value)} />
           </Field>
-          <Field label="Country">
+          <Field label={t("Country")}>
             <Input value={value.country} onChange={(e) => set("country", e.target.value.toUpperCase())} maxLength={2} />
           </Field>
-          <Field label="Latitude" hint="decimal degrees, e.g. 50.8503">
+          <Field label={t("Latitude")} hint={t("decimal degrees, e.g. 50.8503")}>
             <Input value={value.lat} onChange={(e) => set("lat", e.target.value)} inputMode="decimal" />
           </Field>
-          <Field label="Longitude" hint="decimal degrees, e.g. 4.3517">
+          <Field label={t("Longitude")} hint={t("decimal degrees, e.g. 4.3517")}>
             <Input value={value.lng} onChange={(e) => set("lng", e.target.value)} inputMode="decimal" />
           </Field>
-          <Field label="Location label" hint="shown on the card, e.g. 'Venue name, City' — auto-filled if left blank">
+          <Field label={t("Location label")} hint={t("shown on the card, e.g. 'Venue name, City' — auto-filled if left blank")}>
             <Input value={value.locationLabel} onChange={(e) => set("locationLabel", e.target.value)} />
           </Field>
         </div>
       </Panel>
 
       <Panel
-        title="C · Website & links"
-        subtitle="Only mark something a booking/ticket link if that destination genuinely sells one"
+        title={t("C · Website & links")}
+        subtitle={t("Only mark something a booking/ticket link if that destination genuinely sells one")}
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Official website">
+          <Field label={t("Official website")}>
             <Input value={value.websiteUrl} onChange={(e) => set("websiteUrl", e.target.value)} onBlur={checkUrls} placeholder="https://…" />
           </Field>
-          <Field label="Provider website" hint="if different from the official site above">
+          <Field label={t("Provider website")} hint={t("if different from the official site above")}>
             <Input value={value.providerWebsite} onChange={(e) => set("providerWebsite", e.target.value)} placeholder="https://…" />
           </Field>
-          <Field label="Booking URL">
+          <Field label={t("Booking URL")}>
             <Input value={value.bookingUrl} onChange={(e) => set("bookingUrl", e.target.value)} onBlur={checkUrls} placeholder="https://…" />
           </Field>
-          <Field label="Ticket URL">
+          <Field label={t("Ticket URL")}>
             <Input value={value.ticketUrl} onChange={(e) => set("ticketUrl", e.target.value)} onBlur={checkUrls} placeholder="https://…" />
           </Field>
         </div>
         {urlWarning && <p className="mt-2 text-xs text-amber-700">{urlWarning}</p>}
       </Panel>
 
-      <Panel title="D · Image" subtitle="Only a real photo of this place/activity — never a stock or AI image passed off as real">
+      <Panel title={t("D · Image")} subtitle={t("Only a real photo of this place/activity — never a stock or AI image passed off as real")}>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <Field label="Image URL">
+            <Field label={t("Image URL")}>
               <Input value={value.imageUrl} onChange={(e) => set("imageUrl", e.target.value)} placeholder="https://…" />
             </Field>
           </div>
-          <Field label="Image source" hint="e.g. Wikimedia Commons, provider">
+          <Field label={t("Image source")} hint={t("e.g. Wikimedia Commons, provider")}>
             <Input value={value.imageSource} onChange={(e) => set("imageSource", e.target.value)} />
           </Field>
-          <Field label="Image attribution">
+          <Field label={t("Image attribution")}>
             <Input value={value.imageAttribution} onChange={(e) => set("imageAttribution", e.target.value)} />
           </Field>
         </div>
@@ -325,18 +326,18 @@ export function ActivityForm({
         )}
       </Panel>
 
-      <Panel title="E · Price">
+      <Panel title={t("E · Price")}>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Price type">
+          <Field label={t("Price type")}>
             <Select value={value.priceType} onChange={(e) => set("priceType", e.target.value)}>
-              <option value="free">Free</option>
-              <option value="per_person">Per person</option>
-              <option value="per_group">Per group</option>
-              <option value="from_per_person">From (per person)</option>
-              <option value="varies">Varies</option>
+              <option value="free">{t("Free")}</option>
+              <option value="per_person">{t("Per person")}</option>
+              <option value="per_group">{t("Per group")}</option>
+              <option value="from_per_person">{t("From (per person)")}</option>
+              <option value="varies">{t("Varies")}</option>
             </Select>
           </Field>
-          <Field label="Price (cents)" hint="leave blank if unknown — never €0 as a guess">
+          <Field label={t("Price (cents)")} hint={t("leave blank if unknown — never €0 as a guess")}>
             <Input
               value={value.priceCents}
               onChange={(e) => set("priceCents", e.target.value)}
@@ -344,9 +345,9 @@ export function ActivityForm({
               disabled={value.priceType === "free"}
             />
           </Field>
-          <Field label="Price band *">
+          <Field label={t("Price band *")}>
             <Select value={value.priceBand} onChange={(e) => set("priceBand", e.target.value)}>
-              <option value="free">Free</option>
+              <option value="free">{t("Free")}</option>
               <option value="0_10">€0 - €10</option>
               <option value="10_25">€10 - €25</option>
               <option value="25_50">€25 - €50</option>
@@ -357,7 +358,7 @@ export function ActivityForm({
         </div>
       </Panel>
 
-      <Panel title="F · Opening hours" subtitle="Leave a day blank if unknown — never invent hours">
+      <Panel title={t("F · Opening hours")} subtitle={t("Leave a day blank if unknown — never invent hours")}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {DAYS.map(([key, label]) => (
             <Field key={key} label={label}>
@@ -371,61 +372,61 @@ export function ActivityForm({
         </div>
       </Panel>
 
-      <Panel title="G · Logistics" bodyClassName="p-4">
+      <Panel title={t("G · Logistics")} bodyClassName="p-4">
         <div className="grid gap-3 sm:grid-cols-4">
-          <Field label="Duration (min)">
+          <Field label={t("Duration (min)")}>
             <Input value={value.durationMin} onChange={(e) => set("durationMin", e.target.value)} inputMode="numeric" />
           </Field>
-          <Field label="Min participants">
+          <Field label={t("Min participants")}>
             <Input value={value.minParticipants} onChange={(e) => set("minParticipants", e.target.value)} inputMode="numeric" />
           </Field>
-          <Field label="Max participants">
+          <Field label={t("Max participants")}>
             <Input value={value.maxParticipants} onChange={(e) => set("maxParticipants", e.target.value)} inputMode="numeric" />
           </Field>
-          <Field label="Min age">
+          <Field label={t("Min age")}>
             <Input value={value.minAge} onChange={(e) => set("minAge", e.target.value)} inputMode="numeric" />
           </Field>
-          <Field label="Indoor / outdoor">
+          <Field label={t("Indoor / outdoor")}>
             <Select value={value.indoorOutdoor} onChange={(e) => set("indoorOutdoor", e.target.value)}>
-              <option value="">Unspecified</option>
-              <option value="indoor">Indoor</option>
-              <option value="outdoor">Outdoor</option>
-              <option value="both">Both</option>
+              <option value="">{t("Unspecified")}</option>
+              <option value="indoor">{t("Indoor")}</option>
+              <option value="outdoor">{t("Outdoor")}</option>
+              <option value="both">{t("Both")}</option>
             </Select>
           </Field>
           <div className="sm:col-span-3">
-            <Field label="Accessibility notes">
+            <Field label={t("Accessibility notes")}>
               <Input value={value.accessibility} onChange={(e) => set("accessibility", e.target.value)} />
             </Field>
           </div>
           <div className="sm:col-span-4">
-            <Field label="Tags" hint="comma-separated">
+            <Field label={t("Tags")} hint="comma-separated">
               <Input value={value.tags} onChange={(e) => set("tags", e.target.value)} />
             </Field>
           </div>
         </div>
       </Panel>
 
-      <Panel title="H · Source & verification">
+      <Panel title={t("H · Source & verification")}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Source" hint="e.g. admin, osm, web">
+          <Field label={t("Source")} hint={t("e.g. admin, osm, web")}>
             <Input value={value.source} onChange={(e) => set("source", e.target.value)} />
           </Field>
-          <Field label="Source URL">
+          <Field label={t("Source URL")}>
             <Input value={value.sourceUrl} onChange={(e) => set("sourceUrl", e.target.value)} placeholder="https://…" />
           </Field>
-          <Field label="Status">
+          <Field label={t("Status")}>
             <Select value={value.status} onChange={(e) => set("status", e.target.value)}>
-              <option value="needs_review">Needs review</option>
-              <option value="verified">Verified</option>
-              <option value="outdated">Outdated</option>
-              <option value="inactive">Inactive</option>
+              <option value="needs_review">{t("Needs review")}</option>
+              <option value="verified">{t("Verified")}</option>
+              <option value="outdated">{t("Outdated")}</option>
+              <option value="inactive">{t("Inactive")}</option>
             </Select>
           </Field>
-          <Field label="Active">
+          <Field label={t("Active")}>
             <Select value={value.active ? "1" : "0"} onChange={(e) => set("active", e.target.value === "1")}>
-              <option value="1">Active (visible in swipe)</option>
-              <option value="0">Inactive (hidden)</option>
+              <option value="1">{t("Active (visible in swipe)")}</option>
+              <option value="0">{t("Inactive (hidden)")}</option>
             </Select>
           </Field>
         </div>
@@ -438,7 +439,7 @@ export function ActivityForm({
         </Btn>
         {onCancel && (
           <Btn variant="ghost" onClick={onCancel}>
-            Cancel
+            {t("Cancel")}
           </Btn>
         )}
       </div>

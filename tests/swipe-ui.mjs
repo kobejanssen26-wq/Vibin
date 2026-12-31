@@ -104,6 +104,14 @@ async function main() {
   await call("POST", "/api/admin/auth/mfa/enroll/confirm", { code: totp(s1.secret) }, true);
 
   const browser = await chromium.launch({ executablePath: fs.existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined });
+
+  // these checks read the admin in Dutch; English is the default, so ask for Dutch in every page this browser opens
+  const _newContext = browser.newContext.bind(browser);
+  browser.newContext = async (opts) => {
+    const c = await _newContext(opts);
+    await c.addInitScript(() => { if (localStorage.getItem("vibin.admin.lang") === null) localStorage.setItem("vibin.admin.lang", "nl"); });
+    return c;
+  };
   const errors = [];
   const newPage = async (ctx) => {
     const page = await ctx.newPage();

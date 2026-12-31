@@ -11,7 +11,6 @@ import {
 import { InviteBox } from "../components/InviteBox";
 import { GroupChat } from "../components/GroupChat";
 import { ReportButton } from "../components/ReportButton";
-import { NearbyEvents } from "../components/NearbyEvents";
 import { PageHeader } from "../components/PageHeader";
 import { useConfirm } from "../components/Confirm";
 import { IconChevronRight } from "../components/icons";
@@ -254,7 +253,6 @@ export function GroupHome() {
 
           {!guest && (
             <div>
-              <NearbyEvents settings={group.settings} />
             </div>
           )}
 

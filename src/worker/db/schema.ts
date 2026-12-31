@@ -483,6 +483,9 @@ export const activities = sqliteTable(
     }),
     accessibility: text("accessibility"),
     openingHours: text("opening_hours").notNull().default("{}"), // JSON
+    /** Set only on the card of a live event (see events/mirror.ts): the moments it can be visited and the last end. */
+    eventSessions: text("event_sessions"),
+    eventEndsAt: integer("event_ends_at"),
 
     // links
     websiteUrl: text("website_url"),
@@ -566,6 +569,7 @@ export const activities = sqliteTable(
   },
   (t) => ({
     catIdx: index("activities_category_idx").on(t.categoryId),
+    eventIdx: index("activities_event_ends_at_idx").on(t.eventEndsAt),
     activeIdx: index("activities_active_idx").on(t.active),
     statusIdx: index("activities_status_idx").on(t.status),
     cityIdx: index("activities_city_idx").on(t.city),
@@ -613,6 +617,8 @@ export const eventSources = sqliteTable(
         "sports_api",
         "ticket_feed",
         "city_calendar",
+        "uitdatabank",
+        "ticketmaster",
         "ics",
         "rss",
       ],
@@ -687,6 +693,9 @@ export const events = sqliteTable(
     startsAt: integer("starts_at").notNull(),
     endsAt: integer("ends_at"),
     allDay: integer("all_day").notNull().default(0),
+    /** JSON [[start,end],…] (epoch seconds): the moments it can be visited. Null = one block startsAt..endsAt. */
+    sessions: text("sessions"),
+    minAge: integer("min_age"),
     timezone: text("timezone").notNull().default("Europe/Brussels"),
     /** How many days before startsAt this event becomes discoverable — a
      *  major festival might want 90, a small local market only 7. Null uses

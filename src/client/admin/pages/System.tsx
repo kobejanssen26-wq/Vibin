@@ -14,6 +14,7 @@ import {
   fmtNum,
 } from "../ui";
 
+import { t, tr, word } from "../i18n";
 interface Sys {
   version: {
     env: string;
@@ -48,24 +49,24 @@ export function System() {
 
   return (
     <>
-      <PageTitle title="System health" />
+      <PageTitle title={t("System health")} />
       {error && <ErrorNote message={error} onRetry={reload} />}
       {loading && !data && <Loading />}
       {data && (
         <div className="space-y-4">
-          <Panel title="Deployment">
+          <Panel title={t("Deployment")}>
             <dl className="grid gap-x-6 gap-y-1 text-[13px] sm:grid-cols-2">
-              <Row k="Environment">{data.version.env}</Row>
-              <Row k="App URL">{data.version.appUrl}</Row>
-              <Row k="Build">{data.version.buildId}</Row>
-              <Row k="Server time">{fmtDate(data.version.serverTime)}</Row>
-              <Row k="Migrations applied">
+              <Row k={t("Environment")}>{data.version.env}</Row>
+              <Row k={t("App URL")}>{data.version.appUrl}</Row>
+              <Row k={t("Build")}>{data.version.buildId}</Row>
+              <Row k={t("Server time")}>{fmtDate(data.version.serverTime)}</Row>
+              <Row k={t("Migrations applied")}>
                 {data.database.migrationsApplied || "—"}
               </Row>
             </dl>
           </Panel>
 
-          <Panel title="Services" subtitle="Status shown only for checks actually performed">
+          <Panel title={t("Services")} subtitle={t("Status shown only for checks actually performed")}>
             <div className="grid gap-2 sm:grid-cols-2">
               {data.services.map((s) => (
                 <div
@@ -74,8 +75,8 @@ export function System() {
                 >
                   <span className="text-slate-700">{s.name}</span>
                   <span className="flex items-center gap-2">
-                    <span className="text-xs text-slate-400">{s.detail}</span>
-                    <Badge tone={tone(s.status) as never}>{s.status}</Badge>
+                    <span className="text-xs text-slate-400">{tr(s.detail)}</span>
+                    <Badge tone={tone(s.status) as never}>{word(s.status)}</Badge>
                   </span>
                 </div>
               ))}
@@ -83,12 +84,12 @@ export function System() {
           </Panel>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Panel title="Table sizes" bodyClassName="">
+            <Panel title={t("Table sizes")} bodyClassName="">
               <Table>
                 <thead>
                   <tr>
-                    <Th>Table</Th>
-                    <Th className="text-right">Rows</Th>
+                    <Th>{t("Table")}</Th>
+                    <Th className="text-right">{t("Rows")}</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -105,22 +106,22 @@ export function System() {
             </Panel>
 
             <Panel
-              title="Analytics events"
-              subtitle={`${fmtNum(data.events.total)} total · ${fmtNum(data.events.last24h)} in last 24h`}
+              title={t("Analytics events")}
+              subtitle={t("{total} total · {last24h} in last 24h", { total: fmtNum(data.events.total), last24h: fmtNum(data.events.last24h) })}
               bodyClassName=""
             >
               <Table>
                 <thead>
                   <tr>
-                    <Th>Event</Th>
-                    <Th className="text-right">Count</Th>
+                    <Th>{t("Event")}</Th>
+                    <Th className="text-right">{t("Count")}</Th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.events.byName.length === 0 && (
                     <tr>
                       <Td className="py-4 text-center text-slate-400">
-                        No events recorded yet.
+                        {t("No events recorded yet.")}
                       </Td>
                     </tr>
                   )}

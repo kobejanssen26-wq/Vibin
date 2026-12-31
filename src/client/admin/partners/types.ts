@@ -1,5 +1,6 @@
 /** Types + helpers shared by the companies, contracts and finance screens. They mirror routes/admin-partners|contracts|finance.ts. */
 import type { Scalar } from "../database/types";
+import { adminLocale } from "../i18n";
 
 export type PartnerStatus = "prospect" | "in_talks" | "active" | "paused" | "ended";
 export interface Company {
@@ -106,7 +107,7 @@ export const parsePercent = (text: string): number | null => {
 export function day(iso: string | null | undefined): string {
   if (!iso) return "—";
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y!, (m ?? 1) - 1, d)).toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return new Date(Date.UTC(y!, (m ?? 1) - 1, d)).toLocaleDateString(adminLocale(), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 export const todayIso = () => new Date().toISOString().slice(0, 10);
 export const isEmpty = (v: Scalar | undefined) => v === null || v === undefined || v === "";

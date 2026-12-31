@@ -1,0 +1,20 @@
+/** Dutch for components/RolePanel.tsx: English text -> Dutch (made with scripts/i18n). */
+export const nl: Record<string, string> = {
+  "The email address {email} was never verified, so someone other than its owner may have registered this account. Give it {next} access anyway? (Safer: cancel and send an invitation from the Team page — the link goes to the real person.)": "Het e-mailadres {email} is nooit bevestigd, dus iemand anders dan de eigenaar kan dit account hebben gemaakt. Toch toegang als {next} geven? (Veiliger: annuleer en stuur een uitnodiging via de pagina Team — de link gaat naar de echte persoon.)",
+  "Remove {current} access for {email}? They keep their normal VIBIN account but lose admin access immediately.": "Toegang als {current} van {email} intrekken? Deze persoon houdt het gewone VIBIN-account maar verliest direct de toegang tot het beheer.",
+  "Role removed. Their admin sessions were ended.": "Rol ingetrokken. Hun beheersessies zijn beëindigd.",
+  "Saved. {email} can sign in at /admin with their normal email and password; on first sign-in they link an authenticator app.": "Opgeslagen. {email} kan inloggen op /admin met het gewone e-mailadres en wachtwoord; bij de eerste keer koppelt die persoon een authenticator-app.",
+  "Role & access": "Rol en toegang",
+  "Admins (beheerders) and developers can sign in to the admin panel, but only see what is ticked below. Users, settings, the vault and other owner areas always stay with the owner.": "Beheerders en developers kunnen inloggen in het beheer, maar zien alleen wat hieronder is aangevinkt. Gebruikers, instellingen, de kluis en andere eigenaarsgebieden blijven altijd bij de eigenaar.",
+  "Role": "Rol",
+  "User (normal account)": "Gebruiker (gewoon account)",
+  "Admin (beheerder)": "Beheerder",
+  "Developer": "Developer",
+  "Now:": "Nu:",
+  "What they can open": "Wat ze kunnen openen",
+  "Protected files (login, permissions, deployment) stay owner-only even with “Files: edit”. Changes apply on their next click, no sign-out needed.": "Beveiligde bestanden (inloggen, rechten, uitrol) blijven alleen voor de eigenaar, ook met “Bestanden: aanpassen”. Wijzigingen werken bij de volgende klik, uitloggen is niet nodig.",
+  "This account is": "Dit account is",
+  ": reactivate it before giving it a role.": ": activeer het opnieuw voordat je het een rol geeft.",
+  "Careful: this account's email address was never verified, so anyone could have registered it. Only continue if you are sure the account belongs to that person (an invitation from the Team page is safer).": "Let op: het e-mailadres van dit account is nooit bevestigd, dus iedereen kan het hebben aangemaakt. Ga alleen verder als je zeker weet dat het account van die persoon is (een uitnodiging via de pagina Team is veiliger).",
+  "Save role": "Rol opslaan",
+};

@@ -15,6 +15,7 @@ import {
   fmtPct,
 } from "../ui";
 
+import { t, word } from "../i18n";
 interface Ranked {
   id: string;
   title: string;
@@ -71,8 +72,8 @@ export function Analytics() {
           <thead>
             <tr>
               <Th>#</Th>
-              <Th>Activity</Th>
-              <Th className="text-right">Value</Th>
+              <Th>{t("Activity")}</Th>
+              <Th className="text-right">{t("Value")}</Th>
             </tr>
           </thead>
           <tbody>
@@ -86,7 +87,7 @@ export function Analytics() {
                   >
                     {r.title}
                   </Link>
-                  <span className="ml-1 text-xs text-slate-400">{r.category}</span>
+                  <span className="ml-1 text-xs text-slate-400">{word(r.category)}</span>
                 </Td>
                 <Td className="text-right font-medium tabular-nums">
                   {metric(r)}
@@ -101,7 +102,7 @@ export function Analytics() {
 
   return (
     <>
-      <PageTitle title="Analytics" right={<RangePicker />} />
+      <PageTitle title={t("Analytics")} right={<RangePicker />} />
       {(ranks.error || cats.error) && (
         <ErrorNote
           message={ranks.error || cats.error || ""}
@@ -115,28 +116,28 @@ export function Analytics() {
 
       {cats.data && (
         <Panel
-          title="By category"
-          subtitle={`Range: ${ranks.data?.range.label ?? ""}`}
+          title={t("By category")}
+          subtitle={t("Range: {label}", { label: ranks.data?.range.label ?? "" })}
           bodyClassName=""
         >
           <Table>
             <thead>
               <tr>
-                <Th>Category</Th>
-                <Th>Views</Th>
-                <Th>Likes</Th>
-                <Th>Passes</Th>
-                <Th>Like rate</Th>
-                <Th>Matches</Th>
-                <Th>Plans</Th>
-                <Th>Booking clicks</Th>
+                <Th>{t("Category")}</Th>
+                <Th>{t("Views")}</Th>
+                <Th>{t("Likes")}</Th>
+                <Th>{t("Passes")}</Th>
+                <Th>{t("Like rate")}</Th>
+                <Th>{t("Matches")}</Th>
+                <Th>{t("Plans")}</Th>
+                <Th>{t("Booking clicks")}</Th>
               </tr>
             </thead>
             <tbody>
               {cats.data.categories.length === 0 && (
                 <tr>
                   <Td className="py-4 text-center text-slate-400">
-                    No category activity in range.
+                    {t("No category activity in range.")}
                   </Td>
                 </tr>
               )}
@@ -145,7 +146,7 @@ export function Analytics() {
                 .sort((a, b) => b.likes - a.likes)
                 .map((c) => (
                   <Tr key={c.category}>
-                    <Td className="font-medium">{c.category}</Td>
+                    <Td className="font-medium">{word(c.category)}</Td>
                     <Td>{fmtNum(c.views)}</Td>
                     <Td>{fmtNum(c.likes)}</Td>
                     <Td>{fmtNum(c.passes)}</Td>
@@ -162,27 +163,27 @@ export function Analytics() {
 
       {ranks.data && (
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          {board("Most viewed", ranks.data.mostViewed, (r) => fmtNum(r.views))}
-          {board("Most liked", ranks.data.mostLiked, (r) => fmtNum(r.likes))}
+          {board(t("Most viewed"), ranks.data.mostViewed, (r) => fmtNum(r.views))}
+          {board(t("Most liked"), ranks.data.mostLiked, (r) => fmtNum(r.likes))}
           {board(
-            "Highest like rate (≥3 swipes)",
+            t("Highest like rate (≥3 swipes)"),
             ranks.data.highestLikeRate,
             (r) => fmtPct(r.likeRate),
           )}
-          {board("Most matched", ranks.data.mostMatched, (r) =>
+          {board(t("Most matched"), ranks.data.mostMatched, (r) =>
             fmtNum(r.matches),
           )}
           {board(
-            "Highest plan conversion",
+            t("Highest plan conversion"),
             ranks.data.highestPlanConversion,
             (r) => fmtPct(r.planConversion),
           )}
           {board(
-            "Most booking clicks",
+            t("Most booking clicks"),
             ranks.data.mostBookingClicks,
             (r) => fmtNum(r.bookingClicks),
           )}
-          {board("Most passed", ranks.data.mostPassed, (r) => fmtNum(r.passes))}
+          {board(t("Most passed"), ranks.data.mostPassed, (r) => fmtNum(r.passes))}
         </div>
       )}
     </>

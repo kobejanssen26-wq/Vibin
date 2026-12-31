@@ -23,6 +23,7 @@ import {
   ACTIVITY_CATEGORIES,
 } from "@shared/constants";
 
+import { t, word } from "../i18n";
 interface EventRow {
   id: string;
   title: string;
@@ -82,7 +83,7 @@ const sTone: Record<string, string> = {
 export function Events() {
   return (
     <div className="space-y-4">
-      <PageTitle title="Live events" />
+      <PageTitle title={t("Live events")} />
       <CoveragePanel />
       <SourcesPanel />
       <EventsPanel />
@@ -97,31 +98,31 @@ function CoveragePanel() {
     "coverage",
   );
   return (
-    <Panel title="Geographic coverage (within 15 km)">
+    <Panel title={t("Geographic coverage (within 15 km)")}>
       {error && <ErrorNote message={error} onRetry={reload} />}
       {loading && !data && <Loading />}
       {data && (
         <div className="space-y-3">
           <div className="flex gap-6 text-sm">
             <span>
-              <b className="text-red-600">{data.critical}</b> towns with{" "}
-              <b>0</b> activities
+              <b className="text-red-600">{data.critical}</b> {t("towns with")}{" "}
+              <b>0</b> {t("activities")}
             </span>
             <span>
-              <b className="text-amber-600">{data.thin}</b> towns with{" "}
+              <b className="text-amber-600">{data.thin}</b> {t("towns with")}{" "}
               <b>&lt;3</b>
             </span>
             <span className="text-slate-500">
-              {data.places} localities scored
+              {data.places} {t("localities scored")}
             </span>
           </div>
           <Table>
             <thead>
               <tr>
-                <Th>Locality</Th>
-                <Th>Activities ≤15 km</Th>
-                <Th>Events ≤15 km</Th>
-                <Th>Gap</Th>
+                <Th>{t("Locality")}</Th>
+                <Th>{t("Activities ≤15 km")}</Th>
+                <Th>{t("Events ≤15 km")}</Th>
+                <Th>{t("Gap")}</Th>
               </tr>
             </thead>
             <tbody>
@@ -184,18 +185,18 @@ function SourcesPanel() {
   };
 
   return (
-    <Panel title="Ingestion sources">
+    <Panel title={t("Ingestion sources")}>
       {error && <ErrorNote message={error} onRetry={reload} />}
       {loading && !data && <Loading />}
       {data && (
         <Table>
           <thead>
             <tr>
-              <Th>Source</Th>
-              <Th>Kind</Th>
-              <Th>Events</Th>
-              <Th>Last run</Th>
-              <Th>Result</Th>
+              <Th>{t("Source")}</Th>
+              <Th>{t("Kind")}</Th>
+              <Th>{t("Events")}</Th>
+              <Th>{t("Last run")}</Th>
+              <Th>{t("Result")}</Th>
               <Th />
             </tr>
           </thead>
@@ -205,10 +206,10 @@ function SourcesPanel() {
                 <Td>
                   <div className="font-medium">{s.name}</div>
                   <div className="text-xs text-slate-500">
-                    {s.trust} · every {Math.round(s.syncEveryMin / 60)} h
+                    {s.trust} {t("· every")} {Math.round(s.syncEveryMin / 60)} h
                   </div>
                 </Td>
-                <Td>{s.kind}</Td>
+                <Td>{word(s.kind)}</Td>
                 <Td>{s.eventCount}</Td>
                 <Td className="text-xs text-slate-500">
                   {s.lastRunAt ? fmtDate(s.lastRunAt) : "—"}
@@ -226,7 +227,7 @@ function SourcesPanel() {
                       loading={busy === s.id}
                       onClick={() => toggle(s)}
                     >
-                      {s.enabled === 1 ? "Disable" : "Enable"}
+                      {s.enabled === 1 ? t("Disable") : t("Enable")}
                     </Btn>
                     {s.kind !== "manual" && (
                       <Btn
@@ -235,7 +236,7 @@ function SourcesPanel() {
                         loading={busy === s.id}
                         onClick={() => run(s)}
                       >
-                        Run now
+                        {t("Run now")}
                       </Btn>
                     )}
                   </div>
@@ -246,10 +247,8 @@ function SourcesPanel() {
         </Table>
       )}
       <p className="mt-2 text-xs text-slate-500">
-        API-based feeds (sports, ticketing, council calendars) stay disabled
-        until an operator adds credentials — see{" "}
-        <code>src/worker/events/sources</code>. <code>.ics</code> / RSS feeds
-        work with just a URL in the source config.
+        {t("API-based feeds (sports, ticketing, council calendars) stay disabled until an operator adds credentials — see")}{" "}
+        <code>src/worker/events/sources</code>. <code>.ics</code> {t("/ RSS feeds work with just a URL in the source config.")}
       </p>
     </Panel>
   );
@@ -284,17 +283,17 @@ function EventsPanel() {
 
   return (
     <Panel
-      title="Events"
+      title={t("Events")}
       right={
         <div className="flex flex-wrap items-center gap-2">
           <Input
-            placeholder="title / venue…"
+            placeholder={t("title / venue…")}
             value={qInput}
             onChange={(e) => setQInput(e.target.value)}
             className="w-44"
           />
           <Select value={kind} onChange={(e) => setKind(e.target.value)}>
-            <option value="">All kinds</option>
+            <option value="">{t("All kinds")}</option>
             {EVENT_KIND_META.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.label}
@@ -302,7 +301,7 @@ function EventsPanel() {
             ))}
           </Select>
           <Select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">Any status</option>
+            <option value="">{t("Any status")}</option>
             {EVENT_STATUSES.map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -313,14 +312,14 @@ function EventsPanel() {
             value={verification}
             onChange={(e) => setVerification(e.target.value)}
           >
-            <option value="">Any verification</option>
-            <option value="verified">verified</option>
+            <option value="">{t("Any verification")}</option>
+            <option value="verified">{t("verified")}</option>
             <option value="needs_review">needs_review</option>
-            <option value="unverified">unverified</option>
-            <option value="archived">archived</option>
+            <option value="unverified">{t("unverified")}</option>
+            <option value="archived">{t("archived")}</option>
           </Select>
           <Btn variant="ghost" className="!py-1 !text-xs" onClick={() => setAdding((v) => !v)}>
-            {adding ? "Close" : "+ Manual event"}
+            {adding ? "Close" : t("+ Manual event")}
           </Btn>
         </div>
       }
@@ -332,12 +331,12 @@ function EventsPanel() {
         <Table>
           <thead>
             <tr>
-              <Th>Event</Th>
-              <Th>When</Th>
-              <Th>Kind</Th>
-              <Th>Status</Th>
-              <Th>Verify</Th>
-              <Th>Source</Th>
+              <Th>{t("Event")}</Th>
+              <Th>{t("When")}</Th>
+              <Th>{t("Kind")}</Th>
+              <Th>{t("Status")}</Th>
+              <Th>{t("Verify")}</Th>
+              <Th>{t("Source")}</Th>
               <Th />
             </tr>
           </thead>
@@ -345,7 +344,7 @@ function EventsPanel() {
             {data.events.length === 0 && (
               <tr>
                 <Td className="py-6 text-center text-slate-400">
-                  No events. Add one manually or enable a feed above.
+                  {t("No events. Add one manually or enable a feed above.")}
                 </Td>
               </tr>
             )}
@@ -358,7 +357,7 @@ function EventsPanel() {
                   </div>
                 </Td>
                 <Td className="text-xs">{fmtDate(e.startsAt)}</Td>
-                <Td>{e.kind}</Td>
+                <Td>{word(e.kind)}</Td>
                 <Td>
                   <Badge tone={(sTone[e.status] ?? "slate") as never}>
                     {e.status}
@@ -389,7 +388,7 @@ function EventsPanel() {
                         loading={busy === e.id}
                         onClick={() => act(e.id, "/archive")}
                       >
-                        Archive
+                        {t("Archive")}
                       </Btn>
                     ) : (
                       <Btn
@@ -398,7 +397,7 @@ function EventsPanel() {
                         loading={busy === e.id}
                         onClick={() => act(e.id, "/unarchive")}
                       >
-                        Restore
+                        {t("Restore")}
                       </Btn>
                     )}
                     <Btn
@@ -414,7 +413,7 @@ function EventsPanel() {
                       loading={busy === e.id}
                       onClick={() => act(e.id, "", "DELETE")}
                     >
-                      Delete
+                      {t("Delete")}
                     </Btn>
                   </div>
                 </Td>
@@ -475,7 +474,7 @@ function EditEventForm({
     setErr(null);
     const startsAt = Math.floor(new Date(f.startsAt).getTime() / 1000);
     if (!f.title.trim() || !Number.isFinite(startsAt)) {
-      setErr("Title and a valid start date/time are required.");
+      setErr(t("Title and a valid start date/time are required."));
       return;
     }
     setSaving(true);
@@ -506,17 +505,17 @@ function EditEventForm({
 
   return (
     <div className="grid grid-cols-2 gap-3 border-t border-slate-200 p-3">
-      <Field label="Title">
+      <Field label={t("Title")}>
         <Input value={f.title} onChange={(e) => set("title", e.target.value)} />
       </Field>
-      <Field label="Starts at">
+      <Field label={t("Starts at")}>
         <Input
           type="datetime-local"
           value={f.startsAt}
           onChange={(e) => set("startsAt", e.target.value)}
         />
       </Field>
-      <Field label="Kind">
+      <Field label={t("Kind")}>
         <Select value={f.kind} onChange={(e) => set("kind", e.target.value)}>
           {EVENT_KIND_META.map((k) => (
             <option key={k.id} value={k.id}>
@@ -525,7 +524,7 @@ function EditEventForm({
           ))}
         </Select>
       </Field>
-      <Field label="Category (optional)">
+      <Field label={t("Category (optional)")}>
         <Select
           value={f.categoryId}
           onChange={(e) => set("categoryId", e.target.value)}
@@ -538,30 +537,30 @@ function EditEventForm({
           ))}
         </Select>
       </Field>
-      <Field label="City">
+      <Field label={t("City")}>
         <Input value={f.city} onChange={(e) => set("city", e.target.value)} />
       </Field>
-      <Field label="Venue">
+      <Field label={t("Venue")}>
         <Input
           value={f.venueName}
           onChange={(e) => set("venueName", e.target.value)}
         />
       </Field>
-      <Field label="Event URL">
+      <Field label={t("Event URL")}>
         <Input value={f.url} onChange={(e) => set("url", e.target.value)} />
       </Field>
-      <Field label="Price">
+      <Field label={t("Price")}>
         <Select
           value={f.priceType}
           onChange={(e) => set("priceType", e.target.value)}
         >
-          <option value="unknown">unknown</option>
-          <option value="free">free</option>
-          <option value="paid">paid</option>
-          <option value="varies">varies</option>
+          <option value="unknown">{t("unknown")}</option>
+          <option value="free">{t("free")}</option>
+          <option value="paid">{t("paid")}</option>
+          <option value="varies">{t("varies")}</option>
         </Select>
       </Field>
-      <Field label="Visible from (days before) — blank = default 60">
+      <Field label={t("Visible from (days before) — blank = default 60")}>
         <Input
           type="number"
           min={1}
@@ -573,7 +572,7 @@ function EditEventForm({
       </Field>
       <div className="col-span-2 flex items-center gap-3">
         <Btn loading={saving} onClick={submit}>
-          Save changes
+          {t("Save changes")}
         </Btn>
         {err && <span className="text-xs text-red-600">{err}</span>}
       </div>
@@ -601,7 +600,7 @@ function AddEventForm({ onDone }: { onDone: () => void }) {
     setErr(null);
     const startsAt = Math.floor(new Date(f.startsAt).getTime() / 1000);
     if (!f.title.trim() || !Number.isFinite(startsAt)) {
-      setErr("Title and a valid start date/time are required.");
+      setErr(t("Title and a valid start date/time are required."));
       return;
     }
     setSaving(true);
@@ -633,17 +632,17 @@ function AddEventForm({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="mb-4 grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <Field label="Title">
+      <Field label={t("Title")}>
         <Input value={f.title} onChange={(e) => set("title", e.target.value)} />
       </Field>
-      <Field label="Starts at">
+      <Field label={t("Starts at")}>
         <Input
           type="datetime-local"
           value={f.startsAt}
           onChange={(e) => set("startsAt", e.target.value)}
         />
       </Field>
-      <Field label="Kind">
+      <Field label={t("Kind")}>
         <Select value={f.kind} onChange={(e) => set("kind", e.target.value)}>
           {EVENT_KIND_META.map((k) => (
             <option key={k.id} value={k.id}>
@@ -652,7 +651,7 @@ function AddEventForm({ onDone }: { onDone: () => void }) {
           ))}
         </Select>
       </Field>
-      <Field label="Category (optional)">
+      <Field label={t("Category (optional)")}>
         <Select
           value={f.categoryId}
           onChange={(e) => set("categoryId", e.target.value)}
@@ -665,30 +664,30 @@ function AddEventForm({ onDone }: { onDone: () => void }) {
           ))}
         </Select>
       </Field>
-      <Field label="City">
+      <Field label={t("City")}>
         <Input value={f.city} onChange={(e) => set("city", e.target.value)} />
       </Field>
-      <Field label="Venue">
+      <Field label={t("Venue")}>
         <Input
           value={f.venueName}
           onChange={(e) => set("venueName", e.target.value)}
         />
       </Field>
-      <Field label="Event URL">
+      <Field label={t("Event URL")}>
         <Input value={f.url} onChange={(e) => set("url", e.target.value)} />
       </Field>
-      <Field label="Price">
+      <Field label={t("Price")}>
         <Select
           value={f.priceType}
           onChange={(e) => set("priceType", e.target.value)}
         >
-          <option value="unknown">unknown</option>
-          <option value="free">free</option>
-          <option value="paid">paid</option>
-          <option value="varies">varies</option>
+          <option value="unknown">{t("unknown")}</option>
+          <option value="free">{t("free")}</option>
+          <option value="paid">{t("paid")}</option>
+          <option value="varies">{t("varies")}</option>
         </Select>
       </Field>
-      <Field label="Visible from (days before) — blank = default 60">
+      <Field label={t("Visible from (days before) — blank = default 60")}>
         <Input
           type="number"
           min={1}
@@ -700,7 +699,7 @@ function AddEventForm({ onDone }: { onDone: () => void }) {
       </Field>
       <div className="col-span-2 flex items-center gap-3">
         <Btn loading={saving} onClick={submit}>
-          Save event
+          {t("Save event")}
         </Btn>
         {err && <span className="text-xs text-red-600">{err}</span>}
       </div>

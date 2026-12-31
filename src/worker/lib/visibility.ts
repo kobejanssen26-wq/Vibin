@@ -9,7 +9,7 @@
  *
  * (A match or plan that already exists keeps working: the detail page of one activity only asks for "active".)
  */
-import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { activities } from "../db/schema";
 
 export const hasOwnPhoto = () => and(isNotNull(activities.imageUrl), ne(activities.imageUrl, ""), eq(activities.imageIsGeneric, 0));
@@ -42,4 +42,7 @@ export const noAlcoholUnderAge = (youngestAge: number) =>
   and(...alcoholWordsFor(youngestAge).map((w) => sql`(' ' || lower(coalesce(${activities.subcategory}, '')) || ' ') NOT LIKE ${sql.raw(`'%${w}%'`)}`));
 
 /** The WHERE part for "a user may be shown this activity". */
-export const userVisible = () => and(eq(activities.active, 1), hasOwnPhoto(), notAdultOnly());
+/** A live event card disappears the moment the event is over (ordinary activities have no end). */
+export const notEnded = () => or(isNull(activities.eventEndsAt), sql`${activities.eventEndsAt} > unixepoch()`);
+
+export const userVisible = () => and(eq(activities.active, 1), hasOwnPhoto(), notAdultOnly(), notEnded());

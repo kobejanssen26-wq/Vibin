@@ -8,6 +8,7 @@ import { formatBytes, type TypeGroup } from "../storage/types";
 import { Badge, Btn, ErrorNote, Input, Loading, PageTitle, Panel } from "../ui";
 import { kindFor } from "./language";
 
+import { t, tr } from "../i18n";
 /**
  * Project files and Documents — the files that live in the GitHub repository (the website's own code, and the Documents folder with
  * letters, contracts and policy texts), in the same layout as "Bestanden": a folder tree on the left, the open folder in the middle
@@ -31,7 +32,7 @@ interface Entry {
 }
 
 /** "Owner only" / "Owner + administrators" / … for a level. */
-const whoMayChange = (level: FileLevel | undefined) => FILE_LEVELS.find((l) => l.level === level)?.who ?? "";
+const whoMayChange = (level: FileLevel | undefined) => tr(FILE_LEVELS.find((l) => l.level === level)?.who ?? "");
 interface Config {
   configured: boolean;
   /** Why it can't run even though a token exists (e.g. it was pointed at the live branch). */
@@ -69,9 +70,9 @@ interface DirState {
   error?: string;
 }
 
-const errText = (e: unknown) => (e instanceof AdminApiError || e instanceof Error ? e.message : "Er ging iets mis.");
+const errText = (e: unknown) => (e instanceof AdminApiError || e instanceof Error ? e.message : t("Something went wrong."));
 
-const DISCARD = "Je hebt wijzigingen in dit bestand die nog niet zijn opgeslagen. Weggooien?";
+const DISCARD = t("You have changes in this file that have not been saved yet. Discard them?");
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500";
 
 const TEXT_EXT = new Set(["md", "txt", "json", "jsonc", "ts", "tsx", "js", "jsx", "mjs", "cjs", "css", "html", "htm", "sql", "yml", "yaml", "toml", "sh", "bat", "ps1", "xml", "csv", "example", "lock", "map"]);
@@ -104,8 +105,8 @@ function useElementWidth<T extends HTMLElement>() {
 export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }) {
   const docs = mode === "documents";
   const rootPath = docs ? "documents" : "";
-  const title = docs ? "Documents" : "Project files";
-  const rootLabel = docs ? "Documents" : "VIBIN (code)";
+  const title = docs ? t("Documents") : "Project files";
+  const rootLabel = docs ? t("Documents") : "VIBIN (code)";
   const [config, setConfig] = useState<Config | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
   const [tree, setTree] = useState<Record<string, DirState>>({});
@@ -240,7 +241,7 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
       setSaved(text);
       setNotice({
         tone: "ok",
-        text: `Opgeslagen op de reviewtak ${file.branch} (commit ${r.commit.sha.slice(0, 7)}). Het staat NIET live: de eigenaar bekijkt en voegt het eerst samen op GitHub.`,
+        text: t("Saved on the review branch {branch} (commit {slice}). It is NOT live: the owner reviews it first and merges it on GitHub.", { branch: file.branch, slice: r.commit.sha.slice(0, 7) }),
       });
       setFile((f) => (f ? { ...f, branchExists: true, viewing: f.branch } : f));
     } catch (e) {
@@ -313,15 +314,15 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
 
   /* --------------------------------- render -------------------------------- */
   if (configError) return <ErrorNote message={configError} />;
-  if (!config) return <Loading label={docs ? "Documenten laden…" : "Projectbestanden laden…"} />;
+  if (!config) return <Loading label={docs ? t("Loading documents…") : t("Loading project files…")} />;
 
   if (!config.configured) {
     return (
       <>
         <PageTitle title={title} />
         <Panel
-          title="Koppel de bestanden (eenmalig, ±5 minuten)"
-          subtitle="De File Manager en de Documents-pagina lezen de bestanden uit GitHub. Zolang die koppeling er niet is, is hier niets te zien."
+          title={t("Connect the files (one time, about 5 minutes)")}
+          subtitle={t("The File Manager and the Documents page read the files from GitHub. As long as that connection is missing, there is nothing to see here.")}
         >
           <div className="space-y-3 text-[13px] leading-relaxed text-slate-700">
             {config.problem && (
@@ -330,64 +331,59 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
               </p>
             )}
             <p>
-              Waarom? VIBIN draait op Cloudflare en heeft zelf geen mappen: alle bestanden van de site (en de map met documenten) staan op
-              GitHub. Met een persoonlijk <b>token</b> (een soort sleuteltje) mag deze pagina ze lezen en aanpassen. Alleen de
-              eigenaar kan dit instellen.
+              {t("Why? VIBIN runs on Cloudflare and has no folders of its own: all files of the site (and the folder with documents) are on GitHub. With a personal")} <b>token</b> {t("(a kind of key) this page may read and change them. Only the owner can set this up.")}
             </p>
             <ol className="list-decimal space-y-3 pl-5">
               <li>
-                <b>Maak een token op GitHub.</b>
+                <b>{t("Create a token on GitHub.")}</b>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-600">
                   <li>
-                    Log in op <b>github.com</b>, klik rechtsboven op je profielfoto en kies <b>Settings</b>.
+                    {t("Log in to")} <b>github.com</b>{t(", click your profile picture at the top right and choose")} <b>Settings</b>.
                   </li>
                   <li>
-                    Helemaal onderaan in het linkermenu: <b>Developer settings</b> → <b>Personal access tokens</b> →{" "}
+                    {t("At the very bottom of the left menu:")} <b>Developer settings</b> → <b>Personal access tokens</b> →{" "}
                     <b>Fine-grained tokens</b> → <b>Generate new token</b>.
                   </li>
                   <li>
-                    Naam: <b>VIBIN</b>. Bij <b>Expiration</b> kies je bv. 1 jaar.
+                    {t("Name:")} <b>VIBIN</b>{t(". Under")} <b>Expiration</b> {t("choose, for example, 1 year.")}
                   </li>
                   <li>
-                    Bij <b>Repository access</b> kies je <b>Only select repositories</b> en selecteer je <b>Vibin</b>.
+                    {t("Under")} <b>Repository access</b> {t("choose")} <b>Only select repositories</b> {t("and select")} <b>Vibin</b>.
                   </li>
                   <li>
-                    Bij <b>Permissions</b> → <b>Repository permissions</b> → <b>Contents</b> kies je <b>Read and write</b>. Laat al het
-                    andere op "No access".
+                    {t("Under")} <b>Permissions</b> → <b>Repository permissions</b> → <b>Contents</b> {t("choose")} <b>Read and write</b>{t(". Leave everything else on \"No access\".")}
                   </li>
                   <li>
-                    Klik <b>Generate token</b> en <b>kopieer</b> het token (je ziet het maar één keer).
+                    {t("Click")} <b>Generate token</b> en <b>{t("copy")}</b> {t("the token (you only see it once).")}
                   </li>
                 </ul>
               </li>
               <li>
-                <b>Zet het token in Cloudflare.</b>
+                <b>{t("Put the token in Cloudflare.")}</b>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-600">
                   <li>
-                    Ga naar <b>dash.cloudflare.com</b> → <b>Workers &amp; Pages</b> → klik op <b>vibin</b> → <b>Settings</b> →{" "}
+                    {t("Go to")} <b>dash.cloudflare.com</b> → <b>Workers &amp; Pages</b> {t("→ click on")} <b>vibin</b> → <b>Settings</b> →{" "}
                     <b>Variables and Secrets</b> → <b>Add</b>.
                   </li>
                   <li>
-                    Type: <b>Secret</b> (niet "Text"). Naam:{" "}
-                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">GITHUB_TOKEN</code> (precies zo). Waarde: plak het
-                    token. Klik <b>Deploy</b>.
+                    Type: <b>Secret</b> {t("(not \"Text\"). Name:")}{" "}
+                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">GITHUB_TOKEN</code> {t("(exactly like this). Value: paste the token. Click")} <b>Deploy</b>.
                   </li>
                 </ul>
               </li>
               <li>
-                <b>Ververs deze pagina.</b> Je ziet nu de mappen en bestanden.
+                <b>{t("Refresh this page.")}</b> {t("You will now see the folders and files.")}
               </li>
             </ol>
             <p className="rounded-md bg-slate-50 px-3 py-2 text-slate-600">
-              <b>Let op:</b> plak het token nergens anders (niet in een e-mail of chat). Het blijft op de server en gaat nooit naar de browser.
-              Wijzigingen die je hier opslaat komen op een aparte tak (
+              <b>{t("Note:")}</b> {t("do not paste the token anywhere else (not in an e-mail or chat). It stays on the server and never goes to the browser. Changes you save here go to a separate branch (")}
               <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">{config.branch ?? "admin-edits"}</code>
-              ) en gaan <b>nooit rechtstreeks live</b>.
+              {t(") and")} <b>{t("never go live directly")}</b>.
             </p>
             <p className="text-xs text-slate-500">
               For developers: the same thing is{" "}
               <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">npx wrangler secret put GITHUB_TOKEN</code>;{" "}
-              <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">GITHUB_REPO</code> and{" "}
+              <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">GITHUB_REPO</code> {t("and")}{" "}
               <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">GITHUB_BRANCH</code> (a review branch, never{" "}
               <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">main</code>) are plain vars in{" "}
               <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">wrangler.jsonc</code>. Only the owner can connect GitHub; everyone else:
@@ -404,8 +400,8 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
   const readOnly = docs ? !config.canCreateDocuments : !config.canWrite;
 
   const intro = docs
-    ? "De documenten van VIBIN (brieven, contracten en beleidstekst) staan in GitHub, in de map documents. Je opent ze hier en kunt ze aanpassen; een wijziging komt op een aparte reviewtak en gaat nooit rechtstreeks live. Zet nooit wachtwoorden, sleutels of persoonsgegevens in een document."
-    : "De bestanden van het VIBIN-project zelf (de code) staan in GitHub. Je opent ze hier en kunt ze aanpassen als je daar het recht voor hebt; een wijziging komt op een aparte reviewtak en gaat pas live als de eigenaar die samenvoegt en online zet. Sleutels en geheime bestanden worden nooit getoond.";
+    ? t("VIBIN's documents (letters, contracts and policy text) are on GitHub, in the folder documents. You open them here and can change them; a change goes to a separate review branch and never goes live directly. Never put passwords, keys or personal data in a document.")
+    : t("The files of the VIBIN project itself (the code) are on GitHub. You open them here and can change them if you have the right to; a change goes to a separate review branch and only goes live when the owner merges it and puts it online. Keys and secret files are never shown.");
 
   const treeRow = (path: string, name: string, depth: number): React.ReactNode => {
     const open = expanded.has(path);
@@ -421,7 +417,7 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
             <button
               type="button"
               onClick={() => toggleDir(path)}
-              aria-label={open ? `Klap ${name} dicht` : `Klap ${name} open`}
+              aria-label={open ? t("Collapse {name}", { name }) : t("Expand {name}", { name })}
               aria-expanded={open}
               className="grid h-8 w-7 shrink-0 place-items-center rounded-md text-slate-400 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
             >
@@ -441,14 +437,14 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
             <span className="truncate">{name}</span>
           </button>
         </div>
-        {open && state?.loading && !state.entries && <p style={{ paddingLeft: (depth + 1) * 12 + 28 }} className="py-1 text-xs text-slate-500">Laden…</p>}
+        {open && state?.loading && !state.entries && <p style={{ paddingLeft: (depth + 1) * 12 + 28 }} className="py-1 text-xs text-slate-500">{t("Loading…")}</p>}
         {open && state?.error && <p style={{ paddingLeft: (depth + 1) * 12 + 28 }} className="py-1 text-xs text-rose-600">{state.error}</p>}
         {open && folders.length > 0 && <ul>{folders.map((f) => treeRow(f.path, f.name, depth + 1))}</ul>}
       </li>
     );
   };
   const folderTree = (
-    <nav aria-label="Mappen">
+    <nav aria-label={t("Folders")}>
       <ul>{treeRow(rootPath, rootLabel, 0)}</ul>
     </nav>
   );
@@ -459,11 +455,11 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
         title={title}
         right={
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="slate">Reviewtak: {config.branch}</Badge>
-            {readOnly && <Badge tone="amber">Alleen lezen</Badge>}
+            <Badge tone="slate">{t("Review branch:")} {config.branch}</Badge>
+            {readOnly && <Badge tone="amber">{t("Read only")}</Badge>}
             {config.reviewUrl && (
               <a href={config.reviewUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-brand-600 underline underline-offset-2 hover:text-brand-700">
-                Bekijken en samenvoegen op GitHub
+                {t("View and merge on GitHub")}
               </a>
             )}
           </div>
@@ -477,10 +473,10 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
           <span className="flex shrink-0 items-center gap-2">
             {notice.reload && (
               <button type="button" className="font-semibold underline" onClick={() => void reload()}>
-                Bestand opnieuw laden
+                {t("Reload file")}
               </button>
             )}
-            <button type="button" onClick={() => setNotice(null)} aria-label="Melding sluiten" className="grid h-6 w-6 shrink-0 place-items-center rounded hover:bg-black/5">
+            <button type="button" onClick={() => setNotice(null)} aria-label={t("Dismiss message")} className="grid h-6 w-6 shrink-0 place-items-center rounded hover:bg-black/5">
               <Icon name="close" className="h-4 w-4" />
             </button>
           </span>
@@ -505,7 +501,7 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
 
       <div className={`grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] ${view === "folder" ? "xl:grid-cols-[15rem_minmax(0,1fr)_20rem]" : ""}`}>
         <aside className="hidden lg:block">
-          <Panel title="Mappen" bodyClassName="p-1.5" right={<button type="button" onClick={() => void loadDir(current)} title="Lijst vernieuwen" aria-label="Lijst vernieuwen" className="rounded px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900">↻</button>}>
+          <Panel title={t("Folders")} bodyClassName="p-1.5" right={<button type="button" onClick={() => void loadDir(current)} title={t("Refresh list")} aria-label={t("Refresh list")} className="rounded px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900">↻</button>}>
             {folderTree}
           </Panel>
         </aside>
@@ -514,9 +510,9 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
           <Panel bodyClassName="p-0">
             <div className="flex items-center gap-1 border-b border-slate-200 px-2 py-1.5">
               <button type="button" onClick={() => setTreeOpen(true)} className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md px-2 text-[13px] font-semibold text-slate-700 hover:bg-slate-100 lg:hidden">
-                <Icon name="folders" className="h-4 w-4" /> Mappen
+                <Icon name="folders" className="h-4 w-4" /> {t("Folders")}
               </button>
-              <nav aria-label="Waar je bent" className="min-w-0 flex-1 overflow-x-auto">
+              <nav aria-label={t("Where you are")} className="min-w-0 flex-1 overflow-x-auto">
                 <ol className="flex min-h-[44px] items-center gap-0.5 whitespace-nowrap text-[13px]">
                   {crumbs.map((c, i) => {
                     const last = i === crumbs.length - 1 && view === "folder";
@@ -541,7 +537,7 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
                       <span aria-current="page" className="rounded px-1.5 py-1 font-semibold text-slate-900">
                         {file.name}
                       </span>
-                      {dirty && <span className="ml-1 h-2 w-2 shrink-0 rounded-full bg-amber-500" title="Niet opgeslagen wijzigingen" aria-label="Niet opgeslagen wijzigingen" />}
+                      {dirty && <span className="ml-1 h-2 w-2 shrink-0 rounded-full bg-amber-500" title={t("Unsaved changes")} aria-label={t("Unsaved changes")} />}
                     </li>
                   )}
                 </ol>
@@ -552,36 +548,36 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
               <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
                 {docs && config.canCreateDocuments && (
                   <Btn variant="primary" onClick={() => setCreating((v) => !v)}>
-                    <Icon name="newfolder" /> {creating ? "Annuleren" : "Nieuw document"}
+                    <Icon name="newfolder" /> {creating ? t("Cancel") : t("New document")}
                   </Btn>
                 )}
                 <div className="relative min-w-[10rem] flex-1 sm:max-w-xs">
                   <Icon name="search" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <Input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Zoek in deze map…" aria-label="Zoek in deze map" className="w-full pl-8" />
+                  <Input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("Search in this folder…")} aria-label={t("Search in this folder")} className="w-full pl-8" />
                 </div>
                 <span className="ml-auto text-xs text-slate-500">
-                  {listing?.entries ? `${listing.entries.filter((e) => e.type === "dir").length} mappen · ${listing.entries.filter((e) => e.type === "file").length} bestanden` : ""}
+                  {listing?.entries ? t("{dir} folders · {file} files", { dir: listing.entries.filter((e) => e.type === "dir").length, file: listing.entries.filter((e) => e.type === "file").length }) : ""}
                 </span>
               </div>
             ) : (
               file && (
                 <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
                   <Btn onClick={closeEditor}>
-                    <Icon name="back" /> Terug naar de map
+                    <Icon name="back" /> {t("Back to the folder")}
                   </Btn>
-                  <span className="hidden rounded bg-slate-100 px-2 py-1 text-[11px] text-slate-600 sm:inline" title="Wie dit bestand mag aanpassen. De eigenaar stelt dat in bij File access.">
-                    Editable by: {whoMayChange(file.writeLevel)}
+                  <span className="hidden rounded bg-slate-100 px-2 py-1 text-[11px] text-slate-600 sm:inline" title={t("Who may change this file. The owner sets that in File access.")}>
+                    {t("Editable by:")} {whoMayChange(file.writeLevel)}
                   </span>
                   <span className="ml-auto flex items-center gap-2">
                     {file.kind === "text" && file.canEdit ? (
                       <Btn variant="primary" disabled={!dirty} loading={saving} onClick={() => void save()}>
-                        Opslaan
+                        {t("Save")}
                       </Btn>
                     ) : (
-                      <Badge tone="amber">Alleen lezen</Badge>
+                      <Badge tone="amber">{t("Read only")}</Badge>
                     )}
                     <Btn variant="ghost" onClick={() => void reload()}>
-                      Opnieuw laden
+                      {t("Reload")}
                     </Btn>
                   </span>
                 </div>
@@ -593,12 +589,12 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
             <Panel bodyClassName="p-0">
               {listing?.loading && !listing.entries ? (
                 <div className="p-6">
-                  <Loading label="Map laden…" />
+                  <Loading label={t("Loading folder…")} />
                 </div>
               ) : listing?.error ? (
                 <div className="space-y-3 p-6">
                   <ErrorNote message={listing.error} />
-                  <Btn onClick={() => void loadDir(current)}>Opnieuw proberen</Btn>
+                  <Btn onClick={() => void loadDir(current)}>{t("Try again")}</Btn>
                 </div>
               ) : (
                 <FolderList entries={entries} empty={!!filter} selected={selected} opening={opening} onFolder={(p) => void go(p)} onSelect={(e) => setSelected(e.path)} onOpen={(e) => void openFile(e.path)} />
@@ -608,17 +604,17 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
             file && (
               <Panel bodyClassName="p-0">
                 <div className="relative h-[calc(100dvh-20rem)] min-h-[380px] overflow-hidden rounded-b-lg bg-[#282c34]">
-                  {opening && <div className="absolute inset-0 z-10 grid place-items-center bg-[#282c34]/70 text-sm text-slate-200">Openen…</div>}
+                  {opening && <div className="absolute inset-0 z-10 grid place-items-center bg-[#282c34]/70 text-sm text-slate-200">{t("Opening…")}</div>}
                   {file.kind !== "text" && (
                     <div className="grid h-full place-items-center p-6 text-center text-sm text-slate-400">
                       <div>
-                        <p className="text-base font-semibold text-slate-200">{file.kind === "binary" ? "Geen tekstbestand" : "Te groot voor de editor"}</p>
-                        <p className="mt-1">{file.kind === "binary" ? "Dit bestand is geen tekst, dus het kan hier niet getoond of aangepast worden." : `Bestanden boven ${Math.round(config.maxEditBytes / 1000)} KB kunnen niet in het beheerpaneel aangepast worden.`}</p>
+                        <p className="text-base font-semibold text-slate-200">{file.kind === "binary" ? t("Not a text file") : t("Too big for the editor")}</p>
+                        <p className="mt-1">{file.kind === "binary" ? t("This file is not text, so it cannot be shown or changed here.") : t("Files over {maxEditBytes} KB cannot be changed in the admin.", { maxEditBytes: Math.round(config.maxEditBytes / 1000) })}</p>
                       </div>
                     </div>
                   )}
                   {file.kind === "text" && (
-                    <Suspense fallback={<div className="grid h-full place-items-center text-sm text-slate-400">Editor laden…</div>}>
+                    <Suspense fallback={<div className="grid h-full place-items-center text-sm text-slate-400">{t("Loading editor…")}</div>}>
                       <CodeEditor key={editorKey} value={file.content ?? ""} filename={file.name} readOnly={!file.canEdit} onChange={setText} onSave={() => void saveRef.current()} onCursor={(line, col) => setCursor({ line, col })} />
                     </Suspense>
                   )}
@@ -628,10 +624,10 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
                   {file.kind === "text" && (
                     <>
                       <span className="ml-auto hidden sm:inline">
-                        Ln {cursor.line}, Col {cursor.col}
+                        {t("Ln")} {cursor.line}{t(", Col")} {cursor.col}
                       </span>
                       <span>{lang}</span>
-                      <span className={dirty ? "font-semibold text-amber-700" : ""}>{dirty ? "● Niet opgeslagen" : saving ? "Opslaan…" : "Opgeslagen"}</span>
+                      <span className={dirty ? "font-semibold text-amber-700" : ""}>{dirty ? t("● Not saved") : saving ? t("Saving…") : t("Saved")}</span>
                     </>
                   )}
                 </div>
@@ -642,7 +638,7 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
 
         {view === "folder" && docked && selectedEntry && selectedEntry.type === "file" && (
           <aside className="min-w-0">
-            <Panel title="Details" right={<button type="button" onClick={() => setSelected(null)} aria-label="Details sluiten" className="grid h-7 w-7 place-items-center rounded hover:bg-slate-100"><Icon name="close" className="h-4 w-4" /></button>}>
+            <Panel title={t("Details")} right={<button type="button" onClick={() => setSelected(null)} aria-label={t("Close details")} className="grid h-7 w-7 place-items-center rounded hover:bg-slate-100"><Icon name="close" className="h-4 w-4" /></button>}>
               <Details entry={selectedEntry} root={rootPath} rootLabel={rootLabel} opening={opening === selectedEntry.path} onOpen={() => void openFile(selectedEntry.path)} onFolder={(p) => void go(p)} />
             </Panel>
           </aside>
@@ -655,7 +651,7 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
         </Dialog>
       )}
       {treeOpen && (
-        <Dialog title="Mappen" onClose={() => setTreeOpen(false)}>
+        <Dialog title={t("Folders")} onClose={() => setTreeOpen(false)}>
           {folderTree}
         </Dialog>
       )}
@@ -663,11 +659,11 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
       <p className="mt-3 text-xs text-slate-500">
         {docs ? (
           <>
-            Wijzigingen worden opgeslagen op de reviewtak <b>{config.branch}</b> in {config.repo}. Documenten maken geen deel uit van de website, dus er verandert niets op de live site; de eigenaar kan de tak op GitHub samenvoegen om de hoofdkopie bij te werken.
+            {t("Changes are saved on the review branch")} <b>{config.branch}</b> in {config.repo}{t(". Documents are not part of the website, so nothing changes on the live site; the owner can merge the branch on GitHub to update the main copy.")}
           </>
         ) : (
           <>
-            Wijzigingen gaan als commit naar de reviewtak <b>{config.branch}</b> in {config.repo} (die bij de eerste keer opslaan wordt aangemaakt vanaf de live tak). Er komt niets op de live site totdat de eigenaar die tak op GitHub samenvoegt en online zet. Servercode en bestanden voor het online zetten kan alleen de eigenaar aanpassen.
+            {t("Changes go as a commit to the review branch")} <b>{config.branch}</b> in {config.repo} {t("(which is created the first time you save, from the live branch). Nothing goes on the live site until the owner merges that branch on GitHub and puts it online. Only the owner can change server code and the files used to put the site online.")}
           </>
         )}
       </p>
@@ -685,8 +681,8 @@ function FolderList({ entries, empty, selected, opening, onFolder, onSelect, onO
     return (
       <div ref={ref} className="grid place-items-center gap-1 p-10 text-center">
         <FolderBadge size="lg" />
-        <p className="mt-2 text-sm font-semibold text-slate-700">{empty ? "Niets gevonden in deze map" : "Deze map is leeg (of je mag er niets zien)"}</p>
-        <p className="max-w-sm text-xs text-slate-500">{empty ? "Wis het zoekveld om weer alles te zien." : "Wat je niet mag openen, wordt niet getoond."}</p>
+        <p className="mt-2 text-sm font-semibold text-slate-700">{empty ? t("Nothing found in this folder") : t("This folder is empty (or you may not see anything in it)")}</p>
+        <p className="max-w-sm text-xs text-slate-500">{empty ? t("Clear the search field to see everything again.") : t("What you may not open is not shown.")}</p>
       </div>
     );
   }
@@ -695,14 +691,14 @@ function FolderList({ entries, empty, selected, opening, onFolder, onSelect, onO
       {full && (
         <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_9rem_5rem_14rem_2.75rem] gap-3 border-b border-slate-200 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
           <span />
-          <span>Naam</span>
-          <span>Soort</span>
-          <span className="text-right">Grootte</span>
-          <span>Wie mag dit aanpassen</span>
+          <span>{t("Name")}</span>
+          <span>{t("Type")}</span>
+          <span className="text-right">{t("Size")}</span>
+          <span>{t("Who may change this")}</span>
           <span />
         </div>
       )}
-      <ul aria-label="Inhoud van de map" className="divide-y divide-slate-100">
+      <ul aria-label={t("Folder contents")} className="divide-y divide-slate-100">
         {entries.map((e) =>
           e.type === "dir" ? (
             <li key={e.path} data-name={e.name} className="flex items-center">
@@ -710,11 +706,11 @@ function FolderList({ entries, empty, selected, opening, onFolder, onSelect, onO
                 <FolderBadge />
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] font-semibold text-slate-900">{e.name}</span>
-                  {!full && <span className="block truncate text-xs text-slate-500">Map</span>}
+                  {!full && <span className="block truncate text-xs text-slate-500">{t("Folder")}</span>}
                 </span>
                 {full && (
                   <>
-                    <span className="text-xs text-slate-500">Map</span>
+                    <span className="text-xs text-slate-500">{t("Folder")}</span>
                     <span />
                     <span />
                   </>
@@ -745,7 +741,7 @@ function FolderList({ entries, empty, selected, opening, onFolder, onSelect, onO
                   </>
                 )}
               </button>
-              <button type="button" onClick={() => onSelect(e)} aria-label={`Details van ${e.name}`} title={`Details van ${e.name}`} className={`mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 ${FOCUS}`}>
+              <button type="button" onClick={() => onSelect(e)} aria-label={t("Details of {name}", { name: e.name })} title={t("Details of {name}", { name: e.name })} className={`mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 ${FOCUS}`}>
                 <Icon name="more" className="h-5 w-5" />
               </button>
             </li>
@@ -771,11 +767,11 @@ function Details({ entry, root, rootLabel, opening, onOpen, onFolder }: { entry:
       </div>
       <div className="flex flex-wrap gap-2">
         <Btn variant="primary" loading={opening} onClick={onOpen}>
-          <Icon name="eye" /> Openen
+          <Icon name="eye" /> {t("Open")}
         </Btn>
       </div>
       <dl className="space-y-2 text-[13px]">
-        <DetailRow label="Staat in">
+        <DetailRow label={t("Is in")}>
           <span className="flex flex-wrap items-center gap-x-1">
             {parents.map((c, i) => (
               <span key={c.path || "root"} className="inline-flex items-center gap-1">
@@ -787,11 +783,11 @@ function Details({ entry, root, rootLabel, opening, onOpen, onFolder }: { entry:
             ))}
           </span>
         </DetailRow>
-        <DetailRow label="Pad in de repository">
+        <DetailRow label={t("Path in the repository")}>
           <code className="break-all text-[11px] text-slate-600">{entry.path}</code>
         </DetailRow>
-        <DetailRow label="Wie mag dit aanpassen?">{whoMayChange(entry.writeLevel) || "—"}</DetailRow>
-        <DetailRow label="Mag jij dit aanpassen?">{entry.canChange === false ? "Nee, alleen bekijken" : "Ja"}</DetailRow>
+        <DetailRow label={t("Who may change this?")}>{whoMayChange(entry.writeLevel) || "—"}</DetailRow>
+        <DetailRow label={t("May you change this?")}>{entry.canChange === false ? t("No, view only") : t("Yes")}</DetailRow>
       </dl>
     </div>
   );
@@ -835,7 +831,7 @@ function NewDocument({
     setBusy(true);
     setErr(null);
     try {
-      const content = fromOpen && open?.kind === "text" ? text : `# ${title ? title[0]!.toUpperCase() + title.slice(1) : "Nieuw document"}\n\n`;
+      const content = fromOpen && open?.kind === "text" ? text : `# ${title ? title[0]!.toUpperCase() + title.slice(1) : t("New document")}\n\n`;
       await cc("/files/create", { method: "POST", body: { path, content, message: `Add ${path}` } });
       await onCreated(path);
     } catch (e2) {
@@ -846,30 +842,30 @@ function NewDocument({
   };
 
   return (
-    <form onSubmit={submit} className="mb-3 rounded-lg border border-slate-300 bg-white p-4 text-[13px] shadow-sm" aria-label="Nieuw document">
-      <p className="font-semibold text-slate-900">Nieuw document</p>
+    <form onSubmit={submit} className="mb-3 rounded-lg border border-slate-300 bg-white p-4 text-[13px] shadow-sm" aria-label={t("New document")}>
+      <p className="font-semibold text-slate-900">{t("New document")}</p>
       <p className="mt-0.5 text-xs text-slate-500">
-        Het komt op de reviewtak, naast de andere documenten. Gebruik een eenvoudige naam (letters, cijfers, - _ .) die eindigt op .md, .txt of .html.
+        {t("It goes on the review branch, next to the other documents. Use a simple name (letters, digits, - _ .) that ends in .md, .txt or .html.")}
       </p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="text-xs font-medium text-slate-600">Map</span>
+          <span className="text-xs font-medium text-slate-600">{t("Folder")}</span>
           <input
             value={folder}
             onChange={(e) => setFolder(e.target.value)}
             className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
             placeholder="documents/letters"
-            aria-label="Map"
+            aria-label={t("Folder")}
           />
         </label>
         <label className="block">
-          <span className="text-xs font-medium text-slate-600">Naam</span>
+          <span className="text-xs font-medium text-slate-600">{t("Name")}</span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 font-mono text-xs"
             placeholder="brief-aan-de-gemeente.md"
-            aria-label="Naam van het document"
+            aria-label={t("Name of the document")}
             autoFocus
           />
         </label>
@@ -877,11 +873,11 @@ function NewDocument({
       {open?.kind === "text" && (
         <label className="mt-3 flex items-center gap-2 text-xs text-slate-700">
           <input type="checkbox" checked={fromOpen} onChange={(e) => setFromOpen(e.target.checked)} />
-          Begin met een kopie van het geopende document <span className="font-mono text-slate-500">({open.name})</span>
+          {t("Start with a copy of the open document")} <span className="font-mono text-slate-500">({open.name})</span>
         </label>
       )}
       <p className="mt-2 text-xs text-slate-500">
-        Wordt aangemaakt als <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">{name.trim() ? path : `${clean(folder)}/…`}</code>
+        {t("Will be created as")} <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">{name.trim() ? path : `${clean(folder)}/…`}</code>
       </p>
       {err && (
         <p role="alert" className="mt-2 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs text-rose-800">
@@ -890,10 +886,10 @@ function NewDocument({
       )}
       <div className="mt-3 flex gap-2">
         <Btn type="submit" variant="primary" className="!py-1 !text-xs" loading={busy} disabled={!name.trim()}>
-          Maken
+          {t("Create")}
         </Btn>
         <Btn type="button" variant="ghost" className="!py-1 !text-xs" onClick={onCancel}>
-          Annuleren
+          {t("Cancel")}
         </Btn>
       </div>
     </form>

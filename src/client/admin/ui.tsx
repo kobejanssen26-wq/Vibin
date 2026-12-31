@@ -5,6 +5,7 @@ import {
   type ReactNode,
   type SelectHTMLAttributes,
 } from "react";
+import { adminLocale, t } from "./i18n";
 
 /* ------------------------------- layout ------------------------------- */
 
@@ -326,7 +327,7 @@ export function Pager({
   return (
     <div className="flex items-center justify-between border-t border-slate-200 px-3 py-2 text-xs text-slate-500">
       <span>
-        {total.toLocaleString()} row{total === 1 ? "" : "s"}
+        {total === 1 ? t("1 row") : t("{n} rows", { n: total.toLocaleString(adminLocale()) })}
       </span>
       <span className="flex items-center gap-1">
         <Btn
@@ -335,7 +336,7 @@ export function Pager({
           disabled={page <= 1}
           onClick={() => onPage(page - 1)}
         >
-          ‹ Prev
+          {t("‹ Prev")}
         </Btn>
         <span className="px-2">
           {page} / {Math.max(1, pageCount)}
@@ -346,7 +347,7 @@ export function Pager({
           disabled={page >= pageCount}
           onClick={() => onPage(page + 1)}
         >
-          Next ›
+          {t("Next ›")}
         </Btn>
       </span>
     </div>
@@ -383,7 +384,7 @@ export function Spinner({ size = 16 }: { size?: number }) {
   );
 }
 
-export function Loading({ label = "Loading…" }: { label?: string }) {
+export function Loading({ label = t("Loading…") }: { label?: string }) {
   return (
     <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
       <Spinner /> {label}
@@ -403,14 +404,14 @@ export function ErrorNote({
       <span>{message}</span>
       {onRetry && (
         <Btn variant="neutral" className="!py-1" onClick={onRetry}>
-          Retry
+          {t("Retry")}
         </Btn>
       )}
     </div>
   );
 }
 
-export function NotEnough({ label = "Not enough data yet" }: { label?: string }) {
+export function NotEnough({ label = t("Not enough data yet") }: { label?: string }) {
   return (
     <div className="py-10 text-center text-sm text-slate-400">{label}</div>
   );
@@ -449,7 +450,7 @@ export function MiniBars({
 
 export function fmtNum(n: number | null | undefined): string {
   if (n == null) return "—";
-  return n.toLocaleString();
+  return n.toLocaleString(adminLocale());
 }
 
 export function fmtPct(n: number | null | undefined): string {
@@ -459,7 +460,7 @@ export function fmtPct(n: number | null | undefined): string {
 
 export function fmtDate(sec: number | null | undefined): string {
   if (!sec) return "—";
-  return new Date(sec * 1000).toLocaleString(undefined, {
+  return new Date(sec * 1000).toLocaleString(adminLocale(), {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -470,7 +471,7 @@ export function fmtDate(sec: number | null | undefined): string {
 
 export function fmtDay(sec: number | null | undefined): string {
   if (!sec) return "—";
-  return new Date(sec * 1000).toLocaleDateString(undefined, {
+  return new Date(sec * 1000).toLocaleDateString(adminLocale(), {
     year: "numeric",
     month: "short",
     day: "numeric",

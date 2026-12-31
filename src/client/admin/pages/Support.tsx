@@ -19,6 +19,7 @@ import {
   fmtNum,
 } from "../ui";
 
+import { t, word } from "../i18n";
 interface Row {
   id: string;
   subject: string;
@@ -80,12 +81,12 @@ export function Support() {
 
   return (
     <>
-      <PageTitle title="Support" />
+      <PageTitle title={t("Support")} />
       <Panel
         right={
           <div className="flex flex-wrap items-center gap-2">
             <Input
-              placeholder="subject, email, id…"
+              placeholder={t("subject, email, id…")}
               value={qInput}
               onChange={(e) => {
                 setQInput(e.target.value);
@@ -94,26 +95,26 @@ export function Support() {
               className="w-56"
             />
             <Select value={status} onChange={(e) => setParam("status", e.target.value)}>
-              <option value="">All statuses</option>
-              <option value="open">Open</option>
-              <option value="pending">We replied</option>
-              <option value="resolved">Resolved</option>
-              <option value="closed">Closed</option>
+              <option value="">{t("All statuses")}</option>
+              <option value="open">{t("Open")}</option>
+              <option value="pending">{t("We replied")}</option>
+              <option value="resolved">{t("Resolved")}</option>
+              <option value="closed">{t("Closed")}</option>
             </Select>
             <Select value={category} onChange={(e) => setParam("category", e.target.value)}>
-              <option value="">All categories</option>
-              <option value="account">Account</option>
-              <option value="groups">Groups</option>
-              <option value="swiping">Swiping</option>
-              <option value="activities">Activities</option>
-              <option value="bug">Bug</option>
-              <option value="other">Other</option>
+              <option value="">{t("All categories")}</option>
+              <option value="account">{t("Account")}</option>
+              <option value="groups">{t("Groups")}</option>
+              <option value="swiping">{t("Swiping")}</option>
+              <option value="activities">{t("Activities")}</option>
+              <option value="bug">{t("Bug")}</option>
+              <option value="other">{t("Other")}</option>
             </Select>
             <Select value={priority} onChange={(e) => setParam("priority", e.target.value)}>
-              <option value="">All priorities</option>
-              <option value="high">High</option>
-              <option value="normal">Normal</option>
-              <option value="low">Low</option>
+              <option value="">{t("All priorities")}</option>
+              <option value="high">{t("High")}</option>
+              <option value="normal">{t("Normal")}</option>
+              <option value="low">{t("Low")}</option>
             </Select>
           </div>
         }
@@ -126,41 +127,41 @@ export function Support() {
             <Table>
               <thead>
                 <tr>
-                  <Th>Subject</Th>
-                  <Th>Status</Th>
-                  <Th>Priority</Th>
-                  <Th>Category</Th>
-                  <Th>User</Th>
-                  <Th>Messages</Th>
-                  <Th>Updated</Th>
+                  <Th>{t("Subject")}</Th>
+                  <Th>{t("Status")}</Th>
+                  <Th>{t("Priority")}</Th>
+                  <Th>{t("Category")}</Th>
+                  <Th>{t("User")}</Th>
+                  <Th>{t("Messages")}</Th>
+                  <Th>{t("Updated")}</Th>
                 </tr>
               </thead>
               <tbody>
                 {data.rows.length === 0 && (
                   <tr>
-                    <Td className="py-6 text-center text-slate-400">No tickets match.</Td>
+                    <Td className="py-6 text-center text-slate-400">{t("No tickets match.")}</Td>
                   </tr>
                 )}
-                {data.rows.map((t) => (
-                  <Tr key={t.id}>
+                {data.rows.map((tk) => (
+                  <Tr key={tk.id}>
                     <Td>
-                      <Link to={`/admin/support/${t.id}`} className="font-medium text-brand-600 hover:underline">
-                        {t.subject}
+                      <Link to={`/admin/support/${tk.id}`} className="font-medium text-brand-600 hover:underline">
+                        {tk.subject}
                       </Link>
-                      {t.aiResolved === 1 && (
-                        <span className="ml-1.5 text-[11px] text-emerald-600">✓ AI answered</span>
+                      {tk.aiResolved === 1 && (
+                        <span className="ml-1.5 text-[11px] text-emerald-600">{t("✓ AI answered")}</span>
                       )}
                     </Td>
                     <Td>
-                      <Badge tone={(STATUS_TONE[t.status] ?? "slate") as never}>{t.status}</Badge>
+                      <Badge tone={(STATUS_TONE[tk.status] ?? "slate") as never}>{word(tk.status)}</Badge>
                     </Td>
                     <Td>
-                      <Badge tone={(PRIORITY_TONE[t.priority] ?? "slate") as never}>{t.priority}</Badge>
+                      <Badge tone={(PRIORITY_TONE[tk.priority] ?? "slate") as never}>{word(tk.priority)}</Badge>
                     </Td>
-                    <Td className="text-xs text-slate-600">{t.category}</Td>
-                    <Td className="text-xs text-slate-600">{t.userEmail}</Td>
-                    <Td>{fmtNum(t.messageCount)}</Td>
-                    <Td className="text-xs text-slate-500">{fmtDay(t.updatedAt)}</Td>
+                    <Td className="text-xs text-slate-600">{word(tk.category)}</Td>
+                    <Td className="text-xs text-slate-600">{tk.userEmail}</Td>
+                    <Td>{fmtNum(tk.messageCount)}</Td>
+                    <Td className="text-xs text-slate-500">{fmtDay(tk.updatedAt)}</Td>
                   </Tr>
                 ))}
               </tbody>

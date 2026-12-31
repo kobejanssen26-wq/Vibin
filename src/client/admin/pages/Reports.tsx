@@ -3,6 +3,7 @@ import { cc } from "../api";
 import { useResource } from "../lib";
 import { Badge, ErrorNote, Loading, Pager, Panel, PageTitle, Select, Table, Td, Th, Tr, fmtDay } from "../ui";
 
+import { t, word } from "../i18n";
 interface Row {
   id: string;
   targetType: string;
@@ -52,24 +53,24 @@ export function Reports() {
 
   return (
     <>
-      <PageTitle title="Reports" />
+      <PageTitle title={t("Reports")} />
       <Panel
         right={
           <div className="flex flex-wrap items-center gap-2">
             <Select value={status} onChange={(e) => setParam("status", e.target.value)}>
-              <option value="">All statuses</option>
-              <option value="open">Open</option>
-              <option value="reviewing">Under review</option>
-              <option value="resolved">Resolved</option>
-              <option value="dismissed">Dismissed</option>
+              <option value="">{t("All statuses")}</option>
+              <option value="open">{t("Open")}</option>
+              <option value="reviewing">{t("Under review")}</option>
+              <option value="resolved">{t("Resolved")}</option>
+              <option value="dismissed">{t("Dismissed")}</option>
             </Select>
             <Select value={targetType} onChange={(e) => setParam("targetType", e.target.value)}>
-              <option value="">All types</option>
-              <option value="activity">Activity</option>
-              <option value="group">Group</option>
-              <option value="member">Member</option>
-              <option value="message">Message</option>
-              <option value="review">How was it? sentence</option>
+              <option value="">{t("All types")}</option>
+              <option value="activity">{t("Activity")}</option>
+              <option value="group">{t("Group")}</option>
+              <option value="member">{t("Member")}</option>
+              <option value="message">{t("Message")}</option>
+              <option value="review">{t("How was it? sentence")}</option>
             </Select>
           </div>
         }
@@ -82,17 +83,17 @@ export function Reports() {
             <Table>
               <thead>
                 <tr>
-                  <Th>Reported</Th>
-                  <Th>Reason</Th>
-                  <Th>Status</Th>
-                  <Th>Reporter</Th>
-                  <Th>Created</Th>
+                  <Th>{t("Reported")}</Th>
+                  <Th>{t("Reason")}</Th>
+                  <Th>{t("Status")}</Th>
+                  <Th>{t("Reporter")}</Th>
+                  <Th>{t("Created")}</Th>
                 </tr>
               </thead>
               <tbody>
                 {data.rows.length === 0 && (
                   <tr>
-                    <Td className="py-6 text-center text-slate-400">No reports match.</Td>
+                    <Td className="py-6 text-center text-slate-400">{t("No reports match.")}</Td>
                   </tr>
                 )}
                 {data.rows.map((r) => (
@@ -104,7 +105,7 @@ export function Reports() {
                     </Td>
                     <Td className="text-xs text-slate-600">{r.reason}</Td>
                     <Td>
-                      <Badge tone={(STATUS_TONE[r.status] ?? "slate") as never}>{r.status}</Badge>
+                      <Badge tone={(STATUS_TONE[r.status] ?? "slate") as never}>{word(r.status)}</Badge>
                     </Td>
                     <Td className="text-xs text-slate-600">{r.reporterEmail ?? "—"}</Td>
                     <Td className="text-xs text-slate-500">{fmtDay(r.createdAt)}</Td>

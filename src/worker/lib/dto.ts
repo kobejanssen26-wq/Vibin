@@ -5,6 +5,7 @@ import type {
   PublicUser,
 } from "@shared/types";
 import type { Activity, GroupMember, Profile } from "../db/schema";
+import { upcomingSessions } from "../events/sessions";
 
 export function initialsFrom(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -65,6 +66,8 @@ const eur = (c: number) => (c % 100 === 0 ? `€${c / 100}` : `€${(c / 100).to
  * presenting it as an exact official price (§13).
  */
 function priceLabel(a: Activity): string {
+  // a live event without a known price: never show the filter's rough band as if it were its price
+  if (a.eventEndsAt != null && a.priceType !== "free" && a.priceMinCents == null) return "Price information unavailable";
   if (a.priceType === "free") return "Free";
 
   if (a.priceMinCents != null) {
@@ -263,6 +266,7 @@ export function toActivityDTO(
   return {
     id: a.id,
     title: a.title,
+    event: a.eventEndsAt != null ? { sessions: upcomingSessions(a.eventSessions), endsAt: a.eventEndsAt } : null,
     description: shortDesc,
     fullDescription: a.fullDescription || shortDesc,
     descriptionCredit: descriptionCreditFor(a, shortDesc),

@@ -29,6 +29,7 @@ import {
   Tr,
 } from "../ui";
 
+import { t, tr, adminLocale } from "../i18n";
 /**
  * Databasebeheer (owner only): look into the data of VIBIN, change the few fields that may be changed, and update many rows at once
  * through Excel. It can only reach the tables the server lists, only change the columns the server marks as editable, never add or
@@ -37,9 +38,9 @@ import {
  */
 
 const TABS = [
-  { id: "gegevens", label: "Gegevens" },
-  { id: "geschiedenis", label: "Geschiedenis" },
-  { id: "uitleg", label: "Uitleg" },
+  { id: "gegevens", label: t("Data") },
+  { id: "geschiedenis", label: t("History") },
+  { id: "uitleg", label: t("Guide") },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 const PAGE = 25;
@@ -47,14 +48,14 @@ const PAGE = 25;
 export function Database() {
   const [sp, setSp] = useSearchParams();
   const [tab, setTab] = useState<TabId>(() =>
-    TABS.some((t) => t.id === window.location.hash.slice(1))
+    TABS.some((tb) => tb.id === window.location.hash.slice(1))
       ? (window.location.hash.slice(1) as TabId)
       : "gegevens",
   );
   useEffect(() => {
     const onHash = () => {
       const h = window.location.hash.slice(1) as TabId;
-      if (TABS.some((t) => t.id === h)) setTab(h);
+      if (TABS.some((tb) => tb.id === h)) setTab(h);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -63,31 +64,28 @@ export function Database() {
 
   return (
     <div>
-      <PageTitle title="Databasebeheer" />
+      <PageTitle title={t("Database management")} />
       <p className="-mt-2 mb-3 max-w-3xl text-xs text-slate-500">
-        Kijk in de gegevens van VIBIN, pas een paar velden veilig aan, of werk
-        veel rijen tegelijk bij met Excel. Alles wat je wijzigt wordt bewaard
-        met de oude en de nieuwe waarde en kan ongedaan worden gemaakt. Rijen
-        toevoegen of verwijderen kan hier niet.
+        {t("Look at VIBIN's data, safely change a few fields, or update many rows at once with Excel. Everything you change is kept with the old and the new value and can be undone. Adding or deleting rows is not possible here.")}
       </p>
       <div
         role="tablist"
-        aria-label="Onderdelen"
+        aria-label={t("Sections")}
         className="mb-3 flex flex-wrap gap-1.5"
       >
-        {TABS.map((t) => (
+        {TABS.map((tb) => (
           <button
-            key={t.id}
+            key={tb.id}
             type="button"
             role="tab"
-            aria-selected={tab === t.id}
+            aria-selected={tab === tb.id}
             onClick={() => {
-              setTab(t.id);
-              window.location.hash = t.id;
+              setTab(tb.id);
+              window.location.hash = tb.id;
             }}
-            className={`rounded-md border px-3 py-1.5 text-[13px] font-semibold ${tab === t.id ? "border-brand-500 bg-brand-500 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}
+            className={`rounded-md border px-3 py-1.5 text-[13px] font-semibold ${tab === tb.id ? "border-brand-500 bg-brand-500 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}
           >
-            {t.label}
+            {tb.label}
           </button>
         ))}
       </div>
@@ -125,7 +123,7 @@ function Browser({
     `tables:${version}`,
   );
   const selected = sp.get("t") ?? tables.data?.tables[0]?.name ?? "activities";
-  const info = tables.data?.tables.find((t) => t.name === selected);
+  const info = tables.data?.tables.find((tb) => tb.name === selected);
   const detail = useResource<TableDetail>(
     () => cc<TableDetail>(`/database/tables/${encodeURIComponent(selected)}`),
     `detail:${selected}`,
@@ -204,7 +202,7 @@ function Browser({
           htmlFor="table-pick"
           className="mb-1 block text-xs font-semibold text-slate-600"
         >
-          Tabel
+          {t("Table")}
         </label>
         <Select
           id="table-pick"
@@ -212,39 +210,39 @@ function Browser({
           onChange={(e) => setSp(new URLSearchParams({ t: e.target.value }))}
           className="w-full"
         >
-          {(tables.data?.tables ?? []).map((t) => (
-            <option key={t.name} value={t.name}>
-              {t.label} ({t.rows.toLocaleString("nl-BE")})
+          {(tables.data?.tables ?? []).map((tb) => (
+            <option key={tb.name} value={tb.name}>
+              {tr(tb.label)} ({tb.rows.toLocaleString(adminLocale())})
             </option>
           ))}
         </Select>
       </div>
       <aside className="hidden lg:block">
-        <Panel title="Tabellen" bodyClassName="p-1.5">
+        <Panel title={t("Tables")} bodyClassName="p-1.5">
           {tables.loading && !tables.data ? (
-            <Loading label="Laden…" />
+            <Loading label={t("Loading…")} />
           ) : tables.error ? (
             <ErrorNote message={tables.error} onRetry={tables.reload} />
           ) : (
-            <nav aria-label="Tabellen">
+            <nav aria-label={t("Tables")}>
               <ul className="space-y-0.5">
-                {(tables.data?.tables ?? []).map((t) => (
-                  <li key={t.name}>
+                {(tables.data?.tables ?? []).map((tb) => (
+                  <li key={tb.name}>
                     <button
                       type="button"
-                      onClick={() => setSp(new URLSearchParams({ t: t.name }))}
-                      aria-current={selected === t.name ? "true" : undefined}
-                      className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-[13px] ${selected === t.name ? "bg-brand-50 font-semibold text-brand-700" : "text-slate-700 hover:bg-slate-100"}`}
+                      onClick={() => setSp(new URLSearchParams({ t: tb.name }))}
+                      aria-current={selected === tb.name ? "true" : undefined}
+                      className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-[13px] ${selected === tb.name ? "bg-brand-50 font-semibold text-brand-700" : "text-slate-700 hover:bg-slate-100"}`}
                     >
-                      <span className="min-w-0 truncate">{t.label}</span>
+                      <span className="min-w-0 truncate">{tr(tb.label)}</span>
                       <span className="flex shrink-0 items-center gap-1.5 text-[11px] tabular-nums text-slate-400">
-                        {t.editable && (
+                        {tb.editable && (
                           <span
-                            title="Een paar velden zijn aan te passen"
+                            title={t("A few fields can be changed")}
                             className="h-1.5 w-1.5 rounded-full bg-brand-500"
                           />
                         )}
-                        {t.rows.toLocaleString("nl-BE")}
+                        {tb.rows.toLocaleString(adminLocale())}
                       </span>
                     </button>
                   </li>
@@ -252,7 +250,7 @@ function Browser({
               </ul>
               <p className="px-2.5 pb-1.5 pt-2 text-[11px] text-slate-400">
                 <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-brand-500 align-middle" />{" "}
-                = er zijn velden aan te passen. De rest is alleen lezen.
+                {t("= there are fields you can change. The rest is read only.")}
               </p>
             </nav>
           )}
@@ -265,7 +263,7 @@ function Browser({
             role="status"
             className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800"
           >
-            <span>Opgeslagen.</span>
+            <span>{t("Saved.")}</span>
             <Btn
               onClick={async () => {
                 try {
@@ -280,7 +278,7 @@ function Browser({
                 }
               }}
             >
-              Ongedaan maken
+              {t("Undo")}
             </Btn>
           </div>
         )}
@@ -290,8 +288,8 @@ function Browser({
           </div>
         )}
         <Panel
-          title={info?.label ?? detail.data?.label ?? selected}
-          subtitle={detail.data?.description}
+          title={tr(info?.label ?? detail.data?.label ?? selected)}
+          subtitle={detail.data?.description ? tr(detail.data.description) : undefined}
           bodyClassName="p-0"
         >
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2.5">
@@ -299,8 +297,8 @@ function Browser({
               type="search"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Zoeken…"
-              aria-label="Zoeken in deze tabel"
+              placeholder={t("Search…")}
+              aria-label={t("Search in this table")}
               className="min-w-[10rem] flex-1 sm:max-w-xs"
             />
             {filterCols.map((c) => (
@@ -310,18 +308,18 @@ function Browser({
                 onChange={(e) =>
                   setFilters((f) => ({ ...f, [c.key]: e.target.value }))
                 }
-                aria-label={`Filter op ${c.label}`}
+                aria-label={t("Filter by {label}", { label: c.label })}
               >
-                <option value="">{c.label}: alle</option>
+                <option value="">{tr(c.label)}{t(": all")}</option>
                 {c.type === "bool" ? (
                   <>
-                    <option value="1">{c.label}: ja</option>
-                    <option value="0">{c.label}: nee</option>
+                    <option value="1">{tr(c.label)}{t(": yes")}</option>
+                    <option value="0">{tr(c.label)}{t(": no")}</option>
                   </>
                 ) : (
                   (c.values ?? []).map((v) => (
                     <option key={v} value={v}>
-                      {c.label}: {v}
+                      {tr(c.label)}: {v}
                     </option>
                   ))
                 )}
@@ -334,15 +332,15 @@ function Browser({
                 }
                 title={
                   detail.data?.exportProblem ??
-                  "Download deze rijen (met je zoekopdracht en filters) als Excel-bestand"
+                  t("Download these rows (with your search and filters) as an Excel file")
                 }
                 onClick={() => (window.location.href = exportUrl)}
               >
-                Exporteren naar Excel
+                {t("Export to Excel")}
               </Btn>
               {detail.data?.editable && (
                 <Btn variant="primary" onClick={() => setImporting(true)}>
-                  Importeren uit Excel
+                  {t("Import from Excel")}
                 </Btn>
               )}
             </div>
@@ -351,14 +349,14 @@ function Browser({
             !detail.data.exportable &&
             detail.data.exportProblem && (
               <p className="border-b border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-500">
-                Exporteren naar Excel staat hier uit.{" "}
+                {t("Exporting to Excel is switched off here.")}{" "}
                 {detail.data.exportProblem}
               </p>
             )}
 
           {rows.loading && !rows.data ? (
             <div className="p-6">
-              <Loading label="Gegevens laden…" />
+              <Loading label={t("Loading data…")} />
             </div>
           ) : rows.error ? (
             <div className="p-4">
@@ -367,8 +365,8 @@ function Browser({
           ) : rows.data && rows.data.rows.length === 0 ? (
             <p className="p-10 text-center text-sm text-slate-500">
               {q || Object.values(filters).some(Boolean)
-                ? "Niets gevonden met deze zoekopdracht of filters."
-                : "Deze tabel is leeg."}
+                ? t("Nothing found with this search or these filters.")
+                : t("This table is empty.")}
             </p>
           ) : rows.data ? (
             <>
@@ -382,9 +380,9 @@ function Browser({
                             type="button"
                             onClick={() => headerClick(c.key)}
                             className="inline-flex items-center gap-1 uppercase tracking-wide hover:text-slate-800"
-                            aria-label={`Sorteer op ${c.label}`}
+                            aria-label={t("Sort by {label}", { label: c.label })}
                           >
-                            {c.label}
+                            {tr(c.label)}
                             {activeSort?.key === c.key && (
                               <span aria-hidden="true">
                                 {activeSort.dir === "asc" ? "↑" : "↓"}
@@ -439,7 +437,7 @@ function Browser({
                           <span className="mt-0.5 block space-y-0.5 text-xs text-slate-500">
                             {shown.slice(1, 5).map((c) => (
                               <span key={c.key} className="block truncate">
-                                {c.label}: {fmtCell(c, r[c.key], 60)}
+                                {tr(c.label)}: {fmtCell(c, r[c.key], 60)}
                               </span>
                             ))}
                           </span>
@@ -463,7 +461,7 @@ function Browser({
       {openRow && detail.data && (
         <RowDialog
           table={selected}
-          tableLabel={detail.data.label}
+          tableLabel={tr(detail.data.label)}
           id={openRow}
           columns={cols}
           editable={detail.data.editable}
@@ -478,7 +476,7 @@ function Browser({
       {importing && detail.data && (
         <ImportDialog
           table={selected}
-          tableLabel={detail.data.label}
+          tableLabel={tr(detail.data.label)}
           columns={cols}
           onClose={() => setImporting(false)}
           onChanged={() => {
@@ -496,85 +494,57 @@ function Browser({
 function Explain() {
   return (
     <div className="max-w-3xl space-y-3">
-      <Panel title="Wat kun je hier?">
+      <Panel title={t("What can you do here?")}>
         <ul className="list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed text-slate-700">
           <li>
-            <strong>Bekijken:</strong> alle belangrijke tabellen, met zoeken,
-            filters, sorteren en bladeren. Wachtwoorden, sessies, de kluis en de
-            inhoud van bestanden zijn nergens te zien.
+            <strong>{t("View:")}</strong> {t("all important tables, with searching, filters, sorting and paging. Passwords, sessions, the vault and the contents of files are not visible anywhere.")}
           </li>
           <li>
-            <strong>Aanpassen:</strong> bij sommige tabellen (activiteiten,
-            categorieën, bedrijven, contactnotities) mag je een paar velden
-            wijzigen. Elk veld wordt gecontroleerd (type, lengte, toegestane
-            waarden). Een wijziging bewaart de oude waarde en is ongedaan te
-            maken.
+            <strong>{t("Change:")}</strong> {t("for some tables (activities, categories, companies, contact notes) you may change a few fields. Every field is checked (type, length, allowed values). A change keeps the old value and can be undone.")}
           </li>
           <li>
-            <strong>Excel:</strong> exporteer een tabel (met je zoekopdracht en
-            filters), pas cellen aan in de blauwe kolommen en importeer het
-            bestand weer. Je krijgt eerst een overzicht van wat er <em>zou</em>{" "}
-            veranderen — pas na jouw bevestiging gebeurt er iets.
+            <strong>Excel:</strong> {t("export a table (with your search and filters), change cells in the blue columns and import the file again. You first get an overview of what")} <em>{t("would")}</em>{" "}
+            {t("change — only after your confirmation does anything happen.")}
           </li>
         </ul>
       </Panel>
-      <Panel title="Hoe veilig gaat dat?">
+      <Panel title={t("How safe is that?")}>
         <ul className="list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed text-slate-700">
           <li>
-            Alleen de eigenaar heeft hier toegang. Elke actie staat in het
-            logboek (zonder de gegevens zelf te kopiëren).
+            {t("Only the owner has access here. Every action is in the log (without copying the data itself).")}
           </li>
           <li>
-            Een Excel-import werkt alleen bestaande rijen bij (gevonden via de
-            kolom <code>id</code>). Nieuwe rijen worden niet toegevoegd en er
-            wordt niets verwijderd.
+            {t("An Excel import only updates existing rows (found through the column")} <code>id</code>{t("). New rows are not added and nothing is deleted.")}
           </li>
           <li>
-            Heeft iemand een rij in VIBIN veranderd nadat jij de Excel maakte,
-            dan wordt die rij <strong>niet overschreven</strong>: ze staat als
-            conflict in het overzicht.
+            {t("If somebody changed a row in VIBIN after you made the Excel, that row")} <strong>{t("is not overwritten")}</strong>{t(": it shows up as a conflict in the overview.")}
           </li>
           <li>
-            Een rij met één ongeldige waarde wordt helemaal niet gebruikt.
-            Hetzelfde bestand kun je niet twee keer importeren.
+            {t("A row with one invalid value is not used at all. You cannot import the same file twice.")}
           </li>
           <li>
-            Ongedaan maken zet de oude waarden terug, maar alleen als die
-            gegevens sindsdien niet opnieuw zijn aangepast.
+            {t("Undo puts the old values back, but only if that data has not been changed again since.")}
           </li>
           <li>
-            Voor een grote import kun je vooraf een volledig herstelpunt
-            noteren: Cloudflare bewaart de database elke minuut (laatste 7 dagen
-            gratis, 30 dagen betaald). Zie{" "}
-            <em>Systeeminformatie → Veelgestelde vragen</em>.
+            {t("For a big import you can note a full restore point beforehand: Cloudflare keeps the database every minute (last 7 days free, 30 days paid). See")}{" "}
+            <em>{t("System information → Frequently asked questions")}</em>.
           </li>
         </ul>
       </Panel>
-      <Panel title="Automatisch bijhouden met OneDrive / Google Sheets?">
+      <Panel title={t("Keep up automatically with OneDrive / Google Sheets?")}>
         <p className="text-[13px] leading-relaxed text-slate-700">
-          Onderzocht, nog niet gebouwd. Handmatig exporteren en importeren is de
-          betrouwbare basis, omdat jij steeds eerst ziet wat er verandert. Een
-          automatische koppeling kan later: via Microsoft Graph (Excel in
-          OneDrive/SharePoint) of de Google Sheets-API, met een periodieke
-          controle op wijzigingen en dezelfde controles en conflictmelding als
-          hierboven. Daarvoor zijn jouw eigen accounts en toestemming nodig (een
-          app-registratie bij Microsoft of een Google Cloud-project); die kan
-          Claude niet voor je aanmaken. Een Excel-bestand op je eigen computer
-          kan een online server niet zelf volgen. Meer in{" "}
-          <em>Systeeminformatie → Integraties</em>.
+          {t("Researched, not built yet. Exporting and importing by hand is the reliable basis, because you always see first what changes. An automatic link can come later: through Microsoft Graph (Excel in OneDrive/SharePoint) or the Google Sheets API, with a periodic check for changes and the same checks and conflict reporting as above. That needs your own accounts and permission (an app registration at Microsoft or a Google Cloud project); Claude cannot create those for you. An Excel file on your own computer cannot be followed by an online server by itself. More in")}{" "}
+          <em>{t("System information → Integrations")}</em>.
         </p>
       </Panel>
-      <Panel title="Waarom geen SSMS?">
+      <Panel title={t("Why no SSMS?")}>
         <p className="text-[13px] leading-relaxed text-slate-700">
-          VIBIN gebruikt geen SQL Server maar Cloudflare D1 (SQLite). SQL Server
-          Management Studio kan daar niet mee verbinden. Dit scherm en het
-          Cloudflare-dashboard zijn de aangewezen manieren. Zie{" "}
-          <em>Systeeminformatie → Database</em>.
+          {t("VIBIN does not use SQL Server but Cloudflare D1 (SQLite). SQL Server Management Studio cannot connect to it. This screen and the Cloudflare dashboard are the intended ways. See")}{" "}
+          <em>{t("System information → Database")}</em>.
         </p>
       </Panel>
       <Badge tone="slate">
-        Tip: begin met “Exporteren naar Excel” om te zien welke kolommen je kunt
-        aanpassen.
+        {t("Tip: start with “Export to Excel” to see which columns you can change.")}
       </Badge>
     </div>
   );

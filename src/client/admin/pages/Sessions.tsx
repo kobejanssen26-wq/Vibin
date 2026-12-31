@@ -17,6 +17,7 @@ import {
   fmtDate,
 } from "../ui";
 
+import { t } from "../i18n";
 interface Sess {
   id: string;
   current: boolean;
@@ -57,7 +58,7 @@ export function Sessions() {
         "/auth/sessions/revoke-all",
         { method: "POST", body: {} },
       );
-      setNote(`Revoked ${r.revoked} other session${r.revoked === 1 ? "" : "s"}.`);
+      setNote(r.revoked === 1 ? t("Revoked 1 other session.") : t("Revoked {revoked} other sessions.", { revoked: r.revoked }));
       reload();
     } finally {
       setBusy(null);
@@ -66,7 +67,7 @@ export function Sessions() {
 
   return (
     <>
-      <PageTitle title="My sessions" />
+      <PageTitle title={t("My sessions")} />
       {error && <ErrorNote message={error} onRetry={reload} />}
       {note && (
         <p className="mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] text-emerald-700">
@@ -75,10 +76,10 @@ export function Sessions() {
       )}
 
       <Panel
-        title="Active sessions"
+        title={t("Active sessions")}
         right={
           <Btn variant="danger" loading={busy === "all"} onClick={revokeAll}>
-            Revoke all others
+            {t("Revoke all others")}
           </Btn>
         }
         bodyClassName=""
@@ -88,13 +89,13 @@ export function Sessions() {
           <Table>
             <thead>
               <tr>
-                <Th>Session</Th>
+                <Th>{t("Session")}</Th>
                 <Th>IP</Th>
-                <Th>User agent</Th>
-                <Th>Started</Th>
-                <Th>Last seen</Th>
-                <Th>Expires</Th>
-                <Th>State</Th>
+                <Th>{t("User agent")}</Th>
+                <Th>{t("Started")}</Th>
+                <Th>{t("Last seen")}</Th>
+                <Th>{t("Expires")}</Th>
+                <Th>{t("State")}</Th>
                 <Th />
               </tr>
             </thead>
@@ -105,7 +106,7 @@ export function Sessions() {
                     {s.id.slice(0, 12)}…
                     {s.current && (
                       <Badge tone="blue">
-                        <span className="ml-1">this device</span>
+                        <span className="ml-1">{t("this device")}</span>
                       </Badge>
                     )}
                   </Td>
@@ -124,9 +125,9 @@ export function Sessions() {
                   </Td>
                   <Td>
                     {s.revokedAt ? (
-                      <Badge tone="red">revoked</Badge>
+                      <Badge tone="red">{t("revoked")}</Badge>
                     ) : s.mfaVerifiedAt ? (
-                      <Badge tone="green">verified</Badge>
+                      <Badge tone="green">{t("verified")}</Badge>
                     ) : (
                       <Badge tone="amber">pre-2FA</Badge>
                     )}
@@ -139,7 +140,7 @@ export function Sessions() {
                         loading={busy === s.id}
                         onClick={() => revoke(s.id)}
                       >
-                        Revoke
+                        {t("Revoke")}
                       </Btn>
                     )}
                   </Td>
@@ -171,15 +172,15 @@ function RecoveryPanel({
   const [msg, setMsg] = useState<string | null>(null);
 
   return (
-    <Panel title="Two-factor & recovery codes">
+    <Panel title={t("Two-factor & recovery codes")}>
       <p className="mb-3 text-[13px] text-slate-500">
         {remaining == null
           ? "—"
-          : `${remaining} recovery code${remaining === 1 ? "" : "s"} unused.`}{" "}
-        Sensitive actions require your password again.
+          : remaining === 1 ? t("1 recovery code unused.") : t("{remaining} recovery codes unused.", { remaining })}{" "}
+        {t("Sensitive actions require your password again.")}
       </p>
       <div className="max-w-xs">
-        <Field label="Confirm password">
+        <Field label={t("Confirm password")}>
           <Input
             type="password"
             value={pw}
@@ -214,7 +215,7 @@ function RecoveryPanel({
             }
           }}
         >
-          Regenerate recovery codes
+          {t("Regenerate recovery codes")}
         </Btn>
         <Btn
           variant="danger"
@@ -223,7 +224,7 @@ function RecoveryPanel({
           onClick={async () => {
             if (
               !confirm(
-                "Clear your authenticator? You'll re-enrol 2FA on next sign-in.",
+                t("Clear your authenticator? You'll re-enrol 2FA on next sign-in."),
               )
             )
               return;
@@ -234,7 +235,7 @@ function RecoveryPanel({
                 method: "POST",
                 body: { password: pw },
               });
-              setMsg("Authenticator cleared. You'll re-enrol on next sign-in.");
+              setMsg(t("Authenticator cleared. You'll re-enrol on next sign-in."));
               setPw("");
             } catch (e) {
               setErr(e instanceof Error ? e.message : "Failed");
@@ -243,13 +244,13 @@ function RecoveryPanel({
             }
           }}
         >
-          Reset 2FA
+          {t("Reset 2FA")}
         </Btn>
       </div>
       {codes && (
         <div className="mt-3">
           <p className="text-[13px] font-semibold text-slate-700">
-            New recovery codes — shown once
+            {t("New recovery codes — shown once")}
           </p>
           <div className="mt-2 grid grid-cols-2 gap-1.5 rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-xs">
             {codes.map((c) => (
@@ -261,7 +262,7 @@ function RecoveryPanel({
             className="mt-2 !text-xs"
             onClick={() => void navigator.clipboard.writeText(codes.join("\n"))}
           >
-            Copy all
+            {t("Copy all")}
           </Btn>
         </div>
       )}

@@ -44,6 +44,9 @@ export interface Env {
    * NOT a login and grants no session on its own.
    */
   OWNER_RECOVERY_SECRET?: string;
+  /** Live events (see src/worker/events/sources): publiq UiTdatabank Search API client id and Ticketmaster Discovery API key. */
+  UITDATABANK_CLIENT_ID?: string;
+  TICKETMASTER_API_KEY?: string;
   /**
    * Image backfill (§27/§28) — server-side only key for the Street View
    * Static API, used to fill in a real per-venue photo for activities that

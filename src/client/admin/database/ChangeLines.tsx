@@ -1,6 +1,7 @@
 import { Badge } from "../ui";
 import { fmtCell, type ChangeLine, type ColMeta } from "./types";
 
+import { t } from "../i18n";
 /** What changes, row by row: the name of the row, then each column as "old → new". Used by the import preview and the history. */
 export function ChangeLines({ lines, columns }: { lines: ChangeLine[]; columns: ColMeta[] }) {
   const by = new Map(columns.map((c) => [c.key, c]));
@@ -11,7 +12,7 @@ export function ChangeLines({ lines, columns }: { lines: ChangeLine[]; columns: 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="break-words text-[13px] font-semibold text-slate-900">{l.label}</span>
             <span className="font-mono text-[11px] text-slate-400">{l.rowId}</span>
-            {l.conflict && <Badge tone="amber">Conflict — niet toegepast</Badge>}
+            {l.conflict && <Badge tone="amber">{t("Conflict — not applied")}</Badge>}
           </div>
           <dl className="mt-1 space-y-0.5 text-xs">
             {Object.keys(l.next).map((k) => {

@@ -13,6 +13,7 @@ import {
   PageTitle,
 } from "../ui";
 
+import { t } from "../i18n";
 interface SettingsResp {
   maintenanceMode: boolean;
   maintenanceMessage: string;
@@ -51,7 +52,7 @@ export function Settings() {
 
   return (
     <>
-      <PageTitle title="Settings" />
+      <PageTitle title={t("Settings")} />
       {error && <ErrorNote message={error} onRetry={reload} />}
       {loading && !data && <Loading />}
       {note && (
@@ -62,10 +63,10 @@ export function Settings() {
 
       {data && (
         <div className="space-y-4">
-          <Panel title="Maintenance mode">
+          <Panel title={t("Maintenance mode")}>
             <div className="flex items-center gap-3">
               <Badge tone={(data.maintenanceMode ? "red" : "green") as never}>
-                {data.maintenanceMode ? "ON — users see a maintenance screen" : "off"}
+                {data.maintenanceMode ? t("ON — users see a maintenance screen") : "off"}
               </Badge>
               <Btn
                 variant={data.maintenanceMode ? "neutral" : "danger"}
@@ -74,7 +75,7 @@ export function Settings() {
                   if (
                     data.maintenanceMode ||
                     confirm(
-                      "Turn ON maintenance mode? All normal users will get a 503 until you turn it off. The Command Center stays reachable.",
+                      t("Turn ON maintenance mode? All normal users will get a 503 until you turn it off. The Command Center stays reachable."),
                     )
                   ) {
                     put("maintenance_mode", data.maintenanceMode ? "0" : "1");
@@ -85,11 +86,11 @@ export function Settings() {
               </Btn>
             </div>
             <div className="mt-4 max-w-lg">
-              <Field label="Message shown to users">
+              <Field label={t("Message shown to users")}>
                 <Input
                   value={msg}
                   onChange={(e) => setMsg(e.target.value)}
-                  placeholder="Back in a few minutes."
+                  placeholder={t("Back in a few minutes.")}
                   className="w-full"
                 />
               </Field>
@@ -99,16 +100,16 @@ export function Settings() {
                 loading={busy === "maintenance_message"}
                 onClick={() => put("maintenance_message", msg)}
               >
-                Save message
+                {t("Save message")}
               </Btn>
             </div>
           </Panel>
 
-          <Panel title="Meldingsmails" subtitle="Match, deadline, plan en 'hoe was het'. Aanmeld- en wachtwoordmails blijven altijd werken. Hoogstens 60 per dag, niet tussen 22u en 8u.">
+          <Panel title={t("Notification mails")} subtitle={t("Match, deadline, plan and 'how was it'. Sign-up and password mails always keep working. At most 60 a day, not between 22:00 and 8:00.")}>
             <div className="flex items-center gap-3">
-              <Badge tone={(data.notificationMails ? "green" : "red") as never}>{data.notificationMails ? "aan" : "UIT"}</Badge>
+              <Badge tone={(data.notificationMails ? "green" : "red") as never}>{data.notificationMails ? t("on") : t("OFF")}</Badge>
               <Btn variant="neutral" loading={busy === "notification_mails"} onClick={() => put("notification_mails", data.notificationMails ? "0" : "1")}>
-                {data.notificationMails ? "Alle meldingsmails uitzetten" : "Weer aanzetten"}
+                {data.notificationMails ? t("Switch all notification mails off") : t("Switch back on")}
               </Btn>
             </div>
           </Panel>
@@ -116,19 +117,19 @@ export function Settings() {
           <MilestoneSettings />
 
           <Panel
-            title="Toegangscode (binnenkort-pagina)"
-            subtitle="Terwijl onderhoud/binnenkort aanstaat kun je met deze code toch de echte site openen. Bewaard als hash, nooit leesbaar."
+            title={t("Access code (coming-soon page)")}
+            subtitle={t("While maintenance/coming soon is on, you can still open the real site with this code. Stored as a hash, never readable.")}
           >
             <div className="space-y-2">
               <Badge tone={(data.previewAccessSet ? "green" : "red") as never}>
-                {data.previewAccessSet ? "Code ingesteld" : "Geen code — niemand komt binnen"}
+                {data.previewAccessSet ? t("Code set") : t("No code — nobody gets in")}
               </Badge>
-              <Field label="Nieuwe code (min. 6 tekens)">
+              <Field label={t("New code (min. 6 characters)")}>
                 <div className="flex flex-wrap gap-2">
                   <Input
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
-                    placeholder="bv. VIBIN-2026-xxxx"
+                    placeholder={t("e.g. VIBIN-2026-xxxx")}
                     className="w-64"
                     autoComplete="off"
                   />
@@ -140,7 +141,7 @@ export function Settings() {
                       setCode([...r].map((b) => abc[b % abc.length]).join("").replace(/(.{4})(?=.)/g, "$1-"));
                     }}
                   >
-                    Willekeurige code
+                    {t("Random code")}
                   </Btn>
                 </div>
               </Field>
@@ -150,33 +151,33 @@ export function Settings() {
                   disabled={code.trim().length < 6}
                   onClick={async () => {
                     await put("preview_access_code", code.trim());
-                    setNote(`Code opgeslagen: ${code.trim()} — bewaar hem nu, hij is hierna niet meer te zien. Oude toegangen zijn ongeldig.`);
+                    setNote(t("Code saved: {trim} — keep it now, it cannot be seen again afterwards. Old accesses are invalid.", { trim: code.trim() }));
                     setCode("");
                   }}
                 >
-                  Code opslaan
+                  {t("Save code")}
                 </Btn>
                 {data.previewAccessSet && (
                   <Btn
                     variant="danger"
                     onClick={() => {
-                      if (window.confirm("Code verwijderen? Dan komt niemand meer langs de binnenkort-pagina (behalve via /admin).")) {
+                      if (window.confirm(t("Delete the code? Then nobody gets past the coming-soon page any more (except via /admin)."))) {
                         void put("preview_access_code", "");
                       }
                     }}
                   >
-                    Code verwijderen
+                    {t("Delete code")}
                   </Btn>
                 )}
               </div>
             </div>
           </Panel>
 
-          <Panel title="Server configuration" subtitle="Set via deployment secrets — shown here as status only">
+          <Panel title={t("Server configuration")} subtitle={t("Set via deployment secrets — shown here as status only")}>
             <ul className="space-y-1.5 text-[13px]">
-              <ConfigRow ok={data.encryptionConfigured} label="ENCRYPTION_KEY (credential vault + TOTP)" />
-              <ConfigRow ok={data.recoveryConfigured} label="OWNER_RECOVERY_SECRET (break-glass recovery)" />
-              <ConfigRow ok={data.emailConfigured} label="EMAIL_API_KEY (transactional email)" optional />
+              <ConfigRow ok={data.encryptionConfigured} label={t("ENCRYPTION_KEY (credential vault + TOTP)")} />
+              <ConfigRow ok={data.recoveryConfigured} label={t("OWNER_RECOVERY_SECRET (break-glass recovery)")} />
+              <ConfigRow ok={data.emailConfigured} label={t("EMAIL_API_KEY (transactional email)")} optional />
             </ul>
           </Panel>
         </div>
@@ -202,7 +203,7 @@ function ConfigRow({
       <span className="text-slate-700">{label}</span>
       {!ok && !optional && (
         <Badge tone="red">
-          <span className="ml-1">not set</span>
+          <span className="ml-1">{t("not set")}</span>
         </Badge>
       )}
     </li>

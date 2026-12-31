@@ -13,6 +13,7 @@ import {
   type SwipeSummary,
 } from "../components/swipe-types";
 
+import { t, adminLocale } from "../i18n";
 type DecideDecision = "keep" | "delete" | "later";
 interface QueueRes {
   cards: SwipeCardData[];
@@ -21,11 +22,11 @@ interface QueueRes {
 }
 
 const REVIEW_TABS: { id: SwipeFilters["review"]; label: string }[] = [
-  { id: "unreviewed", label: "Nog niet beoordeeld" },
-  { id: "keep", label: "Behouden" },
-  { id: "delete", label: "Prullenbak" },
-  { id: "later", label: "Later bekijken" },
-  { id: "all", label: "Alles" },
+  { id: "unreviewed", label: t("Not reviewed yet") },
+  { id: "keep", label: t("Kept") },
+  { id: "delete", label: t("Trash") },
+  { id: "later", label: t("Review later") },
+  { id: "all", label: t("Everything") },
 ];
 
 const DIR_OF: Record<DecideDecision, SwipeDir> = { delete: "delete", keep: "keep", later: "later" };
@@ -140,7 +141,7 @@ export function SwipeManager() {
         setTotal(r.total);
       })
       .catch((e) => {
-        if (gen === reqGen.current) setLoadErr(e instanceof Error ? e.message : "Laden mislukt.");
+        if (gen === reqGen.current) setLoadErr(e instanceof Error ? e.message : t("Loading failed."));
       })
       .finally(() => {
         if (gen === reqGen.current) setLoading(false);
@@ -161,7 +162,7 @@ export function SwipeManager() {
       });
       setNext(r.next);
     } catch (e) {
-      if (gen === reqGen.current) setLoadErr(e instanceof Error ? e.message : "Laden mislukt.");
+      if (gen === reqGen.current) setLoadErr(e instanceof Error ? e.message : t("Loading failed."));
     } finally {
       setLoadingMore(false);
     }
@@ -201,7 +202,7 @@ export function SwipeManager() {
               .map((e) => (e.key === key ? { ...e, status: "saved" as const, version: r.version, error: undefined } : e)),
           );
           scheduleLight();
-          if (decision === "delete") showToast(`“${card.title}” staat nu in de prullenbak`, { undoKey: key });
+          if (decision === "delete") showToast(t("“{title}” is now in the trash", { title: card.title }), { undoKey: key });
         } catch (e) {
           if (e instanceof AdminApiError && e.status === 409 && (e.details as { code?: string } | undefined)?.code === "version_conflict") {
             patchEntry(key, { status: "conflict", error: e.message });
@@ -213,7 +214,7 @@ export function SwipeManager() {
               /* stays flagged in the ledger */
             }
           } else {
-            patchEntry(key, { status: "failed", error: e instanceof Error ? e.message : "Opslaan mislukt." });
+            patchEntry(key, { status: "failed", error: e instanceof Error ? e.message : t("Saving failed.") });
           }
         }
       });
@@ -257,9 +258,9 @@ export function SwipeManager() {
         await reofferCard(activityId);
         setRemoved((n) => Math.max(0, n - 1));
         scheduleLight();
-        showToast("Beslissing ongedaan gemaakt");
+        showToast(t("Decision undone"));
       } catch (e) {
-        showToast(e instanceof Error ? e.message : "Ongedaan maken mislukt.", { tone: "error" });
+        showToast(e instanceof Error ? e.message : t("Undoing failed."), { tone: "error" });
       }
     },
     [patchEntry, reofferCard, scheduleLight, showToast],
@@ -267,7 +268,7 @@ export function SwipeManager() {
 
   const undoLast = useCallback(async () => {
     if (ledger.some((e) => e.status === "saving")) {
-      showToast("Even geduld: de vorige beslissing wordt nog opgeslagen…");
+      showToast(t("One moment: the previous decision is still being saved…"));
       return;
     }
     const e = ledger.find((x) => x.status === "saved" && !x.undone && x.version);
@@ -275,10 +276,10 @@ export function SwipeManager() {
     try {
       const r = await cc<{ items: { activityId: string; undoable: boolean; currentVersion: number }[] }>("/swipe/recent");
       const it = r.items.find((i) => i.undoable);
-      if (!it) return showToast("Niets om ongedaan te maken.");
+      if (!it) return showToast(t("Nothing to undo."));
       return undoActivity(it.activityId, it.currentVersion);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Ongedaan maken mislukt.", { tone: "error" });
+      showToast(err instanceof Error ? err.message : t("Undoing failed."), { tone: "error" });
     }
   }, [ledger, showToast, undoActivity]);
 
@@ -292,11 +293,11 @@ export function SwipeManager() {
   const toggleReresearch = async (card: SwipeCardData, on: boolean) => {
     try {
       await cc("/swipe/reresearch", { method: "POST", body: { activityId: card.id, expectedVersion: card.version, on } });
-      showToast(on ? "Opnieuw onderzoeken gevraagd" : "Verzoek ingetrokken");
+      showToast(on ? t("Re-research requested") : t("Request withdrawn"));
       setDetails(null);
       void loadSummary();
     } catch (e) {
-      showToast(e instanceof Error ? e.message : "Mislukt.", { tone: "error" });
+      showToast(e instanceof Error ? e.message : t("Failed."), { tone: "error" });
     }
   };
   const afterEdit = async (id: string) => {
@@ -304,9 +305,9 @@ export function SwipeManager() {
     try {
       const f = await cc<{ card: SwipeCardData }>(`/swipe/activity/${encodeURIComponent(id)}`);
       setCards((cs) => (cs.some((c) => c.id === id) ? cs.map((c) => (c.id === id ? f.card : c)) : cs));
-      showToast("Opgeslagen");
+      showToast(t("Saved"));
     } catch {
-      showToast("Opgeslagen (kaart kon niet ververst worden)");
+      showToast(t("Saved (the card could not be refreshed)"));
     }
     void loadSummary();
   };
@@ -316,7 +317,7 @@ export function SwipeManager() {
     setDetails(null);
     setNonce((x) => x + 1); // reload the list: the purged cards are gone
     void loadSummary();
-    if (n > 0) showToast(`${n} ${n === 1 ? "activiteit" : "activiteiten"} definitief verwijderd`);
+    if (n > 0) showToast(n === 1 ? t("1 activity permanently deleted") : t("{n} activities permanently deleted", { n }));
   };
 
   /* ------------------------------ keyboard ------------------------------ */
@@ -415,10 +416,10 @@ export function SwipeManager() {
   };
 
   const statusBanner = useMemo(() => {
-    if (unsaved.length) return { tone: "bg-rose-50 text-rose-800 ring-rose-300", text: `${unsaved.length} beslissing(en) NIET opgeslagen` };
-    if (saving) return { tone: "bg-amber-50 text-amber-800 ring-amber-300", text: `Opslaan… (${saving})` };
-    if (savedCount) return { tone: "bg-emerald-50 text-emerald-800 ring-emerald-300", text: `Alles opgeslagen in de database ✓ (${savedCount})` };
-    return { tone: "bg-slate-50 text-slate-600 ring-slate-200", text: "Nog geen beslissingen" };
+    if (unsaved.length) return { tone: "bg-rose-50 text-rose-800 ring-rose-300", text: t("{unsaved} decision(s) NOT saved", { unsaved: unsaved.length }) };
+    if (saving) return { tone: "bg-amber-50 text-amber-800 ring-amber-300", text: t("Saving… ({saving})", { saving }) };
+    if (savedCount) return { tone: "bg-emerald-50 text-emerald-800 ring-emerald-300", text: t("Everything saved in the database ✓ ({savedCount})", { savedCount }) };
+    return { tone: "bg-slate-50 text-slate-600 ring-slate-200", text: t("No decisions yet") };
   }, [saving, savedCount, unsaved.length]);
 
   return (
@@ -427,8 +428,8 @@ export function SwipeManager() {
         title="Swipe Manager"
         right={
           <div className="flex gap-2">
-            <Btn onClick={() => void loadSummary()} aria-label="Vernieuwen"><span aria-hidden>↻</span><span className="hidden sm:inline">Vernieuwen</span></Btn>
-            <Btn variant="primary" onClick={() => setEditor({ id: null })}>＋<span className="hidden sm:inline">&nbsp;Activiteit toevoegen</span><span className="sm:hidden">&nbsp;Toevoegen</span></Btn>
+            <Btn onClick={() => void loadSummary()} aria-label={t("Refresh")}><span aria-hidden>↻</span><span className="hidden sm:inline">{t("Refresh")}</span></Btn>
+            <Btn variant="primary" onClick={() => setEditor({ id: null })}>＋<span className="hidden sm:inline">&nbsp;{t("Add activity")}</span><span className="sm:hidden">&nbsp;{t("Add")}</span></Btn>
           </div>
         }
       />
@@ -438,12 +439,12 @@ export function SwipeManager() {
         {summary ? (
           <>
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 text-[12.5px] text-slate-700 sm:gap-x-5 sm:text-[13px]">
-              <span><b className="text-slate-900">{summary.total.toLocaleString("nl-BE")}</b> activiteiten totaal</span>
-              <span><b className="text-slate-900">{summary.unreviewed.toLocaleString("nl-BE")}</b> nog te beoordelen</span>
-              <span className="text-emerald-700"><b>{summary.keep.toLocaleString("nl-BE")}</b> behouden</span>
-              <span className="text-rose-700"><b>{summary.deleted.toLocaleString("nl-BE")}</b> in de prullenbak</span>
-              <span className="text-amber-700"><b>{summary.later.toLocaleString("nl-BE")}</b> later bekijken</span>
-              <span className="hidden text-slate-500 sm:inline">{summary.unresearched.toLocaleString("nl-BE")} nog niet onderzocht · {summary.manual.toLocaleString("nl-BE")} handmatige controle{summary.purged > 0 ? ` · ${summary.purged.toLocaleString("nl-BE")} definitief gewist` : ""}</span>
+              <span><b className="text-slate-900">{summary.total.toLocaleString(adminLocale())}</b> {t("activities in total")}</span>
+              <span><b className="text-slate-900">{summary.unreviewed.toLocaleString(adminLocale())}</b> {t("still to review")}</span>
+              <span className="text-emerald-700"><b>{summary.keep.toLocaleString(adminLocale())}</b> {t("kept")}</span>
+              <span className="text-rose-700"><b>{summary.deleted.toLocaleString(adminLocale())}</b> {t("in the trash")}</span>
+              <span className="text-amber-700"><b>{summary.later.toLocaleString(adminLocale())}</b> {t("review later")}</span>
+              <span className="hidden text-slate-500 sm:inline">{summary.unresearched.toLocaleString(adminLocale())} {t("not researched yet ·")} {summary.manual.toLocaleString(adminLocale())} {t("manual check")}{summary.purged > 0 ? t("· {v} permanently erased", { v: summary.purged.toLocaleString(adminLocale()) }) : ""}</span>
             </div>
             <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={summary.total - summary.unreviewed} aria-valuemax={summary.total}>
               <div className="bg-emerald-500 transition-all" style={{ width: `${(summary.keep / Math.max(1, summary.total)) * 100}%` }} />
@@ -452,14 +453,14 @@ export function SwipeManager() {
             </div>
           </>
         ) : (
-          <Loading label="Voortgang laden…" />
+          <Loading label={t("Loading progress…")} />
         )}
       </Panel>
 
       {/* filters: the review tabs are always visible, the rest sits behind one button */}
       <Panel className="mb-3" bodyClassName="p-2.5 sm:p-3">
         <div className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label="Beoordeling">
+        <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label={t("Review")}>
           {REVIEW_TABS.map((t) => {
             const on = filters.review === t.id;
             const n = tabCount(t.id);
@@ -472,7 +473,7 @@ export function SwipeManager() {
                 className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold transition ${on ? "bg-brand-500 text-white shadow" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}
               >
                 {t.label}
-                {n != null && <span className={`ml-1.5 text-[11px] ${on ? "text-white/80" : "text-slate-500"}`}>{n.toLocaleString("nl-BE")}</span>}
+                {n != null && <span className={`ml-1.5 text-[11px] ${on ? "text-white/80" : "text-slate-500"}`}>{n.toLocaleString(adminLocale())}</span>}
               </button>
             );
           })}
@@ -483,33 +484,33 @@ export function SwipeManager() {
         </div>
         {showFilters && (
         <div className="mt-2.5 grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-7">
-          <Select value={filters.research} onChange={(e) => set("research", e.target.value as SwipeFilters["research"])} aria-label="Onderzoek">
-            <option value="any">Onderzoek: alle</option>
-            <option value="unresearched">Nog niet onderzocht</option>
-            <option value="researched">Al onderzocht</option>
-            <option value="manual">Handmatige controle nodig</option>
+          <Select value={filters.research} onChange={(e) => set("research", e.target.value as SwipeFilters["research"])} aria-label={t("Research")}>
+            <option value="any">{t("Research: all")}</option>
+            <option value="unresearched">{t("Not researched yet")}</option>
+            <option value="researched">{t("Already researched")}</option>
+            <option value="manual">{t("Manual check needed")}</option>
           </Select>
-          <Select value={filters.visibility} onChange={(e) => set("visibility", e.target.value as SwipeFilters["visibility"])} aria-label="Zichtbaarheid">
-            <option value="active">Alleen actieve</option>
-            <option value="hidden">Alleen verborgen (audit)</option>
-            <option value="all">Actief + verborgen</option>
+          <Select value={filters.visibility} onChange={(e) => set("visibility", e.target.value as SwipeFilters["visibility"])} aria-label={t("Visibility")}>
+            <option value="active">{t("Active only")}</option>
+            <option value="hidden">{t("Hidden only (audit)")}</option>
+            <option value="all">{t("Active + hidden")}</option>
           </Select>
-          <Select value={filters.category} onChange={(e) => set("category", e.target.value)} aria-label="Categorie">
-            <option value="">Alle categorieën</option>
+          <Select value={filters.category} onChange={(e) => set("category", e.target.value)} aria-label={t("Category")}>
+            <option value="">{t("All categories")}</option>
             {summary?.categories.map((c) => (
               <option key={c.id} value={c.id}>{c.label}</option>
             ))}
           </Select>
           <div>
-            <Input list="swipe-cities" placeholder="Locatie / plaats" value={filters.city} onChange={(e) => set("city", e.target.value)} className="w-full" aria-label="Plaats" />
+            <Input list="swipe-cities" placeholder={t("Location / place")} value={filters.city} onChange={(e) => set("city", e.target.value)} className="w-full" aria-label={t("Place")} />
             <datalist id="swipe-cities">{citySugg.map((c) => <option key={c} value={c} />)}</datalist>
           </div>
           <div>
-            <Input list="swipe-orgs" placeholder="Organisatie" value={orgText} onChange={(e) => onOrgText(e.target.value)} className="w-full" aria-label="Organisatie" />
+            <Input list="swipe-orgs" placeholder={t("Organisation")} value={orgText} onChange={(e) => onOrgText(e.target.value)} className="w-full" aria-label={t("Organisation")} />
             <datalist id="swipe-orgs">{orgSugg.map((o) => <option key={o.value} value={o.label} />)}</datalist>
           </div>
           <Input placeholder="E-mailadres" value={filters.email} onChange={(e) => set("email", e.target.value)} aria-label="E-mailadres" />
-          <Input placeholder="Zoek op naam…" value={filters.q} onChange={(e) => set("q", e.target.value)} aria-label="Zoeken" />
+          <Input placeholder={t("Search by name…")} value={filters.q} onChange={(e) => set("q", e.target.value)} aria-label={t("Search")} />
         </div>
         )}
       </Panel>
@@ -517,10 +518,10 @@ export function SwipeManager() {
       {filters.review === "delete" && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-[13px] text-rose-950">
           <span>
-            🗑 <b>Prullenbak.</b> Wat je verwijdert staat hier en kan altijd hersteld worden. <b>Legen wist het definitief.</b>
+            🗑 <b>{t("Trash.")}</b> {t("What you delete is here and can always be restored.")} <b>{t("Emptying erases it for good.")}</b>
           </span>
           <Btn variant="danger" disabled={(summary?.deleted ?? 0) === 0} onClick={() => setPurge({})}>
-            Prullenbak legen…
+            {t("Empty the trash…")}
           </Btn>
         </div>
       )}
@@ -530,8 +531,8 @@ export function SwipeManager() {
         <div>
           <div className="mx-auto mb-2 flex max-w-xl items-center justify-between gap-2 text-[12px] text-slate-500">
             <span className="shrink-0">
-              {remaining != null ? <><b className="text-slate-800">{remaining.toLocaleString("nl-BE")}</b> in deze lijst</> : "…"}
-              {loadingMore && <span className="ml-2">meer laden…</span>}
+              {remaining != null ? <><b className="text-slate-800">{remaining.toLocaleString(adminLocale())}</b> {t("in this list")}</> : "…"}
+              {loadingMore && <span className="ml-2">{t("load more…")}</span>}
             </span>
             <span className={`min-w-0 truncate rounded-full px-2.5 py-1 text-[12px] font-semibold ring-1 ring-inset ${statusBanner.tone}`} role="status" aria-live="polite" title={statusBanner.text}>
               {statusBanner.text}
@@ -539,21 +540,21 @@ export function SwipeManager() {
           </div>
 
           <div className="relative mx-auto h-[clamp(340px,calc(100dvh-29.5rem),680px)] w-full max-w-xl">
-            {loading && <div className="absolute inset-0 grid place-items-center rounded-3xl bg-white ring-1 ring-slate-200"><Loading label="Activiteiten laden…" /></div>}
-            {!loading && loadErr && <div className="absolute inset-0 grid place-items-center rounded-3xl bg-white p-6 ring-1 ring-slate-200"><div className="space-y-3"><ErrorNote message={loadErr} /><Btn onClick={() => setFilters((f) => ({ ...f }))}>Opnieuw proberen</Btn></div></div>}
+            {loading && <div className="absolute inset-0 grid place-items-center rounded-3xl bg-white ring-1 ring-slate-200"><Loading label={t("Loading activities…")} /></div>}
+            {!loading && loadErr && <div className="absolute inset-0 grid place-items-center rounded-3xl bg-white p-6 ring-1 ring-slate-200"><div className="space-y-3"><ErrorNote message={loadErr} /><Btn onClick={() => setFilters((f) => ({ ...f }))}>{t("Try again")}</Btn></div></div>}
             {!loading && !loadErr && !current && !leaving && (
               <div className="absolute inset-0 grid place-items-center rounded-3xl bg-white p-8 text-center ring-1 ring-slate-200">
                 {loadingMore || next ? (
-                  <Loading label="Volgende activiteiten laden…" />
+                  <Loading label={t("Loading next activities…")} />
                 ) : (
                   <div>
                     <p className="text-4xl">🎉</p>
-                    <h3 className="mt-2 text-lg font-bold text-slate-900">Deze lijst is klaar</h3>
-                    <p className="mt-1 text-sm text-slate-500">Er zijn geen activiteiten meer voor deze filters.</p>
+                    <h3 className="mt-2 text-lg font-bold text-slate-900">{t("This list is done")}</h3>
+                    <p className="mt-1 text-sm text-slate-500">{t("There are no more activities for these filters.")}</p>
                     <div className="mt-4 flex flex-wrap justify-center gap-2">
-                      <Btn onClick={() => set("review", "later")}>Bekijk “Later bekijken”</Btn>
-                      <Btn onClick={() => set("review", "delete")}>Bekijk “Prullenbak”</Btn>
-                      <Btn onClick={() => set("review", "keep")}>Bekijk “Behouden”</Btn>
+                      <Btn onClick={() => set("review", "later")}>{t("View “Review later”")}</Btn>
+                      <Btn onClick={() => set("review", "delete")}>{t("View “Trash”")}</Btn>
+                      <Btn onClick={() => set("review", "keep")}>{t("View “Kept”")}</Btn>
                     </div>
                   </div>
                 )}
@@ -579,24 +580,24 @@ export function SwipeManager() {
 
           {/* buttons: one row of icons on a phone, icons + words from sm up */}
           <div className="mx-auto mt-3 grid max-w-xl grid-cols-5 gap-2 sm:mt-4 sm:max-w-2xl sm:grid-cols-6">
-            <ActionBtn icon="↶" label="Terug" title="Backspace" onClick={() => void undoLast()} />
-            <ActionBtn icon="🗑" label="Verwijderen" variant="danger" title="Pijl links" disabled={!current || current.deleted} onClick={() => current && decideCard(current, "delete")} />
+            <ActionBtn icon="↶" label={t("Back")} title="Backspace" onClick={() => void undoLast()} />
+            <ActionBtn icon="🗑" label={t("Delete")} variant="danger" title={t("Left arrow")} disabled={!current || current.deleted} onClick={() => current && decideCard(current, "delete")} />
             {current?.deleted ? (
-              <ActionBtn icon="🔥" label="Definitief" variant="danger" title="Definitief verwijderen" onClick={() => setPurge({ ids: [current.id] })} />
+              <ActionBtn icon="🔥" label={t("Permanently")} variant="danger" title={t("Delete permanently")} onClick={() => setPurge({ ids: [current.id] })} />
             ) : (
-              <ActionBtn icon="⏭" label="Later" title="Pijl omhoog" disabled={!current} onClick={() => current && decideCard(current, "later")} />
+              <ActionBtn icon="⏭" label="Later" title={t("Up arrow")} disabled={!current} onClick={() => current && decideCard(current, "later")} />
             )}
-            <ActionBtn icon={current?.deleted ? "↩" : "✓"} label={current?.deleted ? "Herstellen" : "Bewaren"} variant="primary" title="Pijl rechts" disabled={!current} onClick={() => current && decideCard(current, "keep")} />
+            <ActionBtn icon={current?.deleted ? "↩" : "✓"} label={current?.deleted ? t("Reinstate") : t("Keep")} variant="primary" title={t("Right arrow")} disabled={!current} onClick={() => current && decideCard(current, "keep")} />
             <ActionBtn icon="ⓘ" label="Details" title="i" disabled={!current} onClick={() => current && setDetails(current.id)} />
-            <ActionBtn icon="✎" label="Bewerken" title="e" disabled={!current} hideOnPhone onClick={() => current && setEditor({ id: current.id })} />
+            <ActionBtn icon="✎" label={t("Edit")} title="e" disabled={!current} hideOnPhone onClick={() => current && setEditor({ id: current.id })} />
           </div>
-          <p className="mx-auto mt-2 hidden max-w-2xl text-center text-[11.5px] text-slate-400 sm:block">← verwijderen · → behouden · ↑ later · Backspace terug · i details · e bewerken</p>
+          <p className="mx-auto mt-2 hidden max-w-2xl text-center text-[11.5px] text-slate-400 sm:block">{t("← delete · → keep · ↑ later · Backspace back · i details · e edit")}</p>
         </div>
 
         {/* -------------------------------- ledger ------------------------------- */}
-        <Panel title="Laatste beslissingen" subtitle="Elke beslissing blijft hier staan tot de server ze bevestigd heeft." bodyClassName="p-0">
+        <Panel title={t("Latest decisions")} subtitle={t("Every decision stays here until the server has confirmed it.")} bodyClassName="p-0">
           {ledger.length === 0 ? (
-            <p className="p-4 text-[13px] text-slate-500">Nog niets beslist. Je beslissingen worden meteen opgeslagen in de centrale database.</p>
+            <p className="p-4 text-[13px] text-slate-500">{t("Nothing decided yet. Your decisions are saved straight away in the central database.")}</p>
           ) : (
             <ul className="max-h-[560px] divide-y divide-slate-100 overflow-y-auto">
               {ledger.slice(0, 40).map((e) => (
@@ -605,19 +606,19 @@ export function SwipeManager() {
                   <div className="min-w-0 flex-1">
                     <p className={`truncate font-medium ${e.undone ? "text-slate-400 line-through" : "text-slate-800"}`}>{e.title}</p>
                     <p className="text-[11.5px] text-slate-500">
-                      {e.decision === "keep" ? (e.card.deleted ? "hersteld" : "behouden") : e.decision === "delete" ? "naar de prullenbak" : "later bekijken"}
+                      {e.decision === "keep" ? (e.card.deleted ? "hersteld" : "behouden") : e.decision === "delete" ? t("to the trash") : t("review later")}
                       {" · "}
-                      {e.status === "saving" && <span className="text-amber-700">opslaan…</span>}
-                      {e.status === "saved" && !e.undone && <span className="text-emerald-700">opgeslagen ✓</span>}
-                      {e.undone && <span>ongedaan gemaakt</span>}
-                      {e.status === "failed" && <span className="font-semibold text-rose-700">NIET opgeslagen</span>}
-                      {e.status === "conflict" && <span className="font-semibold text-rose-700">niet toegepast: elders gewijzigd</span>}
+                      {e.status === "saving" && <span className="text-amber-700">{t("saving…")}</span>}
+                      {e.status === "saved" && !e.undone && <span className="text-emerald-700">{t("saved ✓")}</span>}
+                      {e.undone && <span>{t("undone")}</span>}
+                      {e.status === "failed" && <span className="font-semibold text-rose-700">{t("NOT saved")}</span>}
+                      {e.status === "conflict" && <span className="font-semibold text-rose-700">{t("not applied: changed elsewhere")}</span>}
                     </p>
                     {(e.status === "failed" || e.status === "conflict") && e.error && <p className="mt-0.5 text-[11.5px] text-rose-700">{e.error}</p>}
                   </div>
                   <div className="flex shrink-0 gap-1">
-                    {e.status === "failed" && <Btn variant="danger" onClick={() => retry(e)} className="px-2 py-1 text-xs">Opnieuw</Btn>}
-                    {(e.status === "failed" || e.status === "conflict") && <Btn variant="ghost" onClick={() => dismiss(e.key)} className="px-2 py-1 text-xs" aria-label="Verbergen">✕</Btn>}
+                    {e.status === "failed" && <Btn variant="danger" onClick={() => retry(e)} className="px-2 py-1 text-xs">{t("Again")}</Btn>}
+                    {(e.status === "failed" || e.status === "conflict") && <Btn variant="ghost" onClick={() => dismiss(e.key)} className="px-2 py-1 text-xs" aria-label={t("Hide")}>✕</Btn>}
                     {e.status === "saved" && !e.undone && e.version && (
                       <Btn variant="ghost" onClick={() => void undoActivity(e.activityId, e.version!, e.key)} className="px-2 py-1 text-xs">↶</Btn>
                     )}
@@ -627,7 +628,7 @@ export function SwipeManager() {
             </ul>
           )}
           <div className="border-t border-slate-100 px-3 py-2 text-[11.5px] text-slate-500">
-            <Badge tone="blue">Tip</Badge> Behouden is jouw keuze, niet de technische verificatie. Wat in de prullenbak staat verdwijnt overal en wordt door geen enkel proces teruggezet. Pas "Prullenbak legen" wist het definitief.
+            <Badge tone="blue">Tip</Badge> {t("Keeping is your choice, not the technical verification. What is in the trash disappears everywhere and is not put back by any process. Only \"Empty the trash\" erases it for good.")}
           </div>
         </Panel>
       </div>
@@ -640,7 +641,7 @@ export function SwipeManager() {
             const e = ledger.find((x) => x.key === toast.undoKey);
             return e?.version && !e.undone ? (
               <button className="rounded-md bg-white/15 px-2.5 py-1 font-semibold hover:bg-white/25" onClick={() => { setToast(null); void undoActivity(e.activityId, e.version!, e.key); }}>
-                Ongedaan maken
+                {t("Undo")}
               </button>
             ) : null;
           })()}

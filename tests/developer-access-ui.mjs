@@ -137,6 +137,14 @@ async function main() {
   await api(ownerJar, "POST", "/api/admin/auth/mfa/enroll/confirm", { code: totp(r.data.secret) });
 
   const browser = await chromium.launch();
+
+  // these checks read the admin in Dutch; English is the default, so ask for Dutch in every page this browser opens
+  const _newContext = browser.newContext.bind(browser);
+  browser.newContext = async (opts) => {
+    const c = await _newContext(opts);
+    await c.addInitScript(() => { if (localStorage.getItem("vibin.admin.lang") === null) localStorage.setItem("vibin.admin.lang", "nl"); });
+    return c;
+  };
   const cookiesFor = (jar) => [...jar].map(([name, value]) => ({ name, value, url: BASE }));
 
   /* ------------------------------- owner: Team ------------------------------ */
@@ -150,10 +158,10 @@ async function main() {
   await op.goto(`${BASE}/admin/team`);
   await op.getByRole("heading", { name: "Team / Developers" }).waitFor();
   ok("Team page opens for the owner", true);
-  ok("owner is listed and can't be edited", (await op.getByText("Owner", { exact: true }).count()) > 0 && (await op.getByRole("button", { name: "Remove" }).count()) === 0);
+  ok("owner is listed and can't be edited", (await op.getByText("Eigenaar", { exact: true }).count()) > 0 && (await op.getByRole("button", { name: "Verwijderen" }).count()) === 0);
   await op.getByPlaceholder("developer@example.com").fill("dev.ui@test.local");
-  ok("files:edit and manage-developers start unticked", !(await op.getByLabel(/Files: edit/).isChecked()) && !(await op.getByLabel(/Manage developers/).isChecked()));
-  await op.getByRole("button", { name: "Create invite link" }).click();
+  ok("files:edit and manage-developers start unticked", !(await op.getByLabel(/Bestanden: aanpassen/).isChecked()) && !(await op.getByLabel(/Developers beheren/).isChecked()));
+  await op.getByRole("button", { name: "Uitnodigingslink maken" }).click();
   const linkEl = op.locator("code", { hasText: "/admin/invite#" });
   await linkEl.waitFor();
   const link = (await linkEl.innerText()).trim();
@@ -167,28 +175,28 @@ async function main() {
   const dp = await dctx.newPage();
   dp.on("pageerror", (e) => errors.push(e.message));
   await dp.goto(link);
-  await dp.getByRole("heading", { name: "Join the VIBIN team" }).waitFor();
+  await dp.getByRole("heading", { name: "Word lid van het VIBIN-team" }).waitFor();
   ok("invitation page shows the invited address", (await dp.getByText("dev.ui@test.local").count()) > 0);
-  await dp.getByLabel("Your name").fill("Dev UI");
-  await dp.getByLabel("Choose a password").fill("correct-horse-battery-1");
+  await dp.getByLabel("Je naam").fill("Dev UI");
+  await dp.getByLabel("Kies een wachtwoord").fill("correct-horse-battery-1");
   await dp.screenshot({ path: path.join(SHOTS, "invite.png") });
-  await dp.getByRole("button", { name: "Accept and continue" }).click();
-  await dp.getByText("Enrol two-factor").waitFor();
+  await dp.getByRole("button", { name: "Accepteren en verder" }).click();
+  await dp.getByText("Tweestapsverificatie instellen").waitFor();
   ok("after accepting, the authenticator step follows", true);
   const secret = (await dp.locator("code").first().innerText()).trim();
   await dp.getByPlaceholder("123456").fill(totp(secret));
-  await dp.getByRole("button", { name: "Confirm" }).click();
-  await dp.getByText("Two-factor enabled").waitFor();
-  await dp.getByRole("button", { name: "I've saved them" }).click();
+  await dp.getByRole("button", { name: "Bevestigen" }).click();
+  await dp.getByText("Tweestapsverificatie aan").waitFor();
+  await dp.getByRole("button", { name: "Ik heb ze bewaard" }).click();
   await dp.getByRole("heading", { name: /Welkom, Dev UI/ }).waitFor();
   ok("developer lands on their own dashboard", true);
   const nav = (await dp.locator("aside").innerText()).replace(/\s+/g, " ");
   const homeTabs = await dp.locator("[data-home-sections]").innerText();
   ok("sidebar shows only permitted areas", /Bestanden/.test(nav) && /Activiteiten/.test(nav) && !/Gebruikers/.test(nav) && !/Systeem/.test(nav) && !/Cijfers/.test(nav) && !/Gegevens en back-ups/.test(nav) && !/Aanmeldingen/.test(nav), nav);
-  ok("…and the Home buttons list only the permitted pages (no Users, Settings, Credential vault, Outreach, Team, Swipe, File access)", /Project files/.test(homeTabs) && /Activities/.test(homeTabs) && !/Users/.test(homeTabs) && !/Settings/.test(homeTabs) && !/Credential vault/.test(homeTabs) && !/Outreach/.test(homeTabs) && !/Team \/ Developers/.test(homeTabs) && !/Swipe/.test(homeTabs) && !/File access/.test(homeTabs), homeTabs);
+  ok("…and the Home buttons list only the permitted pages (no Users, Settings, Credential vault, Outreach, Team, Swipe, File access)", /Project files/.test(homeTabs) && /Activiteiten/.test(homeTabs) && !/Gebruikers/.test(homeTabs) && !/Instellingen/.test(homeTabs) && !/Kluis/.test(homeTabs) && !/Outreach/.test(homeTabs) && !/Team \/ Developers/.test(homeTabs) && !/Swipe/.test(homeTabs) && !/Bestandstoegang/.test(homeTabs), homeTabs);
   await dp.screenshot({ path: path.join(SHOTS, "dev-dashboard.png") });
   await dp.goto(`${BASE}/admin/users`);
-  await dp.getByText("No access").waitFor();
+  await dp.getByText("Geen toegang").waitFor();
   ok("typing an owner-only address shows 'No access'", true);
   const apiBlocked = await dp.evaluate(async () => (await fetch("/api/admin/cc/users")).status);
   ok("…and the API itself says 403", apiBlocked === 403, apiBlocked);
@@ -216,7 +224,7 @@ async function main() {
   ok("a file opens in the editor, in the same page (the list is replaced, the folder tree stays)", (await dp.locator(".cm-content").innerText()).includes("Home") && (await folderTree(dp).count()) === 1);
   ok("the path above the editor shows where the file is", (await dp.getByRole("navigation", { name: "Waar je bent" }).innerText()).replace(/\s+/g, " ").includes("src client pages Home.tsx"));
   ok("read-only: no Opslaan button, an 'Alleen lezen' badge", (await dp.getByRole("button", { name: "Opslaan", exact: true }).count()) === 0 && (await dp.getByText("Alleen lezen", { exact: true }).count()) > 0);
-  ok("the toolbar says who may change the file", (await dp.getByText("Editable by: Owner + administrators + developers").count()) > 0);
+  ok("the toolbar says who may change the file", (await dp.getByText("Aan te passen door: Eigenaar + beheerders + developers").count()) > 0);
   await dp.getByRole("button", { name: "Terug naar de map" }).click();
   await fileRow(dp, "Home.tsx").waitFor();
   ok("'Terug naar de map' brings back the list, with the file still selected", (await fileRow(dp, "Home.tsx").getAttribute("aria-pressed")) === "true");
@@ -225,7 +233,7 @@ async function main() {
   ok("selecting a file shows its details on the right (kind, size, who may change it, can I change it)", (await dp.getByText("Mag jij dit aanpassen?").count()) === 1 && (await dp.getByText("Nee, alleen bekijken").count()) === 1 && (await dp.getByText("src/client/pages/Home.tsx").count()) >= 1);
   await dp.screenshot({ path: path.join(SHOTS, "files-folder-desktop.png") });
   await dp.goto(`${BASE}/admin/file-access`);
-  await dp.getByText("No access").waitFor();
+  await dp.getByText("Geen toegang").waitFor();
   ok("the File access page is closed to a developer ('No access')", true);
   const accessBlocked = await dp.evaluate(async () => (await fetch("/api/admin/cc/files/access")).status);
   ok("…and so is its API (403)", accessBlocked === 403, accessBlocked);
@@ -309,11 +317,11 @@ async function main() {
   /* ------------------------------ documents page ---------------------------- */
   console.log("\n[6b] Documents (letters, contracts, policies)");
   await op.goto(`${BASE}/admin/documents`);
-  await op.getByRole("heading", { name: "Documents", exact: true }).waitFor();
+  await op.getByRole("heading", { name: "Documenten", exact: true }).waitFor();
   await folderTree(op).getByRole("button", { name: "contracts", exact: true }).waitFor();
   const sidebar = await op.getByRole("navigation", { name: "Onderdelen van Bestanden" }).innerText();
-  ok("the Bestanden tabs have a Documents entry next to the project files (the code File Manager)", /Documents/.test(sidebar) && /Project files/.test(sidebar), sidebar);
-  ok("the tree starts at the Documents folder (not the whole project)", (await folderTree(op).getByRole("button", { name: "letters", exact: true }).count()) > 0 && (await folderTree(op).getByRole("button", { name: "src", exact: true }).count()) === 0 && (await folderTree(op).getByRole("button", { name: "Documents", exact: true }).count()) === 1);
+  ok("the Bestanden tabs have a Documents entry next to the project files (the code File Manager)", /Documenten/.test(sidebar) && /Project files/.test(sidebar), sidebar);
+  ok("the tree starts at the Documents folder (not the whole project)", (await folderTree(op).getByRole("button", { name: "letters", exact: true }).count()) > 0 && (await folderTree(op).getByRole("button", { name: "src", exact: true }).count()) === 0 && (await folderTree(op).getByRole("button", { name: "Documenten", exact: true }).count()) === 1);
   await goFolder(op, "contracts");
   await openFromList(op, "partner.md");
   await op.locator(".cm-content").waitFor();
@@ -340,7 +348,7 @@ async function main() {
   await op.getByRole("list", { name: "Inhoud van de map" }).getByRole("listitem").first().waitFor();
   await op.screenshot({ path: path.join(SHOTS, "documents-folder-desktop.png") });
   await mp.goto(`${BASE}/admin/documents`);
-  await mp.getByRole("heading", { name: "Documents", exact: true }).waitFor();
+  await mp.getByRole("heading", { name: "Documenten", exact: true }).waitFor();
   ok("the Documents page fits a phone", await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await mp.screenshot({ path: path.join(SHOTS, "documents-phone.png") });
 
@@ -353,9 +361,9 @@ async function main() {
     await d.accept();
   });
   const ownerNav = await op.getByRole("navigation", { name: "Onderdelen van Bestanden" }).innerText();
-  ok("the owner's Bestanden tabs have File access next to File Manager and Documents", /File access/.test(ownerNav) && /Documents/.test(ownerNav) && /Project files/.test(ownerNav), ownerNav);
+  ok("the owner's Bestanden tabs have File access next to File Manager and Documents", /Bestandstoegang/.test(ownerNav) && /Documenten/.test(ownerNav) && /Project files/.test(ownerNav), ownerNav);
   await op.goto(`${BASE}/admin/file-access`);
-  await op.getByRole("heading", { name: "File access" }).waitFor();
+  await op.getByRole("heading", { name: "Bestandstoegang" }).waitFor();
   await op.getByText("Vergrendeld: alleen ik").first().waitFor();
   ok("the three levels are explained in plain Dutch", (await op.getByText("Alleen ik (eigenaar)").count()) > 0 && (await op.getByText("Ik + beheerders", { exact: true }).count()) > 0 && (await op.getByText("Ik + beheerders + developers", { exact: true }).count()) > 0);
   ok("locked areas show a lock instead of a selector", (await op.getByText("Vergrendeld: alleen ik").count()) >= 40 && (await op.getByLabel("Wie mag openen: src/worker/", { exact: true }).count()) === 0);
@@ -407,7 +415,7 @@ async function main() {
   ok("'Alles terugzetten naar standaard' + save clears every own rule", ac.data.custom.length === 0, ac.data.custom);
 
   await mp.goto(`${BASE}/admin/file-access`);
-  await mp.getByRole("heading", { name: "File access" }).waitFor();
+  await mp.getByRole("heading", { name: "Bestandstoegang" }).waitFor();
   await mp.getByText("Vergrendeld: alleen ik").first().waitFor();
   ok("the File access page fits a phone (no sideways page scroll)", await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await sleep(900); // let the page's fade-in finish before taking the picture
@@ -422,18 +430,18 @@ async function main() {
   /* ------------------------------ roles in Users ---------------------------- */
   console.log("\n[7] owner → Users → Role & access");
   await op.goto(`${BASE}/admin/users`);
-  await op.getByRole("heading", { name: "Users" }).waitFor();
-  await op.getByLabel("Filter by role").selectOption("staff");
+  await op.getByRole("heading", { name: "Gebruikers" }).waitFor();
+  await op.getByLabel("Filter op rol").selectOption("staff");
   await op.getByRole("link", { name: "Dev UI" }).waitFor();
-  ok("role filter 'Team' lists the owner and Dev UI with role badges", (await op.getByText("Developer", { exact: true }).count()) > 0 && (await op.getByText("Owner", { exact: true }).count()) > 0);
+  ok("role filter 'Team' lists the owner and Dev UI with role badges", (await op.getByText("Developer", { exact: true }).count()) > 0 && (await op.getByText("Eigenaar", { exact: true }).count()) > 0);
   await op.screenshot({ path: path.join(SHOTS, "users-roles.png") });
   await op.getByRole("link", { name: "Dev UI" }).click();
-  await op.getByText("Role & access", { exact: true }).waitFor();
+  await op.getByText("Rol en toegang", { exact: true }).waitFor();
   ok("the account page has a Role & access panel set to Developer", (await op.locator("#role-select").inputValue()) === "developer");
-  ok("…with their permissions ticked (view yes, edit no)", (await op.getByLabel(/Files: view/).isChecked()) && !(await op.getByLabel(/Files: edit/).isChecked()));
+  ok("…with their permissions ticked (view yes, edit no)", (await op.getByLabel(/Bestanden: bekijken/).isChecked()) && !(await op.getByLabel(/Bestanden: aanpassen/).isChecked()));
   await op.locator("#role-select").selectOption("admin");
-  await op.getByRole("button", { name: "Save role" }).click();
-  await op.getByText(/Saved\. dev\.ui@test\.local can sign in at \/admin/).waitFor();
+  await op.getByRole("button", { name: "Rol opslaan" }).click();
+  await op.getByText(/Opgeslagen\. dev\.ui@test\.local kan inloggen op \/admin/).waitFor();
   ok("changing the role to Admin saves and explains how they sign in", true);
   const appears = async (loc) => {
     try {
@@ -443,7 +451,7 @@ async function main() {
       return false;
     }
   };
-  ok("the Role row now says Admin (page reloaded)", await appears(op.locator("dl").getByText("Admin", { exact: true })));
+  ok("the Role row now says Admin (page reloaded)", await appears(op.locator("dl").getByText("Beheerder", { exact: true })));
   await op.screenshot({ path: path.join(SHOTS, "user-role-panel.png"), fullPage: true });
   // an account with a role finds the admin panel from the normal site (Profile page). A fresh database is in
   // "binnenkort" mode, so open the site first (the Worker caches that setting for ~15 s).
@@ -491,11 +499,11 @@ async function main() {
   op.removeAllListeners("dialog");
   op.on("dialog", (d) => void d.accept());
   await op.locator("#role-select").selectOption("user");
-  ok("choosing User hides the permission list", (await op.getByText("What they can open").count()) === 0);
-  await op.getByRole("button", { name: "Save role" }).click();
-  await op.getByText("Role removed. Their admin sessions were ended.").waitFor();
+  ok("choosing User hides the permission list", (await op.getByText("Wat ze kunnen openen").count()) === 0);
+  await op.getByRole("button", { name: "Rol opslaan" }).click();
+  await op.getByText("Rol ingetrokken. Hun beheersessies zijn beëindigd.").waitFor();
   ok("taking the role away works", true);
-  ok("…and the account is a plain user again", await appears(op.locator("dl").getByText("User", { exact: true })));
+  ok("…and the account is a plain user again", await appears(op.locator("dl").getByText("Gebruiker", { exact: true })));
   ok("a plain user sees no admin-panel link", (await profileLinks("dev.ui@test.local", "correct-horse-battery-1")) === 0);
   await op.goto(`${BASE}/admin/users?role=staff`);
   await op.getByText("owner@test.local").first().waitFor();
@@ -503,7 +511,7 @@ async function main() {
 
   const listed = await api(ownerJar, "GET", "/api/admin/cc/users?q=dev.ui%40test.local");
   await mp.goto(`${BASE}/admin/users/${listed.data.rows[0].id}`);
-  await mp.getByText("Role & access", { exact: true }).waitFor();
+  await mp.getByText("Rol en toegang", { exact: true }).waitFor();
   ok("the role panel fits a phone", await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await mp.screenshot({ path: path.join(SHOTS, "user-role-phone.png"), fullPage: true });
 

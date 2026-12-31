@@ -21,6 +21,7 @@ import {
   fmtNum,
 } from "../ui";
 
+import { t, word } from "../i18n";
 interface Row {
   id: string;
   name: string;
@@ -109,7 +110,7 @@ export function Groups() {
     setBusyId(id);
     try {
       await cc(`/groups/${id}`, { method: "DELETE" });
-      setNote("Group archived.");
+      setNote(t("Group archived."));
       reload();
     } finally {
       setBusyId(null);
@@ -119,7 +120,7 @@ export function Groups() {
     setBusyId(id);
     try {
       await cc(`/groups/${id}/restore`, { method: "POST" });
-      setNote("Group restored.");
+      setNote(t("Group restored."));
       reload();
     } finally {
       setBusyId(null);
@@ -133,8 +134,8 @@ export function Groups() {
         body: { ids: [...selected] },
       });
       setNote(
-        `Archived ${r.archived} group${r.archived === 1 ? "" : "s"}` +
-          (r.skipped ? `, skipped ${r.skipped} (already archived).` : "."),
+        (r.archived === 1 ? t("Archived 1 group") : t("Archived {archived} groups", { archived: r.archived })) +
+          (r.skipped ? t(", skipped {skipped} (already archived).", { skipped: r.skipped }) : "."),
       );
       setSelected(new Set());
       setConfirmBulk(false);
@@ -165,12 +166,12 @@ export function Groups() {
             .filter(Boolean),
         },
       });
-      setNote(`Group "${form.name.trim()}" created.`);
+      setNote(t("Group \"{trim}\" created.", { trim: form.name.trim() }));
       setForm({ name: "", creatorEmail: "", memberEmails: "" });
       setCreateOpen(false);
       reload();
     } catch (e) {
-      setCreateErr(e instanceof Error ? e.message : "Failed to create group.");
+      setCreateErr(e instanceof Error ? e.message : t("Failed to create group."));
     } finally {
       setCreateBusy(false);
     }
@@ -197,10 +198,10 @@ export function Groups() {
   return (
     <>
       <PageTitle
-        title="Groups"
+        title={t("Groups")}
         right={
           <Btn variant="primary" onClick={() => setCreateOpen((v) => !v)}>
-            + New group
+            {t("+ New group")}
           </Btn>
         }
       />
@@ -212,18 +213,18 @@ export function Groups() {
 
       {createOpen && (
         <Panel bodyClassName="p-4">
-          <h3 className="mb-3 text-sm font-bold text-slate-800">Create group</h3>
+          <h3 className="mb-3 text-sm font-bold text-slate-800">{t("Create group")}</h3>
           <div className="grid max-w-xl gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <Field label="Group name">
+              <Field label={t("Group name")}>
                 <Input
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Friday crew"
+                  placeholder={t("Friday crew")}
                 />
               </Field>
             </div>
-            <Field label="Creator email">
+            <Field label={t("Creator email")}>
               <Input
                 type="email"
                 value={form.creatorEmail}
@@ -231,11 +232,11 @@ export function Groups() {
                 placeholder="creator@example.com"
               />
             </Field>
-            <Field label="Other members (comma-separated emails, optional)">
+            <Field label={t("Other members (comma-separated emails, optional)")}>
               <Input
                 value={form.memberEmails}
                 onChange={(e) => setForm({ ...form, memberEmails: e.target.value })}
-                placeholder="a@example.com, b@example.com"
+                placeholder={t("a@example.com, b@example.com")}
               />
             </Field>
           </div>
@@ -247,10 +248,10 @@ export function Groups() {
               disabled={!form.name.trim() || !form.creatorEmail.trim()}
               onClick={createGroup}
             >
-              Create group
+              {t("Create group")}
             </Btn>
             <Btn variant="ghost" onClick={() => setCreateOpen(false)}>
-              Cancel
+              {t("Cancel")}
             </Btn>
           </div>
         </Panel>
@@ -260,7 +261,7 @@ export function Groups() {
         right={
           <div className="flex flex-wrap items-center gap-2">
             <Input
-              placeholder="name or id…"
+              placeholder={t("name or id…")}
               value={qInput}
               onChange={(e) => {
                 setQInput(e.target.value);
@@ -269,12 +270,12 @@ export function Groups() {
               className="w-56"
             />
             <Select value={status} onChange={(e) => setParam("status", e.target.value)}>
-              <option value="">All statuses</option>
-              <option value="configuring">Configuring</option>
-              <option value="swiping">Swiping</option>
-              <option value="date_matching">Date matching</option>
-              <option value="planned">Planned</option>
-              <option value="archived">Archived</option>
+              <option value="">{t("All statuses")}</option>
+              <option value="configuring">{t("Configuring")}</option>
+              <option value="swiping">{t("Swiping")}</option>
+              <option value="date_matching">{t("Date matching")}</option>
+              <option value="planned">{t("Planned")}</option>
+              <option value="archived">{t("Archived")}</option>
             </Select>
           </div>
         }
@@ -286,27 +287,25 @@ export function Groups() {
         {selected.size > 0 && (
           <div className="border-b border-slate-200 bg-slate-50 p-3">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-[13px] font-medium text-slate-700">{selected.size} selected</span>
+              <span className="text-[13px] font-medium text-slate-700">{selected.size} {t("selected")}</span>
               <Btn variant="ghost" className="!py-1 !text-xs" onClick={() => setSelected(new Set())}>
-                Clear
+                {t("Clear")}
               </Btn>
               <Btn variant="danger" className="!py-1" onClick={() => setConfirmBulk((v) => !v)}>
-                Archive selected…
+                {t("Archive selected…")}
               </Btn>
             </div>
             {confirmBulk && (
               <div className="mt-3 rounded-md border border-rose-200 bg-rose-50 p-3">
                 <p className="text-[13px] text-rose-800">
-                  Archive <strong>{selected.size}</strong> group{selected.size === 1 ? "" : "s"}?
-                  Members, votes, matches and plans are kept — archived groups just stop showing as
-                  active. This can be undone per-group afterwards.
+                  {t("Archive")} <strong>{selected.size}</strong> {t("group")}{selected.size === 1 ? "" : "s"}{t("? Members, votes, matches and plans are kept — archived groups just stop showing as active. This can be undone per-group afterwards.")}
                 </p>
                 <div className="mt-2 flex gap-2">
                   <Btn variant="ghost" onClick={() => setConfirmBulk(false)}>
-                    Cancel
+                    {t("Cancel")}
                   </Btn>
                   <Btn variant="danger" loading={bulkBusy} onClick={bulkArchive}>
-                    Archive {selected.size}
+                    {t("Archive")} {selected.size}
                   </Btn>
                 </div>
               </div>
@@ -324,15 +323,15 @@ export function Groups() {
                       type="checkbox"
                       checked={allSelected}
                       onChange={toggleAll}
-                      aria-label="Select all on page"
+                      aria-label={t("Select all on page")}
                     />
                   </Th>
                   {th("name", "Group")}
-                  <Th>Status</Th>
-                  <Th>Creator</Th>
+                  <Th>{t("Status")}</Th>
+                  <Th>{t("Creator")}</Th>
                   {th("members", "Members")}
-                  <Th>Matches</Th>
-                  <Th>Plans</Th>
+                  <Th>{t("Matches")}</Th>
+                  <Th>{t("Plans")}</Th>
                   {th("created", "Created")}
                   <Th />
                 </tr>
@@ -340,7 +339,7 @@ export function Groups() {
               <tbody>
                 {rows.length === 0 && (
                   <tr>
-                    <Td className="py-6 text-center text-slate-400">No groups match.</Td>
+                    <Td className="py-6 text-center text-slate-400">{t("No groups match.")}</Td>
                   </tr>
                 )}
                 {rows.map((g) => (
@@ -351,7 +350,7 @@ export function Groups() {
                         checked={selected.has(g.id)}
                         disabled={g.status === "archived"}
                         onChange={() => toggle(g.id)}
-                        aria-label={`Select ${g.name}`}
+                        aria-label={t("Select {name}", { name: g.name })}
                       />
                     </Td>
                     <Td>
@@ -361,7 +360,7 @@ export function Groups() {
                       <div className="font-mono text-[11px] text-slate-400">{g.id}</div>
                     </Td>
                     <Td>
-                      <Badge tone={(STATUS_TONE[g.status] ?? "slate") as never}>{g.status}</Badge>
+                      <Badge tone={(STATUS_TONE[g.status] ?? "slate") as never}>{word(g.status)}</Badge>
                     </Td>
                     <Td className="text-xs text-slate-600">{g.creatorName || "—"}</Td>
                     <Td>{fmtNum(g.memberCount)}</Td>
@@ -376,7 +375,7 @@ export function Groups() {
                           loading={busyId === g.id}
                           onClick={() => restore(g.id)}
                         >
-                          Restore
+                          {t("Restore")}
                         </Btn>
                       ) : (
                         <Btn
@@ -385,7 +384,7 @@ export function Groups() {
                           loading={busyId === g.id}
                           onClick={() => archive(g.id)}
                         >
-                          Archive
+                          {t("Archive")}
                         </Btn>
                       )}
                     </Td>

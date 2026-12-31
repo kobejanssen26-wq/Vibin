@@ -8,7 +8,7 @@ import type { Area, TreeNode } from "./types";
 import { useFolderTree } from "./useFolderTree";
 import { t } from "../i18n";
 
-export const errText = (e: unknown): string => (e instanceof AdminApiError || e instanceof Error ? e.message : "Er ging iets mis. Probeer het opnieuw.");
+export const errText = (e: unknown): string => (e instanceof AdminApiError || e instanceof Error ? e.message : t("Something went wrong. Please try again."));
 
 /** One look for every popup of the File Manager: bottom sheet on a phone, card on a computer; the close button never scrolls away. */
 export function Dialog({
@@ -238,14 +238,14 @@ export function MoveDialog({
             {t("Cancel")}
           </Btn>
           <Btn type="button" variant="primary" loading={busy} disabled={!target || target === currentFolderId} onClick={() => void submit()}>
-            Hierheen verplaatsen
+            {t("Move here")}
           </Btn>
         </>
       }
     >
       <p className="mb-2 text-xs text-slate-500">
-        Kies de map waar het naartoe moet. {isOwner ? "Als eigenaar mag je overal heen." : "Je kunt alleen naar mappen met dezelfde toegang (anders zouden andere mensen het ineens wel of niet meer zien)."}
-        {companyId ? " Bestanden van een bedrijf blijven binnen het dossier van dat bedrijf." : ""}
+        {t("Choose the folder it should go to.")} {isOwner ? t("As the owner you can go anywhere.") : t("You can only go to folders with the same access (otherwise other people would suddenly see it or no longer see it).")}
+        {companyId ? t("A company's files stay within that company's file.") : ""}
       </p>
       <div className="max-h-[50dvh] overflow-y-auto rounded-md border border-slate-200 p-1">
         <FolderTree

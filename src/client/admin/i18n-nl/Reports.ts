@@ -1,0 +1,21 @@
+/** Dutch for pages/Reports.tsx: English text -> Dutch (made with scripts/i18n). */
+export const nl: Record<string, string> = {
+  "Reports": "Meldingen",
+  "All statuses": "Alle statussen",
+  "Open": "Openen",
+  "Under review": "In behandeling",
+  "Resolved": "Opgelost",
+  "Dismissed": "Afgewezen",
+  "All types": "Alle soorten",
+  "Activity": "Activiteit",
+  "Group": "Groep",
+  "Member": "Lid",
+  "Message": "Melding",
+  "How was it? sentence": "Zin van “Hoe was het?”",
+  "Reported": "Gemeld",
+  "Reason": "Reden",
+  "Status": "Status",
+  "Reporter": "Melder",
+  "Created": "Aangemaakt",
+  "No reports match.": "Geen meldingen gevonden.",
+};

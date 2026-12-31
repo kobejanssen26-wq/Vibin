@@ -2,6 +2,7 @@ import { Icon } from "./icons";
 import { AREA_LABEL, type TreeNode } from "./types";
 import type { useFolderTree } from "./useFolderTree";
 
+import { t } from "../i18n";
 type Tree = ReturnType<typeof useFolderTree>;
 
 /**
@@ -22,7 +23,7 @@ export function FolderTree({
   className?: string;
 }) {
   if (tree.error) return <p className="p-3 text-xs text-rose-600">{tree.error}</p>;
-  if (!tree.rootId) return <p className="p-3 text-xs text-slate-500">Mappen laden…</p>;
+  if (!tree.rootId) return <p className="p-3 text-xs text-slate-500">{t("Loading folders…")}</p>;
   const root = tree.nodes.get(tree.rootId);
   if (!root) return null;
 
@@ -40,7 +41,7 @@ export function FolderTree({
             <button
               type="button"
               onClick={() => void tree.toggle(n.id)}
-              aria-label={open ? `Klap ${n.name} dicht` : `Klap ${n.name} open`}
+              aria-label={open ? t("Collapse {name}", { name: n.name }) : t("Expand {name}", { name: n.name })}
               aria-expanded={open}
               className="grid h-8 w-7 shrink-0 place-items-center rounded-md text-slate-400 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
             >
@@ -68,7 +69,7 @@ export function FolderTree({
   };
 
   return (
-    <nav aria-label="Mappen" className={className}>
+    <nav aria-label={t("Folders")} className={className}>
       <ul>{row(root, 0)}</ul>
     </nav>
   );

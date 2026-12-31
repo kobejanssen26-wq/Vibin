@@ -1,4 +1,5 @@
 import { PERMISSION_AREAS } from "@shared/constants";
+import { tr } from "../i18n";
 
 export interface Perm {
   key: string;
@@ -52,8 +53,8 @@ export function PermPicker({
               onChange={() => toggle(p.key)}
             />
             <span>
-              <span className="font-medium text-slate-800">{p.label}</span>
-              <span className="block text-xs text-slate-500">{p.description}</span>
+              <span className="font-medium text-slate-800">{tr(p.label)}</span>
+              <span className="block text-xs text-slate-500">{tr(p.description)}</span>
             </span>
           </label>
         );

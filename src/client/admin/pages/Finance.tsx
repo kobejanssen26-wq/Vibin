@@ -4,6 +4,7 @@ import { day, eur } from "../partners/types";
 import { useResource } from "../lib";
 import { Badge, ErrorNote, Loading, PageTitle, Panel, Table, Td, Th, Tr } from "../ui";
 
+import { t } from "../i18n";
 interface Overview {
   asOf: string;
   totals: { invoicedCents: number; paidCents: number; openCents: number; overdueCents: number; invoiceCount: number };
@@ -14,8 +15,8 @@ interface Overview {
 /** Financiën: what is open and what is overdue across all companies. Administration only — nothing is paid, sent or collected from here. */
 export function Finance() {
   const d = useResource<Overview>(() => cc<Overview>("/finance/overview"), "finance-overview");
-  if (d.loading && !d.data) return <Loading label="Financiën laden…" />;
-  if (d.error || !d.data) return <ErrorNote message={d.error ?? "Niet te laden."} onRetry={d.reload} />;
+  if (d.loading && !d.data) return <Loading label={t("Loading finances…")} />;
+  if (d.error || !d.data) return <ErrorNote message={d.error ?? t("Could not be loaded.")} onRetry={d.reload} />;
   const o = d.data;
   const tile = (label: string, v: number, tone = "") => (
     <div className="rounded-lg border border-slate-200 bg-white px-3 py-2.5">
@@ -25,26 +26,26 @@ export function Finance() {
   );
   return (
     <div>
-      <PageTitle title="Financiën" />
-      <p className="-mt-2 mb-3 max-w-3xl text-xs text-slate-500">Overzicht van facturen en betalingen van alle bedrijven, per {day(o.asOf)}. Dit is een administratie: er wordt hier niets betaald, verstuurd of geïnd. Boeken doe je op de pagina van het bedrijf, tabblad Financiën.</p>
-      <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Totalen">
-        {tile("Gefactureerd", o.totals.invoicedCents)}
-        {tile("Betaald", o.totals.paidCents)}
-        {tile("Openstaand", o.totals.openCents, o.totals.openCents > 0 ? "text-amber-700" : "")}
-        {tile("Achterstallig", o.totals.overdueCents, o.totals.overdueCents > 0 ? "text-rose-700" : "")}
+      <PageTitle title={t("Finance")} />
+      <p className="-mt-2 mb-3 max-w-3xl text-xs text-slate-500">{t("Overview of invoices and payments of all companies, per")} {day(o.asOf)}{t(". This is only bookkeeping: nothing is paid, sent or collected here. You book on the company's page, Finance tab.")}</p>
+      <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label={t("Totals")}>
+        {tile(t("Invoiced"), o.totals.invoicedCents)}
+        {tile(t("Paid"), o.totals.paidCents)}
+        {tile(t("Outstanding"), o.totals.openCents, o.totals.openCents > 0 ? "text-amber-700" : "")}
+        {tile(t("Overdue"), o.totals.overdueCents, o.totals.overdueCents > 0 ? "text-rose-700" : "")}
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
-        <Panel title="Achterstallige facturen" bodyClassName="p-0">
+        <Panel title={t("Overdue invoices")} bodyClassName="p-0">
           {o.overdue.length === 0 ? (
-            <p className="p-8 text-center text-sm text-slate-500">Er zijn geen achterstallige facturen.</p>
+            <p className="p-8 text-center text-sm text-slate-500">{t("There are no overdue invoices.")}</p>
           ) : (
             <Table>
               <thead>
                 <tr>
-                  <Th>Bedrijf</Th>
-                  <Th>Factuur</Th>
-                  <Th>Vervallen</Th>
-                  <Th className="text-right">Nog open</Th>
+                  <Th>{t("Company")}</Th>
+                  <Th>{t("Invoice")}</Th>
+                  <Th>{t("Due")}</Th>
+                  <Th className="text-right">{t("Still open")}</Th>
                 </tr>
               </thead>
               <tbody>
@@ -66,16 +67,16 @@ export function Finance() {
             </Table>
           )}
         </Panel>
-        <Panel title="Openstaand per bedrijf" bodyClassName="p-0">
+        <Panel title={t("Outstanding per company")} bodyClassName="p-0">
           {o.companies.length === 0 ? (
-            <p className="p-8 text-center text-sm text-slate-500">Er staat niets open.</p>
+            <p className="p-8 text-center text-sm text-slate-500">{t("Nothing is open.")}</p>
           ) : (
             <Table>
               <thead>
                 <tr>
-                  <Th>Bedrijf</Th>
+                  <Th>{t("Company")}</Th>
                   <Th className="text-right">Open</Th>
-                  <Th className="text-right">Waarvan achterstallig</Th>
+                  <Th className="text-right">{t("Of which overdue")}</Th>
                 </tr>
               </thead>
               <tbody>
@@ -95,9 +96,9 @@ export function Finance() {
           )}
         </Panel>
       </div>
-      <Panel title="Later koppelen aan boekhouding" className="mt-3">
+      <Panel title={t("Link to bookkeeping later")} className="mt-3">
         <p className="text-[13px] leading-relaxed text-slate-700">
-          Onderzocht, niet gebouwd. Facturen worden hier alleen bijgehouden, niet gemaakt of verstuurd. Een koppeling met een boekhoudpakket (bijvoorbeeld Yuki, Exact Online, Billit of Odoo, eventueel met Peppol-facturen) is later mogelijk via hun API, maar vraagt een eigen account bij dat pakket, een API-sleutel of OAuth-toestemming van jou en een keuze welk systeem de “bron van waarheid” wordt. Tot dan: voer facturen hier in of laat ze in je boekhouding staan en gebruik dit alleen voor de partners.
+          {t("Researched, not built. Invoices are only kept here, not made or sent. A link with an accounting package (for example Yuki, Exact Online, Billit or Odoo, possibly with Peppol invoices) is possible later through their API, but needs your own account with that package, an API key or OAuth permission from you, and a choice of which system becomes the “source of truth”. Until then: enter invoices here or leave them in your bookkeeping and use this only for the partners.")}
         </p>
       </Panel>
     </div>

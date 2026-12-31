@@ -5,6 +5,7 @@ import { Badge, Btn, ErrorNote, Spinner } from "../ui";
 import { ChangeLines } from "./ChangeLines";
 import type { ColMeta, Preview } from "./types";
 
+import { t, tr } from "../i18n";
 type Step = { kind: "choose" } | { kind: "reading"; name: string } | { kind: "preview"; preview: Preview } | { kind: "applying"; preview: Preview } | { kind: "done"; preview: Preview; applied: number; skipped: number };
 
 /**
@@ -32,11 +33,11 @@ export function ImportDialog({
   const read = async (file: File) => {
     setError(null);
     if (!/\.xlsx$/i.test(file.name)) {
-      setError("Kies een Excel-bestand dat op .xlsx eindigt. Sla het in Excel op als 'Excel-werkmap (.xlsx)'.");
+      setError(t("Choose an Excel file that ends in .xlsx. Save it in Excel as 'Excel Workbook (.xlsx)'."));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setError("Dit bestand is groter dan 5 MB. Splits het in kleinere bestanden.");
+      setError(t("This file is larger than 5 MB. Split it into smaller files."));
       return;
     }
     setStep({ kind: "reading", name: file.name });
@@ -68,32 +69,32 @@ export function ImportDialog({
     onClose();
   };
 
-  const title = `Importeren uit Excel — ${tableLabel}`;
+  const title = t("Import from Excel — {tableLabel}", { tableLabel });
 
   if (step.kind === "choose" || step.kind === "reading") {
     return (
-      <Dialog title={title} onClose={onClose} wide footer={<Btn onClick={onClose}>Sluiten</Btn>}>
+      <Dialog title={title} onClose={onClose} wide footer={<Btn onClick={onClose}>{t("Close")}</Btn>}>
         <ol className="list-decimal space-y-1.5 pl-5 text-[13px] leading-relaxed text-slate-700">
           <li>
-            Klik eerst op <strong>Exporteren naar Excel</strong> en pas het bestand aan (alleen de blauwe kolommen).
+            {t("First click")} <strong>{t("Export to Excel")}</strong> {t("and change the file (only the blue columns).")}
           </li>
           <li>
-            Kies hieronder dat bestand. VIBIN controleert het en laat zien wat er <strong>zou</strong> veranderen. Er wordt dan nog niets gewijzigd.
+            {t("Choose that file below. VIBIN checks it and shows what")} <strong>{t("would")}</strong> {t("change. Nothing is changed yet.")}
           </li>
-          <li>Pas daarna pas toe wat goed is. Je kunt het later in één keer ongedaan maken.</li>
+          <li>{t("Only after that do you apply what is right. You can undo it all at once later.")}</li>
         </ol>
         <p className="mt-3 rounded-md bg-slate-50 p-3 text-xs text-slate-600">
-          Alleen bestaande rijen worden bijgewerkt (gevonden via de kolom <code>id</code>). Nieuwe rijen toevoegen of rijen weghalen kan hier niet: dat doe je met de bestaande schermen (bijv. de CSV-import bij Activiteiten).
+          {t("Only existing rows are updated (found through the column")} <code>id</code>{t("). Adding new rows or removing rows is not possible here: you do that with the existing screens (e.g. the CSV import under Activities).")}
         </p>
         <input ref={input} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="sr-only" aria-hidden="true" tabIndex={-1} onChange={(e) => e.target.files?.[0] && void read(e.target.files[0])} />
         <div className="mt-4">
           {step.kind === "reading" ? (
             <p className="flex items-center gap-2 text-[13px] text-slate-600">
-              <Spinner /> “{step.name}” wordt gecontroleerd…
+              <Spinner /> “{step.name}{t("” is being checked…")}
             </p>
           ) : (
             <Btn variant="primary" onClick={() => input.current?.click()}>
-              Excel-bestand kiezen…
+              {t("Choose Excel file…")}
             </Btn>
           )}
         </div>
@@ -115,18 +116,18 @@ export function ImportDialog({
           onClose={onClose}
           footer={
             <>
-              <Btn onClick={() => setConfirmUndo(p.id)}>Alles ongedaan maken</Btn>
+              <Btn onClick={() => setConfirmUndo(p.id)}>{t("Undo everything")}</Btn>
               <Btn variant="primary" onClick={onClose}>
-                Klaar
+                {t("Finished")}
               </Btn>
             </>
           }
         >
           <p className="text-[13px] text-slate-800" role="status">
-            <strong>{step.applied} rij{step.applied === 1 ? "" : "en"}</strong> bijgewerkt uit “{p.fileName}”.
-            {step.skipped > 0 && ` ${step.skipped} rij${step.skipped === 1 ? "" : "en"} met een conflict zijn overgeslagen.`}
+            <strong>{step.applied} {step.applied === 1 ? t("row") : t("rows")}</strong> {t("updated from “")}{p.fileName}”.
+            {step.skipped > 0 && ` ${step.skipped === 1 ? t("1 row with a conflict was skipped.") : t("{n} rows with a conflict were skipped.", { n: step.skipped })}`}
           </p>
-          <p className="mt-2 text-xs text-slate-500">De oude waarden zijn bewaard. Via Geschiedenis kun je deze import later nog ongedaan maken, zolang die gegevens niet opnieuw zijn aangepast.</p>
+          <p className="mt-2 text-xs text-slate-500">{t("The old values are kept. Through History you can still undo this import later, as long as that data has not been changed again.")}</p>
           {error && (
             <div className="mt-3">
               <ErrorNote message={error} />
@@ -135,8 +136,8 @@ export function ImportDialog({
         </Dialog>
         {confirmUndo && (
           <ConfirmDialog
-            title="Hele import ongedaan maken?"
-            confirmLabel="Ja, zet alles terug"
+            title={t("Undo the whole import?")}
+            confirmLabel={t("Yes, put everything back")}
             danger
             onClose={() => setConfirmUndo(null)}
             onConfirm={async () => {
@@ -146,7 +147,7 @@ export function ImportDialog({
               onClose();
             }}
           >
-            <p>Alle {p.counts.updates} aangepaste rijen krijgen hun oude waarden terug. Dat lukt alleen als niemand die gegevens sindsdien opnieuw heeft aangepast; anders gebeurt er niets en krijg je een melding.</p>
+            <p>{t("All")} {p.counts.updates} {t("changed rows get their old values back. That only works if nobody has changed that data again since; otherwise nothing happens and you get a message.")}</p>
           </ConfirmDialog>
         )}
       </>
@@ -166,27 +167,27 @@ export function ImportDialog({
       footer={
         <>
           <Btn onClick={() => void cancel()} disabled={busy}>
-            Annuleren
+            {t("Cancel")}
           </Btn>
           <Btn variant="primary" disabled={usable === 0} loading={busy} onClick={() => void apply(p)}>
-            {usable === 0 ? "Niets om toe te passen" : `Wijzigingen toepassen (${usable} rij${usable === 1 ? "" : "en"})`}
+            {usable === 0 ? t("Nothing to apply") : (usable === 1 ? t("Apply changes (1 row)") : t("Apply changes ({n} rows)", { n: usable }))}
           </Btn>
         </>
       }
     >
       <p className="text-xs text-slate-500">
-        Controle van “{p.fileName}” — <strong>er is nog niets gewijzigd</strong>. Deze controle blijft {p.expiresInMinutes} minuten geldig.
+        {t("Check of “")}{p.fileName}” — <strong>{t("nothing has been changed yet")}</strong>{t(". This check stays valid for")} {p.expiresInMinutes} {t("minutes.")}
       </p>
-      <div className="mt-2 flex flex-wrap gap-2" aria-label="Samenvatting">
-        <Badge tone="green">{c.updates} aan te passen</Badge>
-        <Badge tone="slate">{c.unchanged} ongewijzigd</Badge>
+      <div className="mt-2 flex flex-wrap gap-2" aria-label={t("Summary")}>
+        <Badge tone="green">{c.updates} {t("to change")}</Badge>
+        <Badge tone="slate">{c.unchanged} {t("unchanged")}</Badge>
         {c.conflicts > 0 && <Badge tone="amber">{c.conflicts} conflict</Badge>}
-        {c.errors > 0 && <Badge tone="red">{c.errors} met een probleem</Badge>}
+        {c.errors > 0 && <Badge tone="red">{c.errors} {t("with a problem")}</Badge>}
       </div>
       {p.warnings.length > 0 && (
         <ul className="mt-3 space-y-1 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
           {p.warnings.map((w) => (
-            <li key={w}>⚠ {w}</li>
+            <li key={w}>⚠ {tr(w)}</li>
           ))}
         </ul>
       )}
@@ -197,25 +198,25 @@ export function ImportDialog({
       )}
       {p.problems.length > 0 && (
         <section className="mt-4">
-          <h3 className="mb-1 text-xs font-semibold text-rose-700">Deze rijen worden niet gebruikt ({c.errors})</h3>
+          <h3 className="mb-1 text-xs font-semibold text-rose-700">{t("These rows are not used (")}{c.errors})</h3>
           <ul className="max-h-48 divide-y divide-rose-100 overflow-y-auto rounded-md border border-rose-200 bg-rose-50/50 text-xs">
             {p.problems.map((x, i) => (
               <li key={i} className="px-3 py-1.5 text-rose-900">
-                <span className="font-semibold">Rij {x.row}</span>
-                {x.id ? <span className="font-mono text-rose-600"> · {x.id}</span> : null}: {x.message}
+                <span className="font-semibold">{t("Row")} {x.row}</span>
+                {x.id ? <span className="font-mono text-rose-600"> · {x.id}</span> : null}: {tr(x.message)}
               </li>
             ))}
           </ul>
-          {c.errors > p.problems.length && <p className="mt-1 text-[11px] text-slate-500">…en nog {c.errors - p.problems.length} andere. Verbeter het bestand en probeer opnieuw.</p>}
+          {c.errors > p.problems.length && <p className="mt-1 text-[11px] text-slate-500">{t("…and")} {c.errors - p.problems.length} {t("more. Improve the file and try again.")}</p>}
         </section>
       )}
       {p.changes.length > 0 && (
         <section className="mt-4">
-          <h3 className="mb-1 text-xs font-semibold text-slate-700">Zo verandert er iets ({c.updates + c.conflicts})</h3>
+          <h3 className="mb-1 text-xs font-semibold text-slate-700">{t("Here is what would change (")}{c.updates + c.conflicts})</h3>
           <div className="max-h-[40dvh] overflow-y-auto">
             <ChangeLines lines={p.changes} columns={columns} />
           </div>
-          {p.moreChanges > 0 && <p className="mt-1 text-[11px] text-slate-500">…en nog {p.moreChanges} andere rijen die hier niet getoond worden.</p>}
+          {p.moreChanges > 0 && <p className="mt-1 text-[11px] text-slate-500">{t("…and")} {p.moreChanges} {t("more rows that are not shown here.")}</p>}
         </section>
       )}
     </Dialog>

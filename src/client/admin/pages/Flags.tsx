@@ -17,6 +17,7 @@ import {
   fmtDate,
 } from "../ui";
 
+import { t } from "../i18n";
 interface Flag {
   key: string;
   enabled: boolean;
@@ -65,7 +66,7 @@ export function Flags() {
     }
   };
   const remove = async (key: string) => {
-    if (!confirm(`Delete flag "${key}"?`)) return;
+    if (!confirm(t("Delete flag \"{key}\"?", { key }))) return;
     setBusy(key);
     try {
       await cc(`/flags/${key}`, { method: "DELETE" });
@@ -77,10 +78,9 @@ export function Flags() {
 
   return (
     <>
-      <PageTitle title="Feature flags" />
+      <PageTitle title={t("Feature flags")} />
       <p className="mb-3 text-[13px] text-slate-500">
-        Server-evaluated toggles for rollout. They are <strong>not</strong> an
-        authorization mechanism.
+        {t("Server-evaluated toggles for rollout. They are")} <strong>{t("not")}</strong> {t("an authorization mechanism.")}
       </p>
       {error && <ErrorNote message={error} onRetry={reload} />}
 
@@ -90,10 +90,10 @@ export function Flags() {
           <Table>
             <thead>
               <tr>
-                <Th>Key</Th>
-                <Th>State</Th>
-                <Th>Description</Th>
-                <Th>Updated</Th>
+                <Th>{t("Key")}</Th>
+                <Th>{t("State")}</Th>
+                <Th>{t("Description")}</Th>
+                <Th>{t("Updated")}</Th>
                 <Th />
               </tr>
             </thead>
@@ -101,7 +101,7 @@ export function Flags() {
               {data.flags.length === 0 && (
                 <tr>
                   <Td className="py-6 text-center text-slate-400">
-                    No flags yet.
+                    {t("No flags yet.")}
                   </Td>
                 </tr>
               )}
@@ -135,7 +135,7 @@ export function Flags() {
                         className="!py-1 !text-xs"
                         onClick={() => remove(f.key)}
                       >
-                        Delete
+                        {t("Delete")}
                       </Btn>
                     </div>
                   </Td>
@@ -147,9 +147,9 @@ export function Flags() {
       </Panel>
 
       <div className="mt-4">
-        <Panel title="New flag">
+        <Panel title={t("New flag")}>
           <div className="flex flex-wrap items-end gap-3">
-            <Field label="Key (a-z, 0-9, _)">
+            <Field label={t("Key (a-z, 0-9, _)")}>
               <Input
                 value={newKey}
                 onChange={(e) =>
@@ -159,7 +159,7 @@ export function Flags() {
                 className="w-56"
               />
             </Field>
-            <Field label="Description">
+            <Field label={t("Description")}>
               <Input
                 value={newDesc}
                 onChange={(e) => setNewDesc(e.target.value)}
@@ -172,7 +172,7 @@ export function Flags() {
               disabled={newKey.length < 2}
               onClick={create}
             >
-              Create (off)
+              {t("Create (off)")}
             </Btn>
           </div>
           {err && <p className="mt-2 text-xs text-rose-600">{err}</p>}

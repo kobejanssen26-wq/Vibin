@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminApiError, adminUpload } from "../api";
 import { formatBytes, type StorageConfig } from "./types";
 
+import { t } from "../i18n";
 export interface UploadItem {
   key: number;
   file: File;
@@ -37,10 +38,10 @@ export function useUploads(config: StorageConfig | null, onSettled: () => void) 
       const next: UploadItem[] = files.map((file) => {
         const ext = file.name.includes(".") ? file.name.split(".").pop()!.toLowerCase() : "";
         let message: string | undefined;
-        if (file.size === 0) message = "Dit bestand is leeg.";
-        else if (file.size > max) message = `Te groot (${formatBytes(file.size)}). Maximaal ${formatBytes(max)} per bestand.`;
-        else if (!ext) message = "Dit bestand heeft geen extensie (zoals .pdf), dus VIBIN weet niet wat het is.";
-        else if (allowed.current.size && !allowed.current.has(ext)) message = `Het bestandstype .${ext} wordt niet ondersteund.`;
+        if (file.size === 0) message = t("This file is empty.");
+        else if (file.size > max) message = t("Too large ({file}). Maximum {max} per file.", { file: formatBytes(file.size), max: formatBytes(max) });
+        else if (!ext) message = t("This file has no extension (like .pdf), so VIBIN does not know what it is.");
+        else if (allowed.current.size && !allowed.current.has(ext)) message = t("The file type .{ext} is not supported.", { ext });
         return { key: seq.current++, file, folderId, folderName, status: message ? "error" : "wait", progress: 0, message, conflict: "fail" } as UploadItem;
       });
       setItems((all) => [...all, ...next]);
@@ -65,9 +66,9 @@ export function useUploads(config: StorageConfig | null, onSettled: () => void) 
       })
       .catch((e: unknown) => {
         if (e instanceof AdminApiError && e.status === 409 && (e.details as { code?: string } | undefined)?.code === "name_taken") {
-          patch(item.key, { status: "exists", message: "Er staat al een bestand met deze naam." });
+          patch(item.key, { status: "exists", message: t("A file with this name already exists.") });
         } else {
-          patch(item.key, { status: "error", message: e instanceof Error ? e.message : "Het uploaden is mislukt." });
+          patch(item.key, { status: "error", message: e instanceof Error ? e.message : t("The upload failed.") });
         }
       })
       .finally(() => {

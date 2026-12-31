@@ -225,6 +225,13 @@
       "when": 1798626632097,
       "tag": "0031_deals_points_weather",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1798715004401,
+      "tag": "0032_live_event_cards",
+      "breakpoints": true
     }
   ]
 }

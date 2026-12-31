@@ -4,6 +4,7 @@ import { cc } from "../api";
 import { useResource } from "../lib";
 import { Badge, Btn, ErrorNote, Loading, Panel, PageTitle, Select, fmtDate } from "../ui";
 
+import { t } from "../i18n";
 interface Message {
   id: string;
   authorType: "user" | "ai" | "admin" | "system";
@@ -58,7 +59,7 @@ export function SupportTicket() {
       setInternal(false);
       reload();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed to send.");
+      setErr(e instanceof Error ? e.message : t("Failed to send."));
     } finally {
       setBusy(false);
     }
@@ -77,10 +78,10 @@ export function SupportTicket() {
   return (
     <>
       <PageTitle
-        title={data?.ticket.subject ?? "Ticket"}
+        title={data?.ticket.subject ?? t("Ticket")}
         crumbs={
           <Link to="/admin/support" className="hover:underline">
-            ← Support
+            {t("← Support")}
           </Link>
         }
       />
@@ -88,7 +89,7 @@ export function SupportTicket() {
       {loading && !data && <Loading />}
       {data && (
         <div className="grid gap-4 lg:grid-cols-[1fr_260px]">
-          <Panel title="Conversation" bodyClassName="p-4">
+          <Panel title={t("Conversation")} bodyClassName="p-4">
             <div className="space-y-3">
               {data.messages.map((m) => (
                 <div
@@ -105,7 +106,7 @@ export function SupportTicket() {
                     <span className="font-semibold">
                       {AUTHOR_LABEL[m.authorType]}
                       {m.authorEmail ? ` · ${m.authorEmail}` : ""}
-                      {m.internal ? " · internal note" : ""}
+                      {m.internal ? t("· internal note") : ""}
                     </span>
                     <span>{fmtDate(m.createdAt)}</span>
                   </div>
@@ -118,7 +119,7 @@ export function SupportTicket() {
               <textarea
                 className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-[13px] focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 rows={3}
-                placeholder={internal ? "Internal note (not sent to the user)…" : "Reply to the user…"}
+                placeholder={internal ? t("Internal note (not sent to the user)…") : t("Reply to the user…")}
                 value={reply}
                 onChange={(e) => setReply(e.target.value)}
               />
@@ -129,44 +130,44 @@ export function SupportTicket() {
                     checked={internal}
                     onChange={(e) => setInternal(e.target.checked)}
                   />
-                  Internal note only
+                  {t("Internal note only")}
                 </label>
                 <Btn variant="primary" loading={busy} disabled={!reply.trim()} onClick={send}>
-                  {internal ? "Add note" : "Send reply"}
+                  {internal ? t("Add note") : t("Send reply")}
                 </Btn>
               </div>
               {err && <p className="mt-1 text-xs text-rose-600">{err}</p>}
             </div>
           </Panel>
 
-          <Panel title="Details" bodyClassName="p-4 space-y-3">
-            <Field label="Status">
+          <Panel title={t("Details")} bodyClassName="p-4 space-y-3">
+            <Field label={t("Status")}>
               <Select
                 value={data.ticket.status}
                 onChange={(e) => update({ status: e.target.value })}
               >
-                <option value="open">Open</option>
-                <option value="pending">We replied</option>
-                <option value="resolved">Resolved</option>
-                <option value="closed">Closed</option>
+                <option value="open">{t("Open")}</option>
+                <option value="pending">{t("We replied")}</option>
+                <option value="resolved">{t("Resolved")}</option>
+                <option value="closed">{t("Closed")}</option>
               </Select>
             </Field>
-            <Field label="Priority">
+            <Field label={t("Priority")}>
               <Select
                 value={data.ticket.priority}
                 onChange={(e) => update({ priority: e.target.value })}
               >
-                <option value="low">Low</option>
-                <option value="normal">Normal</option>
-                <option value="high">High</option>
+                <option value="low">{t("Low")}</option>
+                <option value="normal">{t("Normal")}</option>
+                <option value="high">{t("High")}</option>
               </Select>
             </Field>
             <div className="pt-1 text-[13px] text-slate-600">
               <p>
-                <span className="text-slate-400">Category:</span> {data.ticket.category}
+                <span className="text-slate-400">{t("Category:")}</span> {data.ticket.category}
               </p>
               <p>
-                <span className="text-slate-400">From:</span>{" "}
+                <span className="text-slate-400">{t("From:")}</span>{" "}
                 {data.user ? (
                   <Link to={`/admin/users/${data.user.id}`} className="text-brand-600 hover:underline">
                     {data.user.email}
@@ -176,12 +177,12 @@ export function SupportTicket() {
                 )}
               </p>
               <p>
-                <span className="text-slate-400">Opened:</span> {fmtDate(data.ticket.createdAt)}
+                <span className="text-slate-400">{t("Opened:")}</span> {fmtDate(data.ticket.createdAt)}
               </p>
               {data.ticket.aiResolved != null && (
                 <p className="mt-1">
                   <Badge tone={data.ticket.aiResolved ? "green" : "amber"}>
-                    {data.ticket.aiResolved ? "AI was confident" : "AI escalated this"}
+                    {data.ticket.aiResolved ? t("AI was confident") : t("AI escalated this")}
                   </Badge>
                 </p>
               )}

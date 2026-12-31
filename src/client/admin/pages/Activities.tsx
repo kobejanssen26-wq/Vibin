@@ -28,6 +28,7 @@ import {
   fmtPct,
 } from "../ui";
 
+import { t, word } from "../i18n";
 const CATS = [
   "sport", "adventure", "food_drinks", "nightlife", "creative", "relaxation",
   "culture", "nature", "gaming", "entertainment", "learning", "other",
@@ -123,7 +124,7 @@ export function Activities() {
       setCreateOpen(false);
       reload();
     } catch (e) {
-      setCreateErr(e instanceof Error ? e.message : "Could not create activity.");
+      setCreateErr(e instanceof Error ? e.message : t("Could not create activity."));
     } finally {
       setCreateBusy(false);
     }
@@ -148,10 +149,10 @@ export function Activities() {
   return (
     <>
       <PageTitle
-        title="Activities"
+        title={t("Activities")}
         right={
           <Btn variant="primary" onClick={() => setCreateOpen((v) => !v)}>
-            + Activity
+            {t("+ Activity")}
           </Btn>
         }
       />
@@ -163,7 +164,7 @@ export function Activities() {
             onChange={setForm}
             onSubmit={createActivity}
             onCancel={() => setCreateOpen(false)}
-            submitLabel="Create activity"
+            submitLabel={t("Create activity")}
             busy={createBusy}
             error={createErr}
           />
@@ -178,7 +179,7 @@ export function Activities() {
         right={
           <div className="flex flex-wrap items-center gap-2">
             <Input
-              placeholder="title or id…"
+              placeholder={t("title or id…")}
               value={qInput}
               onChange={(e) => {
                 setQInput(e.target.value);
@@ -187,17 +188,17 @@ export function Activities() {
               className="w-48"
             />
             <Select value={status} onChange={(e) => setParam("status", e.target.value)}>
-              <option value="">All statuses</option>
-              <option value="verified">Verified</option>
-              <option value="needs_review">Needs review</option>
-              <option value="outdated">Outdated</option>
-              <option value="inactive">Inactive</option>
+              <option value="">{t("All statuses")}</option>
+              <option value="verified">{t("Verified")}</option>
+              <option value="needs_review">{t("Needs review")}</option>
+              <option value="outdated">{t("Outdated")}</option>
+              <option value="inactive">{t("Inactive")}</option>
             </Select>
             <Select
               value={category}
               onChange={(e) => setParam("category", e.target.value)}
             >
-              <option value="">All categories</option>
+              <option value="">{t("All categories")}</option>
               {CATS.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -205,19 +206,19 @@ export function Activities() {
               ))}
             </Select>
             <Select value={gap} onChange={(e) => setParam("gap", e.target.value)}>
-              <option value="">Any data</option>
-              <option value="description">Missing description</option>
-              <option value="photo">Stock photo only</option>
-              <option value="hours">Missing opening hours</option>
-              <option value="price">No exact price</option>
-              <option value="website">No website</option>
-              <option value="dead_link">Dead / parked website</option>
+              <option value="">{t("Any data")}</option>
+              <option value="description">{t("Missing description")}</option>
+              <option value="photo">{t("Stock photo only")}</option>
+              <option value="hours">{t("Missing opening hours")}</option>
+              <option value="price">{t("No exact price")}</option>
+              <option value="website">{t("No website")}</option>
+              <option value="dead_link">{t("Dead / parked website")}</option>
             </Select>
             <a
               href="/api/admin/cc/activities/export.csv"
               className="rounded border border-slate-200 px-2.5 py-1.5 text-[13px] text-slate-600 hover:bg-slate-50"
             >
-              Export CSV
+              {t("Export CSV")}
             </a>
           </div>
         }
@@ -238,8 +239,8 @@ export function Activities() {
                   <Th>{sortBtn("likeRate", "Like rate")}</Th>
                   <Th>{sortBtn("matches", "Matches")}</Th>
                   <Th>{sortBtn("plans", "Plans")}</Th>
-                  <Th>{sortBtn("bookingClicks", "Booking clicks")}</Th>
-                  <Th>Verified</Th>
+                  <Th>{sortBtn("bookingClicks", t("Booking clicks"))}</Th>
+                  <Th>{t("Verified")}</Th>
                   <Th />
                 </tr>
               </thead>
@@ -247,7 +248,7 @@ export function Activities() {
                 {data.rows.length === 0 && (
                   <tr>
                     <Td className="py-6 text-center text-slate-400">
-                      No activities match.
+                      {t("No activities match.")}
                     </Td>
                   </tr>
                 )}
@@ -261,12 +262,12 @@ export function Activities() {
                         {a.title}
                       </Link>
                       <div className="text-xs text-slate-500">
-                        {a.category} · {a.city || "—"} · {a.provider || "—"}
+                        {word(a.category)} · {a.city || "—"} · {a.provider || "—"}
                       </div>
                     </Td>
                     <Td>
                       <Badge tone={(statusTone[a.status] ?? "slate") as never}>
-                        {a.status}
+                        {word(a.status)}
                       </Badge>
                     </Td>
                     <Td>{fmtNum(a.metrics.views)}</Td>
@@ -287,7 +288,7 @@ export function Activities() {
                           loading={verifying === a.id}
                           onClick={() => verify(a.id)}
                         >
-                          ✓ Verify
+                          {t("✓ Verify")}
                         </Btn>
                       )}
                     </Td>
