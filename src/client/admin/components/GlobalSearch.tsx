@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { cc } from "../api";
 import { useDebounced } from "../lib";
 
+import { t } from "../i18n";
 interface Results {
   users: { id: string; email: string; displayName: string | null }[];
   groups: { id: string; name: string; status: string }[];
@@ -74,8 +75,8 @@ export function GlobalSearch() {
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
-        placeholder="Search users, groups, activities…"
-        aria-label="Search users, groups, activities, reports, and support tickets"
+        placeholder={t("Search users, groups, activities…")}
+        aria-label={t("Search users, groups, activities, reports, and support tickets")}
         role="combobox"
         aria-expanded={open && hasQuery}
         aria-haspopup="listbox"
@@ -84,12 +85,12 @@ export function GlobalSearch() {
       {open && hasQuery && (
         <div className="absolute left-0 top-[calc(100%+6px)] z-20 max-h-96 w-full min-w-[22rem] animate-float-up overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg">
           {loading && !totalResults ? (
-            <p className="px-3 py-4 text-center text-xs text-slate-400">Searching…</p>
+            <p className="px-3 py-4 text-center text-xs text-slate-400">{t("Searching…")}</p>
           ) : totalResults === 0 ? (
-            <p className="px-3 py-4 text-center text-xs text-slate-400">No matches.</p>
+            <p className="px-3 py-4 text-center text-xs text-slate-400">{t("No matches.")}</p>
           ) : (
             <div className="divide-y divide-slate-100">
-              <Group title="Users">
+              <Group title={t("Users")}>
                 {results.users.map((u) => (
                   <Row key={u.id} onClick={() => go(`/admin/users/${u.id}`)}>
                     <span className="font-medium text-slate-800">{u.displayName || u.email}</span>
@@ -97,7 +98,7 @@ export function GlobalSearch() {
                   </Row>
                 ))}
               </Group>
-              <Group title="Groups">
+              <Group title={t("Groups")}>
                 {results.groups.map((g) => (
                   <Row key={g.id} onClick={() => go(`/admin/groups/${g.id}`)}>
                     <span className="font-medium text-slate-800">{g.name}</span>
@@ -105,7 +106,7 @@ export function GlobalSearch() {
                   </Row>
                 ))}
               </Group>
-              <Group title="Activities">
+              <Group title={t("Activities")}>
                 {results.activities.map((a) => (
                   <Row key={a.id} onClick={() => go(`/admin/activities/${a.id}`)}>
                     <span className="font-medium text-slate-800">{a.title}</span>
@@ -113,7 +114,7 @@ export function GlobalSearch() {
                   </Row>
                 ))}
               </Group>
-              <Group title="Reports">
+              <Group title={t("Reports")}>
                 {results.reports.map((r) => (
                   <Row key={r.id} onClick={() => go(`/admin/reports/${r.id}`)}>
                     <span className="font-medium text-slate-800">
@@ -123,7 +124,7 @@ export function GlobalSearch() {
                   </Row>
                 ))}
               </Group>
-              <Group title="Support tickets">
+              <Group title={t("Support tickets")}>
                 {results.tickets.map((t) => (
                   <Row key={t.id} onClick={() => go(`/admin/support/${t.id}`)}>
                     <span className="font-medium text-slate-800">{t.subject}</span>

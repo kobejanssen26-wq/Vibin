@@ -1,0 +1,22 @@
+/** Dutch for pages/ReportDetail.tsx: English text -> Dutch (made with scripts/i18n). */
+export const nl: Record<string, string> = {
+  "Remove this chat message? Its author gets the reason and how to disagree; the person who reported it hears the decision.": "Dit chatbericht verwijderen? De schrijver krijgt de reden en hoe bezwaar gemaakt kan worden; wie het meldde hoort de beslissing.",
+  "Hide this sentence from the group? Its author gets the reason and how to disagree; the person who reported it hears the decision.": "Deze zin verbergen voor de groep? De schrijver krijgt de reden en hoe bezwaar gemaakt kan worden; wie het meldde hoort de beslissing.",
+  "Report": "Melding",
+  "← Reports": "← Meldingen",
+  "Reason": "Reden",
+  "Detail": "Detail",
+  "Reported by": "Gemeld door",
+  "Target type": "Soort doel",
+  "Target": "Doel",
+  "Not found (may have been deleted) — id:": "Niet gevonden (misschien verwijderd) — id:",
+  "Created": "Aangemaakt",
+  "Resolved": "Opgelost",
+  "Moderation": "Moderatie",
+  "Status": "Status",
+  "Remove this message": "Dit bericht verwijderen",
+  "Hide this sentence": "Deze zin verbergen",
+  "Resolving or dismissing tells the person who reported what was decided and how to disagree.": "Afhandelen of afwijzen laat wie het meldde weten wat er besloten is en hoe bezwaar gemaakt kan worden.",
+  "Internal notes": "Interne notities",
+  "Save notes": "Notities opslaan",
+};

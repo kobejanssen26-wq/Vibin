@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { tr } from "../i18n";
 import { Input, Select } from "../ui";
 
 /** One labelled form row with a hint and an error under it — the building block of every form of these screens. */
@@ -69,7 +70,7 @@ export function CheckRow({ id, label, checked, onChange, hint }: { id: string; l
 export function fieldErrors(details: unknown): Record<string, string> {
   const out: Record<string, string> = {};
   const d = details as { fieldErrors?: Record<string, string[]>; field?: string; problems?: { field: string; message: string }[] } | undefined;
-  if (d?.fieldErrors) for (const [k, v] of Object.entries(d.fieldErrors)) if (v?.[0]) out[k] = v[0];
-  if (d?.problems) for (const p of d.problems) if (p.field) out[p.field] = p.message;
+  if (d?.fieldErrors) for (const [k, v] of Object.entries(d.fieldErrors)) if (v?.[0]) out[k] = tr(v[0]);
+  if (d?.problems) for (const p of d.problems) if (p.field) out[p.field] = tr(p.message);
   return out;
 }

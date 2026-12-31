@@ -19,6 +19,7 @@ import {
 } from "../ui";
 import { safeHref } from "../../lib/safe-url";
 
+import { t } from "../i18n";
 const CATEGORIES = [
   "activity_provider",
   "development",
@@ -94,7 +95,7 @@ export function Vault() {
     }
   };
   const del = async (id: string) => {
-    if (!confirm("Delete this credential permanently?")) return;
+    if (!confirm(t("Delete this credential permanently?"))) return;
     await cc(`/vault/${id}`, { method: "DELETE" });
     reload();
   };
@@ -102,11 +103,11 @@ export function Vault() {
   return (
     <>
       <PageTitle
-        title="Credential vault"
+        title={t("Credential vault")}
         right={
           <div className="flex items-center gap-2">
             <Select value={category} onChange={(e) => setCategory(e.target.value)}>
-              <option value="">All categories</option>
+              <option value="">{t("All categories")}</option>
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {c.replace(/_/g, " ")}
@@ -114,31 +115,30 @@ export function Vault() {
               ))}
             </Select>
             <Btn variant="primary" onClick={() => setAdding((v) => !v)}>
-              {adding ? "Cancel" : "New credential"}
+              {adding ? "Cancel" : t("New credential")}
             </Btn>
           </div>
         }
       />
       <p className="mb-3 text-[13px] text-slate-500">
-        Secrets are AES-256-GCM encrypted with a server-side key. Values are
-        masked; revealing one requires your password and is logged.
+        {t("Secrets are AES-256-GCM encrypted with a server-side key. Values are masked; revealing one requires your password and is logged.")}
       </p>
       {error && <ErrorNote message={error} onRetry={reload} />}
       {data && !data.encryptionConfigured && (
-        <ErrorNote message="ENCRYPTION_KEY is not configured on the server — the vault cannot store or reveal secrets." />
+        <ErrorNote message={t("ENCRYPTION_KEY is not configured on the server — the vault cannot store or reveal secrets.")} />
       )}
 
       {adding && (
-        <Panel title="New credential" className="mb-4">
+        <Panel title={t("New credential")} className="mb-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Name *">
+            <Field label={t("Name *")}>
               <Input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 className="w-full"
               />
             </Field>
-            <Field label="Category">
+            <Field label={t("Category")}>
               <Select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
@@ -151,7 +151,7 @@ export function Vault() {
                 ))}
               </Select>
             </Field>
-            <Field label="Provider / system">
+            <Field label={t("Provider / system")}>
               <Input
                 value={form.provider}
                 onChange={(e) => setForm({ ...form, provider: e.target.value })}
@@ -165,21 +165,21 @@ export function Vault() {
                 className="w-full"
               />
             </Field>
-            <Field label="Username">
+            <Field label={t("Username")}>
               <Input
                 value={form.username}
                 onChange={(e) => setForm({ ...form, username: e.target.value })}
                 className="w-full"
               />
             </Field>
-            <Field label="Email">
+            <Field label={t("Email")}>
               <Input
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 className="w-full"
               />
             </Field>
-            <Field label="Secret / password *">
+            <Field label={t("Secret / password *")}>
               <Input
                 type="password"
                 value={form.secret}
@@ -187,7 +187,7 @@ export function Vault() {
                 className="w-full"
               />
             </Field>
-            <Field label="Tags (comma-separated)">
+            <Field label={t("Tags (comma-separated)")}>
               <Input
                 value={form.tags}
                 onChange={(e) => setForm({ ...form, tags: e.target.value })}
@@ -195,7 +195,7 @@ export function Vault() {
               />
             </Field>
             <div className="sm:col-span-2">
-              <Field label="Notes">
+              <Field label={t("Notes")}>
                 <Input
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
@@ -212,7 +212,7 @@ export function Vault() {
             disabled={!form.name || !form.secret || !data?.encryptionConfigured}
             onClick={create}
           >
-            Save credential
+            {t("Save credential")}
           </Btn>
         </Panel>
       )}
@@ -223,11 +223,11 @@ export function Vault() {
           <Table>
             <thead>
               <tr>
-                <Th>Name</Th>
-                <Th>Category</Th>
-                <Th>Username / email</Th>
-                <Th>Secret</Th>
-                <Th>Last accessed</Th>
+                <Th>{t("Name")}</Th>
+                <Th>{t("Category")}</Th>
+                <Th>{t("Username / email")}</Th>
+                <Th>{t("Secret")}</Th>
+                <Th>{t("Last accessed")}</Th>
                 <Th />
               </tr>
             </thead>
@@ -235,7 +235,7 @@ export function Vault() {
               {data.rows.length === 0 && (
                 <tr>
                   <Td className="py-6 text-center text-slate-400">
-                    No credentials stored.
+                    {t("No credentials stored.")}
                   </Td>
                 </tr>
               )}
@@ -298,14 +298,14 @@ export function Vault() {
                             setLogFor(logFor === c.id ? null : c.id)
                           }
                         >
-                          Log
+                          {t("Log")}
                         </Btn>
                         <Btn
                           variant="ghost"
                           className="!py-1 !text-xs"
                           onClick={() => del(c.id)}
                         >
-                          Delete
+                          {t("Delete")}
                         </Btn>
                       </div>
                     </Td>
@@ -368,7 +368,7 @@ function RevealCell({ id }: { id: string }) {
       setPhase("shown");
       setPw("");
     } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : "Reveal failed");
+      setErr(e2 instanceof Error ? e2.message : t("Reveal failed"));
     } finally {
       setBusy(false);
     }
@@ -382,15 +382,15 @@ function RevealCell({ id }: { id: string }) {
           autoFocus
           value={pw}
           onChange={(ev) => setPw(ev.target.value)}
-          placeholder="your password"
-          aria-label="Confirm your password to reveal this secret"
+          placeholder={t("your password")}
+          aria-label={t("Confirm your password to reveal this secret")}
           className="w-36"
         />
         <Btn type="submit" variant="primary" className="!py-1 !text-[11px]" loading={busy} disabled={!pw}>
-          Reveal
+          {t("Reveal")}
         </Btn>
         <Btn type="button" variant="ghost" className="!px-1.5 !py-0.5 !text-[11px]" onClick={cancel}>
-          Cancel
+          {t("Cancel")}
         </Btn>
         {err && <span className="text-[11px] text-rose-600">{err}</span>}
       </form>
@@ -411,7 +411,7 @@ function RevealCell({ id }: { id: string }) {
             setValue(null);
           }}
         >
-          Hide
+          {t("Hide")}
         </Btn>
       ) : (
         <Btn
@@ -422,7 +422,7 @@ function RevealCell({ id }: { id: string }) {
             setPhase("asking");
           }}
         >
-          Reveal
+          {t("Reveal")}
         </Btn>
       )}
     </span>
@@ -438,11 +438,11 @@ function AccessLog({ id }: { id: string }) {
       actorEmail: string | null;
     }[];
   }>(() => cc(`/vault/${id}/access-log`), `log-${id}`);
-  if (loading) return <Loading label="Loading access log…" />;
+  if (loading) return <Loading label={t("Loading access log…")} />;
   return (
     <div className="py-2">
       <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-        Access log
+        {t("Access log")}
       </p>
       <ul className="space-y-0.5 text-xs text-slate-600">
         {(data?.rows ?? []).map((r) => (

@@ -98,7 +98,7 @@ export function GroupDetail() {
         title={data?.group.name || "Group"}
         crumbs={
           <Link to="/admin/groups" className="hover:underline">
-            ← Groups
+            {t("← Groups")}
           </Link>
         }
       />
@@ -106,15 +106,15 @@ export function GroupDetail() {
       {loading && !data && <Loading />}
       {data && (
         <div className="space-y-4">
-          <Panel title="Overview">
+          <Panel title={t("Overview")}>
             <dl className="grid gap-x-6 gap-y-2 text-[13px] sm:grid-cols-2">
-              <Row k="Group ID">
+              <Row k={t("Group ID")}>
                 <code className="font-mono text-xs">{data.group.id}</code>
               </Row>
-              <Row k="Status">
+              <Row k={t("Status")}>
                 <Badge tone="blue">{data.group.status}</Badge>
               </Row>
-              <Row k="Creator">
+              <Row k={t("Creator")}>
                 <Link
                   to={`/admin/users/${data.group.creatorId}`}
                   className="text-brand-600 hover:underline"
@@ -123,20 +123,20 @@ export function GroupDetail() {
                     ?.displayName || data.group.creatorId}
                 </Link>
               </Row>
-              <Row k="Created">{fmtDate(data.group.createdAt)}</Row>
-              <Row k="Deck size">{fmtNum(data.deckSize)}</Row>
-              <Row k="Messages">{fmtNum(data.messageCount)}</Row>
+              <Row k={t("Created")}>{fmtDate(data.group.createdAt)}</Row>
+              <Row k={t("Deck size")}>{fmtNum(data.deckSize)}</Row>
+              <Row k={t("Messages")}>{fmtNum(data.messageCount)}</Row>
             </dl>
           </Panel>
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <StatTile label="Members" value={fmtNum(data.members.length)} />
+            <StatTile label={t("Members")} value={fmtNum(data.members.length)} />
             <StatTile
-              label="Likes"
+              label={t("Likes")}
               value={fmtNum(data.votes.likes + data.votes.superlikes)}
             />
-            <StatTile label="Passes" value={fmtNum(data.votes.passes)} />
-            <StatTile label="Matches" value={fmtNum(data.matches.length)} />
+            <StatTile label={t("Passes")} value={fmtNum(data.votes.passes)} />
+            <StatTile label={t("Matches")} value={fmtNum(data.matches.length)} />
           </div>
 
           <Panel title={t("Where they come from")}>
@@ -192,20 +192,20 @@ export function GroupDetail() {
           </Panel>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Panel title={`Matches · ${data.matches.length}`} bodyClassName="">
+            <Panel title={t("Matches · {matches}", { matches: data.matches.length })} bodyClassName="">
               <Table>
                 <thead>
                   <tr>
-                    <Th>Activity</Th>
-                    <Th>Status</Th>
-                    <Th>Starts</Th>
+                    <Th>{t("Activity")}</Th>
+                    <Th>{t("Status")}</Th>
+                    <Th>{t("Starts")}</Th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.matches.length === 0 && (
                     <tr>
                       <Td className="py-4 text-center text-slate-400">
-                        No matches.
+                        {t("No matches.")}
                       </Td>
                     </tr>
                   )}
@@ -230,20 +230,20 @@ export function GroupDetail() {
               </Table>
             </Panel>
 
-            <Panel title={`Plans · ${data.plans.length}`} bodyClassName="">
+            <Panel title={t("Plans · {plans}", { plans: data.plans.length })} bodyClassName="">
               <Table>
                 <thead>
                   <tr>
-                    <Th>Activity</Th>
-                    <Th>When</Th>
-                    <Th>Where</Th>
+                    <Th>{t("Activity")}</Th>
+                    <Th>{t("When")}</Th>
+                    <Th>{t("Where")}</Th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.plans.length === 0 && (
                     <tr>
                       <Td className="py-4 text-center text-slate-400">
-                        No plans.
+                        {t("No plans.")}
                       </Td>
                     </tr>
                   )}
@@ -251,7 +251,7 @@ export function GroupDetail() {
                     <Tr key={p.id}>
                       <Td>{p.title}</Td>
                       <Td className="text-xs text-slate-500">
-                        {p.startsAt ? fmtDate(p.startsAt) : "activity only"}
+                        {p.startsAt ? fmtDate(p.startsAt) : t("activity only")}
                       </Td>
                       <Td className="text-xs text-slate-500">
                         {p.locationLabel}
@@ -266,7 +266,7 @@ export function GroupDetail() {
           <RecommendationPanel groupId={id} />
 
           {data.settings && (
-            <Panel title="Settings (raw)">
+            <Panel title={t("Settings (raw)")}>
               <pre className="overflow-x-auto rounded bg-slate-50 p-3 text-[11px] text-slate-600">
                 {JSON.stringify(data.settings, null, 2)}
               </pre>
@@ -319,35 +319,33 @@ function RecommendationPanel({ groupId }: { groupId: string }) {
 
   return (
     <Panel
-      title="Recommendation debug"
+      title={t("Recommendation debug")}
       right={
         <Btn variant="ghost" className="!py-1 !text-xs" loading={loading} onClick={run}>
-          {data ? "Re-run" : "Explain ranking"}
+          {data ? "Re-run" : t("Explain ranking")}
         </Btn>
       }
     >
       {err && <ErrorNote message={err} onRetry={run} />}
       {!data && !err && (
         <p className="text-xs text-slate-500">
-          Scores the real eligible candidate set for this group's current filters
-          with the live ranker (hard filters → then this breakdown decides
-          order). Read-only.
+          {t("Scores the real eligible candidate set for this group's current filters with the live ranker (hard filters → then this breakdown decides order). Read-only.")}
         </p>
       )}
       {data && (
         <div className="space-y-2">
           <p className="text-xs text-slate-500">
-            group size {data.groupSize} · personal signal{" "}
-            {data.personalSignalWeight} · group signal {data.groupSignalWeight} ·{" "}
-            {data.candidatesScored} candidates scored
+            {t("group size")} {data.groupSize} {t("· personal signal")}{" "}
+            {data.personalSignalWeight} {t("· group signal")} {data.groupSignalWeight} ·{" "}
+            {data.candidatesScored} {t("candidates scored")}
           </p>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-[11px]">
               <thead>
                 <tr className="text-left text-slate-500">
                   <th className="py-1 pr-2">#</th>
-                  <th className="py-1 pr-2">Activity</th>
-                  <th className="py-1 pr-2">Score</th>
+                  <th className="py-1 pr-2">{t("Activity")}</th>
+                  <th className="py-1 pr-2">{t("Score")}</th>
                   {keys.map((k) => (
                     <th key={k} className="py-1 pr-2" title={`weight ${data.weights[k] ?? "—"}`}>
                       {k.replace(/([A-Z])/g, " $1")}

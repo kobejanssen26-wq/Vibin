@@ -11,6 +11,7 @@ import { Btn, Panel, Select } from "../ui";
 import { RoleBadge, roleLabel } from "../roles";
 import { PermPicker } from "./PermPicker";
 
+import { t } from "../i18n";
 type RoleValue = "user" | DelegatedRole;
 
 /**
@@ -66,11 +67,11 @@ export function RolePanel({
     if (
       unverifiedPromotion &&
       !window.confirm(
-        `The email address ${email} was never verified, so someone other than its owner may have registered this account. Give it ${roleLabel(next)} access anyway?\n\n(Safer: cancel and send an invitation from the Team page — the link goes to the real person.)`,
+        t("The email address {email} was never verified, so someone other than its owner may have registered this account. Give it {next} access anyway? (Safer: cancel and send an invitation from the Team page — the link goes to the real person.)", { email, next: roleLabel(next) }),
       )
     )
       return;
-    if (next === "user" && current !== "user" && !window.confirm(`Remove ${roleLabel(current)} access for ${email}? They keep their normal VIBIN account but lose admin access immediately.`)) return;
+    if (next === "user" && current !== "user" && !window.confirm(t("Remove {current} access for {email}? They keep their normal VIBIN account but lose admin access immediately.", { current: roleLabel(current), email }))) return;
     setBusy(true);
     setMsg(null);
     try {
@@ -82,8 +83,8 @@ export function RolePanel({
         tone: "ok",
         text:
           next === "user"
-            ? "Role removed. Their admin sessions were ended."
-            : `Saved. ${email} can sign in at /admin with their normal email and password; on first sign-in they link an authenticator app.`,
+            ? t("Role removed. Their admin sessions were ended.")
+            : t("Saved. {email} can sign in at /admin with their normal email and password; on first sign-in they link an authenticator app.", { email }),
       });
       onChanged();
     } catch (e) {
@@ -95,40 +96,38 @@ export function RolePanel({
 
   return (
     <Panel
-      title="Role & access"
-      subtitle="Admins (beheerders) and developers can sign in to the admin panel, but only see what is ticked below. Users, settings, the vault and other owner areas always stay with the owner."
+      title={t("Role & access")}
+      subtitle={t("Admins (beheerders) and developers can sign in to the admin panel, but only see what is ticked below. Users, settings, the vault and other owner areas always stay with the owner.")}
     >
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           <label className="text-[13px] font-medium text-slate-700" htmlFor="role-select">
-            Role
+            {t("Role")}
           </label>
           <Select id="role-select" value={next} onChange={(e) => changeRole(e.target.value as RoleValue)}>
-            <option value="user">User (normal account)</option>
-            <option value="admin">Admin (beheerder)</option>
-            <option value="developer">Developer</option>
+            <option value="user">{t("User (normal account)")}</option>
+            <option value="admin">{t("Admin (beheerder)")}</option>
+            <option value="developer">{t("Developer")}</option>
           </Select>
           <span className="text-xs text-slate-500">
-            Now: <RoleBadge role={current} />
+            {t("Now:")} <RoleBadge role={current} />
           </span>
         </div>
 
         {next !== "user" && (
           <div>
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">What they can open</p>
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("What they can open")}</p>
             <PermPicker catalogue={ADMIN_PERMISSIONS} assignable={ALL_ADMIN_PERMISSIONS} value={perms} onChange={setPerms} />
             <p className="mt-2 text-xs text-slate-500">
-              Protected files (login, permissions, deployment) stay owner-only even with “Files: edit”. Changes apply on their next
-              click, no sign-out needed.
+              {t("Protected files (login, permissions, deployment) stay owner-only even with “Files: edit”. Changes apply on their next click, no sign-out needed.")}
             </p>
           </div>
         )}
 
-        {blocked && <p className="text-xs text-amber-700">This account is {status}: reactivate it before giving it a role.</p>}
+        {blocked && <p className="text-xs text-amber-700">{t("This account is")} {status}{t(": reactivate it before giving it a role.")}</p>}
         {unverifiedPromotion && !blocked && (
           <p role="note" className="text-xs text-amber-700">
-            Careful: this account's email address was never verified, so anyone could have registered it. Only continue if you are
-            sure the account belongs to that person (an invitation from the Team page is safer).
+            {t("Careful: this account's email address was never verified, so anyone could have registered it. Only continue if you are sure the account belongs to that person (an invitation from the Team page is safer).")}
           </p>
         )}
         {msg && (
@@ -138,7 +137,7 @@ export function RolePanel({
         )}
         <div>
           <Btn variant="primary" disabled={!dirty || blocked} loading={busy} onClick={() => void save()}>
-            Save role
+            {t("Save role")}
           </Btn>
         </div>
       </div>

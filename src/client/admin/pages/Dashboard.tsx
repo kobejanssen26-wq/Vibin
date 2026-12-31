@@ -11,6 +11,7 @@ import {
   fmtPct,
 } from "../ui";
 
+import { t, tr } from "../i18n";
 interface Metric {
   value: number;
   delta: number | null;
@@ -60,7 +61,7 @@ export function Dashboard() {
 
   return (
     <>
-      <PageTitle title="Dashboard" right={<RangePicker />} />
+      <PageTitle title={t("Dashboard")} right={<RangePicker />} />
 
       {error && <ErrorNote message={error} onRetry={reload} />}
       {loading && !data && <Loading />}
@@ -68,7 +69,7 @@ export function Dashboard() {
       {data && (
         <div className="space-y-4">
           {data.attention.length > 0 && (
-            <Panel title="Needs attention" bodyClassName="divide-y divide-slate-100">
+            <Panel title={t("Needs attention")} bodyClassName="divide-y divide-slate-100">
               {data.attention.map((a, i) => (
                 <div
                   key={i}
@@ -91,7 +92,7 @@ export function Dashboard() {
                       href={a.href}
                       className="ml-auto text-xs font-semibold text-brand-600"
                     >
-                      View →
+                      {t("View →")}
                     </a>
                   )}
                 </div>
@@ -99,91 +100,91 @@ export function Dashboard() {
             </Panel>
           )}
 
-          <Section label="Users">
+          <Section label={t("Users")}>
             <StatTile
-              label="Total"
+              label={t("Total")}
               value={fmtNum(data.users.total)}
               href="/admin/users"
             />
             <StatTile
-              label={`New · ${data.range.label}`}
+              label={t("New · {label}", { label: data.range.label })}
               value={fmtNum(data.users.newInRange.value)}
               delta={data.users.newInRange.delta}
             />
             <StatTile
-              label={`Active · ${data.range.label}`}
+              label={t("Active · {label}", { label: data.range.label })}
               value={fmtNum(data.users.activeInRange.value)}
               delta={data.users.activeInRange.delta}
-              hint="distinct users with any tracked event"
+              hint={t("distinct users with any tracked event")}
             />
           </Section>
 
-          <Section label="Groups">
+          <Section label={t("Groups")}>
             <StatTile
-              label="Total"
+              label={t("Total")}
               value={fmtNum(data.groups.total)}
               href="/admin/groups"
             />
-            <StatTile label="Active" value={fmtNum(data.groups.active)} />
+            <StatTile label={t("Active")} value={fmtNum(data.groups.active)} />
             <StatTile
-              label={`New · ${data.range.label}`}
+              label={t("New · {label}", { label: data.range.label })}
               value={fmtNum(data.groups.newInRange.value)}
               delta={data.groups.newInRange.delta}
             />
           </Section>
 
-          <Section label={`Swipes · ${data.range.label}`}>
+          <Section label={t("Swipes · {label}", { label: data.range.label })}>
             <StatTile
-              label="Total"
+              label={t("Total")}
               value={fmtNum(data.swipes.total)}
               delta={data.swipes.delta}
             />
-            <StatTile label="Likes" value={fmtNum(data.swipes.likes)} />
-            <StatTile label="Passes" value={fmtNum(data.swipes.passes)} />
+            <StatTile label={t("Likes")} value={fmtNum(data.swipes.likes)} />
+            <StatTile label={t("Passes")} value={fmtNum(data.swipes.passes)} />
             <StatTile
-              label="Like rate"
+              label={t("Like rate")}
               value={fmtPct(data.swipes.likeRate)}
               hint={`${fmtNum(data.swipes.superlikes)} superlikes`}
             />
           </Section>
 
-          <Section label={`Matches · ${data.range.label}`}>
+          <Section label={t("Matches · {label}", { label: data.range.label })}>
             <StatTile
-              label="Activity matches"
+              label={t("Activity matches")}
               value={fmtNum(data.matches.activity)}
             />
-            <StatTile label="Date matches" value={fmtNum(data.matches.date)} />
+            <StatTile label={t("Date matches")} value={fmtNum(data.matches.date)} />
             <StatTile
-              label="Plans"
+              label={t("Plans")}
               value={fmtNum(data.matches.plans)}
               href="/admin/groups?status=planned"
             />
           </Section>
 
-          <Section label="Activity catalogue">
+          <Section label={t("Activity catalogue")}>
             <StatTile
-              label="Active"
+              label={t("Active")}
               value={fmtNum(data.activities.active)}
               href="/admin/activities"
             />
             <StatTile
-              label="Needs review"
+              label={t("Needs review")}
               value={fmtNum(data.activities.needsReview)}
               href="/admin/activities?status=needs_review"
             />
             <StatTile
-              label="Outdated"
+              label={t("Outdated")}
               value={fmtNum(data.activities.outdated)}
               href="/admin/activities?status=outdated"
             />
             <StatTile
-              label="Inactive"
+              label={t("Inactive")}
               value={fmtNum(data.activities.inactive)}
               href="/admin/activities?status=inactive"
             />
           </Section>
 
-          <Panel title="System">
+          <Panel title={t("System")}>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {data.system.map((s) => (
                 <div
@@ -192,7 +193,7 @@ export function Dashboard() {
                 >
                   <span className="text-slate-700">{s.name}</span>
                   <span className="flex items-center gap-2">
-                    <span className="text-xs text-slate-400">{s.detail}</span>
+                    <span className="text-xs text-slate-400">{tr(s.detail)}</span>
                     <Badge tone={statusTone(s.status) as never}>{s.status}</Badge>
                   </span>
                 </div>

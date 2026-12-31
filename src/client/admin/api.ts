@@ -1,6 +1,7 @@
 import { ADMIN_CSRF_COOKIE, ADMIN_CSRF_HEADER } from "@shared/constants";
 import type { ApiError } from "@shared/types";
 
+import { t, tr } from "./i18n";
 /**
  * API client for the Owner Command Center. Talks only to `/api/admin/*`,
  * carries the dedicated admin CSRF header, and never touches the normal-user
@@ -72,7 +73,7 @@ export async function adminApi<T>(path: string, opts: Options = {}): Promise<T> 
     throw new AdminApiError(
       res.status,
       err.error ?? "error",
-      err.message ?? "Request failed.",
+      tr(err.message ?? "Request failed."),
       err.details,
     );
   }
@@ -103,8 +104,8 @@ export function adminUpload(
       if (e.lengthComputable) onProgress?.(e.loaded / e.total);
     };
     xhr.onerror = () =>
-      reject(new AdminApiError(0, "network", "Geen verbinding met de server. Controleer je internet en probeer het opnieuw."));
-    xhr.onabort = () => reject(new AdminApiError(0, "aborted", "Het uploaden is afgebroken."));
+      reject(new AdminApiError(0, "network", t("No connection to the server. Check your internet and try again.")));
+    xhr.onabort = () => reject(new AdminApiError(0, "aborted", t("The upload was aborted.")));
     xhr.onload = () => {
       let payload: unknown = null;
       try {
@@ -115,7 +116,7 @@ export function adminUpload(
       if (xhr.status >= 200 && xhr.status < 300) return resolve(payload);
       if (xhr.status === 401) onAdminUnauthorized?.();
       const err = (payload ?? {}) as ApiError;
-      reject(new AdminApiError(xhr.status, err.error ?? "error", err.message ?? "Het uploaden is mislukt.", err.details));
+      reject(new AdminApiError(xhr.status, err.error ?? "error", tr(err.message ?? t("The upload failed.")), err.details));
     };
     xhr.send(file);
   });

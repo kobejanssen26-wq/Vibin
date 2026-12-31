@@ -4,6 +4,7 @@ import { cc } from "../api";
 import { useResource } from "../lib";
 import { Badge, Btn, ErrorNote, Loading, Panel, PageTitle, fmtDate } from "../ui";
 
+import { t } from "../i18n";
 interface Detail {
   report: {
     id: string;
@@ -39,7 +40,7 @@ export function ReportDetail() {
     }
   };
   const removeMessage = async () => {
-    if (!window.confirm("Remove this chat message? Its author gets the reason and how to disagree; the person who reported it hears the decision.")) return;
+    if (!window.confirm(t("Remove this chat message? Its author gets the reason and how to disagree; the person who reported it hears the decision."))) return;
     setBusy("remove");
     try {
       await cc(`/reports/${id}/remove-message`, { method: "POST" });
@@ -49,7 +50,7 @@ export function ReportDetail() {
     }
   };
   const hideSentence = async () => {
-    if (!window.confirm("Hide this sentence from the group? Its author gets the reason and how to disagree; the person who reported it hears the decision.")) return;
+    if (!window.confirm(t("Hide this sentence from the group? Its author gets the reason and how to disagree; the person who reported it hears the decision."))) return;
     setBusy("hide");
     try {
       await cc(`/reports/${id}/hide-review`, { method: "POST" });
@@ -71,10 +72,10 @@ export function ReportDetail() {
   return (
     <>
       <PageTitle
-        title="Report"
+        title={t("Report")}
         crumbs={
           <Link to="/admin/reports" className="hover:underline">
-            ← Reports
+            {t("← Reports")}
           </Link>
         }
       />
@@ -82,31 +83,31 @@ export function ReportDetail() {
       {loading && !data && <Loading />}
       {data && (
         <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
-          <Panel title="Report" bodyClassName="p-4 space-y-3 text-[13px]">
-            <Row k="Reason">{data.report.reason}</Row>
-            <Row k="Detail">{data.report.detail || "—"}</Row>
-            <Row k="Reported by">{data.reporter?.email ?? "—"}</Row>
-            <Row k="Target type">{data.report.targetType}</Row>
-            <Row k="Target">
+          <Panel title={t("Report")} bodyClassName="p-4 space-y-3 text-[13px]">
+            <Row k={t("Reason")}>{data.report.reason}</Row>
+            <Row k={t("Detail")}>{data.report.detail || "—"}</Row>
+            <Row k={t("Reported by")}>{data.reporter?.email ?? "—"}</Row>
+            <Row k={t("Target type")}>{data.report.targetType}</Row>
+            <Row k={t("Target")}>
               {data.target ? (
                 <pre className="whitespace-pre-wrap rounded bg-slate-50 p-2 text-xs">
                   {JSON.stringify(data.target, null, 2)}
                 </pre>
               ) : (
-                <span className="text-slate-400">Not found (may have been deleted) — id: {data.report.targetId}</span>
+                <span className="text-slate-400">{t("Not found (may have been deleted) — id:")} {data.report.targetId}</span>
               )}
             </Row>
-            <Row k="Created">{fmtDate(data.report.createdAt)}</Row>
+            <Row k={t("Created")}>{fmtDate(data.report.createdAt)}</Row>
             {data.report.resolvedAt && (
-              <Row k="Resolved">
+              <Row k={t("Resolved")}>
                 {fmtDate(data.report.resolvedAt)} by {data.resolver?.email ?? "—"}
               </Row>
             )}
           </Panel>
 
-          <Panel title="Moderation" bodyClassName="p-4 space-y-3">
+          <Panel title={t("Moderation")} bodyClassName="p-4 space-y-3">
             <div>
-              <p className="mb-1 text-xs font-semibold text-slate-700">Status</p>
+              <p className="mb-1 text-xs font-semibold text-slate-700">{t("Status")}</p>
               <Badge tone="slate">{data.report.status}</Badge>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -125,19 +126,19 @@ export function ReportDetail() {
             </div>
             {data.report.targetType === "message" && data.target && data.target.body !== "Message removed by VIBIN" && (
               <Btn variant="danger" className="!text-xs" loading={busy === "remove"} onClick={removeMessage}>
-                Remove this message
+                {t("Remove this message")}
               </Btn>
             )}
             {data.report.targetType === "review" && data.target && data.target.hidden === 0 && (
               <Btn variant="danger" className="!text-xs" loading={busy === "hide"} onClick={hideSentence}>
-                Hide this sentence
+                {t("Hide this sentence")}
               </Btn>
             )}
             <p className="text-xs text-slate-500">
-              Resolving or dismissing tells the person who reported what was decided and how to disagree.
+              {t("Resolving or dismissing tells the person who reported what was decided and how to disagree.")}
             </p>
             <div>
-              <p className="mb-1 text-xs font-semibold text-slate-700">Internal notes</p>
+              <p className="mb-1 text-xs font-semibold text-slate-700">{t("Internal notes")}</p>
               <textarea
                 className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-[13px] focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 rows={4}
@@ -145,7 +146,7 @@ export function ReportDetail() {
                 onChange={(e) => setNotes(e.target.value)}
               />
               <Btn variant="neutral" className="mt-2 !text-xs" loading={busy === "notes"} onClick={saveNotes}>
-                Save notes
+                {t("Save notes")}
               </Btn>
             </div>
           </Panel>

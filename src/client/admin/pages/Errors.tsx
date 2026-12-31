@@ -14,6 +14,7 @@ import {
   fmtNum,
 } from "../ui";
 
+import { t } from "../i18n";
 interface Group {
   source: string;
   route: string;
@@ -38,29 +39,29 @@ export function Errors() {
 
   return (
     <>
-      <PageTitle title="Errors" right={<RangePicker />} />
+      <PageTitle title={t("Errors")} right={<RangePicker />} />
       {error && <ErrorNote message={error} onRetry={reload} />}
       {loading && !data && <Loading />}
       {data && (
         <Panel
-          subtitle={`${fmtNum(data.total)} error event${data.total === 1 ? "" : "s"} in range · ${data.groups.length} distinct`}
+          subtitle={data.total === 1 ? t("1 error event in range · {groups} distinct", { groups: data.groups.length }) : t("{total} error events in range · {groups} distinct", { total: fmtNum(data.total), groups: data.groups.length })}
           bodyClassName=""
         >
           {data.groups.length === 0 ? (
             <div className="py-10 text-center text-sm text-slate-400">
-              No frontend or backend errors recorded in this range.
+              {t("No frontend or backend errors recorded in this range.")}
             </div>
           ) : (
             <Table>
               <thead>
                 <tr>
-                  <Th>Source</Th>
-                  <Th>Route</Th>
-                  <Th>Message</Th>
-                  <Th>Status</Th>
-                  <Th>Env</Th>
-                  <Th>Count</Th>
-                  <Th>Last seen</Th>
+                  <Th>{t("Source")}</Th>
+                  <Th>{t("Route")}</Th>
+                  <Th>{t("Message")}</Th>
+                  <Th>{t("Status")}</Th>
+                  <Th>{t("Env")}</Th>
+                  <Th>{t("Count")}</Th>
+                  <Th>{t("Last seen")}</Th>
                 </tr>
               </thead>
               <tbody>

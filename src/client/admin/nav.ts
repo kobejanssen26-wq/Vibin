@@ -1,5 +1,6 @@
 import type { IconName } from "./icons";
 
+import { t } from "./i18n";
 /**
  * The admin's menu: a handful of sections ("hubs"), each with the pages that belong together as tabs. The sidebar lists the hubs, the Home page
  * shows them as big buttons, and every page of a hub shows the hub's tabs on top. All pages keep their own address.
@@ -83,7 +84,7 @@ export const HUBS: NavHub[] = [
       { to: "/admin/storage", label: "File storage", need: "storage.read" },
       { to: "/admin/documents", label: "Documents", need: "documents.read" },
       { to: "/admin/files", label: "Project files (code)", need: "files.read" },
-      { to: "/admin/file-access", label: "File access", need: "owner" },
+      { to: "/admin/file-access", label: t("File access"), need: "owner" },
     ],
   },
   {

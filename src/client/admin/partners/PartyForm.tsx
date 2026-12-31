@@ -5,6 +5,7 @@ import { errText } from "../storage/dialogs";
 import { Btn, ErrorNote, Loading } from "../ui";
 import { TextRow, fieldErrors } from "./form";
 
+import { t } from "../i18n";
 export interface Party {
   legalName: string;
   tradeName: string;
@@ -24,7 +25,7 @@ export function PartyForm({ canEdit, onSaved }: { canEdit: boolean; onSaved?: ()
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
-  if (data.loading && !data.data) return <Loading label="Laden…" />;
+  if (data.loading && !data.data) return <Loading label={t("Loading…")} />;
   if (data.error) return <ErrorNote message={data.error} onRetry={data.reload} />;
   const form: Party = f ?? data.data?.party ?? { legalName: "", tradeName: "VIBIN", address: "", enterpriseNumber: "", representative: "", representativeRole: "", place: "", court: "" };
   const set = (k: keyof Party) => (v: string) => {
@@ -51,30 +52,30 @@ export function PartyForm({ canEdit, onSaved }: { canEdit: boolean; onSaved?: ()
   const ro = !canEdit;
   return (
     <div className="space-y-3">
-      {!canEdit && !data.data?.party && <p className="text-[13px] text-amber-800">Deze gegevens zijn nog niet ingevuld. Vraag de eigenaar om ze eenmalig in te vullen.</p>}
+      {!canEdit && !data.data?.party && <p className="text-[13px] text-amber-800">{t("These details have not been filled in yet. Ask the owner to fill them in once.")}</p>}
       {error && (
         <div role="alert">
           <ErrorNote message={error} />
         </div>
       )}
       <fieldset disabled={ro || busy} className="grid gap-3 sm:grid-cols-2">
-        <TextRow id="p-legal" label="Juridische naam van het bedrijf achter VIBIN" value={form.legalName} onChange={set("legalName")} error={errs.legalName} maxLength={160} required />
-        <TextRow id="p-trade" label="Handelsnaam" value={form.tradeName} onChange={set("tradeName")} error={errs.tradeName} maxLength={80} />
-        <TextRow id="p-addr" label="Adres van de zetel" value={form.address} onChange={set("address")} error={errs.address} maxLength={240} required />
-        <TextRow id="p-num" label="Ondernemingsnummer" value={form.enterpriseNumber} onChange={set("enterpriseNumber")} error={errs.enterpriseNumber} maxLength={30} required />
-        <TextRow id="p-rep" label="Wie ondertekent voor VIBIN (naam)" value={form.representative} onChange={set("representative")} error={errs.representative} maxLength={120} required />
-        <TextRow id="p-role" label="Functie" value={form.representativeRole ?? ""} onChange={set("representativeRole")} error={errs.representativeRole} maxLength={120} placeholder="bv. zaakvoerder" />
-        <TextRow id="p-place" label="Plaats waar contracten opgemaakt worden" value={form.place} onChange={set("place")} error={errs.place} maxLength={80} required />
-        <TextRow id="p-court" label="Bevoegde rechtbank" value={form.court} onChange={set("court")} error={errs.court} maxLength={200} required hint="Laat dit nakijken door een jurist." />
+        <TextRow id="p-legal" label={t("Legal name of the company behind VIBIN")} value={form.legalName} onChange={set("legalName")} error={errs.legalName} maxLength={160} required />
+        <TextRow id="p-trade" label={t("Trade name")} value={form.tradeName} onChange={set("tradeName")} error={errs.tradeName} maxLength={80} />
+        <TextRow id="p-addr" label={t("Address of the registered office")} value={form.address} onChange={set("address")} error={errs.address} maxLength={240} required />
+        <TextRow id="p-num" label={t("Company number")} value={form.enterpriseNumber} onChange={set("enterpriseNumber")} error={errs.enterpriseNumber} maxLength={30} required />
+        <TextRow id="p-rep" label={t("Who signs for VIBIN (name)")} value={form.representative} onChange={set("representative")} error={errs.representative} maxLength={120} required />
+        <TextRow id="p-role" label={t("Job title")} value={form.representativeRole ?? ""} onChange={set("representativeRole")} error={errs.representativeRole} maxLength={120} placeholder={t("e.g. managing director")} />
+        <TextRow id="p-place" label={t("Place where contracts are drawn up")} value={form.place} onChange={set("place")} error={errs.place} maxLength={80} required />
+        <TextRow id="p-court" label={t("Competent court")} value={form.court} onChange={set("court")} error={errs.court} maxLength={200} required hint={t("Have this reviewed by a lawyer.")} />
       </fieldset>
       {canEdit && (
         <div className="flex items-center gap-3">
           <Btn variant="primary" loading={busy} onClick={() => void save()}>
-            Opslaan
+            {t("Save")}
           </Btn>
           {saved && (
             <span role="status" className="text-xs font-medium text-emerald-700">
-              Opgeslagen.
+              {t("Saved.")}
             </span>
           )}
         </div>

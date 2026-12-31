@@ -38,6 +38,14 @@ async function main() {
   await h.start();
   const owner = await h.ownerSetup();
   const browser = await chromium.launch();
+
+  // these checks read the admin in Dutch; English is the default, so ask for Dutch in every page this browser opens
+  const _newContext = browser.newContext.bind(browser);
+  browser.newContext = async (opts) => {
+    const c = await _newContext(opts);
+    await c.addInitScript(() => { if (localStorage.getItem("vibin.admin.lang") === null) localStorage.setItem("vibin.admin.lang", "nl"); });
+    return c;
+  };
   const open = async (w, hgt, touch) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: hgt }, isMobile: touch, hasTouch: touch });
     await ctx.addCookies(h.cookiesFor(owner));
@@ -471,7 +479,7 @@ async function main() {
     await page.locator("aside").first().waitFor();
     ok("staff do not see Databasebeheer in the menu", !(await page.locator("aside").first().innerText()).includes("Databasebeheer"));
     await page.goto(`${h.BASE}/admin/database`, { waitUntil: "domcontentloaded" });
-    await page.getByText("No access").waitFor();
+    await page.getByText("Geen toegang").waitFor();
     ok("…and the page itself says 'No access' (the server refuses as well)", true);
     await ctx.close();
   }
@@ -731,7 +739,7 @@ async function main() {
     const readerText = (await page.locator("aside").first().innerText()) + ((await readerTabs.count()) ? await readerTabs.innerText() : "");
     ok("…and the menu and the tabs have no Contracten / Financiën", !/Contracten|Financiën/.test(readerText), readerText);
     await page.goto(`${h.BASE}/admin/contracts`, { waitUntil: "domcontentloaded" });
-    await page.getByText("No access").waitFor();
+    await page.getByText("Geen toegang").waitFor();
     await ctx.close();
     const ctx2 = await browser.newContext({ viewport: { width: 1366, height: 900 } });
     await ctx2.addCookies(h.cookiesFor(fin));
@@ -762,7 +770,7 @@ async function main() {
       const sections = ["Home", "Aanmeldingen", "Activiteiten", "Events en aanbieders", "Bedrijven", "Bestanden", "Support", "Gebruikers", "Team en beveiliging", "Cijfers", "Gegevens en back-ups", "Systeem"];
       ok(`(${label}) the menu is short: Home and eleven sections, not thirty pages`, sections.every((x) => side.includes(x)) && (await page.locator("aside").first().getByRole("link").count()) <= 17, (await page.locator("aside").first().getByRole("link").count()));
       const homeText = await page.locator("[data-home-sections]").innerText();
-      ok(`(${label}) every page is still reachable: the Home buttons show them all as tabs (nothing was lost)`, ["Gebruikers", "Groepen", "Teamactiviteit", "Activities", "Swipe Manager", "Outreach", "Databasebeheer", "Bedrijven & Partners", "Contracten", "Financiën", "Bestanden", "Project files (code)", "Back-ups", "Systeeminformatie", "Audit log", "Credential vault", "Settings", "Analytics", "Funnel & retention", "Dashboard", "Reports", "Support", "File access", "Aanmeldingen", "Live events", "Providers", "Categories", "Data quality", "Catalogus-kwaliteit", "System health", "Errors", "Feature flags", "Team / Developers"].every((x) => homeText.includes(x)), homeText.length);
+      ok(`(${label}) every page is still reachable: the Home buttons show them all as tabs (nothing was lost)`, ["Gebruikers", "Groepen", "Teamactiviteit", "Activiteiten", "Swipe Manager", "Outreach", "Databasebeheer", "Bedrijven & Partners", "Contracten", "Financiën", "Bestanden", "Project files (code)", "Back-ups", "Systeeminformatie", "Logboek", "Kluis", "Instellingen", "Statistieken", "Trechter en terugkeer", "Dashboard", "Meldingen", "Support", "Bestandstoegang", "Aanmeldingen", "Live events", "Aanbieders", "Categorieën", "Datakwaliteit", "Catalogus-kwaliteit", "Systeemstatus", "Fouten", "Functieschakelaars", "Team / Developers"].every((x) => homeText.includes(x)), homeText.length);
       await page.getByRole("link", { name: "Naar de back-ups" }).click();
       await page.getByRole("heading", { name: "Back-ups", exact: true }).waitFor();
       await page.getByText("Er is nog geen back-up gemaakt.").first().waitFor();
@@ -810,7 +818,7 @@ async function main() {
     await page.locator("aside").first().waitFor();
     ok("staff do not see Back-ups in the menu, and no warning bar", !(await page.locator("aside").first().innerText()).includes("Back-ups") && (await page.getByRole("link", { name: "Naar de back-ups" }).count()) === 0);
     await page.goto(`${h.BASE}/admin/backups`, { waitUntil: "domcontentloaded" });
-    await page.getByText("No access").waitFor();
+    await page.getByText("Geen toegang").waitFor();
     ok("…and the page itself says no access", true);
     await ctx.close();
   }

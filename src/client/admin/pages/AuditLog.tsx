@@ -17,6 +17,7 @@ import {
   fmtDate,
 } from "../ui";
 
+import { t } from "../i18n";
 interface Row {
   id: string;
   actorType: string;
@@ -74,18 +75,18 @@ export function AuditLog() {
 
   return (
     <>
-      <PageTitle title="Audit log" right={<RangePicker />} />
+      <PageTitle title={t("Audit log")} right={<RangePicker />} />
       <Panel
         right={
           <div className="flex flex-wrap items-center gap-2">
             <Input
-              placeholder="actor id or email…"
+              placeholder={t("actor id or email…")}
               value={actor}
               onChange={(e) => set("actor", e.target.value)}
               className="w-48"
             />
             <Select value={action} onChange={(e) => set("action", e.target.value)}>
-              <option value="">All actions</option>
+              <option value="">{t("All actions")}</option>
               {actions.data?.actions.map((a) => (
                 <option key={a} value={a}>
                   {a}
@@ -103,11 +104,11 @@ export function AuditLog() {
             <Table>
               <thead>
                 <tr>
-                  <Th>When</Th>
-                  <Th>Actor</Th>
-                  <Th>Action</Th>
-                  <Th>Target</Th>
-                  <Th>Meta</Th>
+                  <Th>{t("When")}</Th>
+                  <Th>{t("Actor")}</Th>
+                  <Th>{t("Action")}</Th>
+                  <Th>{t("Target")}</Th>
+                  <Th>{t("Meta")}</Th>
                   <Th>IP</Th>
                 </tr>
               </thead>
@@ -115,7 +116,7 @@ export function AuditLog() {
                 {data.rows.length === 0 && (
                   <tr>
                     <Td className="py-6 text-center text-slate-400">
-                      No audit entries in range.
+                      {t("No audit entries in range.")}
                     </Td>
                   </tr>
                 )}

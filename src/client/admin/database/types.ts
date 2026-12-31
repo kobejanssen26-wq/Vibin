@@ -1,4 +1,5 @@
-/** Shapes of the Databasebeheer API (routes/admin-database.ts) and small display helpers. */
+
+import { t, adminLocale } from "../i18n";/** Shapes of the Databasebeheer API (routes/admin-database.ts) and small display helpers. */
 export type ColType = "text" | "int" | "real" | "bool" | "enum" | "url" | "time";
 export type Scalar = string | number | null;
 
@@ -118,20 +119,20 @@ export interface SetDetail {
 }
 
 export const STATUS_LABEL: Record<SetStatus, { text: string; tone: "green" | "slate" | "amber" | "red" | "blue" }> = {
-  previewed: { text: "Controle (nog niet toegepast)", tone: "amber" },
-  applied: { text: "Toegepast", tone: "green" },
-  undone: { text: "Ongedaan gemaakt", tone: "slate" },
-  discarded: { text: "Weggegooid", tone: "slate" },
-  failed: { text: "Mislukt", tone: "red" },
+  previewed: { text: t("Check (not applied yet)"), tone: "amber" },
+  applied: { text: t("Applied"), tone: "green" },
+  undone: { text: t("Undone"), tone: "slate" },
+  discarded: { text: t("Discarded"), tone: "slate" },
+  failed: { text: t("Failed"), tone: "red" },
 };
 
 export function fmtCell(col: Pick<ColMeta, "type"> | undefined, v: Scalar | undefined, max = 80): string {
   if (v === null || v === undefined || v === "") return "—";
-  if (col?.type === "bool") return v === 1 || v === "1" ? "ja" : "nee";
-  if (col?.type === "time" && typeof v === "number") return new Date(v * 1000).toLocaleString("nl-BE", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  if (col?.type === "bool") return v === 1 || v === "1" ? t("yes") : t("no");
+  if (col?.type === "time" && typeof v === "number") return new Date(v * 1000).toLocaleString(adminLocale(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const s = String(v);
   return s.length > max ? `${s.slice(0, max)}…` : s;
 }
 
 export const when = (sec: number | null | undefined): string =>
-  sec ? new Date(sec * 1000).toLocaleString("nl-BE", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+  sec ? new Date(sec * 1000).toLocaleString(adminLocale(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";

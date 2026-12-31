@@ -6,13 +6,14 @@ import { useResource } from "../lib";
 import { ErrorNote, Loading, PageTitle } from "../ui";
 import { CodesTab, DealsTab, PointsTab, RewardsTab, StatsTab, VenuesTab } from "../deals/tabs";
 
+import { t } from "../i18n";
 const TABS = [
   { id: "deals", label: "Deals" },
-  { id: "beloningen", label: "Beloningen" },
+  { id: "beloningen", label: t("Rewards") },
   { id: "codes", label: "Codes" },
-  { id: "links", label: "Links voor zaken" },
-  { id: "punten", label: "Punten" },
-  { id: "cijfers", label: "Cijfers" },
+  { id: "links", label: t("Links for businesses") },
+  { id: "punten", label: t("Points") },
+  { id: "cijfers", label: t("Figures") },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -25,8 +26,8 @@ export function Deals() {
 
   return (
     <div>
-      <PageTitle title="Deals & punten" />
-      <div className="mb-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Onderdelen">
+      <PageTitle title={t("Deals & points")} />
+      <div className="mb-3 flex flex-wrap gap-1.5" role="tablist" aria-label={t("Sections")}>
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -44,7 +45,7 @@ export function Deals() {
         overview.error ? (
           <ErrorNote message={overview.error} onRetry={overview.reload} />
         ) : (
-          <Loading label="Laden…" />
+          <Loading label={t("Loading…")} />
         )
       ) : tab === "deals" ? (
         <DealsTab data={data} reload={overview.reload} />

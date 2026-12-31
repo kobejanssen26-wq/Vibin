@@ -1,7 +1,7 @@
 import { Suspense, lazy, type ReactNode } from "react";
 import { Route, Routes } from "react-router-dom";
 import { AdminAuthProvider, useAdminAuth, useCan } from "./auth";
-import { AdminLangProvider } from "./i18n";
+import { AdminLangProvider, t } from "./i18n";
 import { AuthScreens } from "./AuthScreens";
 import { Shell } from "./Shell";
 import { Loading } from "./ui";
@@ -60,8 +60,8 @@ function Guard({ need, children }: { need: string; children: ReactNode }) {
   if (can(need)) return <>{children}</>;
   return (
     <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">
-      <p className="text-sm font-semibold text-slate-700">No access</p>
-      <p className="mt-1 text-xs text-slate-500">This area is not part of your permissions.</p>
+      <p className="text-sm font-semibold text-slate-700">{t("No access")}</p>
+      <p className="mt-1 text-xs text-slate-500">{t("This area is not part of your permissions.")}</p>
     </div>
   );
 }
@@ -72,8 +72,7 @@ function Soon({ title }: { title: string }) {
     <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">
       <p className="text-sm font-semibold text-slate-700">{title}</p>
       <p className="mt-1 text-xs text-slate-500">
-        This section is being built. The backend and access control are already
-        in place.
+        {t("This section is being built. The backend and access control are already in place.")}
       </p>
     </div>
   );
@@ -85,7 +84,7 @@ function AdminRoutes() {
   if (stage === "loading") {
     return (
       <div className="grid min-h-screen place-items-center bg-slate-100">
-        <Loading label="Checking access…" />
+        <Loading label={t("Checking access…")} />
       </div>
     );
   }
@@ -132,7 +131,7 @@ function AdminRoutes() {
           path="/files"
           element={
             <Guard need="files.read">
-              <Suspense fallback={<Loading label="Loading File Manager…" />}>
+              <Suspense fallback={<Loading label={t("Loading File Manager…")} />}>
                 <FileManager />
               </Suspense>
             </Guard>
@@ -142,7 +141,7 @@ function AdminRoutes() {
           path="/documents"
           element={
             <Guard need="documents.read">
-              <Suspense fallback={<Loading label="Loading documents…" />}>
+              <Suspense fallback={<Loading label={t("Loading documents…")} />}>
                 <FileManager mode="documents" />
               </Suspense>
             </Guard>
@@ -161,7 +160,7 @@ function AdminRoutes() {
         <Route path="/storage" element={<Guard need="storage.read"><Storage /></Guard>} />
         <Route path="/system-info" element={<Guard need="owner"><SystemInfo /></Guard>} />
         <Route path="/file-access" element={<Guard need="owner"><FileAccess /></Guard>} />
-        <Route path="*" element={<Soon title="Not found" />} />
+        <Route path="*" element={<Soon title={t("Not found")} />} />
       </Routes>
     </Shell>
   );

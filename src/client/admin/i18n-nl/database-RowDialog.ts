@@ -1,0 +1,20 @@
+/** Dutch for database-RowDialog: English text -> Dutch (made with scripts/i18n). */
+export const nl: Record<string, string> = {
+  "yes": "ja",
+  "no": "nee",
+  "Cancel": "Annuleren",
+  "Nothing changed yet": "Nog niets aangepast",
+  "Close": "Sluiten",
+  "Change": "Aanpassen",
+  "Loading…": "Laden…",
+  "Only the fields with an input box can be changed. Your change is kept with the old value, so you can undo it.": "Alleen de velden met een invulvak kun je aanpassen. Je wijziging wordt bewaard met de oude waarde, zodat je hem ongedaan kunt maken.",
+  "(read only)": "(alleen lezen)",
+  "changeable": "aanpasbaar",
+  "Maximum {max} characters.": "Maximaal {max} tekens.",
+  "Between {min} and {max}.": "Tussen {min} en {max}.",
+  "Leave empty = empty it.": "Leeg laten = leegmaken.",
+  "May not be empty.": "Mag niet leeg zijn.",
+  "(empty)": "(leeg)",
+  "Save (1 field)": "Opslaan (1 veld)",
+  "Save ({n} fields)": "Opslaan ({n} velden)",
+};

@@ -5,7 +5,7 @@ import { useResource } from "../lib";
 import { Btn, ErrorNote, Loading, Panel, PageTitle, StatTile, Table, Td, Th, Tr, fmtNum } from "../ui";
 
 type Channel = "guest" | "web" | "app" | "unknown";
-const LABEL: Record<Channel, string> = { guest: "Guest link", web: "Website", app: "App", unknown: "unknown" };
+const LABEL: Record<Channel, string> = { guest: t("Guest link"), web: t("Website"), app: t("App"), unknown: "unknown" };
 interface Sum {
   groups: number;
   withMatch: number;
@@ -84,7 +84,7 @@ export function Guests() {
                 </tr>
               </thead>
               <tbody>
-                {([["With guests", data.withGuests], ["Without guests", data.withoutGuests]] as const).map(([name, s]) => (
+                {([[t("With guests"), data.withGuests], [t("Without guests"), data.withoutGuests]] as const).map(([name, s]) => (
                   <Tr key={name}>
                     <Td>{t(name)}</Td>
                     <Td>{fmtNum(s.groups)}</Td>

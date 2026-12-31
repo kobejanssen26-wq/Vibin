@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { AdminApiError } from "./api";
 import { Select } from "./ui";
 
+import { t } from "./i18n";
 /* ------------------------------ useResource ------------------------------ */
 
 interface ResourceState<T> {
@@ -41,7 +42,7 @@ export function useResource<T>(
         setError(
           e instanceof AdminApiError || e instanceof Error
             ? e.message
-            : "Request failed.",
+            : t("Request failed."),
         );
       })
       .finally(() => {
@@ -59,13 +60,13 @@ export function useResource<T>(
 /* ----------------------------- date ranges ----------------------------- */
 
 export const RANGES = [
-  { id: "today", label: "Today" },
-  { id: "yesterday", label: "Yesterday" },
-  { id: "7d", label: "Last 7 days" },
-  { id: "30d", label: "Last 30 days" },
-  { id: "90d", label: "Last 90 days" },
-  { id: "ytd", label: "This year" },
-  { id: "custom", label: "Custom range" },
+  { id: "today", label: t("Today") },
+  { id: "yesterday", label: t("Yesterday") },
+  { id: "7d", label: t("Last 7 days") },
+  { id: "30d", label: t("Last 30 days") },
+  { id: "90d", label: t("Last 90 days") },
+  { id: "ytd", label: t("This year") },
+  { id: "custom", label: t("Custom range") },
 ] as const;
 
 export type RangeId = (typeof RANGES)[number]["id"];

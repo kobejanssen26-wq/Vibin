@@ -6,6 +6,7 @@ import { Badge, Btn, ErrorNote, Input, Loading, Panel, Table, Td, Th, Tr } from 
 import { AreaRow, Row, SelectRow, TextRow, fieldErrors } from "./form";
 import { day, eur, parseEuro, todayIso } from "./types";
 
+import { t } from "../i18n";
 interface Entry {
   id: string;
   kind: "invoice" | "payment" | "credit_note";
@@ -51,16 +52,16 @@ export function FinancePanel({ companyId, onChanged }: { companyId: string; onCh
   };
   const agreedText = d?.agreed
     ? [
-        d.agreed.commissionMode === "percentage" && d.agreed.commissionPercentage !== null ? `commissie ${String(d.agreed.commissionPercentage).replace(".", ",")} %` : null,
-        d.agreed.commissionMode === "fixed_per_booking" && d.agreed.commissionFixedCents !== null ? `commissie ${eur(d.agreed.commissionFixedCents)} per boeking` : null,
-        d.agreed.fixedFeeCents !== null ? `vaste vergoeding ${eur(d.agreed.fixedFeeCents)} ${d.agreed.fixedFeePeriod === "month" ? "per maand" : d.agreed.fixedFeePeriod === "year" ? "per jaar" : "voor de hele periode"}` : null,
-        `betaling binnen ${d.agreed.paymentDays} dagen`,
+        d.agreed.commissionMode === "percentage" && d.agreed.commissionPercentage !== null ? t("commission {replace} %", { replace: String(d.agreed.commissionPercentage).replace(".", ",") }) : null,
+        d.agreed.commissionMode === "fixed_per_booking" && d.agreed.commissionFixedCents !== null ? t("commission {commissionFixedCents} per booking", { commissionFixedCents: eur(d.agreed.commissionFixedCents) }) : null,
+        d.agreed.fixedFeeCents !== null ? t("fixed fee {fee} {period}", { fee: eur(d.agreed.fixedFeeCents), period: d.agreed.fixedFeePeriod === "month" ? t("per month") : d.agreed.fixedFeePeriod === "year" ? t("per year") : t("for the whole period") }) : null,
+        t("payment within {paymentDays} days", { paymentDays: d.agreed.paymentDays }),
       ]
         .filter(Boolean)
         .join(" · ")
     : null;
 
-  if (data.loading && !d) return <Loading label="Financiën laden…" />;
+  if (data.loading && !d) return <Loading label={t("Loading finances…")} />;
   if (data.error) return <ErrorNote message={data.error} onRetry={data.reload} />;
   if (!d) return null;
 
@@ -72,39 +73,39 @@ export function FinancePanel({ companyId, onChanged }: { companyId: string; onCh
   );
   return (
     <div className="space-y-3">
-      <p className="text-xs text-slate-500">Dit is alleen een administratie: er wordt hier niets betaald, verstuurd of geïnd. Wat nog openstaat wordt altijd berekend uit de betalingen en creditnota’s, niet ingetypt.</p>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Samenvatting">
-        {tile("Gefactureerd", d.summary.invoicedCents)}
-        {tile("Betaald", d.summary.paidCents)}
-        {tile("Openstaand", d.summary.openCents, d.summary.openCents > 0 ? "text-amber-700" : "")}
-        {tile("Achterstallig", d.summary.overdueCents, d.summary.overdueCents > 0 ? "text-rose-700" : "")}
+      <p className="text-xs text-slate-500">{t("This is only bookkeeping: nothing is paid, sent or collected here. What is still outstanding is always calculated from the payments and credit notes, not typed in.")}</p>
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label={t("Summary")}>
+        {tile(t("Invoiced"), d.summary.invoicedCents)}
+        {tile(t("Paid"), d.summary.paidCents)}
+        {tile(t("Outstanding"), d.summary.openCents, d.summary.openCents > 0 ? "text-amber-700" : "")}
+        {tile(t("Overdue"), d.summary.overdueCents, d.summary.overdueCents > 0 ? "text-rose-700" : "")}
       </div>
       {agreedText && (
         <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-700">
-          <strong>Afspraken uit het contract</strong> “{d.agreed!.title}” ({d.agreed!.status === "active" ? "actief" : d.agreed!.status === "signed" ? "getekend" : "verstuurd"}): {agreedText}.
+          <strong>{t("Agreements from the contract")}</strong> “{d.agreed!.title}” ({d.agreed!.status === "active" ? t("active") : d.agreed!.status === "signed" ? "getekend" : t("sent")}): {agreedText}.
         </p>
       )}
       {d.can.write && (
         <div className="flex flex-wrap gap-2">
           <Btn variant="primary" onClick={() => setAdding("invoice")}>
-            Factuur toevoegen
+            {t("Add invoice")}
           </Btn>
-          <Btn onClick={() => setAdding("payment")}>Betaling toevoegen</Btn>
-          <Btn onClick={() => setAdding("credit_note")}>Creditnota toevoegen</Btn>
+          <Btn onClick={() => setAdding("payment")}>{t("Add payment")}</Btn>
+          <Btn onClick={() => setAdding("credit_note")}>{t("Add credit note")}</Btn>
         </div>
       )}
-      <Panel bodyClassName="p-0" title={`Boekingen (${d.entries.length})`}>
+      <Panel bodyClassName="p-0" title={t("Bookings ({entries})", { entries: d.entries.length })}>
         {d.entries.length === 0 ? (
-          <p className="p-8 text-center text-sm text-slate-500">Er zijn nog geen facturen of betalingen voor dit bedrijf.</p>
+          <p className="p-8 text-center text-sm text-slate-500">{t("There are no invoices or payments for this company yet.")}</p>
         ) : wide ? (
           <Table>
             <thead>
               <tr>
-                <Th>Datum</Th>
-                <Th>Soort</Th>
-                <Th>Nummer / omschrijving</Th>
-                <Th className="text-right">Bedrag</Th>
-                <Th>Stand</Th>
+                <Th>{t("Date")}</Th>
+                <Th>{t("Type")}</Th>
+                <Th>{t("Number / description")}</Th>
+                <Th className="text-right">{t("Amount")}</Th>
+                <Th>{t("Balance")}</Th>
               </tr>
             </thead>
             <tbody>
@@ -119,7 +120,7 @@ export function FinancePanel({ companyId, onChanged }: { companyId: string; onCh
                     {e.reference && e.description && <span className="block text-xs text-slate-500">{e.description}</span>}
                   </Td>
                   <Td className={`text-right tabular-nums ${e.kind === "payment" ? "text-emerald-700" : ""} ${e.cancelled ? "line-through opacity-60" : ""}`}>{e.kind === "payment" || e.kind === "credit_note" ? "− " : ""}{eur(e.amountCents)}</Td>
-                  <Td>{e.state ? <span className="flex flex-wrap items-center gap-1.5"><Badge tone={TONE[e.state]}>{e.stateLabel}</Badge>{e.kind === "invoice" && !e.cancelled && (e.openCents ?? 0) > 0 && <span className="text-xs text-slate-500">nog {eur(e.openCents)} · vervalt {day(e.dueDate)}</span>}</span> : "—"}</Td>
+                  <Td>{e.state ? <span className="flex flex-wrap items-center gap-1.5"><Badge tone={TONE[e.state]}>{e.stateLabel}</Badge>{e.kind === "invoice" && !e.cancelled && (e.openCents ?? 0) > 0 && <span className="text-xs text-slate-500">{t("still")} {eur(e.openCents)} {t("· due")} {day(e.dueDate)}</span>}</span> : "—"}</Td>
                 </Tr>
               ))}
             </tbody>
@@ -138,7 +139,7 @@ export function FinancePanel({ companyId, onChanged }: { companyId: string; onCh
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
                     {day(e.entryDate)}
                     {e.state && <Badge tone={TONE[e.state]}>{e.stateLabel}</Badge>}
-                    {e.kind === "invoice" && !e.cancelled && (e.openCents ?? 0) > 0 && <span>nog {eur(e.openCents)}</span>}
+                    {e.kind === "invoice" && !e.cancelled && (e.openCents ?? 0) > 0 && <span>{t("still")} {eur(e.openCents)}</span>}
                   </span>
                 </button>
               </li>
@@ -152,7 +153,7 @@ export function FinancePanel({ companyId, onChanged }: { companyId: string; onCh
   );
 }
 
-const TITLES = { invoice: "Factuur toevoegen", payment: "Betaling toevoegen", credit_note: "Creditnota toevoegen" };
+const TITLES = { invoice: t("Add invoice"), payment: t("Add payment"), credit_note: t("Add credit note") };
 
 function EntryDialog({ kind, companyId, invoices, onClose, onSaved }: { kind: "invoice" | "payment" | "credit_note"; companyId: string; invoices: Entry[]; onClose: () => void; onSaved: () => void }) {
   const [f, setF] = useState({ reference: "", description: "", amount: "", entryDate: todayIso(), dueDate: "", relatedEntryId: "", method: "bank_transfer", note: "" });
@@ -166,7 +167,7 @@ function EntryDialog({ kind, companyId, invoices, onClose, onSaved }: { kind: "i
     setError(null);
     setErrs({});
     if (cents === null || cents < 1) {
-      setErrs({ amountCents: "Vul een bedrag in, bv. 1.250,00." });
+      setErrs({ amountCents: t("Enter an amount, e.g. 1.250,00.") });
       return;
     }
     setBusy(true);
@@ -190,10 +191,10 @@ function EntryDialog({ kind, companyId, invoices, onClose, onSaved }: { kind: "i
       footer={
         <>
           <Btn onClick={onClose} disabled={busy}>
-            Annuleren
+            {t("Cancel")}
           </Btn>
           <Btn variant="primary" loading={busy} onClick={() => void save()}>
-            Opslaan
+            {t("Save")}
           </Btn>
         </>
       }
@@ -205,32 +206,32 @@ function EntryDialog({ kind, companyId, invoices, onClose, onSaved }: { kind: "i
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
-          {kind !== "payment" && <TextRow id="e-ref" label={kind === "invoice" ? "Factuurnummer" : "Nummer van de creditnota"} value={f.reference} onChange={set("reference")} required error={errs.reference} maxLength={60} />}
-          {kind === "payment" && <TextRow id="e-ref" label="Referentie (optioneel)" value={f.reference} onChange={set("reference")} error={errs.reference} maxLength={60} />}
-          <TextRow id="e-amount" label="Bedrag (in euro)" value={f.amount} onChange={set("amount")} required inputMode="decimal" placeholder="1.250,00" error={errs.amountCents} hint={cents ? eur(cents) : "Gebruik een komma voor de centen."} />
-          <Row id="e-date" label={kind === "payment" ? "Datum van de betaling" : "Datum"} error={errs.entryDate} required>
+          {kind !== "payment" && <TextRow id="e-ref" label={kind === "invoice" ? t("Invoice number") : t("Number of the credit note")} value={f.reference} onChange={set("reference")} required error={errs.reference} maxLength={60} />}
+          {kind === "payment" && <TextRow id="e-ref" label={t("Reference (optional)")} value={f.reference} onChange={set("reference")} error={errs.reference} maxLength={60} />}
+          <TextRow id="e-amount" label={t("Amount (in euro)")} value={f.amount} onChange={set("amount")} required inputMode="decimal" placeholder="1.250,00" error={errs.amountCents} hint={cents ? eur(cents) : t("Use a comma for the cents.")} />
+          <Row id="e-date" label={kind === "payment" ? t("Date of the payment") : t("Date")} error={errs.entryDate} required>
             <Input id="e-date" type="date" value={f.entryDate} onChange={(e) => set("entryDate")(e.target.value)} className="w-full" />
           </Row>
           {kind === "invoice" && (
-            <Row id="e-due" label="Vervaldatum" error={errs.dueDate} hint="Leeg laten = de betalingstermijn uit het contract (anders 30 dagen).">
+            <Row id="e-due" label={t("Due date")} error={errs.dueDate} hint={t("Leave empty = the payment term from the contract (otherwise 30 days).")}>
               <Input id="e-due" type="date" value={f.dueDate} onChange={(e) => set("dueDate")(e.target.value)} className="w-full" />
             </Row>
           )}
-          {kind === "payment" && <SelectRow id="e-method" label="Hoe is er betaald?" value={f.method} onChange={set("method")} options={[{ value: "bank_transfer", label: "Overschrijving" }, { value: "cash", label: "Contant" }, { value: "card", label: "Kaart" }, { value: "other", label: "Andere" }]} error={errs.method} />}
+          {kind === "payment" && <SelectRow id="e-method" label={t("How was it paid?")} value={f.method} onChange={set("method")} options={[{ value: "bank_transfer", label: t("Bank transfer") }, { value: "cash", label: t("Cash") }, { value: "card", label: t("Card") }, { value: "other", label: t("Other") }]} error={errs.method} />}
           {kind !== "invoice" && (
             <SelectRow
               id="e-rel"
-              label={kind === "payment" ? "Voor welke factuur?" : "Bij welke factuur?"}
+              label={kind === "payment" ? t("For which invoice?") : t("Which invoice does it belong to?")}
               value={f.relatedEntryId}
               onChange={set("relatedEntryId")}
               error={errs.relatedEntryId}
-              hint={pickedInvoice ? `Er staat nog ${eur(pickedInvoice.openCents)} open.` : kind === "payment" ? "Laat leeg voor een voorschot dat nog bij geen factuur hoort." : undefined}
-              options={[{ value: "", label: kind === "payment" ? "— geen factuur (voorschot) —" : "— geen factuur —" }, ...invoices.map((i) => ({ value: i.id, label: `${i.reference} — nog ${eur(i.openCents)} open` }))]}
+              hint={pickedInvoice ? t("{openCents} is still open.", { openCents: eur(pickedInvoice.openCents) }) : kind === "payment" ? t("Leave empty for an advance that does not belong to an invoice yet.") : undefined}
+              options={[{ value: "", label: kind === "payment" ? t("— no invoice (advance) —") : t("— no invoice —") }, ...invoices.map((i) => ({ value: i.id, label: t("{reference} — {openCents} still open", { reference: i.reference ?? "", openCents: eur(i.openCents) }) }))]}
             />
           )}
         </div>
-        <TextRow id="e-desc" label="Omschrijving" value={f.description} onChange={set("description")} error={errs.description} maxLength={300} placeholder={kind === "invoice" ? "bv. Commissie november" : ""} />
-        <AreaRow id="e-note" label="Interne notitie" value={f.note} onChange={set("note")} rows={2} maxLength={500} error={errs.note} />
+        <TextRow id="e-desc" label={t("Description")} value={f.description} onChange={set("description")} error={errs.description} maxLength={300} placeholder={kind === "invoice" ? t("e.g. Commission November") : ""} />
+        <AreaRow id="e-note" label={t("Internal note")} value={f.note} onChange={set("note")} rows={2} maxLength={500} error={errs.note} />
       </div>
     </Dialog>
   );
@@ -264,27 +265,27 @@ function EntryDetail({ entry, companyId, canWrite, dossier, onClose, onChanged }
         footer={
           mode === "view" ? (
             <>
-              <Btn onClick={onClose}>Sluiten</Btn>
+              <Btn onClick={onClose}>{t("Close")}</Btn>
               {editable && (
                 <>
-                  <Btn onClick={() => setMode("edit")}>Gegevens aanpassen</Btn>
-                  {entry.kind !== "payment" && dossier && <Btn onClick={() => setMode("file")}>Document koppelen</Btn>}
+                  <Btn onClick={() => setMode("edit")}>{t("Change details")}</Btn>
+                  {entry.kind !== "payment" && dossier && <Btn onClick={() => setMode("file")}>{t("Link document")}</Btn>}
                   <Btn variant="danger" onClick={() => setMode("cancel")}>
-                    Annuleren
+                    {t("Cancel")}
                   </Btn>
                 </>
               )}
             </>
           ) : mode === "edit" ? (
             <>
-              <Btn onClick={() => setMode("view")} disabled={busy}>Terug</Btn>
+              <Btn onClick={() => setMode("view")} disabled={busy}>{t("Back")}</Btn>
               <Btn variant="primary" loading={busy} onClick={() => void run(() => cc(`/finance/entries/${entry.id}`, { method: "PATCH", body: { ...(f.reference !== (entry.reference ?? "") ? { reference: f.reference } : {}), ...(f.description !== entry.description ? { description: f.description } : {}), ...(entry.kind === "invoice" && f.dueDate && f.dueDate !== entry.dueDate ? { dueDate: f.dueDate } : {}), ...(f.note !== (entry.note ?? "") ? { note: f.note } : {}) } }))}>
-                Opslaan
+                {t("Save")}
               </Btn>
             </>
           ) : (
             <Btn onClick={() => setMode("view")} disabled={busy}>
-              Terug
+              {t("Back")}
             </Btn>
           )
         }
@@ -297,52 +298,52 @@ function EntryDetail({ entry, companyId, canWrite, dossier, onClose, onChanged }
           )}
           {mode === "view" && (
             <dl className="grid gap-x-4 gap-y-2 text-[13px] sm:grid-cols-2">
-              <Item label="Bedrag">{eur(entry.amountCents)}</Item>
-              <Item label="Datum">{day(entry.entryDate)}</Item>
-              {entry.kind === "invoice" && <Item label="Vervaldatum">{day(entry.dueDate)}</Item>}
-              {entry.kind === "invoice" && <Item label="Stand">{entry.stateLabel}{entry.state !== "paid" && entry.state !== "cancelled" ? ` — nog ${eur(entry.openCents)} open (al ${eur(entry.settledCents)} betaald of gecrediteerd)` : ""}</Item>}
-              {entry.methodLabel && <Item label="Betaald via">{entry.methodLabel}</Item>}
-              {entry.description && <Item label="Omschrijving">{entry.description}</Item>}
-              {entry.note && <Item label="Notitie">{entry.note}</Item>}
-              {entry.fileId && <Item label="Document">Gekoppeld (zie het dossier, map Facturen)</Item>}
-              {entry.cancelled && <Item label="Geannuleerd">{entry.cancelReason}</Item>}
+              <Item label={t("Amount")}>{eur(entry.amountCents)}</Item>
+              <Item label={t("Date")}>{day(entry.entryDate)}</Item>
+              {entry.kind === "invoice" && <Item label={t("Due date")}>{day(entry.dueDate)}</Item>}
+              {entry.kind === "invoice" && <Item label={t("Balance")}>{entry.stateLabel}{entry.state !== "paid" && entry.state !== "cancelled" ? t("— {openCents} still open (already {settledCents} paid or credited)", { openCents: eur(entry.openCents), settledCents: eur(entry.settledCents) }) : ""}</Item>}
+              {entry.methodLabel && <Item label={t("Paid via")}>{entry.methodLabel}</Item>}
+              {entry.description && <Item label={t("Description")}>{entry.description}</Item>}
+              {entry.note && <Item label={t("Note")}>{entry.note}</Item>}
+              {entry.fileId && <Item label="Document">{t("Linked (see the file, folder Invoices)")}</Item>}
+              {entry.cancelled && <Item label={t("Cancelled")}>{entry.cancelReason}</Item>}
             </dl>
           )}
           {mode === "edit" && (
             <div className="space-y-3">
-              <p className="text-xs text-slate-500">Het bedrag en de datum kun je niet aanpassen: bij een fout annuleer je de boeking en voer je ze opnieuw in. Zo blijft de geschiedenis compleet.</p>
-              {entry.kind !== "payment" && <TextRow id="x-ref" label="Nummer" value={f.reference} onChange={(v) => setF((x) => ({ ...x, reference: v }))} maxLength={60} />}
-              <TextRow id="x-desc" label="Omschrijving" value={f.description} onChange={(v) => setF((x) => ({ ...x, description: v }))} maxLength={300} />
+              <p className="text-xs text-slate-500">{t("You cannot change the amount and the date: if there is a mistake, cancel the booking and enter it again. That way the history stays complete.")}</p>
+              {entry.kind !== "payment" && <TextRow id="x-ref" label={t("Number")} value={f.reference} onChange={(v) => setF((x) => ({ ...x, reference: v }))} maxLength={60} />}
+              <TextRow id="x-desc" label={t("Description")} value={f.description} onChange={(v) => setF((x) => ({ ...x, description: v }))} maxLength={300} />
               {entry.kind === "invoice" && (
-                <Row id="x-due" label="Vervaldatum">
+                <Row id="x-due" label={t("Due date")}>
                   <Input id="x-due" type="date" value={f.dueDate} onChange={(e) => setF((x) => ({ ...x, dueDate: e.target.value }))} className="w-full" />
                 </Row>
               )}
-              <AreaRow id="x-note" label="Interne notitie" value={f.note} onChange={(v) => setF((x) => ({ ...x, note: v }))} rows={2} maxLength={500} />
+              <AreaRow id="x-note" label={t("Internal note")} value={f.note} onChange={(v) => setF((x) => ({ ...x, note: v }))} rows={2} maxLength={500} />
             </div>
           )}
           {mode === "file" && (
             <div>
-              <p className="mb-2 text-xs text-slate-500">Kies het document in de map Facturen of Betalingen van dit bedrijf. Upload het eerst via Bestanden als het er nog niet staat.</p>
-              {files.loading && !files.data ? <Loading label="Bestanden laden…" /> : files.error ? <ErrorNote message={files.error} /> : (files.data?.files ?? []).length === 0 ? <p className="text-sm text-slate-500">Er staan nog geen bestanden in de mappen Facturen of Betalingen van dit bedrijf.</p> : (
+              <p className="mb-2 text-xs text-slate-500">{t("Choose the document in the Invoices or Payments folder of this company. Upload it first through Files if it is not there yet.")}</p>
+              {files.loading && !files.data ? <Loading label={t("Loading files…")} /> : files.error ? <ErrorNote message={files.error} /> : (files.data?.files ?? []).length === 0 ? <p className="text-sm text-slate-500">{t("There are no files yet in the Invoices or Payments folders of this company.")}</p> : (
                 <ul className="divide-y divide-slate-100">
                   {files.data!.files.map((x) => (
                     <li key={x.id} className="flex items-center justify-between gap-2 py-2">
                       <span className="min-w-0 break-words text-[13px]">{x.name}</span>
-                      <Btn loading={busy} onClick={() => void run(() => cc(`/finance/entries/${entry.id}/file`, { method: "POST", body: { fileId: x.id } }))}>Koppelen</Btn>
+                      <Btn loading={busy} onClick={() => void run(() => cc(`/finance/entries/${entry.id}/file`, { method: "POST", body: { fileId: x.id } }))}>{t("Link")}</Btn>
                     </li>
                   ))}
                 </ul>
               )}
-              {entry.fileId && <Btn className="mt-2" variant="ghost" onClick={() => void run(() => cc(`/finance/entries/${entry.id}/file`, { method: "POST", body: { fileId: null } }))}>Koppeling verwijderen</Btn>}
+              {entry.fileId && <Btn className="mt-2" variant="ghost" onClick={() => void run(() => cc(`/finance/entries/${entry.id}/file`, { method: "POST", body: { fileId: null } }))}>{t("Remove link")}</Btn>}
             </div>
           )}
         </div>
       </Dialog>
       {mode === "cancel" && (
-        <ConfirmDialog title="Deze boeking annuleren?" confirmLabel="Ja, annuleren" danger onClose={() => setMode("view")} onConfirm={async () => { if (reason.trim().length < 3) throw new Error("Geef een korte reden op."); await cc(`/finance/entries/${entry.id}/cancel`, { method: "POST", body: { reason } }); onChanged(); }}>
-          <p>De boeking blijft in de geschiedenis staan (doorgestreept) maar telt niet meer mee. Dit kun je niet ongedaan maken.</p>
-          <Row id="x-reason" label="Reden">
+        <ConfirmDialog title={t("Cancel this booking?")} confirmLabel={t("Yes, cancel")} danger onClose={() => setMode("view")} onConfirm={async () => { if (reason.trim().length < 3) throw new Error(t("Give a short reason.")); await cc(`/finance/entries/${entry.id}/cancel`, { method: "POST", body: { reason } }); onChanged(); }}>
+          <p>{t("The booking stays in the history (struck through) but no longer counts. You cannot undo this.")}</p>
+          <Row id="x-reason" label={t("Reason")}>
             <Input id="x-reason" value={reason} onChange={(e) => setReason(e.target.value)} className="w-full" maxLength={300} autoFocus />
           </Row>
         </ConfirmDialog>

@@ -5,6 +5,7 @@ import { Badge, Btn, ErrorNote, Field, Input, Loading, Select, fmtDate } from ".
 import { MSG_LABEL, MSG_TONE, VERIFY_LABEL, VERIFY_TONE } from "./OutreachShared";
 import { safeHref } from "../../lib/safe-url";
 
+import { t, tr } from "../i18n";
 interface Detail {
   org: {
     id: string;
@@ -83,24 +84,24 @@ interface Preview {
 }
 
 const EVENT_LABEL: Record<string, string> = {
-  reply: "Antwoord ontvangen",
-  note: "Notitie",
+  reply: t("Reply received"),
+  note: t("Note"),
   bounce: "Bounce",
-  complaint: "Klacht",
-  opt_out: "Bezwaar / afmelding",
-  excluded: "Uitsluiting",
-  contact_edited: "Contact aangepast",
+  complaint: t("Complaint"),
+  opt_out: t("Objection / unsubscribe"),
+  excluded: t("Exclusion"),
+  contact_edited: t("Contact changed"),
 };
 
 const ROLE_LABEL: Record<string, string> = {
-  unknown: "Rol onbekend",
-  general: "Algemeen (info@)",
-  sales: "Commercieel",
-  groups: "Groepen / events",
-  reservations: "Reservaties",
-  other: "Andere",
+  unknown: t("Role unknown"),
+  general: t("General (info@)"),
+  sales: t("Commercial"),
+  groups: t("Groups / events"),
+  reservations: t("Reservations"),
+  other: t("Other"),
 };
-const GROUP_LABEL: Record<string, string> = { high: "Zeker één organisatie", medium: "Waarschijnlijk één organisatie", low: "Onzeker", unchecked: "Nog niet beoordeeld" };
+const GROUP_LABEL: Record<string, string> = { high: t("Certainly one organisation"), medium: t("Probably one organisation"), low: t("Uncertain"), unchecked: t("Not reviewed yet") };
 const GROUP_TONE: Record<string, string> = { high: "green", medium: "blue", low: "amber", unchecked: "slate" };
 
 function errText(e: unknown): string {
@@ -109,7 +110,7 @@ function errText(e: unknown): string {
     const extra = r?.reasons?.map((x) => x.message).join(" ") || r?.blockers?.join(" ");
     return extra && !e.message.includes(extra) ? `${e.message} ${extra}` : e.message;
   }
-  return e instanceof Error ? e.message : "Mislukt.";
+  return e instanceof Error ? e.message : t("Failed.");
 }
 
 export function OrgPanel({ orgId, onClose, onChanged }: { orgId: string; onClose: () => void; onChanged: () => void }) {
@@ -158,7 +159,7 @@ export function OrgPanel({ orgId, onClose, onChanged }: { orgId: string; onClose
         className="h-full w-full max-w-3xl overflow-y-auto bg-slate-50 p-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
-        aria-label="Aanbieder"
+        aria-label={t("Provider")}
       >
         <div className="mb-3 flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -174,7 +175,7 @@ export function OrgPanel({ orgId, onClose, onChanged }: { orgId: string; onClose
               </a>
             )}
           </div>
-          <Btn variant="ghost" onClick={onClose}>Sluiten ✕</Btn>
+          <Btn variant="ghost" onClick={onClose}>{t("Close ✕")}</Btn>
         </div>
 
         {error && <ErrorNote message={error} onRetry={reload} />}
@@ -185,18 +186,18 @@ export function OrgPanel({ orgId, onClose, onChanged }: { orgId: string; onClose
           <div className="space-y-4">
             {data.warnings.length > 0 && (
               <ul className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800">
-                {data.warnings.map((w) => <li key={w}>⚠ {w}</li>)}
+                {data.warnings.map((w) => <li key={w}>⚠ {tr(w)}</li>)}
               </ul>
             )}
 
-            <Section title="Groepering en activiteiten">
+            <Section title={t("Grouping and activities")}>
               <GroupBox data={data} orgId={orgId} busy={busy} act={act} />
             </Section>
 
-            <Section title="Contactadressen">
+            <Section title={t("Contact addresses")}>
               {data.contacts.length === 0 && (
                 <p className="text-[13px] text-slate-500">
-                  Geen adres bekend ({data.org.discoveryNote ?? data.org.discoveryStatus}). Voeg er hieronder één toe met de bron.
+                  {t("No address known (")}{data.org.discoveryNote ?? data.org.discoveryStatus}{t("). Add one below with the source.")}
                 </p>
               )}
               <div className="space-y-2">
@@ -204,16 +205,16 @@ export function OrgPanel({ orgId, onClose, onChanged }: { orgId: string; onClose
                   <div key={c.id} className="rounded-md border border-slate-200 bg-white p-2.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-[13px]">{c.email}</span>
-                      {c.isPrimary ? <Badge tone="blue">primair</Badge> : null}
-                      {c.suppressed ? <Badge tone="red">op uitsluitingslijst</Badge> : null}
-                      {c.mxOk === 0 ? <Badge tone="red">domein ontvangt geen mail</Badge> : null}
-                      {!c.domainMatches ? <Badge tone="amber">ander domein dan website</Badge> : null}
+                      {c.isPrimary ? <Badge tone="blue">{t("primary")}</Badge> : null}
+                      {c.suppressed ? <Badge tone="red">{t("on exclusion list")}</Badge> : null}
+                      {c.mxOk === 0 ? <Badge tone="red">{t("domain receives no mail")}</Badge> : null}
+                      {!c.domainMatches ? <Badge tone="amber">{t("different domain than website")}</Badge> : null}
                     </div>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
                       <Select value={c.kind} onChange={(e) => act(async () => { await cc(`/outreach/contacts/${c.id}`, { method: "PUT", body: { kind: e.target.value } }); })}>
-                        <option value="generic">Algemeen zakelijk adres</option>
-                        <option value="personal">Persoonlijk adres</option>
-                        <option value="unknown">Onbekend</option>
+                        <option value="generic">{t("General business address")}</option>
+                        <option value="personal">{t("Personal address")}</option>
+                        <option value="unknown">{t("Unknown")}</option>
                       </Select>
                       <Select
                         value={c.verification}
@@ -222,35 +223,35 @@ export function OrgPanel({ orgId, onClose, onChanged }: { orgId: string; onClose
                         {Object.entries(VERIFY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                       </Select>
                       <Badge tone={(VERIFY_TONE[c.verification] ?? "slate") as never}>{VERIFY_LABEL[c.verification]}</Badge>
-                      <Select value={c.role} title="Waarvoor dient dit adres?" onChange={(e) => act(async () => { await cc(`/outreach/contacts/${c.id}`, { method: "PUT", body: { role: e.target.value } }); })}>
+                      <Select value={c.role} title={t("What is this address for?")} onChange={(e) => act(async () => { await cc(`/outreach/contacts/${c.id}`, { method: "PUT", body: { role: e.target.value } }); })}>
                         {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                       </Select>
                       {data.activities.length > 1 && (
                         <Select
                           value={c.activityId ?? ""}
-                          title="Alleen deze activiteit noemen in de mail aan dit adres"
+                          title={t("Only mention this activity in the mail to this address")}
                           onChange={(e) => act(async () => { await cc(`/outreach/contacts/${c.id}`, { method: "PUT", body: { activityId: e.target.value || null } }); })}
                         >
-                          <option value="">Alle gekozen activiteiten</option>
-                          {data.activities.map((a) => <option key={a.id} value={a.id}>Alleen: {a.title}</option>)}
+                          <option value="">{t("All chosen activities")}</option>
+                          {data.activities.map((a) => <option key={a.id} value={a.id}>{t("Only:")} {a.title}</option>)}
                         </Select>
                       )}
                       {c.sourceUrl && (
                         <a href={safeHref(c.sourceUrl)} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
-                          Bron openen ↗
+                          {t("Open source ↗")}
                         </a>
                       )}
                       {!c.isPrimary && (
                         <Btn variant="ghost" className="!px-2 !py-0.5" onClick={() => act(async () => { await cc(`/outreach/contacts/${c.id}`, { method: "PUT", body: { isPrimary: true } }); })}>
-                          Primair maken
+                          {t("Make primary")}
                         </Btn>
                       )}
                       <Btn
                         variant="ghost"
                         className="!px-2 !py-0.5 text-rose-600"
-                        onClick={() => window.confirm(`Adres ${c.email} verwijderen? Concepten voor dit adres worden geannuleerd.`) && act(async () => { await cc(`/outreach/contacts/${c.id}`, { method: "DELETE" }); })}
+                        onClick={() => window.confirm(t("Delete address {email}? Drafts for this address will be cancelled.", { email: c.email })) && act(async () => { await cc(`/outreach/contacts/${c.id}`, { method: "DELETE" }); })}
                       >
-                        Verwijderen
+                        {t("Delete")}
                       </Btn>
                     </div>
                   </div>
@@ -258,17 +259,17 @@ export function OrgPanel({ orgId, onClose, onChanged }: { orgId: string; onClose
               </div>
               <div className="mt-3 grid gap-2 md:grid-cols-[1fr_1fr_auto]">
                 <Input placeholder="e-mailadres" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
-                <Input placeholder="bron-URL (pagina waar je het adres zag)" value={newSource} onChange={(e) => setNewSource(e.target.value)} />
+                <Input placeholder={t("source URL (page where you saw the address)")} value={newSource} onChange={(e) => setNewSource(e.target.value)} />
                 <Btn
                   disabled={!newEmail || !newSource || busy}
                   onClick={() => act(async () => {
                     await cc(`/outreach/orgs/${orgId}/contacts`, { method: "POST", body: { email: newEmail, sourceUrl: newSource } });
                     setNewEmail("");
                     setNewSource("");
-                    return "Adres toegevoegd (ongeverifieerd: controleer de bron en markeer het daarna als gecontroleerd).";
+                    return t("Address added (unverified: check the source and then mark it as checked).");
                   })}
                 >
-                  Toevoegen
+                  {t("Add")}
                 </Btn>
               </div>
             </Section>
@@ -283,7 +284,7 @@ export function OrgPanel({ orgId, onClose, onChanged }: { orgId: string; onClose
                 />
               ) : (
                 <div className="space-y-2">
-                  <p className="text-[13px] text-slate-600">Nog geen concept voor deze aanbieder.</p>
+                  <p className="text-[13px] text-slate-600">{t("No draft for this provider yet.")}</p>
                   <Btn
                     variant="primary"
                     disabled={busy || data.contacts.length === 0 || data.org.excluded}
@@ -292,21 +293,21 @@ export function OrgPanel({ orgId, onClose, onChanged }: { orgId: string; onClose
                       setMsgId(r.messageId);
                     })}
                   >
-                    Concept voorbereiden
+                    {t("Prepare draft")}
                   </Btn>
                 </div>
               )}
             </Section>
 
-            <Section title="Verzendgeschiedenis en antwoorden">
+            <Section title={t("Send history and replies")}>
               <ul className="space-y-1.5 text-[13px]">
                 {data.messages.map((m) => (
                   <li key={m.id} className="flex flex-wrap items-center gap-2">
                     <Badge tone={(MSG_TONE[m.status] ?? "slate") as never}>{MSG_LABEL[m.status]}{m.testMode ? " (test)" : ""}</Badge>
                     <span className="font-mono text-xs">{m.toEmail}</span>
                     <span className="text-xs text-slate-400">{fmtDate(m.sentAt ?? m.createdAt)}</span>
-                    {m.error && <span className="text-xs text-rose-600">{m.error}</span>}
-                    <button type="button" className="text-xs text-brand-600 hover:underline" onClick={() => setMsgId(m.id)}>bekijken</button>
+                    {m.error && <span className="text-xs text-rose-600">{tr(m.error)}</span>}
+                    <button type="button" className="text-xs text-brand-600 hover:underline" onClick={() => setMsgId(m.id)}>{t("view")}</button>
                   </li>
                 ))}
                 {data.events.map((ev) => (
@@ -316,60 +317,60 @@ export function OrgPanel({ orgId, onClose, onChanged }: { orgId: string; onClose
                     {ev.body && <div className="whitespace-pre-wrap text-xs text-slate-600">{ev.body}</div>}
                   </li>
                 ))}
-                {data.messages.length === 0 && data.events.length === 0 && <li className="text-slate-400">Nog niets.</li>}
+                {data.messages.length === 0 && data.events.length === 0 && <li className="text-slate-400">{t("Nothing yet.")}</li>}
               </ul>
               <div className="mt-3 grid gap-2 md:grid-cols-[170px_1fr_auto]">
                 <Select value={eventKind} onChange={(e) => setEventKind(e.target.value)}>
-                  <option value="reply">Antwoord ontvangen</option>
-                  <option value="note">Notitie</option>
+                  <option value="reply">{t("Reply received")}</option>
+                  <option value="note">{t("Note")}</option>
                   <option value="bounce">Bounce</option>
-                  <option value="complaint">Klacht</option>
-                  <option value="opt_out">Bezwaar / afmelding</option>
+                  <option value="complaint">{t("Complaint")}</option>
+                  <option value="opt_out">{t("Objection / unsubscribe")}</option>
                 </Select>
-                <Input placeholder="wat is er gezegd / gebeurd?" value={eventBody} onChange={(e) => setEventBody(e.target.value)} />
+                <Input placeholder={t("what was said / what happened?")} value={eventBody} onChange={(e) => setEventBody(e.target.value)} />
                 <Btn
                   disabled={busy}
                   onClick={() => {
                     if (["bounce", "complaint", "opt_out"].includes(eventKind) &&
-                      !window.confirm("Dit zet het adres op de uitsluitingslijst en annuleert openstaande berichten. Doorgaan?")) return;
+                      !window.confirm(t("This puts the address on the exclusion list and cancels open messages. Continue?"))) return;
                     void act(async () => {
                       await cc(`/outreach/events`, { method: "POST", body: { orgId, kind: eventKind, body: eventBody } });
                       setEventBody("");
-                      return "Vastgelegd.";
+                      return t("Recorded.");
                     });
                   }}
                 >
-                  Vastleggen
+                  {t("Record")}
                 </Btn>
               </div>
             </Section>
 
-            <Section title="Uitsluiten">
+            <Section title={t("Exclude")}>
               {data.org.excluded ? (
                 <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                  <Badge tone="red">uitgesloten</Badge> {data.org.excludedReason}
+                  <Badge tone="red">{t("excluded")}</Badge> {data.org.excludedReason}
                   <Btn onClick={() => act(async () => { await cc(`/outreach/orgs/${orgId}/exclude`, { method: "PUT", body: { excluded: false } }); })}>
-                    Uitsluiting opheffen
+                    {t("Lift exclusion")}
                   </Btn>
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
-                  <Input placeholder="reden (optioneel)" value={exclReason} onChange={(e) => setExclReason(e.target.value)} className="w-64" />
+                  <Input placeholder={t("reason (optional)")} value={exclReason} onChange={(e) => setExclReason(e.target.value)} className="w-64" />
                   <Btn
                     variant="danger"
                     disabled={busy}
                     onClick={() => act(async () => {
                       const r = await cc<{ cancelled: number }>(`/outreach/orgs/${orgId}/exclude`, { method: "PUT", body: { excluded: true, reason: exclReason } });
-                      return `Uitgesloten. ${r.cancelled} openstaande bericht(en) geannuleerd.`;
+                      return t("Excluded. {cancelled} open message(s) cancelled.", { cancelled: r.cancelled });
                     })}
                   >
-                    Uitsluiten van outreach
+                    {t("Exclude from outreach")}
                   </Btn>
                 </div>
               )}
               <div className="mt-2">
-                <Btn variant="ghost" disabled={busy || data.org.excluded} onClick={() => act(async () => { await cc(`/outreach/orgs/${orgId}/recheck`, { method: "POST", body: {} }); return "Staat weer in de wachtrij voor een nieuwe controle van de website."; })}>
-                  Website opnieuw controleren
+                <Btn variant="ghost" disabled={busy || data.org.excluded} onClick={() => act(async () => { await cc(`/outreach/orgs/${orgId}/recheck`, { method: "POST", body: {} }); return t("Back in the queue for a new check of the website."); })}>
+                  {t("Check the website again")}
                 </Btn>
               </div>
             </Section>
@@ -429,31 +430,31 @@ function MessagePreview({ messageId, onChanged, onGone }: { messageId: string; o
 
   const target =
     data.mode === "live"
-      ? `ECHT naar ${data.toEmail}`
+      ? t("REAL to {toEmail}", { toEmail: data.toEmail })
       : data.testInbox
-        ? `TEST: naar ${data.testInbox} (nooit naar ${data.toEmail})`
-        : `DRY-RUN: er wordt niets verzonden`;
+        ? t("TEST: to {testInbox} (never to {toEmail})", { testInbox: data.testInbox, toEmail: data.toEmail })
+        : t("DRY RUN: nothing is sent");
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
         <Badge tone={(MSG_TONE[data.status] ?? "slate") as never}>{MSG_LABEL[data.status]}</Badge>
-        {data.testMode ? <Badge tone="blue">testbericht</Badge> : <Badge tone="red">echt bericht</Badge>}
-        <span className="text-slate-600">Aan: <span className="font-mono">{data.toEmail}</span></span>
+        {data.testMode ? <Badge tone="blue">{t("test message")}</Badge> : <Badge tone="red">{t("real message")}</Badge>}
+        <span className="text-slate-600">{t("To:")} <span className="font-mono">{data.toEmail}</span></span>
       </div>
 
       {data.blockers.length > 0 && (
         <ul className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] text-rose-700">
-          {data.blockers.map((b) => <li key={b.code + b.message}>⛔ {b.message}</li>)}
+          {data.blockers.map((b) => <li key={b.code + b.message}>⛔ {tr(b.message)}</li>)}
         </ul>
       )}
 
       {data.context && <MessageContext ctx={data.context} />}
 
-      <Field label="Onderwerp">
+      <Field label={t("Subject")}>
         <Input value={subject} disabled={!editable} onChange={(e) => setSubject(e.target.value)} className="w-full" />
       </Field>
-      <Field label="Tekst (de afmeldregel en je bedrijfsgegevens worden automatisch toegevoegd)">
+      <Field label={t("Text (the unsubscribe line and your company details are added automatically)")}>
         <textarea
           value={body}
           disabled={!editable}
@@ -463,7 +464,7 @@ function MessagePreview({ messageId, onChanged, onGone }: { messageId: string; o
         />
       </Field>
       <details className="rounded-md border border-slate-200 bg-white p-2.5">
-        <summary className="cursor-pointer text-[13px] font-semibold text-slate-700">Volledige e-mail zoals de ontvanger hem krijgt</summary>
+        <summary className="cursor-pointer text-[13px] font-semibold text-slate-700">{t("Full e-mail as the recipient gets it")}</summary>
         <pre className="mt-2 whitespace-pre-wrap text-[12px] text-slate-700">{data.finalText}</pre>
       </details>
 
@@ -475,10 +476,10 @@ function MessagePreview({ messageId, onChanged, onGone }: { messageId: string; o
             disabled={busy || !dirty}
             onClick={() => act(async () => {
               await cc(`/outreach/messages/${messageId}`, { method: "PUT", body: { subject, bodyText: body } });
-              return "Opgeslagen. Eerdere goedkeuring is ingetrokken; bekijk en keur opnieuw goed.";
+              return t("Saved. Earlier approval was withdrawn; review and approve again.");
             })}
           >
-            Wijzigingen opslaan
+            {t("Save changes")}
           </Btn>
         )}
         {editable && data.status === "draft" && (
@@ -486,15 +487,15 @@ function MessagePreview({ messageId, onChanged, onGone }: { messageId: string; o
             disabled={busy || !sendable}
             onClick={() => act(async () => {
               await cc(`/outreach/messages/${messageId}/approve`, { method: "POST", body: { hash: data.hash } });
-              return "Goedgekeurd. Er is nog niets verzonden.";
+              return t("Approved. Nothing has been sent yet.");
             })}
           >
-            Goedkeuren
+            {t("Approve")}
           </Btn>
         )}
         {data.status === "approved" && (
           <Btn disabled={busy} onClick={() => act(async () => { await cc(`/outreach/messages/${messageId}/unapprove`, { method: "POST", body: {} }); })}>
-            Goedkeuring intrekken
+            {t("Withdraw approval")}
           </Btn>
         )}
         {editable && (
@@ -502,29 +503,29 @@ function MessagePreview({ messageId, onChanged, onGone }: { messageId: string; o
             variant="primary"
             disabled={busy || !sendable}
             onClick={() => {
-              if (!window.confirm(`Goedkeuren en verzenden?\n\n${target}\nOnderwerp: ${data.subject}`)) return;
+              if (!window.confirm(t("Approve and send? {target} Subject: {subject}", { target, subject: data.subject }))) return;
               void act(async () => {
                 const r = await cc<{ test: boolean; dryRun: boolean; queued?: boolean }>(`/outreach/messages/${messageId}/send`, { method: "POST", body: { hash: data.hash } });
-                if (r.queued) return "Daglimiet bereikt: het bericht staat in de wachtrij en wordt automatisch verzonden zodra het kan.";
-                return r.dryRun ? "Dry-run voltooid: er is niets verzonden." : r.test ? "Testbericht verzonden naar de testinbox." : "Verzonden.";
+                if (r.queued) return t("Daily limit reached: the message is in the queue and will be sent automatically as soon as it can.");
+                return r.dryRun ? t("Dry run finished: nothing was sent.") : r.test ? t("Test message sent to the test inbox.") : t("Sent.");
               });
             }}
           >
-            Goedkeuren en verzenden
+            {t("Approve and send")}
           </Btn>
         )}
         {data.status === "failed" && (
-          <Btn disabled={busy} onClick={() => act(async () => { await cc(`/outreach/messages/${messageId}/retry`, { method: "POST", body: {} }); return "Klaar voor een nieuwe poging: bekijk en verstuur opnieuw."; })}>
-            Opnieuw proberen
+          <Btn disabled={busy} onClick={() => act(async () => { await cc(`/outreach/messages/${messageId}/retry`, { method: "POST", body: {} }); return t("Ready for a new attempt: review and send again."); })}>
+            {t("Try again")}
           </Btn>
         )}
         {["draft", "approved", "queued", "failed"].includes(data.status) && (
           <Btn variant="ghost" disabled={busy} onClick={() => act(async () => { await cc(`/outreach/messages/${messageId}/cancel`, { method: "POST", body: {} }); onGone(); })}>
-            Annuleren
+            {t("Cancel")}
           </Btn>
         )}
       </div>
-      <p className="text-[12px] text-slate-500">Verzendmodus: {target}</p>
+      <p className="text-[12px] text-slate-500">{t("Sending mode:")} {target}</p>
     </div>
   );
 }
@@ -557,17 +558,17 @@ function GroupBox({ data, orgId, busy, act }: { data: Detail; orgId: string; bus
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
         <Badge tone={(GROUP_TONE[conf] ?? "slate") as never}>{GROUP_LABEL[conf] ?? conf}</Badge>
-        {data.org.groupConfirmed && <Badge tone="green">door jou bevestigd</Badge>}
-        <span className="text-slate-500">{includedCount} van {data.activities.length} activiteiten in de mail</span>
+        {data.org.groupConfirmed && <Badge tone="green">{t("confirmed by you")}</Badge>}
+        <span className="text-slate-500">{includedCount} {t("of")} {data.activities.length} {t("activities in the mail")}</span>
       </div>
       {data.group && data.group.reasons.length > 0 && (
         <ul className="text-[13px] text-slate-600">
-          {data.group.reasons.map((r) => <li key={r.code}>• {r.message}</li>)}
+          {data.group.reasons.map((r) => <li key={r.code}>• {tr(r.message)}</li>)}
         </ul>
       )}
       {needsConfirm && (
         <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800">
-          Controleer de lijst hieronder (vink weg wat er niet bij hoort) en bevestig dan. Zolang dit onzeker is, kan er geen bericht worden goedgekeurd.
+          {t("Check the list below (untick what does not belong) and then confirm. As long as this is uncertain, no message can be approved.")}
         </p>
       )}
 
@@ -581,36 +582,36 @@ function GroupBox({ data, orgId, busy, act }: { data: Detail; orgId: string; bus
                 disabled={busy}
                 onChange={(e) => act(async () => {
                   const r = await cc<{ refreshed: number }>(`/outreach/orgs/${orgId}/activities`, { method: "PUT", body: { included: { [a.id]: e.target.checked } } });
-                  return r.refreshed ? "Selectie opgeslagen. Het concept is opnieuw opgesteld: bekijk en keur het opnieuw goed." : "Selectie opgeslagen.";
+                  return r.refreshed ? t("Selection saved. The draft was written again: review and approve it again.") : t("Selection saved.");
                 })}
               />
               {a.title}
             </label>
             {a.city ? <span className="text-slate-400">· {a.city}</span> : null}
-            {a.source === "manual" && <Badge tone="blue">handmatig gekoppeld</Badge>}
-            {a.confidence === "low" && <Badge tone="amber">past minder goed</Badge>}
+            {a.source === "manual" && <Badge tone="blue">{t("linked by hand")}</Badge>}
+            {a.confidence === "low" && <Badge tone="amber">{t("fits less well")}</Badge>}
             {a.webStatus && a.webStatus !== "alive" ? <span className="text-xs text-amber-600">({a.webStatus})</span> : null}
             {a.source === "manual" && (
               <Btn variant="ghost" className="!px-2 !py-0.5 text-rose-600" disabled={busy} onClick={() => act(async () => { await cc(`/outreach/orgs/${orgId}/activities/${a.id}`, { method: "DELETE" }); })}>
-                Loskoppelen
+                {t("Unlink")}
               </Btn>
             )}
           </li>
         ))}
         {data.org.activityCount > data.activities.length && (
-          <li className="text-xs text-slate-400">+{data.org.activityCount - data.activities.length} meer (niet getoond)</li>
+          <li className="text-xs text-slate-400">+{data.org.activityCount - data.activities.length} {t("more (not shown)")}</li>
         )}
       </ul>
 
       <div>
-        <Input placeholder="Activiteit koppelen: zoek op titel of id" value={q} onChange={(e) => setQ(e.target.value)} className="w-full" />
+        <Input placeholder={t("Link an activity: search by title or id")} value={q} onChange={(e) => setQ(e.target.value)} className="w-full" />
         {hits.length > 0 && (
           <ul className="mt-1 divide-y divide-slate-100 rounded-md border border-slate-200 bg-white text-[13px]">
             {hits.map((h) => (
               <li key={h.id} className="flex items-center justify-between gap-2 px-2.5 py-1.5">
                 <span className="min-w-0 truncate">
                   {h.title}
-                  <span className="text-slate-400"> · {h.city ?? "?"}{h.orgName ? ` · nu bij ${h.orgName}` : ""}</span>
+                  <span className="text-slate-400"> · {h.city ?? "?"}{h.orgName ? t("· now at {orgName}", { orgName: h.orgName }) : ""}</span>
                 </span>
                 <Btn
                   className="!px-2 !py-0.5"
@@ -618,10 +619,10 @@ function GroupBox({ data, orgId, busy, act }: { data: Detail; orgId: string; bus
                   onClick={() => act(async () => {
                     await cc(`/outreach/orgs/${orgId}/activities/link`, { method: "POST", body: { activityId: h.id } });
                     setQ("");
-                    return "Gekoppeld. De activiteit zelf is niet gewijzigd.";
+                    return t("Linked. The activity itself was not changed.");
                   })}
                 >
-                  Koppelen
+                  {t("Link")}
                 </Btn>
               </li>
             ))}
@@ -631,17 +632,17 @@ function GroupBox({ data, orgId, busy, act }: { data: Detail; orgId: string; bus
 
       <div className="flex flex-wrap gap-2">
         {!data.org.groupConfirmed ? (
-          <Btn variant={needsConfirm ? "primary" : "neutral"} disabled={busy} onClick={() => act(async () => { await cc(`/outreach/orgs/${orgId}/group`, { method: "POST", body: { action: "confirm" } }); return "Groepering bevestigd."; })}>
-            Dit is één organisatie, bevestigen
+          <Btn variant={needsConfirm ? "primary" : "neutral"} disabled={busy} onClick={() => act(async () => { await cc(`/outreach/orgs/${orgId}/group`, { method: "POST", body: { action: "confirm" } }); return t("Grouping confirmed."); })}>
+            {t("This is one organisation, confirm")}
           </Btn>
         ) : (
-          <Btn variant="neutral" disabled={busy} onClick={() => act(async () => { await cc(`/outreach/orgs/${orgId}/group`, { method: "POST", body: { action: "unconfirm" } }); return "Bevestiging ingetrokken."; })}>
-            Bevestiging intrekken
+          <Btn variant="neutral" disabled={busy} onClick={() => act(async () => { await cc(`/outreach/orgs/${orgId}/group`, { method: "POST", body: { action: "unconfirm" } }); return t("Confirmation withdrawn."); })}>
+            {t("Withdraw confirmation")}
           </Btn>
         )}
         {!data.org.groupConfirmed && (
-          <Btn variant="ghost" disabled={busy} onClick={() => act(async () => { await cc(`/outreach/orgs/${orgId}/group`, { method: "POST", body: { action: "reassess" } }); return "Opnieuw beoordeeld."; })}>
-            Opnieuw beoordelen
+          <Btn variant="ghost" disabled={busy} onClick={() => act(async () => { await cc(`/outreach/orgs/${orgId}/group`, { method: "POST", body: { action: "reassess" } }); return t("Reviewed again."); })}>
+            {t("Review again")}
           </Btn>
         )}
       </div>
@@ -655,17 +656,17 @@ function MessageContext({ ctx }: { ctx: NonNullable<Preview["context"]> }) {
   return (
     <details open className="rounded-md border border-slate-200 bg-white p-2.5 text-[13px]">
       <summary className="cursor-pointer font-semibold text-slate-700">
-        Dit bericht noemt {ctx.activities.length === 0 ? "geen specifieke activiteiten" : `${ctx.activities.length} activiteit${ctx.activities.length === 1 ? "" : "en"}`}
+        {t("This message mentions")} {ctx.activities.length === 0 ? t("no specific activities") : `${ctx.activities.length} activiteit${ctx.activities.length === 1 ? "" : "en"}`}
       </summary>
       <div className="mt-2 space-y-2 text-slate-700">
         {ctx.scope && (
           <p className="font-medium text-slate-800">
-            Deze mail gaat over:{" "}
+            {t("This mail is about:")}{" "}
             {({
-              one_activity: "één activiteit",
-              several_activities_one_location: `${ctx.scope.activities} activiteiten op dezelfde locatie`,
-              several_locations: `${ctx.scope.activities} activiteiten op verschillende locaties (${ctx.scope.cities.join(", ")})`,
-              several_unknown_location: `${ctx.scope.activities} activiteiten (locaties onbekend)`,
+              one_activity: t("one activity"),
+              several_activities_one_location: t("{activities} activities at the same location", { activities: ctx.scope.activities }),
+              several_locations: t("{activities} activities at different locations ({cities})", { activities: ctx.scope.activities, cities: ctx.scope.cities.join(", ") }),
+              several_unknown_location: t("{activities} activities (locations unknown)", { activities: ctx.scope.activities }),
             } as Record<string, string>)[ctx.scope.kind] ?? "—"}
           </p>
         )}
@@ -675,7 +676,7 @@ function MessageContext({ ctx }: { ctx: NonNullable<Preview["context"]> }) {
               <li key={a.id}>
                 • {a.title}
                 {a.websiteUrl && /^https?:/i.test(a.websiteUrl) ? (
-                  <a href={safeHref(a.websiteUrl)} target="_blank" rel="noopener noreferrer" className="ml-1 text-brand-600 hover:underline">bron ↗</a>
+                  <a href={safeHref(a.websiteUrl)} target="_blank" rel="noopener noreferrer" className="ml-1 text-brand-600 hover:underline">{t("source ↗")}</a>
                 ) : null}
               </li>
             ))}
@@ -684,18 +685,18 @@ function MessageContext({ ctx }: { ctx: NonNullable<Preview["context"]> }) {
         {ctx.group && (
           <div>
             <Badge tone={(GROUP_TONE[ctx.group.confidence] ?? "slate") as never}>{GROUP_LABEL[ctx.group.confidence] ?? ctx.group.confidence}</Badge>
-            {ctx.group.confirmed && <Badge tone="green">bevestigd</Badge>}
-            <ul className="mt-1 text-slate-600">{ctx.group.reasons.map((r) => <li key={r.code}>• {r.message}</li>)}</ul>
+            {ctx.group.confirmed && <Badge tone="green">{t("confirmed")}</Badge>}
+            <ul className="mt-1 text-slate-600">{ctx.group.reasons.map((r) => <li key={r.code}>• {tr(r.message)}</li>)}</ul>
           </div>
         )}
         <p className="text-slate-600">
-          Adres{ctx.sources.role ? ` (${ROLE_LABEL[ctx.sources.role] ?? ctx.sources.role})` : ""} gevonden op:{" "}
+          {t("Address")}{ctx.sources.role ? ` (${ROLE_LABEL[ctx.sources.role] ?? ctx.sources.role})` : ""} {t("found on:")}{" "}
           {ctx.sources.contact ? (
             <a href={ctx.sources.contact} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">{ctx.sources.contact} ↗</a>
-          ) : "onbekend"}
+          ) : t("unknown")}
         </p>
         <p className="text-slate-600">
-          Eerder contact met deze aanbieder:{" "}
+          {t("Earlier contact with this provider:")}{" "}
           {prior.length === 0 ? "geen." : prior.map((m) => `${m.toEmail} (${MSG_LABEL[m.status] ?? m.status}${m.testMode ? ", test" : ""})`).join("; ")}
         </p>
       </div>

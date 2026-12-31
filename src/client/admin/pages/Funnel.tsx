@@ -11,6 +11,7 @@ import {
   fmtPct,
 } from "../ui";
 
+import { t } from "../i18n";
 interface Step {
   key: string;
   label: string;
@@ -49,7 +50,7 @@ export function Funnel() {
 
   return (
     <>
-      <PageTitle title="Funnel & retention" right={<RangePicker />} />
+      <PageTitle title={t("Funnel & retention")} right={<RangePicker />} />
       {(funnel.error || ret.error) && (
         <ErrorNote message={funnel.error || ret.error || ""} />
       )}
@@ -57,11 +58,11 @@ export function Funnel() {
 
       {funnel.data && (
         <Panel
-          title="Signup cohort funnel"
-          subtitle={`Users who signed up in the range (${funnel.data.signups}), and how far they got.`}
+          title={t("Signup cohort funnel")}
+          subtitle={t("Users who signed up in the range ({signups}), and how far they got.", { signups: funnel.data.signups })}
         >
           {!funnel.data.enough ? (
-            <NotEnough label="Not enough signups in this range yet (need ≥ 5)." />
+            <NotEnough label={t("Not enough signups in this range yet (need ≥ 5).")} />
           ) : (
             <div className="space-y-1.5">
               {funnel.data.steps.map((s) => {
@@ -96,9 +97,9 @@ export function Funnel() {
                 );
               })}
               <div className="flex items-center gap-3 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                <div className="w-24 shrink-0 sm:w-36">Step</div>
-                <div className="flex-1">Reached</div>
-                <div className="w-12 shrink-0 text-right sm:w-16">of signups</div>
+                <div className="w-24 shrink-0 sm:w-36">{t("Step")}</div>
+                <div className="flex-1">{t("Reached")}</div>
+                <div className="w-12 shrink-0 text-right sm:w-16">{t("of signups")}</div>
                 <div className="w-14 shrink-0 text-right sm:w-20">drop-off</div>
               </div>
             </div>
@@ -108,12 +109,12 @@ export function Funnel() {
 
       <div className="mt-4">
         <Panel
-          title="Retention"
-          subtitle="Share of users (whose window has fully elapsed) who came back."
+          title={t("Retention")}
+          subtitle={t("Share of users (whose window has fully elapsed) who came back.")}
         >
           {ret.loading && !ret.data && <Loading />}
           {ret.data && !ret.data.enough && (
-            <NotEnough label="Not enough matured users yet (need ≥ 10)." />
+            <NotEnough label={t("Not enough matured users yet (need ≥ 10).")} />
           )}
           {ret.data && ret.data.enough && (
             <div className="grid grid-cols-3 gap-2">

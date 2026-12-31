@@ -8,6 +8,7 @@ import { Badge, Btn, ErrorNote, Input, Loading, Pager, Panel, Select, StatTile, 
 import { CODE_STATE, KIND_LABEL, dealState, euro, rewardState } from "./format";
 import { ConfirmCodeDialog, DealDialog, LinkDialog, RewardDialog } from "./dialogs";
 
+import { t, adminLocale } from "../i18n";
 interface TabProps {
   data: AdminDealsOverview;
   reload: () => void;
@@ -30,11 +31,11 @@ export function DealsTab({ data, reload }: TabProps) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="max-w-2xl text-xs text-slate-500">Een deal hoort bij één plek. Vul alleen in wat het bedrijf zelf heeft afgesproken. Groepen die naar die plek gaan, zien de deal op hun plan.</p>
-        {can && <Btn variant="primary" onClick={() => setEditing("new")}>Nieuwe deal</Btn>}
+        <p className="max-w-2xl text-xs text-slate-500">{t("A deal belongs to one place. Only fill in what the company itself has agreed. Groups that go to that place see the deal on their plan.")}</p>
+        {can && <Btn variant="primary" onClick={() => setEditing("new")}>{t("New deal")}</Btn>}
       </div>
       {data.deals.length === 0 ? (
-        <Panel><Empty>Er zijn nog geen deals. Voeg er een toe zodra een bedrijf er een afspreekt.</Empty></Panel>
+        <Panel><Empty>{t("There are no deals yet. Add one as soon as a company agrees one.")}</Empty></Panel>
       ) : (
         data.deals.map((d) => {
           const state = dealState(d);
@@ -44,32 +45,32 @@ export function DealsTab({ data, reload }: TabProps) {
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-900">
                     {d.title} <Badge tone={state.tone}>{state.label}</Badge>
-                    {d.sponsored && <Badge tone="violet">Gesponsord</Badge>}
+                    {d.sponsored && <Badge tone="violet">{t("Sponsored")}</Badge>}
                   </p>
                   <p className="text-xs text-slate-500">
                     {d.companyName} · {d.activityTitle}
-                    {d.activityCity ? `, ${d.activityCity}` : ""} · vanaf {d.minPeople} personen
-                    {d.endsAt ? ` · tot ${fmtDay(d.endsAt)}` : ""}
-                    {d.maxRedemptions ? ` · hoogstens ${d.maxRedemptions} keer` : ""}
-                    {d.feeCents ? ` · ${euro(d.feeCents)} per ${d.feeBasis === "person" ? "persoon" : "groep"}` : ""}
+                    {d.activityCity ? `, ${d.activityCity}` : ""} {t("· from")} {d.minPeople} {t("people")}
+                    {d.endsAt ? t("· until {endsAt}", { endsAt: fmtDay(d.endsAt) }) : ""}
+                    {d.maxRedemptions ? t("· at most {maxRedemptions} times", { maxRedemptions: d.maxRedemptions }) : ""}
+                    {d.feeCents ? ` · ${d.feeBasis === "person" ? t("{fee} per person", { fee: euro(d.feeCents) }) : t("{fee} per group", { fee: euro(d.feeCents) })}` : ""}
                   </p>
                   {d.conditions && <p className="mt-1 text-xs text-slate-600">{d.conditions}</p>}
                 </div>
                 {can && (
                   <div className="flex gap-1.5">
-                    <Btn onClick={() => setEditing(d)}>Aanpassen</Btn>
-                    {d.codes === 0 && <Btn variant="ghost" onClick={() => setRemoving(d)}>Verwijderen</Btn>}
+                    <Btn onClick={() => setEditing(d)}>{t("Change")}</Btn>
+                    {d.codes === 0 && <Btn variant="ghost" onClick={() => setRemoving(d)}>{t("Delete")}</Btn>}
                   </div>
                 )}
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-4 lg:grid-cols-7">
-                <Figure label="Zagen de deal" value={d.seenByPeople} />
-                <Figure label="Groepen met match" value={d.matchedGroups} />
-                <Figure label="Uitnodigingen" value={d.invites} />
-                <Figure label="Codes gemaakt" value={d.codes} />
-                <Figure label="Gebruikt" value={d.maxRedemptions ? `${d.confirmed} van ${d.maxRedemptions}` : d.confirmed} />
-                <Figure label="Personen" value={d.people} />
-                <Figure label="Te factureren" value={euro(d.billedCents)} />
+                <Figure label={t("Saw the deal")} value={d.seenByPeople} />
+                <Figure label={t("Groups with a match")} value={d.matchedGroups} />
+                <Figure label={t("Invitations")} value={d.invites} />
+                <Figure label={t("Codes made")} value={d.codes} />
+                <Figure label={t("Used")} value={d.maxRedemptions ? `${d.confirmed} van ${d.maxRedemptions}` : d.confirmed} />
+                <Figure label={t("Persons")} value={d.people} />
+                <Figure label={t("To invoice")} value={euro(d.billedCents)} />
               </div>
             </Panel>
           );
@@ -77,8 +78,8 @@ export function DealsTab({ data, reload }: TabProps) {
       )}
       {editing && <DealDialog deal={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
       {removing && (
-        <ConfirmDialog title="Deal verwijderen" confirmLabel="Verwijderen" danger onClose={() => setRemoving(null)} onConfirm={async () => { await cc(`/deals/deals/${removing.id}`, { method: "DELETE" }); setRemoving(null); reload(); }}>
-          <p>De deal "{removing.title}" verdwijnt. Er is nog geen code voor gemaakt.</p>
+        <ConfirmDialog title={t("Delete deal")} confirmLabel={t("Delete")} danger onClose={() => setRemoving(null)} onConfirm={async () => { await cc(`/deals/deals/${removing.id}`, { method: "DELETE" }); setRemoving(null); reload(); }}>
+          <p>{t("The deal \"")}{removing.title}{t("\" disappears. No code has been made for it yet.")}</p>
         </ConfirmDialog>
       )}
     </div>
@@ -94,11 +95,11 @@ export function RewardsTab({ data, reload }: TabProps) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="max-w-2xl text-xs text-slate-500">Dit is wat mensen met hun punten kunnen halen. Vul alleen in wat een bedrijf heeft afgesproken (of wat VIBIN zelf geeft).</p>
-        {can && <Btn variant="primary" onClick={() => setEditing("new")}>Nieuwe beloning</Btn>}
+        <p className="max-w-2xl text-xs text-slate-500">{t("This is what people can get with their points. Only fill in what a company has agreed (or what VIBIN gives itself).")}</p>
+        {can && <Btn variant="primary" onClick={() => setEditing("new")}>{t("New reward")}</Btn>}
       </div>
       {data.rewards.length === 0 ? (
-        <Panel><Empty>Er zijn nog geen beloningen. Gebruikers houden hun punten tot er iets is.</Empty></Panel>
+        <Panel><Empty>{t("There are no rewards yet. Users keep their points until there is something.")}</Empty></Panel>
       ) : (
         data.rewards.map((w) => {
           const state = rewardState(w);
@@ -110,22 +111,22 @@ export function RewardsTab({ data, reload }: TabProps) {
                     {w.title} <Badge tone={state.tone}>{state.label}</Badge>
                   </p>
                   <p className="text-xs text-slate-500">
-                    {w.companyName ?? "VIBIN zelf"} · {w.cost} punten · {w.stock ? `voorraad ${w.stock}` : "onbeperkt"} · {w.perUser} per persoon
-                    {w.endsAt ? ` · tot ${fmtDay(w.endsAt)}` : ""}
+                    {w.companyName ?? t("VIBIN itself")} · {w.cost} {t("points ·")} {w.stock ? `voorraad ${w.stock}` : "onbeperkt"} · {w.perUser} {t("per person")}
+                    {w.endsAt ? t("· until {endsAt}", { endsAt: fmtDay(w.endsAt) }) : ""}
                   </p>
                   {w.description && <p className="mt-1 text-xs text-slate-600">{w.description}</p>}
                 </div>
                 {can && (
                   <div className="flex gap-1.5">
-                    <Btn onClick={() => setEditing(w)}>Aanpassen</Btn>
-                    {w.taken === 0 && w.used === 0 && <Btn variant="ghost" onClick={() => setRemoving(w)}>Verwijderen</Btn>}
+                    <Btn onClick={() => setEditing(w)}>{t("Change")}</Btn>
+                    {w.taken === 0 && w.used === 0 && <Btn variant="ghost" onClick={() => setRemoving(w)}>{t("Delete")}</Btn>}
                   </div>
                 )}
               </div>
               <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-4">
-                <Figure label="Gekozen" value={w.taken} />
-                <Figure label="Al gebruikt" value={w.used} />
-                <Figure label="Nog over" value={w.stock ? Math.max(0, w.stock - w.taken) : "onbeperkt"} />
+                <Figure label={t("Chosen")} value={w.taken} />
+                <Figure label={t("Already used")} value={w.used} />
+                <Figure label={t("Still left")} value={w.stock ? Math.max(0, w.stock - w.taken) : "onbeperkt"} />
               </div>
             </Panel>
           );
@@ -133,8 +134,8 @@ export function RewardsTab({ data, reload }: TabProps) {
       )}
       {editing && <RewardDialog reward={editing === "new" ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
       {removing && (
-        <ConfirmDialog title="Beloning verwijderen" confirmLabel="Verwijderen" danger onClose={() => setRemoving(null)} onConfirm={async () => { await cc(`/deals/rewards/${removing.id}`, { method: "DELETE" }); setRemoving(null); reload(); }}>
-          <p>De beloning "{removing.title}" verdwijnt. Niemand heeft ze nog gekozen.</p>
+        <ConfirmDialog title={t("Delete reward")} confirmLabel={t("Delete")} danger onClose={() => setRemoving(null)} onConfirm={async () => { await cc(`/deals/rewards/${removing.id}`, { method: "DELETE" }); setRemoving(null); reload(); }}>
+          <p>{t("The reward \"")}{removing.title}{t("\" disappears. Nobody has chosen it yet.")}</p>
         </ConfirmDialog>
       )}
     </div>
@@ -160,47 +161,47 @@ export function CodesTab({ data }: { data: AdminDealsOverview }) {
   return (
     <Panel
       bodyClassName="p-0"
-      title="Alle codes"
-      subtitle="Elke code die een groep of persoon kreeg, met wat er mee gebeurde."
-      right={<a href="/api/admin/cc/deals/redemptions.csv" className="text-[13px] font-semibold text-brand-700 hover:underline">Downloaden (CSV)</a>}
+      title={t("All codes")}
+      subtitle={t("Every code a group or person got, with what happened to it.")}
+      right={<a href="/api/admin/cc/deals/redemptions.csv" className="text-[13px] font-semibold text-brand-700 hover:underline">{t("Download (CSV)")}</a>}
     >
       <div className="flex flex-wrap gap-2 border-b border-slate-200 px-3 py-2.5">
-        <Select value={companyId} onChange={pick(setCompanyId)} aria-label="Filter op bedrijf">
-          <option value="">Alle bedrijven</option>
+        <Select value={companyId} onChange={pick(setCompanyId)} aria-label={t("Filter by company")}>
+          <option value="">{t("All companies")}</option>
           {data.venues.map((v) => (
             <option key={v.companyId} value={v.companyId}>{v.companyName}</option>
           ))}
         </Select>
-        <Select value={kind} onChange={pick(setKind)} aria-label="Filter op soort">
-          <option value="">Deals en beloningen</option>
-          <option value="deal">Alleen deals</option>
-          <option value="reward">Alleen beloningen</option>
+        <Select value={kind} onChange={pick(setKind)} aria-label={t("Filter by type")}>
+          <option value="">{t("Deals and rewards")}</option>
+          <option value="deal">{t("Deals only")}</option>
+          <option value="reward">{t("Rewards only")}</option>
         </Select>
-        <Select value={status} onChange={pick(setStatus)} aria-label="Filter op status">
-          <option value="">Elke status</option>
+        <Select value={status} onChange={pick(setStatus)} aria-label={t("Filter by status")}>
+          <option value="">{t("Every status")}</option>
           {Object.entries(CODE_STATE).map(([id, s]) => (
             <option key={id} value={id}>{s.label}</option>
           ))}
         </Select>
       </div>
       {list.loading && !list.data ? (
-        <div className="p-6"><Loading label="Codes laden…" /></div>
+        <div className="p-6"><Loading label={t("Loading codes…")} /></div>
       ) : list.error ? (
         <div className="p-4"><ErrorNote message={list.error} onRetry={list.reload} /></div>
       ) : rows.length === 0 ? (
-        <Empty>Geen codes met deze filters.</Empty>
+        <Empty>{t("No codes with these filters.")}</Empty>
       ) : (
         <>
           <Table>
             <thead>
               <tr>
-                <Th>Gemaakt</Th>
-                <Th>Wat</Th>
+                <Th>{t("Made")}</Th>
+                <Th>{t("What")}</Th>
                 <Th>Code</Th>
-                <Th>Wie</Th>
-                <Th>Aanwezig</Th>
+                <Th>{t("Who")}</Th>
+                <Th>{t("Present")}</Th>
                 <Th>Status</Th>
-                <Th>Te factureren</Th>
+                <Th>{t("To invoice")}</Th>
                 {data.can.write && <Th />}
               </tr>
             </thead>
@@ -209,18 +210,18 @@ export function CodesTab({ data }: { data: AdminDealsOverview }) {
                 <Tr key={r.id}>
                   <Td className="whitespace-nowrap">
                     {fmtDate(r.createdAt)}
-                    <span className="block text-xs text-slate-500">via {r.channel === "app" ? "de app" : "de website"}</span>
+                    <span className="block text-xs text-slate-500">via {r.channel === "app" ? t("the app") : t("the website")}</span>
                   </Td>
                   <Td>
                     {r.title}
                     <span className="block text-xs text-slate-500">
-                      {r.kind === "deal" ? "Deal" : "Beloning"} · {r.companyName ?? "VIBIN"}
+                      {r.kind === "deal" ? "Deal" : t("Reward")} · {r.companyName ?? "VIBIN"}
                     </span>
                   </Td>
                   <Td mono>{r.code}</Td>
                   <Td>
                     {r.kind === "deal" ? (r.groupName ?? "—") : (r.personName ?? "—")}
-                    {r.kind === "deal" && r.groupSize != null && <span className="block text-xs text-slate-500">{r.groupSize} leden</span>}
+                    {r.kind === "deal" && r.groupSize != null && <span className="block text-xs text-slate-500">{r.groupSize} {t("members")}</span>}
                   </Td>
                   <Td>{r.people ?? "—"}</Td>
                   <Td>
@@ -228,7 +229,7 @@ export function CodesTab({ data }: { data: AdminDealsOverview }) {
                     {r.confirmedAt && (
                       <span className="block whitespace-nowrap text-xs text-slate-500">
                         {fmtDate(r.confirmedAt)}
-                        {r.confirmedVia === "admin" ? " (door VIBIN)" : ""}
+                        {r.confirmedVia === "admin" ? t("(by VIBIN)") : ""}
                       </span>
                     )}
                   </Td>
@@ -237,8 +238,8 @@ export function CodesTab({ data }: { data: AdminDealsOverview }) {
                     <Td>
                       {r.status === "open" && (
                         <div className="flex justify-end gap-1">
-                          <Btn variant="ghost" onClick={() => setConfirming(r)}>Bevestigen</Btn>
-                          <Btn variant="ghost" onClick={() => setCancelling(r)}>Annuleren</Btn>
+                          <Btn variant="ghost" onClick={() => setConfirming(r)}>{t("Confirm")}</Btn>
+                          <Btn variant="ghost" onClick={() => setCancelling(r)}>{t("Cancel")}</Btn>
                         </div>
                       )}
                     </Td>
@@ -252,8 +253,8 @@ export function CodesTab({ data }: { data: AdminDealsOverview }) {
       )}
       {confirming && <ConfirmCodeDialog row={confirming} onClose={() => setConfirming(null)} onSaved={() => { setConfirming(null); list.reload(); }} />}
       {cancelling && (
-        <ConfirmDialog title="Code annuleren" confirmLabel="Code annuleren" danger onClose={() => setCancelling(null)} onConfirm={async () => { await cc(`/deals/redemptions/${cancelling.id}/cancel`, { method: "POST" }); setCancelling(null); list.reload(); }}>
-          <p>De code {cancelling.code} werkt dan niet meer.{cancelling.kind === "reward" ? " De persoon krijgt de punten terug." : ""}</p>
+        <ConfirmDialog title={t("Cancel code")} confirmLabel={t("Cancel code")} danger onClose={() => setCancelling(null)} onConfirm={async () => { await cc(`/deals/redemptions/${cancelling.id}/cancel`, { method: "POST" }); setCancelling(null); list.reload(); }}>
+          <p>{t("The code")} {cancelling.code} {t("will then stop working.")}{cancelling.kind === "reward" ? t("The person gets the points back.") : ""}</p>
         </ConfirmDialog>
       )}
     </Panel>
@@ -280,18 +281,18 @@ export function VenuesTab({ data, reload }: TabProps) {
 
   return (
     <div className="space-y-3">
-      <p className="max-w-2xl text-xs text-slate-500">Elk bedrijf met een deal of beloning krijgt een eigen geheime link. Daarmee controleren en bevestigen ze de codes van klanten. Ze hebben geen account nodig.</p>
+      <p className="max-w-2xl text-xs text-slate-500">{t("Every company with a deal or reward gets its own secret link. With it they check and confirm customers' codes. They do not need an account.")}</p>
       {error && <ErrorNote message={error} />}
       <Panel bodyClassName="p-0">
         {data.venues.length === 0 ? (
-          <Empty>Nog geen bedrijven met een deal of beloning.</Empty>
+          <Empty>{t("No companies with a deal or reward yet.")}</Empty>
         ) : (
           <Table>
             <thead>
               <tr>
-                <Th>Bedrijf</Th>
+                <Th>{t("Company")}</Th>
                 <Th>Link</Th>
-                <Th>Laatst gebruikt</Th>
+                <Th>{t("Last used")}</Th>
                 {data.can.write && <Th />}
               </tr>
             </thead>
@@ -299,13 +300,13 @@ export function VenuesTab({ data, reload }: TabProps) {
               {data.venues.map((v) => (
                 <Tr key={v.companyId}>
                   <Td className="font-semibold">{v.companyName}</Td>
-                  <Td>{v.linkCreatedAt ? <Badge tone="green">Actief sinds {fmtDay(v.linkCreatedAt)}</Badge> : <Badge tone="amber">Nog geen link</Badge>}</Td>
+                  <Td>{v.linkCreatedAt ? <Badge tone="green">{t("Active since")} {fmtDay(v.linkCreatedAt)}</Badge> : <Badge tone="amber">{t("No link yet")}</Badge>}</Td>
                   <Td>{v.linkLastUsedAt ? fmtDate(v.linkLastUsedAt) : "—"}</Td>
                   {data.can.write && (
                     <Td>
                       <div className="flex justify-end gap-1.5">
-                        <Btn onClick={() => (v.linkCreatedAt ? setAsking({ venue: v, action: "new" }) : void newLink(v))}>{v.linkCreatedAt ? "Nieuwe link" : "Maak link"}</Btn>
-                        {v.linkCreatedAt && <Btn variant="ghost" onClick={() => setAsking({ venue: v, action: "revoke" })}>Intrekken</Btn>}
+                        <Btn onClick={() => (v.linkCreatedAt ? setAsking({ venue: v, action: "new" }) : void newLink(v))}>{v.linkCreatedAt ? t("New link") : t("Make link")}</Btn>
+                        {v.linkCreatedAt && <Btn variant="ghost" onClick={() => setAsking({ venue: v, action: "revoke" })}>{t("Withdraw")}</Btn>}
                       </div>
                     </Td>
                   )}
@@ -318,8 +319,8 @@ export function VenuesTab({ data, reload }: TabProps) {
       {made && <LinkDialog company={made.company} link={made.link} onClose={() => setMade(null)} />}
       {asking && (
         <ConfirmDialog
-          title={asking.action === "new" ? "Nieuwe link maken" : "Link intrekken"}
-          confirmLabel={asking.action === "new" ? "Nieuwe link maken" : "Intrekken"}
+          title={asking.action === "new" ? t("Make a new link") : t("Withdraw link")}
+          confirmLabel={asking.action === "new" ? t("Make a new link") : t("Withdraw")}
           danger
           onClose={() => setAsking(null)}
           onConfirm={async () => {
@@ -332,7 +333,7 @@ export function VenuesTab({ data, reload }: TabProps) {
             setAsking(null);
           }}
         >
-          <p>De huidige link van {asking.venue.companyName} werkt dan meteen niet meer.</p>
+          <p>{t("The current link of")} {asking.venue.companyName} {t("will stop working immediately.")}</p>
         </ConfirmDialog>
       )}
     </div>
@@ -351,7 +352,7 @@ export function PointsTab({ data, reload }: TabProps) {
     try {
       const body = Object.fromEntries(POINT_KINDS.map((k) => [k, Number(rules[k])])) as PointRules;
       await cc("/deals/points-rules", { method: "PUT", body });
-      setMessage({ ok: true, text: "Bewaard. Nieuwe punten volgen deze bedragen; wat al verdiend is, blijft." });
+      setMessage({ ok: true, text: t("Saved. New points follow these amounts; what has already been earned stays.") });
       reload();
     } catch (e) {
       setMessage({ ok: false, text: errText(e) });
@@ -361,7 +362,7 @@ export function PointsTab({ data, reload }: TabProps) {
   };
   return (
     <div className="grid gap-3 lg:grid-cols-2">
-      <Panel title="Punten per actie" subtitle={data.can.rules ? "Jij als eigenaar kunt dit aanpassen." : "Alleen de eigenaar kan dit aanpassen."}>
+      <Panel title={t("Points per action")} subtitle={data.can.rules ? t("As the owner you can change this.") : t("Only the owner can change this.")}>
         <div className="space-y-2">
           {POINT_KINDS.map((k) => (
             <label key={k} className="flex items-center justify-between gap-3 text-[13px] text-slate-800">
@@ -372,18 +373,18 @@ export function PointsTab({ data, reload }: TabProps) {
         </div>
         {data.can.rules && (
           <div className="mt-3 flex items-center gap-3">
-            <Btn variant="primary" loading={busy} onClick={() => void save()}>Bewaren</Btn>
+            <Btn variant="primary" loading={busy} onClick={() => void save()}>{t("Save it")}</Btn>
             {message && <span className={`text-xs ${message.ok ? "text-emerald-700" : "text-rose-700"}`}>{message.text}</span>}
           </div>
         )}
-        <p className="mt-3 text-xs text-slate-500">Een uitstap, een deal en een beoordeling tellen hoogstens één keer per dag. 0 = die actie geeft geen punten.</p>
+        <p className="mt-3 text-xs text-slate-500">{t("An outing, a deal and a review count at most once per day. 0 = that action gives no points.")}</p>
       </Panel>
-      <Panel title="Niveaus" subtitle="Op basis van alles wat iemand ooit verdiende. Punten uitgeven verlaagt het niveau niet.">
+      <Panel title={t("Levels")} subtitle={t("Based on everything somebody ever earned. Spending points does not lower the level.")}>
         <ul className="divide-y divide-slate-100 text-[13px]">
           {LEVELS.map((l) => (
             <li key={l.id} className="flex justify-between py-1.5">
-              <span>{{ newcomer: "Nieuweling", goer: "Doener", planner: "Planner", legend: "Legende" }[l.id]}</span>
-              <span className="tabular-nums text-slate-500">vanaf {l.min} punten</span>
+              <span>{{ newcomer: t("Newcomer"), goer: t("Doer"), planner: "Planner", legend: t("Legend") }[l.id]}</span>
+              <span className="tabular-nums text-slate-500">{t("from")} {l.min} {t("points")}</span>
             </li>
           ))}
         </ul>
@@ -396,43 +397,43 @@ export function PointsTab({ data, reload }: TabProps) {
 
 export function StatsTab() {
   const stats = useResource<AdminDealsStats>(() => cc("/deals/stats"), "deals-stats");
-  if (stats.loading && !stats.data) return <Loading label="Cijfers laden…" />;
-  if (stats.error || !stats.data) return <ErrorNote message={stats.error ?? "Geen cijfers."} onRetry={stats.reload} />;
+  if (stats.loading && !stats.data) return <Loading label={t("Loading figures…")} />;
+  if (stats.error || !stats.data) return <ErrorNote message={stats.error ?? t("No figures.")} onRetry={stats.reload} />;
   const s = stats.data;
   return (
     <div className="space-y-4">
       <section>
-        <h2 className="mb-2 text-[13px] font-semibold text-slate-900">Deals en beloningen</h2>
+        <h2 className="mb-2 text-[13px] font-semibold text-slate-900">{t("Deals and rewards")}</h2>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
-          <StatTile label="Deals gebruikt" value={s.dealsUsed} />
-          <StatTile label="Personen via deals" value={s.dealPeople} />
-          <StatTile label="Te factureren" value={euro(s.billedCents)} />
-          <StatTile label="Uitnodigingen via een deal" value={s.invitesFromDeals} />
-          <StatTile label="Beloningen gekozen" value={s.rewardsTaken} />
+          <StatTile label={t("Deals used")} value={s.dealsUsed} />
+          <StatTile label={t("People through deals")} value={s.dealPeople} />
+          <StatTile label={t("To invoice")} value={euro(s.billedCents)} />
+          <StatTile label={t("Invitations through a deal")} value={s.invitesFromDeals} />
+          <StatTile label={t("Rewards chosen")} value={s.rewardsTaken} />
         </div>
       </section>
       <section>
-        <h2 className="mb-2 text-[13px] font-semibold text-slate-900">Punten, wie doet wat en weer</h2>
+        <h2 className="mb-2 text-[13px] font-semibold text-slate-900">{t("Points, who does what, and weather")}</h2>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
-          <StatTile label="Punten verdiend" value={s.points.earned} />
-          <StatTile label="Punten uitgegeven" value={s.points.spent} />
-          <StatTile label="Uitstappen bevestigd" value={s.visits} />
-          <StatTile label="Plannen met een boeker" value={s.plansWithBooker} hint={`${s.plansBooked} geboekt`} />
-          <StatTile label="Chauffeurs" value={s.drivers} />
-          <StatTile label="Meerijders" value={s.riders} />
-          <StatTile label="Plannen naar binnen verplaatst" value={s.rainSwaps} />
+          <StatTile label={t("Points earned")} value={s.points.earned} />
+          <StatTile label={t("Points spent")} value={s.points.spent} />
+          <StatTile label={t("Outings confirmed")} value={s.visits} />
+          <StatTile label={t("Plans with a booker")} value={s.plansWithBooker} hint={`${s.plansBooked} geboekt`} />
+          <StatTile label={t("Drivers")} value={s.drivers} />
+          <StatTile label={t("Passengers")} value={s.riders} />
+          <StatTile label={t("Plans moved indoors")} value={s.rainSwaps} />
         </div>
       </section>
-      <Panel title="Waar de punten vandaan komen" bodyClassName="p-0">
+      <Panel title={t("Where the points come from")} bodyClassName="p-0">
         {s.points.byKind.length === 0 ? (
-          <Empty>Nog geen punten verdiend.</Empty>
+          <Empty>{t("No points earned yet.")}</Empty>
         ) : (
           <Table>
             <thead>
               <tr>
-                <Th>Actie</Th>
-                <Th>Keer</Th>
-                <Th>Punten</Th>
+                <Th>{t("Action")}</Th>
+                <Th>{t("Times")}</Th>
+                <Th>{t("Points")}</Th>
               </tr>
             </thead>
             <tbody>
@@ -447,24 +448,24 @@ export function StatsTab() {
           </Table>
         )}
       </Panel>
-      <Panel title="Te factureren per maand" subtitle="Bevestigde deals per bedrijf (Belgische tijd)." bodyClassName="p-0">
+      <Panel title={t("To invoice per month")} subtitle={t("Confirmed deals per company (Belgian time).")} bodyClassName="p-0">
         {s.perMonth.length === 0 ? (
-          <Empty>Nog geen bevestigde deals.</Empty>
+          <Empty>{t("No confirmed deals yet.")}</Empty>
         ) : (
           <Table>
             <thead>
               <tr>
-                <Th>Maand</Th>
-                <Th>Bedrijf</Th>
-                <Th>Groepen</Th>
-                <Th>Personen</Th>
-                <Th>Bedrag</Th>
+                <Th>{t("Month")}</Th>
+                <Th>{t("Company")}</Th>
+                <Th>{t("Groups")}</Th>
+                <Th>{t("Persons")}</Th>
+                <Th>{t("Amount")}</Th>
               </tr>
             </thead>
             <tbody>
               {s.perMonth.map((m) => (
                 <Tr key={`${m.month}:${m.companyId}`}>
-                  <Td className="whitespace-nowrap">{new Date(`${m.month}-15`).toLocaleDateString("nl-BE", { month: "long", year: "numeric" })}</Td>
+                  <Td className="whitespace-nowrap">{new Date(`${m.month}-15`).toLocaleDateString(adminLocale(), { month: "long", year: "numeric" })}</Td>
                   <Td>{m.companyName ?? "—"}</Td>
                   <Td>{m.groups}</Td>
                   <Td>{m.people}</Td>

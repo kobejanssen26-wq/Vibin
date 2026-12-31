@@ -23,6 +23,7 @@ import {
   fmtNum,
 } from "../ui";
 
+import { t } from "../i18n";
 interface Detail {
   user: {
     id: string;
@@ -84,10 +85,10 @@ export function UserDetail() {
   return (
     <>
       <PageTitle
-        title={data?.user.displayName || "User"}
+        title={data?.user.displayName || t("User")}
         crumbs={
           <Link to="/admin/users" className="hover:underline">
-            ← Users
+            {t("← Users")}
           </Link>
         }
       />
@@ -95,16 +96,16 @@ export function UserDetail() {
       {loading && !data && <Loading />}
       {data && (
         <div className="space-y-4">
-          <Panel title="Account">
+          <Panel title={t("Account")}>
             <dl className="grid gap-x-6 gap-y-2 text-[13px] sm:grid-cols-2">
-              <Row k="Email">{data.user.email}</Row>
-              <Row k="User ID">
+              <Row k={t("Email")}>{data.user.email}</Row>
+              <Row k={t("User ID")}>
                 <code className="font-mono text-xs">{data.user.id}</code>
               </Row>
-              <Row k="Role">
+              <Row k={t("Role")}>
                 <RoleBadge role={data.user.role} />
               </Row>
-              <Row k="Status">
+              <Row k={t("Status")}>
                 <Badge
                   tone={
                     (data.user.status === "active"
@@ -117,23 +118,23 @@ export function UserDetail() {
                   {data.user.status}
                 </Badge>
               </Row>
-              <Row k="Email verified">
+              <Row k={t("Email verified")}>
                 {data.user.emailVerifiedAt ? fmtDate(data.user.emailVerifiedAt) : "no"}
               </Row>
-              <Row k="Joined">{fmtDate(data.user.createdAt)}</Row>
-              <Row k="Location">{data.user.locationLabel || "—"}</Row>
-              <Row k="Age">{data.user.age ?? "—"}</Row>
+              <Row k={t("Joined")}>{fmtDate(data.user.createdAt)}</Row>
+              <Row k={t("Location")}>{data.user.locationLabel || "—"}</Row>
+              <Row k={t("Age")}>{data.user.age ?? "—"}</Row>
             </dl>
           </Panel>
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <StatTile label="Groups" value={fmtNum(data.groups.length)} />
-            <StatTile label="Swipes" value={fmtNum(data.activity.total)} />
+            <StatTile label={t("Groups")} value={fmtNum(data.groups.length)} />
+            <StatTile label={t("Swipes")} value={fmtNum(data.activity.total)} />
             <StatTile
-              label="Likes"
+              label={t("Likes")}
               value={fmtNum(data.activity.likes + data.activity.superlikes)}
             />
-            <StatTile label="Plans" value={fmtNum(data.plans)} />
+            <StatTile label={t("Plans")} value={fmtNum(data.plans)} />
           </div>
 
           {data.user.role !== "owner" && (
@@ -160,22 +161,22 @@ export function UserDetail() {
             />
           )}
 
-          <Panel title={`Groups · ${data.groups.length}`} bodyClassName="">
+          <Panel title={t("Groups · {groups}", { groups: data.groups.length })} bodyClassName="">
             <Table>
               <thead>
                 <tr>
-                  <Th>Group</Th>
-                  <Th>Group status</Th>
-                  <Th>Member role</Th>
-                  <Th>Member status</Th>
-                  <Th>Joined</Th>
+                  <Th>{t("Group")}</Th>
+                  <Th>{t("Group status")}</Th>
+                  <Th>{t("Member role")}</Th>
+                  <Th>{t("Member status")}</Th>
+                  <Th>{t("Joined")}</Th>
                 </tr>
               </thead>
               <tbody>
                 {data.groups.length === 0 && (
                   <tr>
                     <Td className="py-4 text-center text-slate-400" >
-                      No memberships.
+                      {t("No memberships.")}
                     </Td>
                   </tr>
                 )}
@@ -202,14 +203,14 @@ export function UserDetail() {
           </Panel>
 
           {data.moderationHistory.length > 0 && (
-            <Panel title="Moderation history" bodyClassName="">
+            <Panel title={t("Moderation history")} bodyClassName="">
               <Table>
                 <thead>
                   <tr>
-                    <Th>Action</Th>
-                    <Th>Reason</Th>
-                    <Th>By</Th>
-                    <Th>When</Th>
+                    <Th>{t("Action")}</Th>
+                    <Th>{t("Reason")}</Th>
+                    <Th>{t("By")}</Th>
+                    <Th>{t("When")}</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -235,20 +236,20 @@ export function UserDetail() {
           )}
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Panel title="Recent swipes" bodyClassName="">
+            <Panel title={t("Recent swipes")} bodyClassName="">
               <Table>
                 <thead>
                   <tr>
-                    <Th>Activity</Th>
-                    <Th>Vote</Th>
-                    <Th>When</Th>
+                    <Th>{t("Activity")}</Th>
+                    <Th>{t("Vote")}</Th>
+                    <Th>{t("When")}</Th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.recentSwipes.length === 0 && (
                     <tr>
                       <Td className="py-4 text-center text-slate-400">
-                        No swipes.
+                        {t("No swipes.")}
                       </Td>
                     </tr>
                   )}
@@ -269,19 +270,19 @@ export function UserDetail() {
               </Table>
             </Panel>
 
-            <Panel title="Event timeline" bodyClassName="">
+            <Panel title={t("Event timeline")} bodyClassName="">
               <Table>
                 <thead>
                   <tr>
-                    <Th>Event</Th>
-                    <Th>When</Th>
+                    <Th>{t("Event")}</Th>
+                    <Th>{t("When")}</Th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.timeline.length === 0 && (
                     <tr>
                       <Td className="py-4 text-center text-slate-400">
-                        No tracked events yet.
+                        {t("No tracked events yet.")}
                       </Td>
                     </tr>
                   )}
@@ -365,7 +366,7 @@ function UserActions({
   };
 
   return (
-    <Panel title="Actions" subtitle="Destructive — confirmation required">
+    <Panel title={t("Actions")} subtitle={t("Destructive — confirmation required")}>
       <div className="flex flex-wrap items-center gap-2">
         {status === "suspended" ? (
           <Btn
@@ -376,7 +377,7 @@ function UserActions({
               setErr(null);
             }}
           >
-            Reactivate account…
+            {t("Reactivate account…")}
           </Btn>
         ) : (
           <Btn
@@ -387,11 +388,11 @@ function UserActions({
               setErr(null);
             }}
           >
-            Ban account…
+            {t("Ban account…")}
           </Btn>
         )}
         <Btn variant="danger" onClick={() => setConfirming((v) => !v)}>
-          Delete account…
+          {t("Delete account…")}
         </Btn>
       </div>
 
@@ -406,14 +407,11 @@ function UserActions({
           <p className="text-[13px] text-slate-700">
             {statusAction === "suspended" ? (
               <>
-                Ban <strong>{email}</strong>. They will be unable to sign in until
-                reactivated, and they get an e-mail with the reason you type here
-                and how to disagree (EU Digital Services Act).
+                {t("Ban")} <strong>{email}</strong>{t(". They will be unable to sign in until reactivated, and they get an e-mail with the reason you type here and how to disagree (EU Digital Services Act).")}
               </>
             ) : (
               <>
-                Reactivate <strong>{email}</strong>. They will be able to sign in
-                again.
+                {t("Reactivate")} <strong>{email}</strong>{t(". They will be able to sign in again.")}
               </>
             )}
           </p>
@@ -421,8 +419,8 @@ function UserActions({
             <Field
               label={
                 statusAction === "suspended"
-                  ? "Reason (required; mailed to this person and kept in the audit log)"
-                  : "Reason (optional, visible in the audit log)"
+                  ? t("Reason (required; mailed to this person and kept in the audit log)")
+                  : t("Reason (optional, visible in the audit log)")
               }
             >
               <Input
@@ -430,8 +428,8 @@ function UserActions({
                 onChange={(e) => setReason(e.target.value)}
                 placeholder={
                   statusAction === "suspended"
-                    ? "e.g. harassment reported in group chat"
-                    : "e.g. appeal accepted"
+                    ? t("e.g. harassment reported in group chat")
+                    : t("e.g. appeal accepted")
                 }
                 className="w-full"
               />
@@ -446,7 +444,7 @@ function UserActions({
                 setErr(null);
               }}
             >
-              Cancel
+              {t("Cancel")}
             </Btn>
             <Btn
               variant={statusAction === "suspended" ? "danger" : "primary"}
@@ -454,7 +452,7 @@ function UserActions({
               disabled={statusAction === "suspended" && !reason.trim()}
               onClick={() => void setStatus(statusAction, reason)}
             >
-              {statusAction === "suspended" ? "Ban account" : "Reactivate account"}
+              {statusAction === "suspended" ? t("Ban account") : t("Reactivate account")}
             </Btn>
           </div>
         </div>
@@ -463,21 +461,18 @@ function UserActions({
       {confirming && (
         <div className="mt-3 rounded-md border border-rose-200 bg-rose-50 p-3">
           <p className="text-[13px] text-rose-800">
-            Permanently delete <strong>{email}</strong>. This also removes their
-            memberships, votes, notifications
+            {t("Permanently delete")} <strong>{email}</strong>{t(". This also removes their memberships, votes, notifications")}
             {createdGroups > 0 && (
               <>
                 {" "}
-                and <strong>{createdGroups}</strong> group
-                {createdGroups === 1 ? "" : "s"} they created (with those groups'
-                matches, plans and messages)
+                {t("and")} <strong>{createdGroups}</strong>{" "}
+                {createdGroups === 1 ? t("group they created (with that group's matches, plans and messages)") : t("groups they created (with those groups' matches, plans and messages)")}
               </>
             )}
-            . Analytics and audit history are kept (anonymised). This cannot be
-            undone.
+            {t(". Analytics and audit history are kept (anonymised). This cannot be undone.")}
           </p>
           <div className="mt-2 max-w-xs">
-            <Field label="Confirm with your password">
+            <Field label={t("Confirm with your password")}>
               <Input
                 type="password"
                 value={pw}
@@ -495,7 +490,7 @@ function UserActions({
                 setErr(null);
               }}
             >
-              Cancel
+              {t("Cancel")}
             </Btn>
             <Btn
               variant="danger"
@@ -503,7 +498,7 @@ function UserActions({
               disabled={!pw}
               onClick={doDelete}
             >
-              Delete permanently
+              {t("Delete permanently")}
             </Btn>
           </div>
         </div>

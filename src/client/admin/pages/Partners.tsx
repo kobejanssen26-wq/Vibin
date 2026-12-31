@@ -8,6 +8,7 @@ import { useDebounced, useMedia, useResource } from "../lib";
 import { Dialog, errText } from "../storage/dialogs";
 import { Badge, Btn, ErrorNote, Input, Loading, PageTitle, Pager, Panel, Table, Td, Th, Tr } from "../ui";
 
+import { t } from "../i18n";
 interface ListResp {
   companies: CompanyListItem[];
   total: number;
@@ -44,22 +45,22 @@ export function Partners() {
   return (
     <div>
       <PageTitle
-        title="Bedrijven & Partners"
+        title={t("Companies & Partners")}
         right={
           canWrite ? (
             <div className="flex flex-wrap gap-2">
-              <Btn onClick={() => setTaking(true)}>Overnemen uit outreach</Btn>
+              <Btn onClick={() => setTaking(true)}>{t("Take over from outreach")}</Btn>
               <Btn variant="primary" onClick={() => setAdding(true)}>
-                Nieuw bedrijf
+                {t("New company")}
               </Btn>
             </div>
           ) : null
         }
       />
-      <p className="-mt-2 mb-3 max-w-3xl text-xs text-slate-500">Alle bedrijven waar VIBIN mee werkt of wil werken: profiel, contactpersonen, contracten, geldzaken en het dossier met documenten. Een bedrijf wordt nooit verwijderd, alleen gearchiveerd.</p>
-      <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Filter op status">
+      <p className="-mt-2 mb-3 max-w-3xl text-xs text-slate-500">{t("All companies VIBIN works with or wants to work with: profile, contact people, contracts, money matters and the file with documents. A company is never deleted, only archived.")}</p>
+      <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label={t("Filter by status")}>
         <button type="button" onClick={() => { setStatus(""); setPage(1); }} aria-pressed={status === ""} className={`rounded-full border px-3 py-1 text-xs font-semibold ${status === "" ? "border-brand-500 bg-brand-500 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
-          Alle
+          {t("All")}
         </button>
         {(list.data?.statuses ?? []).map((s) => (
           <button key={s.id} type="button" onClick={() => { setStatus(s.id); setPage(1); }} aria-pressed={status === s.id} className={`rounded-full border px-3 py-1 text-xs font-semibold ${status === s.id ? "border-brand-500 bg-brand-500 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
@@ -69,31 +70,31 @@ export function Partners() {
       </div>
       <Panel bodyClassName="p-0">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2.5">
-          <Input type="search" value={text} onChange={(e) => { setText(e.target.value); setPage(1); }} placeholder="Zoek op naam, nummer, gemeente, e-mail…" aria-label="Zoek een bedrijf" className="min-w-[12rem] flex-1 sm:max-w-sm" />
+          <Input type="search" value={text} onChange={(e) => { setText(e.target.value); setPage(1); }} placeholder={t("Search by name, number, municipality, e-mail…")} aria-label={t("Search for a company")} className="min-w-[12rem] flex-1 sm:max-w-sm" />
           <label className="flex min-h-[34px] items-center gap-2 text-xs text-slate-600">
-            <input type="checkbox" checked={archived} onChange={(e) => { setArchived(e.target.checked); setPage(1); }} className="h-4 w-4 rounded border-slate-300" /> Gearchiveerde bedrijven
+            <input type="checkbox" checked={archived} onChange={(e) => { setArchived(e.target.checked); setPage(1); }} className="h-4 w-4 rounded border-slate-300" /> {t("Archived companies")}
           </label>
         </div>
         {list.loading && !list.data ? (
           <div className="p-6">
-            <Loading label="Bedrijven laden…" />
+            <Loading label={t("Loading companies…")} />
           </div>
         ) : list.error ? (
           <div className="p-4">
             <ErrorNote message={list.error} onRetry={list.reload} />
           </div>
         ) : rows.length === 0 ? (
-          <p className="p-10 text-center text-sm text-slate-500">{q || status || archived ? "Geen bedrijven gevonden met deze zoekopdracht of filters." : "Er zijn nog geen bedrijven. Voeg het eerste toe, of neem er een over uit de outreach-gegevens."}</p>
+          <p className="p-10 text-center text-sm text-slate-500">{q || status || archived ? t("No companies found with this search or these filters.") : t("There are no companies yet. Add the first one, or take one over from the outreach data.")}</p>
         ) : wide ? (
           <Table>
             <thead>
               <tr>
-                <Th>Naam</Th>
+                <Th>{t("Name")}</Th>
                 <Th>Status</Th>
-                <Th>Gemeente</Th>
-                <Th>Ondernemingsnr.</Th>
-                <Th>Contactpersonen</Th>
-                {rows[0]?.contractCount !== null && <Th>Contracten</Th>}
+                <Th>{t("Municipality")}</Th>
+                <Th>{t("Company no.")}</Th>
+                <Th>{t("Contact people")}</Th>
+                {rows[0]?.contractCount !== null && <Th>{t("Contracts")}</Th>}
               </tr>
             </thead>
             <tbody>
@@ -126,7 +127,7 @@ export function Partners() {
                     <Badge tone={STATUS_TONE[c.status]}>{c.statusLabel.split(" (")[0]}</Badge>
                   </span>
                   <span className="mt-0.5 block truncate text-xs text-slate-500">
-                    {[c.city, c.enterpriseNumber, `${c.contactCount} contactpersoon${c.contactCount === 1 ? "" : "en"}`, c.contractCount !== null ? `${c.contractCount} contract${c.contractCount === 1 ? "" : "en"}` : null].filter(Boolean).join(" · ")}
+                    {[c.city, c.enterpriseNumber, (c.contactCount === 1 ? t("1 contact person") : t("{n} contact people", { n: c.contactCount })), c.contractCount !== null ? (c.contractCount === 1 ? t("1 contract") : t("{n} contracts", { n: c.contractCount })) : null].filter(Boolean).join(" · ")}
                   </span>
                 </button>
               </li>
@@ -178,9 +179,9 @@ function TakeOver({ onClose, onDone }: { onClose: () => void; onDone: (id: strin
     }
   };
   return (
-    <Dialog title="Overnemen uit outreach" onClose={onClose} wide footer={<Btn onClick={onClose}>Sluiten</Btn>}>
-      <p className="mb-2 text-xs text-slate-500">Zoek een bedrijf dat VIBIN al vond bij het zoeken naar aanbieders. Naam, website en e-mailadressen worden overgenomen; de rest vul je daarna aan.</p>
-      <Input autoFocus type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Naam of website…" aria-label="Zoek in de outreach-bedrijven" className="w-full" />
+    <Dialog title={t("Take over from outreach")} onClose={onClose} wide footer={<Btn onClick={onClose}>{t("Close")}</Btn>}>
+      <p className="mb-2 text-xs text-slate-500">{t("Look for a company VIBIN already found when searching for providers. Name, website and e-mail addresses are taken over; you fill in the rest afterwards.")}</p>
+      <Input autoFocus type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Name or website…")} aria-label={t("Search in the outreach companies")} className="w-full" />
       {error && (
         <div className="mt-3" role="alert">
           <ErrorNote message={error} />
@@ -188,9 +189,9 @@ function TakeOver({ onClose, onDone }: { onClose: () => void; onDone: (id: strin
       )}
       <div className="mt-3">
         {res.loading && q.length >= 2 && !res.data ? (
-          <Loading label="Zoeken…" />
+          <Loading label={t("Search…")} />
         ) : res.data && res.data.orgs.length === 0 ? (
-          <p className="text-sm text-slate-500">Niets gevonden.</p>
+          <p className="text-sm text-slate-500">{t("Nothing found.")}</p>
         ) : null}
         <ul className="divide-y divide-slate-100">
           {(res.data?.orgs ?? []).map((o) => (
@@ -198,15 +199,15 @@ function TakeOver({ onClose, onDone }: { onClose: () => void; onDone: (id: strin
               <div className="min-w-0 flex-1 basis-48">
                 <p className="break-words text-[13px] font-semibold text-slate-900">{o.name}</p>
                 <p className="truncate text-xs text-slate-500">
-                  {o.domain} · {o.activities} activiteit{o.activities === 1 ? "" : "en"}
+                  {o.domain} · {o.activities} {o.activities === 1 ? t("activity") : t("activities")}
                   {o.emails ? ` · ${o.emails}` : ""}
                 </p>
               </div>
               {o.partnerId ? (
-                <Btn onClick={() => onDone(o.partnerId!)}>Al overgenomen — openen</Btn>
+                <Btn onClick={() => onDone(o.partnerId!)}>{t("Already taken over — open")}</Btn>
               ) : (
                 <Btn variant="primary" loading={busy === o.id} onClick={() => void take(o)}>
-                  Overnemen
+                  {t("Take over")}
                 </Btn>
               )}
             </li>

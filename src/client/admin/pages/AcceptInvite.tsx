@@ -4,6 +4,7 @@ import { adminApi, AdminApiError } from "../api";
 import { useAdminAuth } from "../auth";
 import { Btn, Field, Input, Loading } from "../ui";
 
+import { t } from "../i18n";
 /**
  * Landing page of a developer invitation link (/admin/invite#<token>). The person sets a password
  * (or, if they already have a VIBIN account, confirms with their current password) and is then taken
@@ -62,33 +63,33 @@ export function AcceptInvite() {
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center gap-2">
           <span className="grid h-7 w-7 place-items-center rounded bg-navy text-xs font-black text-white">V</span>
-          <span className="text-sm font-semibold text-slate-700">VIBIN — Developer invitation</span>
+          <span className="text-sm font-semibold text-slate-700">{t("VIBIN — Developer invitation")}</span>
         </div>
         <div className="rounded-lg border border-slate-200 bg-white p-6">
-          {!info && !invalid && <Loading label="Checking invitation…" />}
+          {!info && !invalid && <Loading label={t("Checking invitation…")} />}
           {invalid && (
             <>
-              <h1 className="text-lg font-bold text-slate-900">Invitation not valid</h1>
+              <h1 className="text-lg font-bold text-slate-900">{t("Invitation not valid")}</h1>
               <p className="mt-2 text-[13px] text-slate-600">
-                This link has expired, was already used or was revoked. Ask the owner for a new one.
+                {t("This link has expired, was already used or was revoked. Ask the owner for a new one.")}
               </p>
             </>
           )}
           {info && (
             <form onSubmit={submit}>
-              <h1 className="text-lg font-bold text-slate-900">Join the VIBIN team</h1>
+              <h1 className="text-lg font-bold text-slate-900">{t("Join the VIBIN team")}</h1>
               <p className="mt-1 text-[13px] text-slate-500">
-                You were invited as a developer with the address <b>{info.email}</b>.
+                {t("You were invited as a developer with the address")} <b>{info.email}</b>.
               </p>
               <div className="mt-5 space-y-3">
                 {!info.accountExists && (
-                  <Field label="Your name">
+                  <Field label={t("Your name")}>
                     <Input value={name} onChange={(e) => setName(e.target.value)} className="w-full" maxLength={40} autoComplete="name" />
                   </Field>
                 )}
                 <Field
-                  label={info.accountExists ? "Your current VIBIN password" : "Choose a password"}
-                  hint={info.accountExists ? "You already have a VIBIN account, confirm it is yours." : "At least 10 characters."}
+                  label={info.accountExists ? t("Your current VIBIN password") : t("Choose a password")}
+                  hint={info.accountExists ? t("You already have a VIBIN account, confirm it is yours.") : t("At least 10 characters.")}
                 >
                   <Input
                     type="password"
@@ -105,10 +106,10 @@ export function AcceptInvite() {
                   </p>
                 )}
                 <Btn type="submit" variant="primary" className="w-full justify-center" loading={busy} disabled={!password}>
-                  Accept and continue
+                  {t("Accept and continue")}
                 </Btn>
                 <p className="text-xs text-slate-500">
-                  Next you'll link an authenticator app. Admin access needs a password and a one-time code every time.
+                  {t("Next you'll link an authenticator app. Admin access needs a password and a one-time code every time.")}
                 </p>
               </div>
             </form>

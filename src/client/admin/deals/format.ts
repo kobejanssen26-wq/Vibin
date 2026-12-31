@@ -1,8 +1,9 @@
 /** Small helpers for the Deals & punten screens: money, dates in form fields and the state of a deal. */
 import type { AdminDeal, AdminReward, CodeStatus } from "@shared/rewards";
 
+import { t, adminLocale } from "../i18n";
 export const euro = (cents: number | null | undefined): string =>
-  cents == null ? "—" : new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" }).format(cents / 100);
+  cents == null ? "—" : new Intl.NumberFormat(adminLocale(), { style: "currency", currency: "EUR" }).format(cents / 100);
 
 /** "1,50" or "1.5" → 150; empty → null; anything else → NaN. */
 export function parseEuro(text: string): number | null {
@@ -24,28 +25,28 @@ export const fromLocalInput = (value: string): number | null => (value ? Math.fl
 export type State = { label: string; tone: "green" | "blue" | "slate" | "amber" | "red" };
 
 export function dealState(d: Pick<AdminDeal, "active" | "startsAt" | "endsAt">, now = Date.now() / 1000): State {
-  if (!d.active) return { label: "Uit", tone: "slate" };
-  if (d.startsAt && d.startsAt > now) return { label: "Gepland", tone: "blue" };
-  if (d.endsAt && d.endsAt <= now) return { label: "Afgelopen", tone: "slate" };
-  return { label: "Loopt", tone: "green" };
+  if (!d.active) return { label: t("Off"), tone: "slate" };
+  if (d.startsAt && d.startsAt > now) return { label: t("Planned"), tone: "blue" };
+  if (d.endsAt && d.endsAt <= now) return { label: t("Over"), tone: "slate" };
+  return { label: t("Running"), tone: "green" };
 }
 
 export function rewardState(r: Pick<AdminReward, "active" | "startsAt" | "endsAt" | "stock" | "taken">, now = Date.now() / 1000): State {
   const state = dealState(r, now);
-  if (state.label === "Loopt" && r.stock != null && r.taken >= r.stock) return { label: "Op", tone: "amber" };
+  if (state.label === t("Running") && r.stock != null && r.taken >= r.stock) return { label: t("Used up"), tone: "amber" };
   return state;
 }
 
 export const CODE_STATE: Record<CodeStatus, State> = {
   open: { label: "Open", tone: "blue" },
-  confirmed: { label: "Bevestigd", tone: "green" },
-  cancelled: { label: "Geannuleerd", tone: "slate" },
-  expired: { label: "Verlopen", tone: "amber" },
+  confirmed: { label: t("Confirmed"), tone: "green" },
+  cancelled: { label: t("Cancelled"), tone: "slate" },
+  expired: { label: t("Expired"), tone: "amber" },
 };
 
 export const KIND_LABEL: Record<string, string> = {
-  visit: "Uitstap bevestigd",
-  deal: "Deal gebruikt",
-  review: "Hoe was het? beantwoord",
-  vote_on_time: "Op tijd klaar met swipen",
+  visit: t("Outing confirmed"),
+  deal: t("Deal used"),
+  review: t("'How was it?' answered"),
+  vote_on_time: t("Finished swiping on time"),
 };

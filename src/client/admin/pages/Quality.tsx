@@ -22,6 +22,7 @@ import {
 } from "../ui";
 import { safeHref } from "../../lib/safe-url";
 
+import { t } from "../i18n";
 interface Summary {
   rule: string;
   outcomes: Record<string, number>;
@@ -55,12 +56,12 @@ interface ListResp {
 }
 
 export const OUTCOME_LABEL: Record<string, string> = {
-  approved: "Goedgekeurd",
-  fix_data: "Gegevens corrigeren",
-  manual: "Handmatige controle",
-  exclude: "Uitgesloten",
-  duplicate: "Dubbel",
-  closed: "Niet meer actief",
+  approved: t("Approved"),
+  fix_data: t("Fix the data"),
+  manual: t("Manual check"),
+  exclude: t("Excluded"),
+  duplicate: t("Duplicate"),
+  closed: t("No longer active"),
 };
 const OUTCOME_TONE: Record<string, string> = {
   approved: "green",
@@ -71,12 +72,12 @@ const OUTCOME_TONE: Record<string, string> = {
   closed: "slate",
 };
 const ISSUE_LABEL: Record<string, string> = {
-  photo_generic: "geen eigen foto",
-  description_bare: "geen echte omschrijving",
-  website_missing: "geen website",
-  website_unreliable: "website onbetrouwbaar",
-  address_missing: "geen adres",
-  price_unknown: "prijs onbekend",
+  photo_generic: t("no own photo"),
+  description_bare: t("no real description"),
+  website_missing: t("no website"),
+  website_unreliable: t("website unreliable"),
+  address_missing: t("no address"),
+  price_unknown: t("price unknown"),
 };
 
 export function Quality() {
@@ -103,7 +104,7 @@ export function Quality() {
       list.reload();
       summary.reload();
     } catch (e) {
-      setNotice(e instanceof AdminApiError || e instanceof Error ? e.message : "Mislukt.");
+      setNotice(e instanceof AdminApiError || e instanceof Error ? e.message : t("Failed."));
     } finally {
       setBusy(false);
     }
@@ -119,9 +120,9 @@ export function Quality() {
 
   return (
     <>
-      <PageTitle title="Kwaliteit van de catalogus" />
+      <PageTitle title={t("Quality of the catalogue")} />
       <div className="mb-3 flex gap-1 border-b border-slate-200">
-        {([["research", "Onderzoek per activiteit"], ["shared", "Gedeelde e-mailadressen"], ["rules", "Regels en uitkomsten"]] as const).map(([k, label]) => (
+        {([["research", t("Research per activity")], ["shared", t("Shared e-mail addresses")], ["rules", t("Rules and outcomes")]] as const).map(([k, label]) => (
           <button
             key={k}
             type="button"
@@ -137,8 +138,8 @@ export function Quality() {
       {tab === "rules" && (<>
       <p className="mb-3 max-w-3xl text-[13px] text-slate-600">
         {s?.rule ??
-          "Een bedrijf wordt niet toegelaten alleen omdat het een fysieke locatie, website of commerciële activiteit heeft."}{" "}
-        Uitsluiten verbergt een activiteit alleen (zacht): id, favorieten, matches en statistieken blijven bestaan en alles is herstelbaar.
+          t("A company is not admitted just because it has a physical location, website or commercial activity.")}{" "}
+        {t("Excluding only hides an activity (softly): id, favourites, matches and statistics stay and everything can be restored.")}
       </p>
       {summary.error && <ErrorNote message={summary.error} onRetry={summary.reload} />}
       {summary.loading && !s && <Loading />}
@@ -160,14 +161,13 @@ export function Quality() {
       )}
       {s && (
         <p className="mb-3 text-[12px] text-slate-500">
-          Gegevensproblemen over alle gecontroleerde activiteiten: {fmtNum(s.issues.photo)} zonder eigen foto · {fmtNum(s.issues.description)} zonder echte
-          omschrijving · {fmtNum(s.issues.websiteMissing)} zonder website · {fmtNum(s.issues.websiteUnreliable)} met onbetrouwbare website ·{" "}
-          {fmtNum(s.issues.addressMissing)} zonder adres · {fmtNum(s.issues.price)} zonder prijsinformatie. Nu verborgen: {fmtNum(s.hidden)}.
+          {t("Data problems across all checked activities:")} {fmtNum(s.issues.photo)} {t("without own photo ·")} {fmtNum(s.issues.description)} {t("without real description ·")} {fmtNum(s.issues.websiteMissing)} {t("without website ·")} {fmtNum(s.issues.websiteUnreliable)} {t("with unreliable website ·")}{" "}
+          {fmtNum(s.issues.addressMissing)} {t("without address ·")} {fmtNum(s.issues.price)} {t("without price information. Now hidden:")} {fmtNum(s.hidden)}.
         </p>
       )}
 
       <Panel
-        title={`${OUTCOME_LABEL[outcome]} — per regel`}
+        title={t("{outcome} — per rule", { outcome: OUTCOME_LABEL[outcome] ?? outcome })}
         bodyClassName=""
         right={
           <Select value={outcome} onChange={(e) => { setOutcome(e.target.value); setRule(""); setPage(1); }}>
@@ -177,10 +177,10 @@ export function Quality() {
       >
         <Table>
           <thead>
-            <tr><Th>Regel</Th><Th>Aantal</Th><Th>Verborgen</Th><Th /></tr>
+            <tr><Th>{t("Rule")}</Th><Th>{t("Count")}</Th><Th>{t("Hidden")}</Th><Th /></tr>
           </thead>
           <tbody>
-            {rulesOfOutcome.length === 0 && <tr><Td className="py-4 text-center text-slate-400">Geen regels voor deze uitkomst.</Td></tr>}
+            {rulesOfOutcome.length === 0 && <tr><Td className="py-4 text-center text-slate-400">{t("No rules for this outcome.")}</Td></tr>}
             {rulesOfOutcome.map((r) => (
               <Tr key={r.rule} onClick={() => { setRule(rule === r.rule ? "" : r.rule); setPage(1); }}>
                 <Td mono>{r.rule}{rule === r.rule ? "  ◂" : ""}</Td>
@@ -194,14 +194,14 @@ export function Quality() {
                       disabled={busy}
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (!window.confirm(`Regel "${r.rule}" ongedaan maken? ${r.hidden} verborgen activiteit(en) worden weer zichtbaar (als "handmatige controle").`)) return;
+                        if (!window.confirm(t("Undo rule \"{rule}\"? {hidden} hidden activity/activities become visible again (as \"manual check\").", { rule: r.rule, hidden: r.hidden }))) return;
                         void act(async () => {
                           const x = await cc<{ restored: number }>("/quality/restore-rule", { method: "POST", body: { rule: r.rule } });
-                          return `${x.restored} activiteit(en) hersteld.`;
+                          return t("{restored} activity/activities restored.", { restored: x.restored });
                         });
                       }}
                     >
-                      Regel ongedaan maken
+                      {t("Undo rule")}
                     </Btn>
                   )}
                 </Td>
@@ -213,9 +213,9 @@ export function Quality() {
 
       <Panel
         className="mt-4"
-        title={`Activiteiten: ${OUTCOME_LABEL[outcome]}${rule ? ` · ${rule}` : ""}`}
+        title={t("Activities: {outcome}{rule}", { outcome: OUTCOME_LABEL[outcome] ?? outcome, rule: rule ? ` · ${rule}` : "" })}
         bodyClassName=""
-        right={<Input placeholder="zoek op naam…" value={qInput} onChange={(e) => { setQInput(e.target.value); setPage(1); }} className="w-52" />}
+        right={<Input placeholder={t("search by name…")} value={qInput} onChange={(e) => { setQInput(e.target.value); setPage(1); }} className="w-52" />}
       >
         {notice && <p className="border-b border-slate-100 px-3 py-2 text-[13px] text-slate-700">{notice}</p>}
         {list.error && <ErrorNote message={list.error} onRetry={list.reload} />}
@@ -224,21 +224,21 @@ export function Quality() {
           <>
             <Table>
               <thead>
-                <tr><Th>Activiteit</Th><Th>Type</Th><Th>Reden</Th><Th>Gegevens</Th><Th>Acties</Th></tr>
+                <tr><Th>{t("Activity")}</Th><Th>Type</Th><Th>{t("Reason")}</Th><Th>{t("Data")}</Th><Th>{t("Actions")}</Th></tr>
               </thead>
               <tbody>
-                {list.data.rows.length === 0 && <tr><Td className="py-6 text-center text-slate-400">Niets gevonden.</Td></tr>}
+                {list.data.rows.length === 0 && <tr><Td className="py-6 text-center text-slate-400">{t("Nothing found.")}</Td></tr>}
                 {list.data.rows.map((r) => (
                   <Tr key={r.id}>
                     <Td className="max-w-[260px]">
                       <Link to={`/admin/activities/${r.id}`} className="font-medium text-brand-600 hover:underline">{r.title}</Link>
-                      <div className="text-[11px] text-slate-400">{r.city ?? "—"}{r.hidden ? " · verborgen" : ""}</div>
+                      <div className="text-[11px] text-slate-400">{r.city ?? "—"}{r.hidden ? t("· hidden") : ""}</div>
                       <div className="truncate text-[11px] text-slate-500" title={r.blurb}>{r.blurb}</div>
                     </Td>
                     <Td className="text-xs text-slate-600">{r.subcategory ?? "—"}</Td>
                     <Td className="max-w-[300px] text-xs text-slate-600">
                       <Badge tone={(OUTCOME_TONE[r.outcome] ?? "slate") as never}>{OUTCOME_LABEL[r.outcome]}</Badge>{" "}
-                      <span className="font-mono text-[10px] text-slate-400">{r.rule} · {r.confidence}{r.source === "owner" ? " · eigenaar" : ""}</span>
+                      <span className="font-mono text-[10px] text-slate-400">{r.rule} · {r.confidence}{r.source === "owner" ? t("· owner") : ""}</span>
                       <div>{r.reason}</div>
                     </Td>
                     <Td className="text-[11px] text-slate-500">
@@ -252,13 +252,13 @@ export function Quality() {
                     <Td>
                       <div className="flex flex-col gap-1">
                         {(r.hidden || r.outcome !== "approved") && (
-                          <Btn className="!px-2 !py-1" disabled={busy} onClick={() => decide(r.id, "approve", "Goedgekeurd en zichtbaar.")}>
-                            {r.hidden ? "Herstellen" : "Goedkeuren"}
+                          <Btn className="!px-2 !py-1" disabled={busy} onClick={() => decide(r.id, "approve", t("Approved and visible."))}>
+                            {r.hidden ? t("Reinstate") : t("Approve")}
                           </Btn>
                         )}
                         {!r.hidden && (
-                          <Btn variant="danger" className="!px-2 !py-1" disabled={busy} onClick={() => decide(r.id, "exclude", "Uitgesloten (verborgen, herstelbaar).")}>
-                            Uitsluiten
+                          <Btn variant="danger" className="!px-2 !py-1" disabled={busy} onClick={() => decide(r.id, "exclude", t("Excluded (hidden, restorable)."))}>
+                            {t("Exclude")}
                           </Btn>
                         )}
                       </div>

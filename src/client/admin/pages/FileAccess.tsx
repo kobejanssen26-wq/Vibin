@@ -3,6 +3,7 @@ import { FILE_LEVELS, type FileLevel } from "@shared/constants";
 import { AdminApiError, cc } from "../api";
 import { Badge, Btn, ErrorNote, Field, Input, Loading, PageTitle, Panel, Select, Table, Td, Th, Tr } from "../ui";
 
+import { t, tr } from "../i18n";
 /**
  * File access (owner only): who may OPEN and who may CHANGE which file. Every file or folder has a level —
  * 1 = only the owner, 2 = + beheerders, 3 = + developers. The owner sees all rules in one overview, can tighten or
@@ -45,17 +46,17 @@ interface CheckResp {
   roles: Record<"owner" | "admin" | "developer", { open: boolean; change: boolean }>;
 }
 
-const errText = (e: unknown) => (e instanceof AdminApiError || e instanceof Error ? e.message : "Er ging iets mis.");
+const errText = (e: unknown) => (e instanceof AdminApiError || e instanceof Error ? e.message : t("Something went wrong."));
 const keyOf = (pattern: string) => pattern.toLowerCase();
-const levelLabel = (n: FileLevel) => FILE_LEVELS.find((l) => l.level === n)?.label ?? String(n);
+const levelLabel = (n: FileLevel) => tr(FILE_LEVELS.find((l) => l.level === n)?.label ?? String(n));
 const clampWrite = (read: FileLevel, write: FileLevel): FileLevel => (Math.min(read, write) as FileLevel);
 
 const LEVEL_BLURB: Record<FileLevel, string> = {
-  1: "De allerbelangrijkste dingen: inloggen en rechten, de database, het live zetten en dit beheerpaneel zelf.",
-  2: "Belangrijk, maar niet de sleutels van het huis: teksten, publieke bestanden, documentatie en beleid.",
-  3: "De gewone onderdelen van de app: pagina's, opmaak, tests en brieven.",
+  1: t("The most important things: signing in and permissions, the database, going live and this admin itself."),
+  2: t("Important, but not the keys to the house: texts, public files, documentation and policies."),
+  3: t("The ordinary parts of the app: pages, layout, tests and letters."),
 };
-const ROLE_NAMES = { owner: "Eigenaar (jij)", admin: "Beheerder", developer: "Developer" } as const;
+const ROLE_NAMES = { owner: t("Owner (you)"), admin: t("Administrator"), developer: "Developer" } as const;
 
 /** The levels a new rule's path has today, taken from the closest saved folder rule around it (default: level 1). */
 function inherited(pattern: string, saved: RuleRow[]): { read: FileLevel; write: FileLevel } {
@@ -90,7 +91,7 @@ function LevelSelect({
     <Select aria-label={label} value={value} onChange={(e) => onChange(Number(e.target.value) as FileLevel)} className="w-full min-w-0">
       {FILE_LEVELS.map((l) => (
         <option key={l.level} value={l.level}>
-          {l.level} · {l.label}
+          {l.level} · {tr(l.label)}
         </option>
       ))}
     </Select>
@@ -146,8 +147,8 @@ export function FileAccess() {
       if (shippedKeys.has(keyOf(r.pattern))) continue;
       out.push({
         pattern: r.pattern,
-        group: "Eigen regels",
-        title: r.pattern.endsWith("/") ? "Eigen map" : "Eigen bestand",
+        group: t("Own rules"),
+        title: r.pattern.endsWith("/") ? t("Own folder") : t("Own file"),
         note: null,
         read: r.read,
         write: r.write,
@@ -203,7 +204,7 @@ export function FileAccess() {
     const p = newPath.trim();
     if (!p) return;
     const locked = shipped.find((r) => r.locked && keyOf(r.pattern) === keyOf(p));
-    if (locked) return setAddError(`"${p}" is vergrendeld: alleen jij komt daar en dat kan niet worden aangepast.`);
+    if (locked) return setAddError(t("\"{p}\" is locked: only you can get there and that cannot be changed.", { p }));
     const shippedRow = shipped.find((r) => keyOf(r.pattern) === keyOf(p));
     if (shippedRow) {
       setLevels(shippedRow, newRead, newWrite);
@@ -211,7 +212,7 @@ export function FileAccess() {
       return;
     }
     if (!draft.some((r) => keyOf(r.pattern) === keyOf(p)) && draft.length >= (server?.maxCustomRules ?? 200)) {
-      return setAddError("Je hebt het maximum aantal eigen regels bereikt.");
+      return setAddError(t("You have reached the maximum number of own rules."));
     }
     setNote(null);
     setDraft((prev) => [...prev.filter((r) => keyOf(r.pattern) !== keyOf(p)), { pattern: p, read: newRead, write: clampWrite(newRead, newWrite) }]);
@@ -227,7 +228,7 @@ export function FileAccess() {
     for (const r of rows) {
       // A brand-new rule starts from whatever the folder around it already says (nothing = only the owner).
       const was = before.get(keyOf(r.pattern)) ?? inherited(r.pattern, server.rules);
-      if ((was.read === 1 && r.read > 1) || (was.write === 1 && r.write > 1)) out.push(`${r.pattern}  (${r.title})`);
+      if ((was.read === 1 && r.read > 1) || (was.write === 1 && r.write > 1)) out.push(`${r.pattern}  (${tr(r.title)})`);
     }
     return out;
   }, [rows, server]);
@@ -237,10 +238,10 @@ export function FileAccess() {
     if (
       loosened.length > 0 &&
       !window.confirm(
-        `Let op: hiermee krijgen ook beheerders of developers toegang tot dingen die nu alleen voor jou zijn:\n\n${loosened
+        `${t("Careful: this also gives administrators or developers access to things that are only for you now:")}\n\n${loosened
           .slice(0, 12)
           .map((l) => `• ${l}`)
-          .join("\n")}${loosened.length > 12 ? `\n… en ${loosened.length - 12} meer` : ""}\n\nZeker weten?`,
+          .join("\n")}${loosened.length > 12 ? `\n${t("… and {n} more", { n: loosened.length - 12 })}` : ""}\n\n${t("Are you sure?")}`,
       )
     ) {
       return;
@@ -250,7 +251,7 @@ export function FileAccess() {
     try {
       const r = await cc<AccessResp & { ok: boolean }>("/files/access", { method: "PUT", body: { rules: draft } });
       apply(r);
-      setNote("Opgeslagen. Dit geldt meteen voor iedereen.");
+      setNote(t("Saved. This applies to everyone straight away."));
     } catch (e) {
       setSaveError(errText(e));
     } finally {
@@ -260,7 +261,7 @@ export function FileAccess() {
 
   const resetAll = () => {
     if (draft.length === 0) return;
-    if (window.confirm("Alle eigen aanpassingen en regels terugzetten naar de standaard? (Je moet daarna nog opslaan.)")) {
+    if (window.confirm(t("Reset all own changes and rules to the default? (You still have to save afterwards.)"))) {
       setNote(null);
       setDraft([]);
     }
@@ -292,53 +293,50 @@ export function FileAccess() {
     for (const r of visible) map.set(r.group, [...(map.get(r.group) ?? []), r]);
     // The most important groups first (lowest open level), your own rules last.
     return [...map.entries()]
-      .map(([name, list], i) => ({ name, list, rank: name === "Eigen regels" ? 99 : Math.min(...list.map((r) => r.read)), i }))
+      .map(([name, list], i) => ({ name, list, rank: name === t("Own rules") ? 99 : Math.min(...list.map((r) => r.read)), i }))
       .sort((a, b) => a.rank - b.rank || a.i - b.i);
   }, [rows, search]);
 
   if (loadError) return <ErrorNote message={loadError} onRetry={load} />;
-  if (!server) return <Loading label="Bestandsrechten laden…" />;
+  if (!server) return <Loading label={t("Loading file permissions…")} />;
 
   return (
     <>
-      <PageTitle title="File access" />
+      <PageTitle title={t("File access")} />
       <p className="mb-4 max-w-3xl text-[13px] text-slate-600">
-        Hier bepaal je wie welke bestanden mag <strong>openen</strong> en <strong>aanpassen</strong>. Elk bestand en elke map heeft een niveau: hoe lager het
-        getal, hoe belangrijker. Jij kunt altijd overal bij.
+        {t("Here you decide who may")} <strong>{t("open")}</strong> en <strong>{t("edit")}</strong>{t(". Every file and every folder has a level: the lower the number, the more important. You can always get to everything.")}
       </p>
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         {FILE_LEVELS.map((l) => (
           <div key={l.level} className="rounded-lg border border-slate-200 bg-white p-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Niveau {l.level}</p>
-            <p className="mt-0.5 text-sm font-semibold text-slate-900">{l.label}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{t("Level")} {l.level}</p>
+            <p className="mt-0.5 text-sm font-semibold text-slate-900">{tr(l.label)}</p>
             <p className="mt-1 text-xs text-slate-600">{LEVEL_BLURB[l.level]}</p>
           </div>
         ))}
       </div>
       <div className="mb-4 max-w-3xl space-y-1 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs text-violet-900">
         <p>
-          <strong>🔒 Vergrendeld</strong> betekent: staat altijd op niveau 1 en kan niet worden losgelaten, ook niet door jou. Zo kan niemand, ook geen beheerder,
-          ooit bij het inloggen, de rechten, de database of het live zetten. Jij blijft de baas.
+          <strong>{t("🔒 Locked")}</strong> {t("means: always at level 1 and cannot be released, not even by you. That way nobody, not even an admin, can ever get at signing in, permissions, the database or going live. You stay in charge.")}
         </p>
         <p>
-          Naast het niveau heeft iemand ook de losse bestands- of documentrechten nodig die je bij <em>Team</em> instelt. Allebei moeten kloppen. Wijzigingen
-          gaan nooit rechtstreeks live: ze komen eerst op een bewerkversie die jij nakijkt.
+          {t("Besides the level, someone also needs the separate file or document permissions you set under")} <em>Team</em> {t(". Both must match. Changes never go live directly: they first go to an edit version that you review.")}
         </p>
       </div>
 
-      <Panel title="Test een bestand of map" subtitle="Kijk wat elke rol met een pad mag, volgens de opgeslagen regels." className="mb-4">
+      <Panel title={t("Test a file or folder")} subtitle={t("See what each role may do with a path, according to the saved rules.")} className="mb-4">
         <form onSubmit={runTest} className="flex flex-wrap items-end gap-2">
           <div className="min-w-[14rem] flex-1">
-            <Field label="Pad" hint="Bijvoorbeeld src/worker/index.ts of documents/letters/">
-              <Input value={testPath} onChange={(e) => setTestPath(e.target.value)} placeholder="map/bestand.txt" className="w-full font-mono" maxLength={300} />
+            <Field label={t("Path")} hint={t("For example src/worker/index.ts or documents/letters/")}>
+              <Input value={testPath} onChange={(e) => setTestPath(e.target.value)} placeholder={t("folder/file.txt")} className="w-full font-mono" maxLength={300} />
             </Field>
           </div>
           <Btn type="submit" loading={testing} disabled={!testPath.trim()}>
-            Controleer
+            {t("Check it")}
           </Btn>
         </form>
-        {dirty && <p className="mt-2 text-xs text-amber-700">Je hebt wijzigingen die nog niet zijn opgeslagen; de test gebruikt de opgeslagen regels.</p>}
+        {dirty && <p className="mt-2 text-xs text-amber-700">{t("You have changes that are not saved yet; the test uses the saved rules.")}</p>}
         {testError && <p className="mt-2 text-xs font-medium text-rose-600" role="alert">{testError}</p>}
         {result?.secret && (
           <p className="mt-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700" role="status">
@@ -348,23 +346,23 @@ export function FileAccess() {
         {result && !result.secret && (
           <div className="mt-3" role="status" aria-live="polite">
             <p className="mb-2 text-xs text-slate-600">
-              <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">{result.path}</code> — openen: niveau {result.read}, aanpassen: niveau {result.write}.{" "}
-              {result.locked && <Badge tone="violet">🔒 vergrendeld</Badge>}{" "}
+              <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">{result.path}</code> {t("— open: level")} {result.read}{t(", change: level")} {result.write}.{" "}
+              {result.locked && <Badge tone="violet">{t("🔒 locked")}</Badge>}{" "}
               {result.decidedBy ? (
                 <span>
-                  Bepaald door de regel <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">{result.decidedBy}</code>
-                  {result.source === "custom" ? " (jouw eigen regel)." : "."}
+                  {t("Determined by the rule")} <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">{result.decidedBy}</code>
+                  {result.source === "custom" ? t("(your own rule).") : "."}
                 </span>
               ) : (
-                <span>Er is geen regel voor: dan mag alleen jij erbij.</span>
+                <span>{t("There is no rule for it: then only you can get at it.")}</span>
               )}
             </p>
             <Table>
               <thead>
                 <tr>
-                  <Th>Rol</Th>
-                  <Th>Openen</Th>
-                  <Th>Aanpassen</Th>
+                  <Th>{t("Role")}</Th>
+                  <Th>{t("Open")}</Th>
+                  <Th>{t("Change")}</Th>
                 </tr>
               </thead>
               <tbody>
@@ -372,10 +370,10 @@ export function FileAccess() {
                   <Tr key={role}>
                     <Td>{ROLE_NAMES[role]}</Td>
                     <Td>
-                      <Badge tone={result.roles[role].open ? "green" : "red"}>{result.roles[role].open ? "✓ mag" : "✗ mag niet"}</Badge>
+                      <Badge tone={result.roles[role].open ? "green" : "red"}>{result.roles[role].open ? t("✓ may") : t("✗ may not")}</Badge>
                     </Td>
                     <Td>
-                      <Badge tone={result.roles[role].change ? "green" : "red"}>{result.roles[role].change ? "✓ mag" : "✗ mag niet"}</Badge>
+                      <Badge tone={result.roles[role].change ? "green" : "red"}>{result.roles[role].change ? t("✓ may") : t("✗ may not")}</Badge>
                     </Td>
                   </Tr>
                 ))}
@@ -390,25 +388,25 @@ export function FileAccess() {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Zoek een bestand of map…"
-          aria-label="Zoek een bestand of map"
+          placeholder={t("Search for a file or folder…")}
+          aria-label={t("Search for a file or folder")}
           className="w-full max-w-xs"
         />
         <Btn variant="ghost" className="!text-xs" onClick={resetAll} disabled={draft.length === 0}>
-          Alles terugzetten naar standaard
+          {t("Reset everything to the default")}
         </Btn>
       </div>
 
       <div className="space-y-4">
         {groups.map((g) => (
-          <Panel key={g.name} title={g.name} subtitle={`${g.list.length} ${g.list.length === 1 ? "regel" : "regels"}`} bodyClassName="p-0">
+          <Panel key={g.name} title={tr(g.name)} subtitle={(g.list.length === 1 ? t("1 rule") : t("{n} rules", { n: g.list.length }))} bodyClassName="p-0">
             {/* A real table from `md` up; on a phone every row stacks into a small card (no sideways scrolling). */}
             <table className="w-full border-collapse text-[13px] md:table-fixed">
               <thead className="hidden md:table-header-group">
                 <tr>
-                  <Th className="w-[36%]">Bestand of map</Th>
-                  <Th className="w-[26%]">Wie mag openen</Th>
-                  <Th className="w-[26%]">Wie mag aanpassen</Th>
+                  <Th className="w-[36%]">{t("File or folder")}</Th>
+                  <Th className="w-[26%]">{t("Who may open")}</Th>
+                  <Th className="w-[26%]">{t("Who may change")}</Th>
                   <Th className="w-[12%]" />
                 </tr>
               </thead>
@@ -418,56 +416,56 @@ export function FileAccess() {
                     <td className={CELL}>
                       <code className="break-all font-mono text-xs text-slate-800">{r.pattern}</code>
                       <div className="mt-0.5 text-xs text-slate-600">
-                        {r.title}
-                        {r.note ? <span className="text-slate-500"> — {r.note}</span> : null}
+                        {tr(r.title)}
+                        {r.note ? <span className="text-slate-500"> — {tr(r.note)}</span> : null}
                       </div>
                       {r.source === "adjusted" && (
                         <span className="mt-1 inline-block">
-                          <Badge tone="amber">Aangepast</Badge>
+                          <Badge tone="amber">{t("Changed")}</Badge>
                         </span>
                       )}
                       {r.source === "custom" && (
                         <span className="mt-1 inline-block">
-                          <Badge tone="blue">Eigen regel</Badge>
+                          <Badge tone="blue">{t("Own rule")}</Badge>
                         </span>
                       )}
                     </td>
                     {r.locked ? (
                       <>
                         <td className={CELL}>
-                          <FieldLabel>Openen en aanpassen</FieldLabel>
-                          <Badge tone="violet">🔒 Vergrendeld: alleen ik</Badge>
+                          <FieldLabel>{t("Open and change")}</FieldLabel>
+                          <Badge tone="violet">{t("🔒 Locked: only me")}</Badge>
                         </td>
                         {/* One badge says it all on a phone; the table has a column for each on a computer. */}
                         <td className={`${CELL} hidden md:table-cell`}>
-                          <Badge tone="violet">🔒 Vergrendeld: alleen ik</Badge>
+                          <Badge tone="violet">{t("🔒 Locked: only me")}</Badge>
                         </td>
                       </>
                     ) : (
                       <>
                         <td className={CELL}>
-                          <FieldLabel>Wie mag openen</FieldLabel>
-                          <LevelSelect value={r.read} label={`Wie mag openen: ${r.pattern}`} onChange={(v) => onRead(r, v)} />
+                          <FieldLabel>{t("Who may open")}</FieldLabel>
+                          <LevelSelect value={r.read} label={t("Who may open: {pattern}", { pattern: r.pattern })} onChange={(v) => onRead(r, v)} />
                         </td>
                         <td className={CELL}>
-                          <FieldLabel>Wie mag aanpassen</FieldLabel>
-                          <LevelSelect value={r.write} label={`Wie mag aanpassen: ${r.pattern}`} onChange={(v) => onWrite(r, v)} />
+                          <FieldLabel>{t("Who may change")}</FieldLabel>
+                          <LevelSelect value={r.write} label={t("Who may change: {pattern}", { pattern: r.pattern })} onChange={(v) => onWrite(r, v)} />
                         </td>
                       </>
                     )}
                     <td className={`${CELL} whitespace-nowrap md:text-right ${r.source === "default" || r.locked ? "hidden md:table-cell" : ""}`}>
                       {r.source === "custom" ? (
                         <Btn variant="ghost" className="!px-2 !py-1 !text-xs" onClick={() => removeCustom(r.pattern)}>
-                          Verwijderen
+                          {t("Delete")}
                         </Btn>
                       ) : r.source === "adjusted" ? (
                         <Btn
                           variant="ghost"
                           className="!px-2 !py-1 !text-xs"
                           onClick={() => removeCustom(r.pattern)}
-                          title={`Terug naar: openen ${levelLabel(r.defaultRead!)}, aanpassen ${levelLabel(r.defaultWrite!)}`}
+                          title={t("Back to: open {defaultRead}, change {defaultWrite}", { defaultRead: levelLabel(r.defaultRead!), defaultWrite: levelLabel(r.defaultWrite!) })}
                         >
-                          Terugzetten
+                          {t("Restore")}
                         </Btn>
                       ) : null}
                     </td>
@@ -478,47 +476,47 @@ export function FileAccess() {
           </Panel>
         ))}
         {groups.length === 0 && (
-          <p className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">Niets gevonden voor "{search}".</p>
+          <p className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">{t("Nothing found for \"")}{search}".</p>
         )}
       </div>
 
       <Panel
-        title="Eigen regel toevoegen"
-        subtitle="Voor een map of bestand dat hierboven niet staat. Eindig met / voor een hele map, bijvoorbeeld assets/ of docs/offertes/."
+        title={t("Add an own rule")}
+        subtitle={t("For a folder or file that is not listed above. End with / for a whole folder, for example assets/ or docs/quotes/.")}
         className="mt-4"
       >
         <form onSubmit={addRule} className="grid gap-3 sm:grid-cols-[minmax(12rem,1fr)_auto_auto_auto] sm:items-end">
-          <Field label="Map of bestand" error={addError ?? undefined}>
+          <Field label={t("Folder or file")} error={addError ?? undefined}>
             <Input
               value={newPath}
               onChange={(e) => {
                 setNewPath(e.target.value);
                 setAddError(null);
               }}
-              placeholder="map/ of map/bestand.txt"
+              placeholder={t("folder/ or folder/file.txt")}
               className="w-full font-mono"
               maxLength={300}
             />
           </Field>
-          <Field label="Wie mag openen">
+          <Field label={t("Who may open")}>
             <LevelSelect
               value={newRead}
-              label="Wie mag openen (nieuwe regel)"
+              label={t("Who may open (new rule)")}
               onChange={(v) => {
                 setNewRead(v);
                 setNewWrite((w) => clampWrite(v, w));
               }}
             />
           </Field>
-          <Field label="Wie mag aanpassen">
-            <LevelSelect value={newWrite} label="Wie mag aanpassen (nieuwe regel)" onChange={(v) => setNewWrite(clampWrite(newRead, v))} />
+          <Field label={t("Who may change")}>
+            <LevelSelect value={newWrite} label={t("Who may change (new rule)")} onChange={(v) => setNewWrite(clampWrite(newRead, v))} />
           </Field>
           <Btn type="submit" disabled={!newPath.trim()}>
-            Toevoegen
+            {t("Add")}
           </Btn>
         </form>
         <p className="mt-2 text-xs text-slate-500">
-          Je kunt niets toevoegen binnen een vergrendelde map. Geheime bestanden (wachtwoorden, sleutels) blijven altijd voor iedereen verborgen.
+          {t("You cannot add anything inside a locked folder. Secret files (passwords, keys) always stay hidden for everyone.")}
         </p>
       </Panel>
 
@@ -529,10 +527,10 @@ export function FileAccess() {
             {dirty ? (
               <>
                 <span className="text-[13px] text-slate-700">
-                  {changeCount} {changeCount === 1 ? "wijziging" : "wijzigingen"}, nog niet opgeslagen.
+                  {changeCount} {changeCount === 1 ? "wijziging" : "wijzigingen"}{t(", not saved yet.")}
                 </span>
                 <Btn variant="primary" loading={saving} onClick={() => void save()}>
-                  Opslaan
+                  {t("Save")}
                 </Btn>
                 <Btn
                   variant="ghost"
@@ -542,7 +540,7 @@ export function FileAccess() {
                     setSaveError(null);
                   }}
                 >
-                  Annuleren
+                  {t("Cancel")}
                 </Btn>
               </>
             ) : (

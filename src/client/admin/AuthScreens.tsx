@@ -3,6 +3,7 @@ import { adminApi, AdminApiError } from "./api";
 import { useAdminAuth } from "./auth";
 import { Btn, Field, Input } from "./ui";
 
+import { t } from "./i18n";
 /* ------------------------------- frame ------------------------------- */
 
 function Frame({
@@ -22,7 +23,7 @@ function Frame({
             V
           </span>
           <span className="text-sm font-semibold text-slate-700">
-            VIBIN — Command Center
+            {t("VIBIN — Command Center")}
           </span>
         </div>
         <div className="rounded-lg border border-slate-200 bg-white p-6">
@@ -57,10 +58,10 @@ function TotpEnrol({
   return (
     <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-[13px]">
       <p className="font-semibold text-slate-700">
-        Add to your authenticator app
+        {t("Add to your authenticator app")}
       </p>
       <p className="mt-1 text-slate-500">
-        Open the app, choose “add account → enter a setup key”, and paste:
+        {t("Open the app, choose “add account → enter a setup key”, and paste:")}
       </p>
       <code className="mt-2 block break-all rounded bg-white px-2 py-1.5 font-mono text-xs text-slate-800 ring-1 ring-slate-200">
         {secret}
@@ -69,7 +70,7 @@ function TotpEnrol({
         href={otpauthUri}
         className="mt-2 inline-block text-xs font-semibold text-brand-600 underline"
       >
-        Open otpauth:// link
+        {t("Open otpauth:// link")}
       </a>
     </div>
   );
@@ -86,10 +87,10 @@ function RecoveryCodes({
   return (
     <div>
       <p className="text-[13px] font-semibold text-slate-700">
-        Save your recovery codes
+        {t("Save your recovery codes")}
       </p>
       <p className="mt-1 text-[13px] text-slate-500">
-        Each works once if you lose your authenticator. They are shown only now.
+        {t("Each works once if you lose your authenticator. They are shown only now.")}
       </p>
       <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-800">
         {codes.map((c) => (
@@ -108,7 +109,7 @@ function RecoveryCodes({
           {copied ? "Copied" : "Copy all"}
         </Btn>
         <Btn variant="primary" onClick={onDone}>
-          I've saved them
+          {t("I've saved them")}
         </Btn>
       </div>
     </div>
@@ -171,7 +172,7 @@ function SetupScreen() {
 
   if (phase === "codes")
     return (
-      <Frame title="Setup complete">
+      <Frame title={t("Setup complete")}>
         <RecoveryCodes codes={codes} onDone={() => void refresh()} />
       </Frame>
     );
@@ -179,12 +180,12 @@ function SetupScreen() {
   if (phase === "totp" && enrol)
     return (
       <Frame
-        title="Set up two-factor"
-        subtitle="Scan or paste the key, then enter a 6-digit code to confirm."
+        title={t("Set up two-factor")}
+        subtitle={t("Scan or paste the key, then enter a 6-digit code to confirm.")}
       >
         <TotpEnrol {...enrol} />
         <div className="mt-4 space-y-3">
-          <Field label="6-digit code">
+          <Field label={t("6-digit code")}>
             <Input
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -202,7 +203,7 @@ function SetupScreen() {
             disabled={code.length < 6}
             onClick={confirm}
           >
-            Confirm & finish
+            {t("Confirm & finish")}
           </Btn>
         </div>
       </Frame>
@@ -210,17 +211,16 @@ function SetupScreen() {
 
   return (
     <Frame
-      title="First-time owner setup"
-      subtitle="No owner account exists yet. Create it now — this screen disables itself afterwards."
+      title={t("First-time owner setup")}
+      subtitle={t("No owner account exists yet. Create it now — this screen disables itself afterwards.")}
     >
       {state && !state.encryptionConfigured && (
         <p className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
-          ENCRYPTION_KEY is not configured on the server. Set it
-          (<code>wrangler secret put ENCRYPTION_KEY</code>) before continuing.
+          {t("ENCRYPTION_KEY is not configured on the server. Set it (")}<code>wrangler secret put ENCRYPTION_KEY</code>{t(") before continuing.")}
         </p>
       )}
       <div className="space-y-3">
-        <Field label="Owner email">
+        <Field label={t("Owner email")}>
           <Input
             type="email"
             autoComplete="username"
@@ -229,7 +229,7 @@ function SetupScreen() {
             className="w-full"
           />
         </Field>
-        <Field label="Password" hint="At least 10 characters.">
+        <Field label={t("Password")} hint={t("At least 10 characters.")}>
           <Input
             type="password"
             autoComplete="new-password"
@@ -250,7 +250,7 @@ function SetupScreen() {
           }
           onClick={begin}
         >
-          Continue
+          {t("Continue")}
         </Btn>
       </div>
     </Frame>
@@ -284,17 +284,16 @@ function LoginScreen() {
   if (recover)
     return (
       <Frame
-        title="Break-glass recovery"
-        subtitle="Uses the deployment recovery secret to send a password-reset link and clear 2FA."
+        title={t("Break-glass recovery")}
+        subtitle={t("Uses the deployment recovery secret to send a password-reset link and clear 2FA.")}
       >
         {recDone ? (
           <p className="text-[13px] text-slate-600">
-            If the details were correct, a reset link has been emailed. After
-            resetting, sign in and you'll re-enrol 2FA.
+            {t("If the details were correct, a reset link has been emailed. After resetting, sign in and you'll re-enrol 2FA.")}
           </p>
         ) : (
           <div className="space-y-3">
-            <Field label="Owner email">
+            <Field label={t("Owner email")}>
               <Input
                 type="email"
                 value={rec.email}
@@ -302,7 +301,7 @@ function LoginScreen() {
                 className="w-full"
               />
             </Field>
-            <Field label="Deployment recovery secret">
+            <Field label={t("Deployment recovery secret")}>
               <Input
                 type="password"
                 value={rec.recoverySecret}
@@ -315,7 +314,7 @@ function LoginScreen() {
             {err && <p className="text-xs font-medium text-rose-600">{err}</p>}
             <div className="flex gap-2">
               <Btn variant="ghost" onClick={() => setRecover(false)}>
-                Back
+                {t("Back")}
               </Btn>
               <Btn
                 variant="primary"
@@ -337,7 +336,7 @@ function LoginScreen() {
                   }
                 }}
               >
-                Send recovery email
+                {t("Send recovery email")}
               </Btn>
             </div>
           </div>
@@ -346,7 +345,7 @@ function LoginScreen() {
     );
 
   return (
-    <Frame title="Owner sign-in" subtitle="Restricted to the VIBIN owner account.">
+    <Frame title={t("Owner sign-in")} subtitle={t("Restricted to the VIBIN owner account.")}>
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -354,7 +353,7 @@ function LoginScreen() {
           void submit();
         }}
       >
-        <Field label="Email">
+        <Field label={t("Email")}>
           <Input
             type="email"
             autoComplete="username"
@@ -363,7 +362,7 @@ function LoginScreen() {
             className="w-full"
           />
         </Field>
-        <Field label="Password">
+        <Field label={t("Password")}>
           <Input
             type="password"
             autoComplete="current-password"
@@ -380,7 +379,7 @@ function LoginScreen() {
           disabled={!form.email || !form.password}
           type="submit"
         >
-          Continue
+          {t("Continue")}
         </Btn>
       </form>
       <button
@@ -390,7 +389,7 @@ function LoginScreen() {
           setErr(null);
         }}
       >
-        Lost access to your authenticator?
+        {t("Lost access to your authenticator?")}
       </button>
     </Frame>
   );
@@ -406,8 +405,8 @@ function MfaScreen() {
 
   return (
     <Frame
-      title="Two-factor verification"
-      subtitle="Enter the current code from your authenticator, or a recovery code."
+      title={t("Two-factor verification")}
+      subtitle={t("Enter the current code from your authenticator, or a recovery code.")}
     >
       <form
         className="space-y-3"
@@ -427,7 +426,7 @@ function MfaScreen() {
           })();
         }}
       >
-        <Field label="Code">
+        <Field label={t("Code")}>
           <Input
             inputMode="text"
             autoComplete="one-time-code"
@@ -446,14 +445,14 @@ function MfaScreen() {
           disabled={code.length < 4}
           type="submit"
         >
-          Verify
+          {t("Verify")}
         </Btn>
       </form>
       <button
         className="mt-3 text-xs text-slate-400 hover:text-slate-600"
         onClick={() => void logout()}
       >
-        Cancel
+        {t("Cancel")}
       </button>
     </Frame>
   );
@@ -483,19 +482,19 @@ function EnrollScreen() {
 
   if (codes)
     return (
-      <Frame title="Two-factor enabled">
+      <Frame title={t("Two-factor enabled")}>
         <RecoveryCodes codes={codes} onDone={() => void refresh()} />
       </Frame>
     );
 
   return (
     <Frame
-      title="Enrol two-factor"
-      subtitle="Your account has no confirmed authenticator. Add one to continue."
+      title={t("Enrol two-factor")}
+      subtitle={t("Your account has no confirmed authenticator. Add one to continue.")}
     >
       {enrol && <TotpEnrol {...enrol} />}
       <div className="mt-4 space-y-3">
-        <Field label="6-digit code">
+        <Field label={t("6-digit code")}>
           <Input
             inputMode="numeric"
             value={code}
@@ -526,13 +525,13 @@ function EnrollScreen() {
             }
           }}
         >
-          Confirm
+          {t("Confirm")}
         </Btn>
         <button
           className="text-xs text-slate-400 hover:text-slate-600"
           onClick={() => void logout()}
         >
-          Cancel
+          {t("Cancel")}
         </button>
       </div>
     </Frame>

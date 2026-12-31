@@ -5,6 +5,7 @@ import { useDebounced, useResource } from "../lib";
 import { ConfirmDialog, Dialog, errText } from "../storage/dialogs";
 import { Badge, Btn, ErrorNote, Input, Loading, MiniBars, PageTitle, Pager, Panel, StatTile, Table, Td, Th, Tr, fmtNum } from "../ui";
 
+import { t, adminLocale } from "../i18n";
 interface Row {
   id: string;
   kind: "user" | "business";
@@ -34,17 +35,17 @@ interface Row {
 }
 /** What people tick on the sign-up page (keys as stored; the words as the owner reads them). */
 const INTEREST_LABEL: Record<string, string> = {
-  sport: "Sport & actief",
-  adventure: "Avontuur & buiten",
-  games: "Spelletjes & escape rooms",
-  fun: "Plezier & entertainment",
-  creative: "Creatieve workshops",
-  food: "Eten & drinken beleven",
-  culture: "Cultuur & musea",
-  nature: "Natuur & dieren",
-  wellness: "Ontspannen & wellness",
+  sport: t("Sport & active"),
+  adventure: t("Adventure & outdoors"),
+  games: t("Games & escape rooms"),
+  fun: t("Fun & entertainment"),
+  creative: t("Creative workshops"),
+  food: t("Food & drink experiences"),
+  culture: t("Culture & museums"),
+  nature: t("Nature & animals"),
+  wellness: t("Relax & wellness"),
 };
-const LANG_NAME: Record<string, string> = { en: "Engels", nl: "Nederlands", fr: "Frans", de: "Duits" };
+const LANG_NAME: Record<string, string> = { en: t("English"), nl: t("Dutch"), fr: t("French"), de: t("German") };
 interface MailInfo {
   enabled: boolean;
   blocker: "off" | "no_provider" | "not_configured" | null;
@@ -75,17 +76,17 @@ const WAVE = 50;
 const via = (r: Row): string => [r.source, r.campaign].filter(Boolean).join(" · ") || r.referrer || "direct";
 /** A share, but only when it can be one: more sign-ups than visits means the visits were not counted (yet), and then "—" is the honest answer. */
 const pct = (n: number, of: number): string => (of > 0 && n <= of ? `${((n / of) * 100).toFixed(1).replace(".", ",")}%` : "—");
-const nlDate = (sec: number): string => new Date(sec * 1000).toLocaleString("nl-BE", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const nlDate = (sec: number): string => new Date(sec * 1000).toLocaleString(adminLocale(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 /** Day, month, year, hours, minutes and seconds: the exact moment someone signed up (this decides who is first). */
 const exactDate = (sec: number): string =>
-  new Date(sec * 1000).toLocaleString("nl-BE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  new Date(sec * 1000).toLocaleString(adminLocale(), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 /** What happened with the welcome mail of one person, as a small label. */
 function MailState({ r }: { r: Row }) {
-  if (r.unsubscribedAt) return <Badge tone="slate">Afgemeld</Badge>;
-  if (r.welcomeSentAt) return <span title={`Verstuurd op ${nlDate(r.welcomeSentAt)}`}><Badge tone="green">Verstuurd</Badge></span>;
-  if (r.welcomeAttempts >= 5) return <span title={r.welcomeError ?? "Mislukt"}><Badge tone="red">{r.welcomeError?.startsWith("Skipped") ? "Overgeslagen" : "Mislukt"}</Badge></span>;
-  return <span title={r.welcomeError ?? "Gaat vanzelf de deur uit"}><Badge tone="amber">Wacht</Badge></span>;
+  if (r.unsubscribedAt) return <Badge tone="slate">{t("Unsubscribed")}</Badge>;
+  if (r.welcomeSentAt) return <span title={t("Sent on {welcomeSentAt}", { welcomeSentAt: nlDate(r.welcomeSentAt) })}><Badge tone="green">{t("Sent")}</Badge></span>;
+  if (r.welcomeAttempts >= 5) return <span title={r.welcomeError ?? t("Failed")}><Badge tone="red">{r.welcomeError?.startsWith("Skipped") ? t("Skipped") : t("Failed")}</Badge></span>;
+  return <span title={r.welcomeError ?? t("Goes out by itself")}><Badge tone="amber">{t("Waiting")}</Badge></span>;
 }
 
 /**
@@ -110,16 +111,16 @@ function MailPanel({ info, onChange, onNotice }: { info: MailInfo | null; onChan
   const waiting = info.waiting + info.failed;
   const why =
     info.blocker === "no_provider"
-      ? "E-mail versturen is nog niet ingesteld (de sleutel EMAIL_API_KEY ontbreekt op de site). Zodra dat gedaan is, gaan alle wachtende mails vanzelf de deur uit."
+      ? t("Sending e-mail has not been set up yet (the key EMAIL_API_KEY is missing on the site). As soon as that is done, all waiting mails go out by themselves.")
       : info.blocker === "not_configured"
-        ? "De site mist een instelling (ENCRYPTION_KEY of APP_URL), daarom kan er geen mail met afmeldlink verstuurd worden."
+        ? t("The site is missing a setting (ENCRYPTION_KEY or APP_URL), so no mail with an unsubscribe link can be sent.")
         : info.blocker === "off"
-          ? "De welkomstmail staat uit: er wordt niets verstuurd, ook niet naar wie wacht."
+          ? t("The welcome mail is off: nothing is sent, not even to those who are waiting.")
           : null;
   return (
     <Panel
-      title="Welkomstmail"
-      subtitle="Wie zich aanmeldt krijgt meteen een bedankmail met een afmeldlink. Wie zich al eerder aanmeldde krijgt hem ook, zodra e-mail versturen is ingesteld."
+      title={t("Welcome mail")}
+      subtitle={t("Whoever signs up gets a thank-you mail with an unsubscribe link straight away. Whoever signed up earlier gets it too, as soon as sending e-mail is set up.")}
       className="mb-3"
       right={
         <Btn
@@ -128,21 +129,21 @@ function MailPanel({ info, onChange, onNotice }: { info: MailInfo | null; onChan
           onClick={() =>
             run("toggle", async () => {
               await cc("/signups/mail", { method: "PUT", body: { enabled: !info.enabled } });
-              onNotice({ tone: "ok", text: info.enabled ? "De welkomstmail staat nu uit." : "De welkomstmail staat nu aan." });
+              onNotice({ tone: "ok", text: info.enabled ? t("The welcome mail is now off.") : t("The welcome mail is now on.") });
             })
           }
         >
-          {info.enabled ? "Zet uit" : "Zet aan"}
+          {info.enabled ? t("Turn off") : t("Turn on")}
         </Btn>
       }
     >
       <div className="flex flex-wrap items-center gap-2 text-[13px]" data-mail-counts>
-        <Badge tone="green">{fmtNum(info.sent)} verstuurd</Badge>
-        <Badge tone="amber">{fmtNum(info.waiting)} wachten</Badge>
-        <Badge tone={info.failed > 0 ? "red" : "slate"}>{fmtNum(info.failed)} mislukt</Badge>
-        {info.skipped > 0 && <Badge tone="slate">{fmtNum(info.skipped)} overgeslagen (nepadres)</Badge>}
-        <Badge tone="slate">{fmtNum(info.unsubscribed)} afgemeld</Badge>
-        <span className="text-slate-500">{info.enabled ? "De mail staat aan." : "De mail staat uit."}</span>
+        <Badge tone="green">{fmtNum(info.sent)} {t("sent")}</Badge>
+        <Badge tone="amber">{fmtNum(info.waiting)} {t("waiting")}</Badge>
+        <Badge tone={info.failed > 0 ? "red" : "slate"}>{fmtNum(info.failed)} {t("failed")}</Badge>
+        {info.skipped > 0 && <Badge tone="slate">{fmtNum(info.skipped)} {t("skipped (fake address)")}</Badge>}
+        <Badge tone="slate">{fmtNum(info.unsubscribed)} {t("unsubscribed")}</Badge>
+        <span className="text-slate-500">{info.enabled ? t("The mail is on.") : t("The mail is off.")}</span>
       </div>
       {why && (
         <p role="status" className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
@@ -155,11 +156,11 @@ function MailPanel({ info, onChange, onNotice }: { info: MailInfo | null; onChan
           onClick={() =>
             run("test", async () => {
               const out = await cc<{ ok: boolean; error?: string; mock?: boolean }>("/signups/mail/test", { method: "POST", body: { lang } });
-              onNotice(out.ok ? { tone: "ok", text: out.mock ? "Testmail klaar (op deze testversie wordt er niets echt verstuurd)." : "Testmail verstuurd naar je eigen e-mailadres. Kijk in je inbox (en bij ongewenste mail)." } : { tone: "err", text: out.error ?? "Versturen mislukt." });
+              onNotice(out.ok ? { tone: "ok", text: out.mock ? t("Test mail ready (on this test version nothing is really sent).") : t("Test mail sent to your own e-mail address. Check your inbox (and your spam).") } : { tone: "err", text: out.error ?? t("Sending failed.") });
             })
           }
         >
-          Stuur een testmail naar mezelf
+          {t("Send a test mail to myself")}
         </Btn>
         <Btn
           variant="primary"
@@ -167,24 +168,24 @@ function MailPanel({ info, onChange, onNotice }: { info: MailInfo | null; onChan
           onClick={() =>
             run("send", async () => {
               const out = await cc<{ sent: number; failed: number; skipped: number; left: number }>("/signups/mail/send-pending", { method: "POST", body: {} });
-              onNotice({ tone: out.failed > 0 ? "err" : "ok", text: `${out.sent} verstuurd${out.failed ? `, ${out.failed} mislukt` : ""}${out.skipped ? `, ${out.skipped} overgeslagen` : ""}. ${out.left > 0 ? `Nog ${out.left} te gaan: klik nog eens, of wacht: ze gaan ook vanzelf.` : "Iedereen is bediend."}` });
+              onNotice({ tone: out.failed > 0 ? "err" : "ok", text: `${out.sent} verstuurd${out.failed ? t(", {failed} failed", { failed: out.failed }) : ""}${out.skipped ? t(", {skipped} skipped", { skipped: out.skipped }) : ""}. ${out.left > 0 ? t("{left} to go: click again, or wait: they also go out by themselves.", { left: out.left }) : t("Everyone has been served.")}` });
             })
           }
         >
-          Verstuur wachtende mails nu ({fmtNum(waiting)})
+          {t("Send waiting mails now (")}{fmtNum(waiting)})
         </Btn>
       </div>
       <details className="mt-3 text-[13px]">
-        <summary className="cursor-pointer font-semibold text-slate-700">Bekijk de tekst van de mail</summary>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Taal van de mail">
+        <summary className="cursor-pointer font-semibold text-slate-700">{t("View the text of the mail")}</summary>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Language of the mail")}>
           {Object.keys(LANG_NAME).map((l) => (
             <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${lang === l ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-slate-600 ring-slate-300 hover:bg-slate-50"}`}>
               {LANG_NAME[l]}
             </button>
           ))}
-          <span className="text-xs text-slate-500">Iedereen krijgt de mail in de taal die hij of zij op de pagina gebruikte (standaard Engels). De testmail gaat in de taal die je hier kiest.</span>
+          <span className="text-xs text-slate-500">{t("Everyone gets the mail in the language they used on the page (English by default). The test mail goes in the language you choose here.")}</span>
         </div>
-        <p className="mt-2 text-xs text-slate-500">Onderwerp: {(info.previews?.[lang] ?? info.preview).subject}</p>
+        <p className="mt-2 text-xs text-slate-500">{t("Subject:")} {(info.previews?.[lang] ?? info.preview).subject}</p>
         <pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-xs text-slate-700">{(info.previews?.[lang] ?? info.preview).text}</pre>
       </details>
     </Panel>
@@ -196,13 +197,13 @@ function WantsPanel({ answers }: { answers: Stats["answers"] | undefined }) {
   if (!answers) return null;
   const max = Math.max(1, ...answers.interests.map((i) => i.count));
   return (
-    <Panel title="Wat willen ze?" subtitle="Twee korte vragen na het aanmelden (ook via de mail). Alleen mensen die nog op de lijst staan tellen mee." className="mb-3" data-wants>
+    <Panel title={t("What do they want?")} subtitle={t("Two short questions after signing up (also through the mail). Only people who are still on the list count.")} className="mb-3" data-wants>
       {answers.total === 0 ? (
-        <p className="text-[13px] text-slate-500">Nog niemand heeft de vragen beantwoord. Ze verschijnen na het aanmelden en staan in de welkomstmail.</p>
+        <p className="text-[13px] text-slate-500">{t("Nobody has answered the questions yet. They appear after signing up and are in the welcome mail.")}</p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           <div>
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Wat ze graag met vrienden doen · {fmtNum(answers.total)} antwoorden</p>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{t("What they like to do with friends ·")} {fmtNum(answers.total)} {t("answers")}</p>
             <ul className="space-y-1.5">
               {answers.interests.map((i) => (
                 <li key={i.key} className="text-[13px]">
@@ -218,11 +219,11 @@ function WantsPanel({ answers }: { answers: Stats["answers"] | undefined }) {
             </ul>
           </div>
           <div>
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Deze activiteit willen ze zeker zien</p>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{t("They definitely want to see this activity")}</p>
             {answers.wishes.length === 0 ? (
-              <p className="text-[13px] text-slate-500">Nog geen wensen.</p>
+              <p className="text-[13px] text-slate-500">{t("No wishes yet.")}</p>
             ) : (
-              <ul className="max-h-56 space-y-1 overflow-auto text-[13px]" aria-label="Gewenste activiteiten">
+              <ul className="max-h-56 space-y-1 overflow-auto text-[13px]" aria-label={t("Wished activities")}>
                 {answers.wishes.map((w, i) => (
                   <li key={i} className="break-words rounded bg-slate-50 px-2 py-1">
                     {w.text}
@@ -235,7 +236,7 @@ function WantsPanel({ answers }: { answers: Stats["answers"] | undefined }) {
       )}
       {answers.languages.length > 0 && (
         <p className="mt-3 text-xs text-slate-500">
-          Taal van de pagina: {answers.languages.map((l) => `${LANG_NAME[l.lang] ?? l.lang} ${l.count}`).join(" · ")}
+          {t("Language of the page:")} {answers.languages.map((l) => `${LANG_NAME[l.lang] ?? l.lang} ${l.count}`).join(" · ")}
         </p>
       )}
     </Panel>
@@ -319,7 +320,7 @@ export function Signups() {
   const toCompany = async (r: Row, force = false) => {
     setBusyId(r.id);
     try {
-      const notes = [r.message, `Aangemeld via de beginpagina op ${nlDate(r.createdAt)} (${via(r)}).`].filter(Boolean).join("\n\n").slice(0, 4000);
+      const notes = [r.message, t("Signed up through the landing page on {createdAt} ({r}).", { createdAt: nlDate(r.createdAt), r: via(r) })].filter(Boolean).join("\n\n").slice(0, 4000);
       const { company } = await cc<{ company: { id: string } }>("/partners/companies", {
         method: "POST",
         body: { name: r.company ?? r.email, email: r.email, website: r.website, notes, status: "prospect", force },
@@ -342,22 +343,22 @@ export function Signups() {
   return (
     <div>
       <PageTitle
-        title="Aanmeldingen"
+        title={t("Sign-ups")}
         right={
           <div className="flex flex-wrap gap-2">
-            <Btn onClick={() => (window.location.href = "/api/admin/cc/signups/export?kind=user")}>Wachtlijst downloaden (CSV)</Btn>
-            <Btn onClick={() => (window.location.href = "/api/admin/cc/signups/export?kind=business")}>Bedrijven downloaden (CSV)</Btn>
+            <Btn onClick={() => (window.location.href = "/api/admin/cc/signups/export?kind=user")}>{t("Download waiting list (CSV)")}</Btn>
+            <Btn onClick={() => (window.location.href = "/api/admin/cc/signups/export?kind=business")}>{t("Download companies (CSV)")}</Btn>
           </div>
         }
       />
       <p className="-mt-2 mb-3 max-w-3xl text-xs text-slate-500">
-        Wie zich heeft aangemeld op de beginpagina: mensen die op de hoogte willen blijven van VIBIN, en bedrijven die contact zoeken. Alleen jij ziet dit. Een CSV-bestand opent in Excel.
+        {t("Who signed up on the landing page: people who want to stay updated about VIBIN, and companies looking for contact. Only you see this. A CSV file opens in Excel.")}
       </p>
 
       {notice && (
         <div role="status" className={`mb-3 flex items-start justify-between gap-3 rounded-md border px-3 py-2 text-[13px] ${notice.tone === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}>
           <span className="min-w-0 break-words">{notice.text}</span>
-          <button type="button" aria-label="Sluiten" className="shrink-0 font-semibold" onClick={() => setNotice(null)}>
+          <button type="button" aria-label={t("Close")} className="shrink-0 font-semibold" onClick={() => setNotice(null)}>
             ×
           </button>
         </div>
@@ -365,22 +366,22 @@ export function Signups() {
       {stats.error && <ErrorNote message={stats.error} />}
       {s && !s.tableReady && (
         <div role="status" className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
-          De tabel voor aanmeldingen bestaat nog niet in de database. Dubbelklik <strong>deploy.bat</strong>: die voert de database-update uit en zet daarna de nieuwe versie online.
+          {t("The table for sign-ups does not exist in the database yet. Double-click")} <strong>deploy.bat</strong>{t(": it runs the database update and then puts the new version online.")}
         </div>
       )}
 
       <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Op de wachtlijst" value={fmtNum(s?.users.total)} hint={s ? `+${s.users.today} vandaag · +${s.users.week} deze week` : undefined} />
-        <StatTile label="Bedrijven" value={fmtNum(s?.businesses.total)} hint={s ? `${s.businesses.open} nieuw, nog te bekijken` : undefined} />
-        <StatTile label="Bezoeken beginpagina" value={fmtNum(s?.views.total)} hint={s ? `${fmtNum(s.views.week)} in de laatste 7 dagen` : "laatste 30 dagen"} />
-        <StatTile label="Aanmeldingen per bezoek" value={s ? pct(users30, s.views.total) : "—"} hint="wachtlijst, laatste 30 dagen" />
+        <StatTile label={t("On the waiting list")} value={fmtNum(s?.users.total)} hint={s ? t("+{today} today · +{week} this week", { today: s.users.today, week: s.users.week }) : undefined} />
+        <StatTile label={t("Companies")} value={fmtNum(s?.businesses.total)} hint={s ? t("{open} new, still to review", { open: s.businesses.open }) : undefined} />
+        <StatTile label={t("Landing page visits")} value={fmtNum(s?.views.total)} hint={s ? t("{week} in the last 7 days", { week: fmtNum(s.views.week) }) : t("last 30 days")} />
+        <StatTile label={t("Sign-ups per visit")} value={s ? pct(users30, s.views.total) : "—"} hint={t("waiting list, last 30 days")} />
       </div>
 
-      <div className="mb-2 flex flex-wrap items-center gap-2" role="tablist" aria-label="Soort aanmelding">
+      <div className="mb-2 flex flex-wrap items-center gap-2" role="tablist" aria-label={t("Type of sign-up")}>
         {(
           [
-            ["user", "Wachtlijst", s?.users.total],
-            ["business", "Bedrijven", s?.businesses.total],
+            ["user", t("Waiting list"), s?.users.total],
+            ["business", t("Companies"), s?.businesses.total],
           ] as const
         ).map(([id, label, n]) => (
           <button
@@ -402,19 +403,19 @@ export function Signups() {
             setText(e.target.value);
             setPage(1);
           }}
-          placeholder={tab === "user" ? "Zoek op e-mailadres of campagne…" : "Zoek op bedrijf, naam of e-mailadres…"}
-          aria-label="Zoeken"
+          placeholder={tab === "user" ? t("Search by e-mail address or campaign…") : t("Search by company, name or e-mail address…")}
+          aria-label={t("Search")}
           className="min-w-0 flex-1 sm:max-w-sm"
         />
         <Btn variant="ghost" className="ml-auto" disabled={total === 0} onClick={() => setPurging(true)}>
-          Alles wissen…
+          {t("Erase all…")}
         </Btn>
         {tab === "user" && (
-          <div className="flex gap-1.5" role="group" aria-label="Volgorde">
+          <div className="flex gap-1.5" role="group" aria-label={t("Order")}>
             {(
               [
-                ["new", "Nieuwste eerst"],
-                ["old", "Oudste eerst"],
+                ["new", t("Newest first")],
+                ["old", t("Oldest first")],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -434,7 +435,7 @@ export function Signups() {
             <button
               type="button"
               aria-pressed={order === "old" && pageSize === WAVE}
-              title="De eerste 50 mensen die zich aanmeldden, op volgorde, met hun nummer en het exacte moment"
+              title={t("The first 50 people who signed up, in order, with their number and the exact moment")}
               onClick={() => {
                 setOrder("old");
                 setPageSize(WAVE);
@@ -444,19 +445,19 @@ export function Signups() {
               }}
               className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${order === "old" && pageSize === WAVE ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-slate-600 ring-slate-300 hover:bg-slate-50"}`}
             >
-              Eerste 50
+              {t("First 50")}
             </button>
           </div>
         )}
         {tab === "user" && (
-          <div className="flex gap-1.5" role="group" aria-label="Filter op welkomstmail">
+          <div className="flex gap-1.5" role="group" aria-label={t("Filter by welcome mail")}>
             {(
               [
-                ["", "Alle"],
-                ["sent", "Verstuurd"],
-                ["waiting", "Wacht"],
-                ["failed", "Mislukt"],
-                ["unsubscribed", "Afgemeld"],
+                ["", t("All")],
+                ["sent", t("Sent")],
+                ["waiting", t("Waiting")],
+                ["failed", t("Failed")],
+                ["unsubscribed", t("Unsubscribed")],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -475,12 +476,12 @@ export function Signups() {
           </div>
         )}
         {tab === "business" && (
-          <div className="flex gap-1.5" role="group" aria-label="Filter op status">
+          <div className="flex gap-1.5" role="group" aria-label={t("Filter by status")}>
             {(
               [
-                ["", "Alle"],
-                ["new", "Nieuw"],
-                ["handled", "Afgehandeld"],
+                ["", t("All")],
+                ["new", t("New")],
+                ["handled", t("Handled")],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -506,18 +507,18 @@ export function Signups() {
           <Loading />
         ) : rows.length === 0 ? (
           <p className="p-6 text-center text-[13px] text-slate-500">
-            {q || status || mailFilter ? "Niets gevonden met deze filters." : tab === "user" ? "Nog niemand op de wachtlijst. Zodra iemand zich aanmeldt op de beginpagina, zie je dat hier." : "Nog geen bedrijven die contact zochten."}
+            {q || status || mailFilter ? t("Nothing found with these filters.") : tab === "user" ? t("Nobody on the waiting list yet. As soon as somebody signs up on the landing page, you see it here.") : t("No companies that got in touch yet.")}
           </p>
         ) : tab === "user" ? (
           <Table>
             <thead>
               <tr>
-                <Th className="text-right">Nr.</Th>
+                <Th className="text-right">{t("No.")}</Th>
                 <Th>E-mailadres</Th>
-                <Th>Aangemeld (datum en tijd)</Th>
-                <Th>Welkomstmail</Th>
-                <Th>Taal</Th>
-                <Th>Antwoorden</Th>
+                <Th>{t("Signed up (date and time)")}</Th>
+                <Th>{t("Welcome mail")}</Th>
+                <Th>{t("Language")}</Th>
+                <Th>{t("Answers")}</Th>
                 <Th>Via</Th>
                 <Th />
               </tr>
@@ -541,13 +542,13 @@ export function Signups() {
                         {r.wish ? ` · “${r.wish}”` : ""}
                       </span>
                     ) : (
-                      <span className="text-xs text-slate-400">nog niet</span>
+                      <span className="text-xs text-slate-400">{t("not yet")}</span>
                     )}
                   </Td>
                   <Td className="text-slate-500">{via(r)}</Td>
                   <Td className="text-right">
-                    <Btn variant="ghost" aria-label={`Verwijder ${r.email} van de lijst`} onClick={() => setRemoving(r)}>
-                      Verwijderen
+                    <Btn variant="ghost" aria-label={t("Remove {email} from the list", { email: r.email })} onClick={() => setRemoving(r)}>
+                      {t("Delete")}
                     </Btn>
                   </Td>
                 </Tr>
@@ -555,7 +556,7 @@ export function Signups() {
             </tbody>
           </Table>
         ) : (
-          <ul className="divide-y divide-slate-100" aria-label="Aanvragen van bedrijven">
+          <ul className="divide-y divide-slate-100" aria-label={t("Company requests")}>
             {rows.map((r) => (
               <li key={r.id} className="p-4" data-signup={r.company ?? r.email}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -577,7 +578,7 @@ export function Signups() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge tone={r.status === "new" ? "amber" : "green"}>{r.status === "new" ? "Nieuw" : "Afgehandeld"}</Badge>
+                    <Badge tone={r.status === "new" ? "amber" : "green"}>{r.status === "new" ? t("New") : t("Handled")}</Badge>
                     <span className="text-xs text-slate-500">{nlDate(r.createdAt)}</span>
                   </div>
                 </div>
@@ -585,19 +586,19 @@ export function Signups() {
                 <p className="mt-2 text-xs text-slate-400">Via: {via(r)}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Btn variant="primary" loading={busyId === r.id} onClick={() => void toCompany(r)}>
-                    Zet in Bedrijven &amp; Partners
+                    {t("Put in Companies & Partners")}
                   </Btn>
                   {r.status === "new" ? (
                     <Btn disabled={busyId === r.id} onClick={() => void mark(r, "handled")}>
-                      Markeer als afgehandeld
+                      {t("Mark as handled")}
                     </Btn>
                   ) : (
                     <Btn disabled={busyId === r.id} onClick={() => void mark(r, "new")}>
-                      Zet terug op nieuw
+                      {t("Set back to new")}
                     </Btn>
                   )}
                   <Btn variant="ghost" onClick={() => setRemoving(r)}>
-                    Verwijderen
+                    {t("Delete")}
                   </Btn>
                 </div>
               </li>
@@ -607,13 +608,13 @@ export function Signups() {
         {total > pageSize && <Pager page={page} pageCount={Math.max(1, Math.ceil(total / pageSize))} total={total} onPage={setPage} />}
       </Panel>
 
-      <h2 className="mb-2 mt-6 text-[13px] font-semibold uppercase tracking-wide text-slate-500">Meer: de welkomstmail en de cijfers</h2>
+      <h2 className="mb-2 mt-6 text-[13px] font-semibold uppercase tracking-wide text-slate-500">{t("More: the welcome mail and the numbers")}</h2>
 
       <WantsPanel answers={s?.answers} />
       <MailPanel info={mail.data ?? null} onChange={refresh} onNotice={setNotice} />
 
       <div className="mb-3 grid gap-3 lg:grid-cols-[1fr_1.2fr]">
-        <Panel title="Laatste 30 dagen" subtitle="Nieuwe mensen op de wachtlijst per dag">
+        <Panel title={t("Last 30 days")} subtitle={t("New people on the waiting list per day")}>
           {stats.loading && !s ? (
             <Loading />
           ) : (
@@ -622,7 +623,7 @@ export function Signups() {
               <p className="mt-2 flex justify-between text-[11px] text-slate-400">
                 <span>{days[0]!.day}</span>
                 <span>
-                  {fmtNum(days.reduce((n, d) => n + d.users, 0))} in totaal · vandaag {fmtNum(days[days.length - 1]!.users)}
+                  {fmtNum(days.reduce((n, d) => n + d.users, 0))} {t("in total · today")} {fmtNum(days[days.length - 1]!.users)}
                 </span>
               </p>
             </>
@@ -632,31 +633,31 @@ export function Signups() {
       </div>
 
       <Panel
-        title="Waar komen ze vandaan?"
-        subtitle="Per advertentie of link, laatste 30 dagen. Bezoeken tellen alleen mensen, geen robots of linkvoorbeelden, en slaan geen persoon of cookie op."
+        title={t("Where do they come from?")}
+        subtitle={t("Per ad or link, last 30 days. Visits only count people, no robots or link previews, and store no person or cookie.")}
         className="mb-3"
         bodyClassName="p-0"
       >
         {s && s.sources.length === 0 ? (
           <p className="p-4 text-[13px] text-slate-500">
-            Nog geen gegevens. Gebruik hierboven de linkmaker voor je advertenties: dan zie je hier welke advertentie hoeveel bezoekers en aanmeldingen oplevert.
+            {t("No data yet. Use the link maker above for your ads: then you see here which ad brings how many visitors and sign-ups.")}
           </p>
         ) : (
           <Table>
             <thead>
               <tr>
-                <Th>Bron</Th>
-                <Th>Campagne</Th>
-                <Th className="text-right">Bezoeken</Th>
-                <Th className="text-right">Wachtlijst</Th>
-                <Th className="text-right">Bedrijven</Th>
-                <Th className="text-right">Per bezoek</Th>
+                <Th>{t("Source")}</Th>
+                <Th>{t("Campaign")}</Th>
+                <Th className="text-right">{t("Visits")}</Th>
+                <Th className="text-right">{t("Waiting list")}</Th>
+                <Th className="text-right">{t("Companies")}</Th>
+                <Th className="text-right">{t("Per visit")}</Th>
               </tr>
             </thead>
             <tbody>
               {(s?.sources ?? []).map((r, i) => (
                 <Tr key={`${r.source}|${r.campaign}|${i}`}>
-                  <Td>{r.source || <span className="text-slate-400">direct / onbekend</span>}</Td>
+                  <Td>{r.source || <span className="text-slate-400">{t("direct / unknown")}</span>}</Td>
                   <Td>{r.campaign || <span className="text-slate-400">—</span>}</Td>
                   <Td className="text-right tabular-nums">{fmtNum(r.views)}</Td>
                   <Td className="text-right tabular-nums">{fmtNum(r.users)}</Td>
@@ -671,19 +672,19 @@ export function Signups() {
 
       {removing && (
         <ConfirmDialog
-          title={removing.kind === "user" ? "Van de wachtlijst halen?" : "Aanvraag verwijderen?"}
-          confirmLabel="Verwijderen"
+          title={removing.kind === "user" ? t("Remove from the waiting list?") : t("Delete request?")}
+          confirmLabel={t("Delete")}
           danger
           onClose={() => setRemoving(null)}
           onConfirm={async () => {
             await cc(`/signups/${removing.id}`, { method: "DELETE" });
             setRemoving(null);
-            setNotice({ tone: "ok", text: "Verwijderd." });
+            setNotice({ tone: "ok", text: t("Deleted.") });
             refresh();
           }}
         >
           <p>
-            <strong className="break-all">{removing.kind === "user" ? removing.email : removing.company}</strong> wordt definitief verwijderd. Dat kan niet ongedaan gemaakt worden. Gebruik dit ook als iemand vraagt om zijn of haar gegevens te wissen.
+            <strong className="break-all">{removing.kind === "user" ? removing.email : removing.company}</strong> {t("will be deleted for good. That cannot be undone. Also use this when somebody asks for their data to be erased.")}
           </p>
         </ConfirmDialog>
       )}
@@ -702,8 +703,8 @@ export function Signups() {
       )}
       {forcing && (
         <ConfirmDialog
-          title="Dit bedrijf bestaat misschien al"
-          confirmLabel="Toch toevoegen"
+          title={t("This company may already exist")}
+          confirmLabel={t("Add anyway")}
           onClose={() => setForcing(null)}
           onConfirm={async () => {
             const r = forcing;
@@ -711,7 +712,7 @@ export function Signups() {
             await toCompany(r, true);
           }}
         >
-          <p>Er staat al een bedrijf met dezelfde website in Bedrijven &amp; Partners. Is dit een ander bedrijf, voeg het dan toch toe.</p>
+          <p>{t("A company with the same website is already in Companies & Partners. If this is a different company, add it anyway.")}</p>
         </ConfirmDialog>
       )}
     </div>
@@ -743,10 +744,10 @@ function LinkMaker() {
     }
   };
   return (
-    <Panel title="Link voor je advertentie" subtitle="Plak deze link in je advertentie. Zo zie je hieronder welke advertentie bezoekers en aanmeldingen oplevert.">
+    <Panel title={t("Link for your ad")} subtitle={t("Paste this link in your ad. That way you see below which ad brings visitors and sign-ups.")}>
       <div className="flex flex-wrap items-end gap-3">
         <label className="grid gap-1 text-xs font-medium text-slate-600">
-          Waar staat de advertentie?
+          {t("Where is the ad?")}
           <select value={source} onChange={(e) => setSource(e.target.value)} className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[13px] text-slate-900">
             {SOURCES.map((x) => (
               <option key={x} value={x}>
@@ -756,14 +757,14 @@ function LinkMaker() {
           </select>
         </label>
         <label className="grid min-w-0 flex-1 gap-1 text-xs font-medium text-slate-600">
-          Naam van de campagne
+          {t("Name of the campaign")}
           <Input value={campaign} onChange={(e) => setCampaign(e.target.value)} maxLength={60} />
         </label>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <input readOnly value={url} aria-label="De link voor je advertentie" onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1.5 font-mono text-xs text-slate-700" />
+        <input readOnly value={url} aria-label={t("The link for your ad")} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1.5 font-mono text-xs text-slate-700" />
         <Btn variant="primary" onClick={() => void copy()}>
-          {copied ? "Gekopieerd!" : "Kopieer link"}
+          {copied ? t("Copied!") : t("Copy link")}
         </Btn>
       </div>
     </Panel>
@@ -788,25 +789,25 @@ function PurgeDialog({ kind, count, onClose, onDone }: { kind: Tab; count: numbe
   };
   return (
     <Dialog
-      title={kind === "user" ? "Hele wachtlijst wissen?" : "Alle aanvragen van bedrijven wissen?"}
+      title={kind === "user" ? t("Erase the whole waiting list?") : t("Erase all company requests?")}
       onClose={onClose}
       footer={
         <>
           <Btn type="button" onClick={onClose}>
-            Annuleren
+            {t("Cancel")}
           </Btn>
-          <Btn type="button" variant="danger" loading={busy} disabled={typed.trim().toUpperCase() !== "WISSEN"} onClick={() => void go()}>
-            Alles wissen
+          <Btn type="button" variant="danger" loading={busy} disabled={typed.trim().toUpperCase() !== t("ERASE")} onClick={() => void go()}>
+            {t("Erase all")}
           </Btn>
         </>
       }
     >
       <div className="space-y-3 text-[13px] leading-relaxed text-slate-700">
         <p>
-          Dit wist <strong>{count}</strong> {kind === "user" ? "e-mailadressen van de wachtlijst" : "aanvragen van bedrijven"} definitief. Dat kan niet ongedaan gemaakt worden. Download eerst het CSV-bestand als je de lijst nog nodig hebt (bv. om de lancering te mailen).
+          {t("This erases")} <strong>{count}</strong> {kind === "user" ? t("e-mail addresses from the waiting list") : t("company requests")} {t("for good. That cannot be undone. Download the CSV file first if you still need the list (e.g. to mail the launch).")}
         </p>
         <label className="grid gap-1 text-xs font-medium text-slate-600">
-          Typ WISSEN om te bevestigen
+          {t("Type {word} to confirm", { word: t("ERASE") })}
           <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoFocus />
         </label>
         {error && <ErrorNote message={error} />}
