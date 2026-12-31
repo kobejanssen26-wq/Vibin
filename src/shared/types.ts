@@ -115,6 +115,8 @@ export type ActivityStatus = "verified" | "needs_review" | "outdated" | "inactiv
 export interface ActivityDTO {
   id: string;
   title: string;
+  /** set on a live event: the only moments it can be visited, soonest first ([start, end] in epoch seconds; 00:00 = time not given) */
+  event: { sessions: [number, number][]; endsAt: number } | null;
   /** short, card-length copy (~25-55 words) */
   description: string;
   /** longer copy for the expanded/match view — falls back to `description`

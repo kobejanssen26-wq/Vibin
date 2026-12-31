@@ -27,6 +27,7 @@ import { newId } from "../lib/id";
 import { resolvePlace, allPlaces } from "../lib/be-places";
 import { dedupeHash } from "../events/dedupe";
 import { runSource } from "../events/ingest";
+import { mirrorEvents } from "../events/mirror";
 import { EVENT_KINDS, EVENT_STATUSES } from "@shared/constants";
 import { haversineKm, eligibleCandidates } from "../engine/deck";
 import { groups, groupSettings } from "../db/schema";
@@ -37,6 +38,12 @@ import { likeContains } from "../lib/query";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
+
+// whatever an admin changes here shows up on (or leaves) the swipe cards at once
+app.use("*", async (c, next) => {
+  await next();
+  if (c.req.method !== "GET" && c.res.ok && /\/events?(-sources)?(\/|$)/.test(c.req.path)) await mirrorEvents(c.env);
+});
 
 const KIND = z.enum(EVENT_KINDS as unknown as [string, ...string[]]);
 const STATUS = z.enum(EVENT_STATUSES as unknown as [string, ...string[]]);
@@ -212,6 +219,10 @@ app.patch("/events/:id", async (c) => {
       body.city !== undefined ? (body.city as string | null) : row.city,
     );
   }
+  if (body.startsAt !== undefined || body.endsAt !== undefined) {
+    patch.sessions = null;
+    locked.add("sessions");
+  }
   patch.lockedFields = JSON.stringify([...locked]);
   await db.update(events).set(patch).where(eq(events.id, id));
   return c.json({ ok: true, locked: [...locked] });
@@ -266,7 +277,7 @@ app.get("/event-sources", async (c) => {
 
 const sourceInput = z.object({
   name: z.string().trim().min(2).max(120),
-  kind: z.enum(["manual", "sports_api", "ticket_feed", "city_calendar", "ics", "rss"]),
+  kind: z.enum(["manual", "sports_api", "ticket_feed", "city_calendar", "uitdatabank", "ticketmaster", "ics", "rss"]),
   enabled: z.boolean().default(false),
   trust: z.enum(["official", "trusted", "third_party"]).default("third_party"),
   // A feed address becomes a server-side request: only ordinary public http(s) addresses (see lib/url-safety.ts).

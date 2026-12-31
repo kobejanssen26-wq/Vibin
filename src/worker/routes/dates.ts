@@ -130,8 +130,11 @@ app.post("/:id/date-match/options", async (c) => {
   // blocked on uncertainty).
   const activity = await db.query.activities.findFirst({
     where: eq(activities.id, match.activityId),
-    columns: { openingHours: true, title: true },
+    columns: { openingHours: true, title: true, eventEndsAt: true },
   });
+  if (activity?.eventEndsAt != null) {
+    throw badRequest(`${activity.title} is a live event: it can only be on the dates shown.`);
+  }
   if (activity) {
     let display: Partial<Record<string, string>> = {};
     try {

@@ -236,6 +236,13 @@ export function generateDateOptions(
   return results.sort((a, b) => a.startsAt - b.startsAt);
 }
 
+/** Both moments on the same Brussels calendar day. */
+export function sameDay(a: number, b: number): boolean {
+  const x = brusselsParts(a);
+  const y = brusselsParts(b);
+  return x.year === y.year && x.month === y.month && x.day === y.day;
+}
+
 export function formatWhen(epochSec: number | null): string {
   if (!epochSec) return "Date to be decided";
   return new Intl.DateTimeFormat("en-GB", {

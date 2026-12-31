@@ -202,5 +202,7 @@ export function normalizeEvent(raw: RawEvent): NormalizedEvent | null {
     tags: Array.isArray(raw.tags)
       ? raw.tags.map((t) => String(t).trim().slice(0, 40)).filter(Boolean).slice(0, 12)
       : [],
+    sessions: raw.sessions?.length ? raw.sessions : null,
+    minAge: raw.minAge ?? null,
   };
 }

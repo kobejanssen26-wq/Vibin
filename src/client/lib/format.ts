@@ -2,6 +2,11 @@ import { intlLocale, translate } from "./i18n";
 
 const TZ = "Europe/Brussels";
 
+/** 00:00 in Brussels means "that day, no time given" (a live event without an opening hour). */
+export function hasTime(epochSec: number): boolean {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(epochSec * 1000)) !== "00:00";
+}
+
 export function formatWhen(epochSec: number | null): string {
   if (!epochSec) return translate("format.dateTbd");
   return new Intl.DateTimeFormat(intlLocale(), {
@@ -9,8 +14,7 @@ export function formatWhen(epochSec: number | null): string {
     weekday: "long",
     day: "numeric",
     month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
+    ...(hasTime(epochSec) ? { hour: "2-digit", minute: "2-digit" } : {}),
   }).format(new Date(epochSec * 1000));
 }
 

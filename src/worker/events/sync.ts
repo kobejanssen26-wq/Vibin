@@ -9,6 +9,7 @@ import { eventSources } from "../db/schema";
 import type { Env } from "../env";
 import { runSource } from "./ingest";
 import { refreshEventStatuses } from "./lifecycle";
+import { mirrorEvents } from "./mirror";
 
 export async function runDueSources(
   db: DB,
@@ -38,7 +39,8 @@ export async function runDueSources(
         .update(eventSources)
         .set({
           lastRunAt: now,
-          nextRunAt: now + source.syncEveryMin * 60,
+          // not finished, or waiting for its key: look again at the next run
+          nextRunAt: r.more || (!r.ok && !r.errors) ? now : now + source.syncEveryMin * 60,
           lastResult: JSON.stringify(r),
           updatedAt: now,
         })
@@ -59,6 +61,7 @@ export async function runDueSources(
   }
 
   const rolled = await refreshEventStatuses(db);
+  await mirrorEvents(env);
   results["_lifecycle"] = `live +${rolled.toLive}, completed +${rolled.toCompleted}`;
 
   return { ran: due.length, results };

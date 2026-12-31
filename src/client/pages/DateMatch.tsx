@@ -12,6 +12,7 @@ import { IconCheck, IconPlus } from "../components/icons";
 import { CategoryIcon, categoryBg } from "../components/CategoryIcon";
 import { formatDay, formatTime } from "../lib/format";
 import { AvailabilityNote } from "../components/AvailabilityNote";
+import { EventDates } from "../components/EventWhen";
 import { useLang, type Key } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
 import { GUEST_MIN_SWIPES } from "@shared/constants";
@@ -172,6 +173,8 @@ export function DateMatch() {
         </span>
       </div>
 
+      <EventDates event={state.activity.event} />
+
       {state.status === "no_consensus" && (
         <div className="flex gap-3 rounded-2xl border border-amber-400/40 bg-amber-50 px-4 py-3 text-sm text-amber-700">
           <span className="mt-0.5 shrink-0 font-bold">{t("date.headsUp")}</span>
@@ -238,7 +241,7 @@ export function DateMatch() {
       {/* the forecast's source has to be named wherever it is shown */}
       {Object.values(weather).some((w) => w.state === "ok") && <p className="-mt-2 text-center text-xs text-navy-400">{t("weather.source")}</p>}
 
-      {guest ? (
+      {state.activity.event ? null : guest ? (
         <p className="text-center text-xs text-navy-400">{t("guest.needSwipes", { n: GUEST_MIN_SWIPES })}</p>
       ) : adding ? (
         <div className="card p-4">

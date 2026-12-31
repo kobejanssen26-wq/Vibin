@@ -42,6 +42,15 @@ export interface RawEvent {
   imageUrl?: string | null;
   imageAttribution?: string | null;
   tags?: string[] | null;
+  /** the moments it can be visited, when the source knows them (see sessions.ts) */
+  sessions?: [number, number][] | null;
+  minAge?: number | null;
+}
+
+export interface EventPage {
+  raw: RawEvent[];
+  /** where the next page starts; null when the whole list has been read */
+  cursor: unknown;
 }
 
 /** After normalize(): typed, clamped, safe to write. lat/lng added by geocode(). */
@@ -71,6 +80,8 @@ export interface NormalizedEvent {
   imageSource: string | null;
   imageAttribution: string | null;
   tags: string[];
+  sessions: [number, number][] | null;
+  minAge: number | null;
 }
 
 export interface SourceRunResult {
@@ -91,6 +102,8 @@ export interface EventSourceAdapter {
    * records that cleanly instead of treating it as a hard error.
    */
   fetchRaw(env: Env, source: EventSourceRow): Promise<RawEvent[]>;
+  /** Big sources are read page by page instead (see bulk.ts). */
+  fetchPage?(env: Env, source: EventSourceRow, cursor: unknown): Promise<EventPage>;
 }
 
 export class SourceNotConfigured extends Error {

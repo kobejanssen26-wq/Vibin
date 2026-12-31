@@ -18,6 +18,7 @@ import { toActivityDTO, toPublicUser } from "./dto";
 import { formatWhen } from "./dates";
 import { availabilityStatusFor } from "./opening-hours";
 import { activeMemberIds } from "./access";
+import { upcomingSessions } from "../events/sessions";
 
 export async function groupPublicMembers(db: DB, groupId: string) {
   const rows = await db
@@ -90,7 +91,9 @@ export async function dateMatchStateDTO(
   const counting = new Set(activeIds);
   const total = activeIds.length;
 
-  const options: DateOptionDTO[] = opts.map((o) => {
+  // a live event's moments that are over drop off the list
+  const open = activity?.eventEndsAt != null && m.status !== "complete" ? new Set(upcomingSessions(activity.eventSessions).map(([s]) => s)) : null;
+  const options: DateOptionDTO[] = opts.filter((o) => !open || open.has(o.startsAt)).map((o) => {
     const cast = votes.filter((v) => v.dateOptionId === o.id && (counting.has(v.userId) || v.userId === userId));
     const yes = cast.filter((v) => v.value === "yes").length;
     const no = cast.filter((v) => v.value === "no").length;
