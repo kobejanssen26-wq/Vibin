@@ -8,6 +8,14 @@ applies in every chat about this project.
 
 ## Standing deploy policy
 
+**Automatic roll-out is ON (since 30 December 2026).** Every push to `main` that passes CI is rolled out by GitHub by itself: restore point noted, database
+migrations applied, Worker + assets deployed, `/api/health` checked, about 12 minutes after the push. So **do not tell the owner to run `deploy.bat`**: push to
+`main`, and say that it goes live by itself in about 12 minutes (the owner decided this; the several chats used to each say "run deploy.bat"). Only the newest
+`main` is rolled out, and a roll-out that has started is never cancelled. `deploy.bat` stays as a manual fallback. How it works, how to pause (remove the secret
+`CLOUDFLARE_API_TOKEN`) and how to go back: `docs/automatic-deploy.md`. Is something wrong with the roll-out? Run the "Roll-out check" workflow (GitHub -> Actions).
+The numbered steps below are what the roll-out does; you no longer run steps 3 and 4 yourself, except to apply a *data* change (not a migration) to the live
+database, which is never part of the roll-out and needs the owner's explicit approval.
+
 The user wants every finished, verified change shipped automatically — do not ask for
 permission to commit, push, or deploy on this project. After a change is typechecked,
 built, and (where practical) tested:
@@ -26,7 +34,8 @@ ordinary ship-it commits/pushes/deploys, not those.
 
 ## Deploying from the cloud sandbox (what works and what does not)
 
-- `npx wrangler d1 migrations apply vibin-db --remote` **works** from the cloud sandbox: the Cloudflare token saved as a network secret
+- The Cloudflare access of this sandbox is a network secret on the owner's "Default" environment ("Cloudflare - Claude meekijken (Vibin)", a token with D1 Edit, Workers and KV rights; renewed 31 December 2026). Reading with it is fine; writing to the live database needs the owner's approval.
+- `npx wrangler d1 migrations apply vibin-db --remote` **works** from the cloud sandbox (but CI now does this on every roll-out, so you normally do not need it): the Cloudflare token saved as a network secret
   on the environment is injected by the proxy (use dummy `CLOUDFLARE_API_TOKEN=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`,
   `CLOUDFLARE_ACCOUNT_ID` from `GET /accounts`, `CI=true`). It touches production data, so the auto-mode classifier asks the user to approve it.
   Note the D1 Time Travel bookmark first (`wrangler d1 time-travel info vibin-db`): that is the way back.
