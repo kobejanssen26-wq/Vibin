@@ -6,7 +6,7 @@
  * pool in the same order, so undo is stable and a match still means "everyone
  * liked the same card".
  */
-import { and, eq, gte, inArray, isNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import type { DB } from "../db/client";
 import { activities, activityVotes, groupActivityPool } from "../db/schema";
 import { LIMITS } from "@shared/constants";
@@ -22,6 +22,9 @@ import { noAlcoholUnderAge, userVisible } from "../lib/visibility";
  * nudges what shows up first, nothing more.
  */
 const RANK_SUGGESTION_SLOTS = 3;
+
+/** Live events are few next to the whole catalogue: one card in this many is kept for one, so they are not lost in the shuffle. */
+const EVENT_EVERY = 5;
 
 /** Straight-line distance in km between two WGS84 points. */
 export function haversineKm(
@@ -177,20 +180,37 @@ export async function buildDeckBatch(
     );
   }
 
+  // events are drawn on their own (soonest first), then mixed in between the ordinary cards
+  const eventRows = await db
+    .select()
+    .from(activities)
+    .where(and(...where, isNotNull(activities.eventEndsAt)))
+    .orderBy(activities.eventEndsAt)
+    .limit(cap);
+  const nearEvents = hasRadius
+    ? eventRows.filter((a) => a.lat != null && a.lng != null && haversineKm(settings.lat! / 1e6, settings.lng! / 1e6, a.lat / 1e6, a.lng / 1e6) <= settings.radiusKm)
+    : eventRows;
+  rows = rows.filter((a) => a.eventEndsAt == null);
+  const eventCount = Math.min(nearEvents.length, Math.max(Math.ceil(limit / EVENT_EVERY), limit - rows.length));
+  const eventIds = shuffle(nearEvents.slice(0, eventCount * 4)).slice(0, eventCount).map((a) => a.id);
+  const plainLimit = limit - eventIds.length;
+
   let ids: string[];
   if (opts.rank) {
-    const suggestN = Math.min(rows.length, RANK_SUGGESTION_SLOTS);
+    const suggestN = Math.min(rows.length, RANK_SUGGESTION_SLOTS, plainLimit);
     const suggested = rankActivities(rows, opts.rank, suggestN).map((r) => r.id);
     const taken = new Set(suggested);
     const rest = shuffle(rows.filter((a) => !taken.has(a.id)))
-      .slice(0, limit - suggestN)
+      .slice(0, plainLimit - suggestN)
       .map((a) => a.id);
     ids = [...suggested, ...rest];
   } else {
     ids = shuffle(rows)
-      .slice(0, limit)
+      .slice(0, plainLimit)
       .map((a) => a.id);
   }
+  // one event as the second card, then one every few cards
+  eventIds.forEach((id, i) => ids.splice(Math.min(ids.length, 1 + i * EVENT_EVERY), 0, id));
 
   // hasMore: is the eligible-not-excluded set larger than what we just took?
   // Counted over the bounding box (a superset of the circle) so it can slightly
@@ -314,6 +334,7 @@ export async function indoorNearby(
         ...baseWhere(around),
         ...geoWhere(around),
         eq(activities.indoorOutdoor, "indoor"),
+        isNull(activities.eventEndsAt),
         ...(excludeIds.length ? [notInArray(activities.id, excludeIds)] : []),
       ),
     )

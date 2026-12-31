@@ -2,7 +2,7 @@
  * Everything on the plan page beyond the plan itself: the deal of the place, "we went", who books and drives, and the weather
  * with indoor places when rain is expected. All of it is for members of the plan's group only.
  */
-import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, sql, isNull } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import {
@@ -307,6 +307,7 @@ async function rainAlternatives(env: Env, plan: PlanRow): Promise<Omit<RainAlter
         inArray(activityVotes.value, ["like", "superlike"]),
         ne(activityVotes.activityId, plan.activity_id),
         eq(activities.indoorOutdoor, "indoor"),
+        isNull(activities.eventEndsAt), // an event is on its own day: never a rainy-day replacement
         userVisible(),
       ),
     )

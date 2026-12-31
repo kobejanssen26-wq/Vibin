@@ -17,6 +17,7 @@ import { dedupeHash } from "./dedupe";
 import { normalizeEvent } from "./normalize";
 import { adapterFor } from "./sources";
 import { SourceNotConfigured, type NormalizedEvent, type SourceRunResult } from "./types";
+import { runPagedSource } from "./bulk";
 
 /** Fields an automatic run is allowed to write (everything except identity + admin state). */
 const SYNCABLE = [
@@ -50,7 +51,9 @@ export async function runSource(
   db: DB,
   env: Env,
   source: EventSourceRow,
-): Promise<SourceRunResult> {
+): Promise<SourceRunResult & { more?: boolean }> {
+  const adapter = adapterFor(source.kind);
+  if (adapter.fetchPage) return runPagedSource(db, env, source, adapter);
   const res: SourceRunResult = {
     ok: true,
     added: 0,
@@ -62,7 +65,7 @@ export async function runSource(
 
   let raw;
   try {
-    raw = await adapterFor(source.kind).fetchRaw(env, source);
+    raw = await adapter.fetchRaw(env, source);
   } catch (e) {
     if (e instanceof SourceNotConfigured) {
       return { ...res, ok: false, message: e.message };

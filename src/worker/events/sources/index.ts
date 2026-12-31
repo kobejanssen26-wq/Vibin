@@ -21,6 +21,8 @@ import {
   type RawEvent,
 } from "../types";
 import { icsAdapter } from "./ics";
+import { ticketmasterAdapter } from "./ticketmaster";
+import { uitdatabankAdapter } from "./uitdatabank";
 
 const manualAdapter: EventSourceAdapter = {
   kind: "manual",
@@ -101,6 +103,8 @@ const cityCalendarAdapter: EventSourceAdapter = {
 const ADAPTERS: Record<EventSourceRow["kind"], EventSourceAdapter> = {
   manual: manualAdapter,
   ics: icsAdapter,
+  uitdatabank: uitdatabankAdapter,
+  ticketmaster: ticketmasterAdapter,
   rss: rssAdapter,
   sports_api: sportsApiAdapter,
   ticket_feed: ticketFeedAdapter,

@@ -1,4 +1,5 @@
 import { DescriptionCredit } from "../components/DescriptionCredit";
+import { EventDates } from "../components/EventWhen";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, ApiRequestError } from "../lib/api";
@@ -142,6 +143,7 @@ export function PlanView() {
         </div>
 
         <div className="space-y-3 p-4">
+          <EventDates event={a.event} />
           {a.fullDescription && (
             <p className="text-sm leading-relaxed text-navy-500">{a.fullDescription}</p>
           )}

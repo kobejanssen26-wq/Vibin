@@ -1,5 +1,6 @@
 import { PhotoCredit } from "./PhotoCredit";
 import { DescriptionCredit } from "./DescriptionCredit";
+import { EventDates } from "./EventWhen";
 import { ActivityRating } from "./ActivityRating";
 import { useEffect, useState } from "react";
 import { Overlay } from "./Overlay";
@@ -163,6 +164,7 @@ export function ActivityExpanded({
             </div>
           )}
 
+          <EventDates event={a.event} />
           {a.fullDescription && (
             <p className="mt-3 text-sm leading-relaxed text-navy-600">
               {a.fullDescription}

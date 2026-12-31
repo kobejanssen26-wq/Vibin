@@ -450,10 +450,10 @@ const EN = {
   "report.placeholder": "Add any detail that helps (optional)",
   "report.send": "Send report",
 
-  // NearbyEvents.tsx
-  "nearby.title": "What's on nearby",
-  "nearby.live": "Live",
-  "nearby.disclaimer": "Event info comes from third-party sources and can change. Check the organiser before you go.",
+  // EventWhen.tsx
+  "event.live": "Live event",
+  "event.more": "+{n} more dates",
+  "event.only": "Only possible on these dates, no other day:",
 
   // NotFound.tsx
   "notFound.title": "Nothing here",
@@ -1385,10 +1385,10 @@ const NL: Partial<Record<Key, string>> = {
   "report.placeholder": "Voeg details toe die helpen (optioneel)",
   "report.send": "Melding versturen",
 
-  // NearbyEvents.tsx
-  "nearby.title": "In de buurt",
-  "nearby.live": "Live",
-  "nearby.disclaimer": "Info over evenementen komt van externe bronnen en kan wijzigen. Check bij de organisator voor je gaat.",
+  // EventWhen.tsx
+  "event.live": "Live event",
+  "event.more": "+{n} andere data",
+  "event.only": "Kan alleen op deze momenten, op geen andere dag:",
 
   // NotFound.tsx
   "notFound.title": "Hier is niets",
