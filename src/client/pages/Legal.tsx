@@ -66,7 +66,7 @@ export function Legal({ tab }: { tab: "privacy" | "terms" }) {
           </Link>
         ))}
       </nav>
-      <div className="mb-8 flex flex-wrap gap-1 text-sm font-semibold" role="group" aria-label="Language">
+      <div className="mb-8 flex flex-wrap gap-1 text-sm font-semibold" role="group" aria-label={{ en: "Language", nl: "Taal", fr: "Langue", de: "Sprache" }[view]}>
         {(Object.keys(LANGS) as LegalLang[]).map((l) => (
           <button
             key={l}

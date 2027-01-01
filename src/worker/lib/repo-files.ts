@@ -285,6 +285,20 @@ export interface RepoEntry {
   size: number;
 }
 
+/** Every file of one branch in a single call (the Git Trees API), without the sensitive ones. */
+export async function listTree(cfg: RepoConfig): Promise<{ files: { path: string; size: number }[]; truncated: boolean }> {
+  const res = await gh(cfg, `/repos/${cfg.repo}/git/trees/${encodeURIComponent(cfg.branch)}?recursive=1`);
+  if (!res.ok) throw await failure(res, "The list of files");
+  const j = (await res.json()) as { tree?: Array<Record<string, unknown>>; truncated?: boolean };
+  const files: { path: string; size: number }[] = [];
+  for (const raw of j.tree ?? []) {
+    const path = typeof raw.path === "string" ? raw.path : "";
+    if (raw.type !== "blob" || !path || isSensitivePath(path)) continue;
+    files.push({ path, size: Number(raw.size ?? 0) });
+  }
+  return { files, truncated: j.truncated === true };
+}
+
 export async function listDir(cfg: RepoConfig, dir: string): Promise<RepoEntry[]> {
   const url = `/repos/${cfg.repo}/contents${dir ? `/${encodePath(dir)}` : ""}?ref=${encodeURIComponent(cfg.branch)}`;
   const res = await gh(cfg, url);
@@ -304,9 +318,13 @@ export async function listDir(cfg: RepoConfig, dir: string): Promise<RepoEntry[]
   return out;
 }
 
+/** Pictures up to this size are handed to the browser as a preview. */
+export const MAX_PREVIEW_BYTES = 800_000;
+const PICTURES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", ico: "image/x-icon" };
+
 export type RepoFile =
   | { kind: "text"; sha: string; size: number; content: string }
-  | { kind: "binary"; sha: string; size: number }
+  | { kind: "binary"; sha: string; size: number; image?: { mime: string; data: string } }
   | { kind: "too_large"; sha: string; size: number };
 
 export async function readFile(cfg: RepoConfig, path: string): Promise<RepoFile> {
@@ -316,7 +334,11 @@ export async function readFile(cfg: RepoConfig, path: string): Promise<RepoFile>
   if (Array.isArray(j) || j.type !== "file") throw new AppError(400, "not_a_file", "That path is not a file.");
   const sha = String(j.sha ?? "");
   const size = Number(j.size ?? 0);
-  if (looksBinaryByName(path)) return { kind: "binary", sha, size };
+  if (looksBinaryByName(path)) {
+    const mime = PICTURES[path.slice(path.lastIndexOf(".") + 1).toLowerCase()];
+    if (mime && size <= MAX_PREVIEW_BYTES && typeof j.content === "string" && j.content) return { kind: "binary", sha, size, image: { mime, data: j.content.replace(/\s+/g, "") } };
+    return { kind: "binary", sha, size };
+  }
   if (size > MAX_EDIT_BYTES || typeof j.content !== "string" || (j.content === "" && size > 0)) {
     return { kind: "too_large", sha, size };
   }

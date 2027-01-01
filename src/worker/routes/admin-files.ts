@@ -245,6 +245,7 @@ app.get("/read", async (c) => {
     sha: file.sha,
     size: file.size,
     content: file.kind === "text" ? file.content : null,
+    image: file.kind === "binary" ? (file.image ?? null) : null,
     readLevel: info.readLevel,
     writeLevel: info.writeLevel,
     canEdit: file.kind === "text" && info.canChange,

@@ -90,6 +90,11 @@ jobs:
       - name: Whole-site security suite
         run: node tests/web-security.mjs
 
+      # Admin -> Developer (database overview, frontend & backend): the owner only, and no password, code or private message in any answer.
+      # Boots its own `wrangler dev` on :8961 against a throw-away D1 and a mock GitHub.
+      - name: Developer overview suite
+        run: node tests/developer.mjs
+
       # Reporting, removing content and suspending accounts (EU Digital Services Act art. 16 and 17). Boots its own `wrangler dev` on :8906.
       - name: Reporting and moderation suite
         run: node tests/moderation.mjs

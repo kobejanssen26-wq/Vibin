@@ -26,6 +26,14 @@ const COPY = {
     done: "Gedaan. Je krijgt deze mails niet meer.",
     bad: "Deze link werkt niet.",
   },
+  fr: {
+    title: "Ne plus recevoir ces e-mails ?",
+    text: "Choisissez ce que vous ne voulez plus recevoir par e-mail. Vous pourrez le réactiver dans l'appli.",
+    one: "Plus d'e-mails de ce type",
+    all: "Aucun e-mail de notification",
+    done: "C'est fait. Vous ne recevrez plus ces e-mails.",
+    bad: "Ce lien ne fonctionne pas.",
+  },
   en: {
     title: "Stop these e-mails?",
     text: "Choose what you no longer want by e-mail. You can switch it back on in the app.",
@@ -44,7 +52,7 @@ async function handle(c: Context<Ctx>, commit: boolean): Promise<Response> {
   const db = createDb(c.env);
   const user = tag === "nm" && userId ? await db.query.users.findFirst({ where: eq(users.id, userId), columns: { lang: true } }) : undefined;
   const lang = normLang(user?.lang ?? c.req.query("lang"));
-  const t = COPY[lang === "nl" ? "nl" : "en"];
+  const t = COPY[lang === "nl" || lang === "fr" ? lang : "en"];
   const page = (body: string, status = 200) =>
     c.html(shell(lang, t.title, body), status as 200, { "cache-control": "no-store", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff" });
   if (!user || !userId || !MESSAGE_KINDS.includes(kind as never)) return page(`<h1>${t.bad}</h1>`, 400);

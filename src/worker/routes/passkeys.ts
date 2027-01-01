@@ -22,7 +22,7 @@ import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
 import type { DB } from "../db/client";
 import { passkeys, profiles, users } from "../db/schema";
-import { authBody, confirmOwner, mailLang, signIn } from "../lib/accounts";
+import { authBody, confirmOwner, requestMailLang, signIn } from "../lib/accounts";
 import { putChallenge, takeChallenge } from "../lib/challenges";
 import { passkeyAddedMail, sendEmail } from "../lib/email";
 import { badRequest, notFound, unauthorized } from "../lib/errors";
@@ -188,7 +188,7 @@ myPasskeyRoutes.post("/", async (c) => {
     })
     .onConflictDoNothing();
   const user = await db.query.users.findFirst({ where: eq(users.id, userId), columns: { email: true, lang: true } });
-  if (user) await sendEmail(c.env, { to: user.email, ...passkeyAddedMail(label, mailLang(c, user.lang)) });
+  if (user) await sendEmail(c.env, { to: user.email, ...passkeyAddedMail(label, requestMailLang(c, user.lang)) });
   return c.json({ passkeys: await listFor(db, userId) }, 201);
 });
 

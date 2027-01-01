@@ -10,7 +10,7 @@ import {
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
 import { emailTokens, passkeys, users } from "../db/schema";
-import { NO_PASSWORD, authBody, claimByOwnership, createAccount, mailLang, signIn, startSession } from "../lib/accounts";
+import { NO_PASSWORD, authBody, claimByOwnership, createAccount, requestMailLang, signIn, startSession } from "../lib/accounts";
 import { captchaSiteKey, requireCaptcha } from "../lib/captcha";
 import { newLoginCode, putChallenge, takeChallenge, tryCode } from "../lib/challenges";
 import { hashPassword, sha256Hex, verifyPassword } from "../lib/password";
@@ -22,13 +22,7 @@ import { newId, newSessionId } from "../lib/id";
 import { track } from "../lib/analytics";
 import { loadMe } from "../lib/me";
 import { googleEnabled } from "./auth-google";
-import {
-  loginCodeMail,
-  passwordChangedBody,
-  resetEmailBody,
-  sendEmail,
-  verifyEmailBody,
-} from "../lib/email";
+import { accountMail, loginCodeMail, mailLang, sendEmail } from "../lib/email";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -88,11 +82,7 @@ app.post("/signup", async (c) => {
     expiresAt: now + 24 * HOUR,
     createdAt: now,
   });
-  await sendEmail(c.env, {
-    to: body.email,
-    subject: "Confirm your VIBIN account",
-    text: verifyEmailBody(`${c.env.APP_URL}/verify-email?token=${token}`),
-  });
+  await sendEmail(c.env, { to: body.email, ...accountMail("verify", mailLang(c.req.header("x-vibin-lang")), `${c.env.APP_URL}/verify-email?token=${token}`) });
 
   const session = await startSession(c, userId);
   track(c, "user_registered", { userId, dedupeKey: `user_registered:${userId}` });
@@ -204,11 +194,7 @@ app.post("/request-reset", async (c) => {
       expiresAt: now + HOUR,
       createdAt: now,
     });
-    await sendEmail(c.env, {
-      to: user.email,
-      subject: "Reset your VIBIN password",
-      text: resetEmailBody(`${c.env.APP_URL}/reset-password?token=${token}`),
-    });
+    await sendEmail(c.env, { to: user.email, ...accountMail("reset", mailLang(c.req.header("x-vibin-lang")), `${c.env.APP_URL}/reset-password?token=${token}`) });
   }
   // Never reveal whether the email exists.
   return c.json({ ok: true });
@@ -244,11 +230,7 @@ app.post("/reset", async (c) => {
   clearSessionCookie(c);
   const owner = await db.query.users.findFirst({ where: eq(users.id, tok.userId), columns: { email: true } });
   if (owner) {
-    await sendEmail(c.env, {
-      to: owner.email,
-      subject: "Your VIBIN password was changed",
-      text: passwordChangedBody(),
-    });
+    await sendEmail(c.env, { to: owner.email, ...accountMail("passwordChanged", mailLang(c.req.header("x-vibin-lang"))) });
   }
   return c.json({ ok: true });
 });
@@ -265,7 +247,7 @@ app.post("/code/request", async (c) => {
   await rateLimit(c.env, "code-req-email-day", body.email, 10, 24 * HOUR);
   const code = newLoginCode();
   await putChallenge(createDb(c.env), "code", body.email, { secretHash: await sha256Hex(`${body.email}:${code}`) }, 10 * 60);
-  await sendEmail(c.env, { to: body.email, ...loginCodeMail(code, mailLang(c)) });
+  await sendEmail(c.env, { to: body.email, ...loginCodeMail(code, requestMailLang(c)) });
   return c.json({ ok: true });
 });
 

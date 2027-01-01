@@ -65,7 +65,7 @@ export function SignInChoices({ from, passkey = false, onSignedIn }: { from: str
       {google && (
         <p className="text-center text-xs text-navy-400">
           {t("auth.byContinuing")}{" "}
-          <Link to="/terms" className="underline">{t("auth.signup.termsLink")}</Link>. {t("auth.signup.readPrivacy")}{" "}
+          <Link to="/terms" className="underline">{t("auth.signup.termsLink")}</Link>. {t("auth.seePrivacy")}{" "}
           <Link to="/privacy" className="underline">{t("auth.signup.privacyLink")}</Link>.
         </p>
       )}

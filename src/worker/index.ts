@@ -59,6 +59,8 @@ import adminQualityRoutes from "./routes/admin-quality";
 import adminSwipeRoutes from "./routes/admin-swipe";
 import adminTeamRoutes from "./routes/admin-team";
 import adminSysinfoRoutes from "./routes/admin-sysinfo";
+import adminDeveloperRoutes from "./routes/admin-developer";
+import { registerRoutes } from "./lib/route-map";
 import adminStorageRoutes from "./routes/admin-storage";
 import adminDatabaseRoutes from "./routes/admin-database";
 import adminPartnersRoutes from "./routes/admin-partners";
@@ -309,6 +311,7 @@ commandCenter.route("/", adminReviewRoutes); // "How was it?": answers, hide a s
 commandCenter.route("/", adminGuestRoutes); // guests + where people come from: numbers and CSV export (owner only)
 commandCenter.route("/signups", adminSignupsRoutes); // sign-ups from the landing page: people on the list + companies that wrote in (owner only)
 commandCenter.route("/database", adminDatabaseRoutes); // Databasebeheer: browse, edit allowed columns, Excel export/import with undo (owner only: unlisted path)
+commandCenter.route("/developer", adminDeveloperRoutes); // Developer overview: whole database (read-only), files and routes (owner only: unlisted path)
 commandCenter.route("/storage", adminStorageRoutes); // VIBIN File Manager: private documents per area / company (storage.read)
 commandCenter.route("/team", adminTeamRoutes); // developers: invite, permissions, remove (team.manage)
 commandCenter.route("/team-log", adminTeamLogRoutes); // what is my team doing: the audit trail per person + "put this back" (owner only: not in the permission map)
@@ -503,6 +506,41 @@ app.all("*", async (c) => {
   const asset = await c.env.ASSETS.fetch(c.req.raw);
   return new Response(asset.body, asset);
 });
+
+/* ---- For Admin → Developer: which file serves which route ---- *
+ * Only used to show it; a module missing here still shows up, without a file name. */
+const moduleRoutes = (access: "public" | "signed-in" | "admin", modules: Record<string, { routes: { method: string; path: string; handler: unknown }[] }>) =>
+  Object.entries(modules).map(([name, m]) => ({ file: `src/worker/routes/${name}.ts`, app: m, access }));
+registerRoutes(
+  app,
+  [
+    ...moduleRoutes("public", {
+      auth: authRoutes, "auth-google": googleRoutes, media: mediaRoutes, go: goRoutes, contact: contactRoutes, waitlist: waitlistRoutes, venue: venueRoutes, "admin-auth": adminAuthRoutes,
+      "signup-answers": signupAnswersRoutes, "notify-optout": notifyOptoutRoutes, "signup-optout": signupOptoutRoutes, "outreach-public": outreachPublicRoutes,
+    }),
+    ...moduleRoutes("signed-in", {
+      reviews: reviewRoutes, invites: inviteRoutes, me: meRoutes, groups: groupRoutes, votes: voteRoutes, dates: dateRoutes, messages: messageRoutes, plans: planRoutes,
+      "plan-extras": planExtraRoutes, points: pointsRoutes, deals: dealRoutes, activities: activityRoutes, reports: reportRoutes, events: eventRoutes,
+      "live-events": liveEventRoutes, geo: geoRoutes, categories: categoryRoutes, support: supportRoutes,
+    }),
+    // two routers live in passkeys.ts and in guest.ts: the public one and the signed-in one
+    { file: "src/worker/routes/passkeys.ts", app: publicPasskeyRoutes, access: "public" },
+    { file: "src/worker/routes/passkeys.ts", app: myPasskeyRoutes, access: "signed-in" },
+    { file: "src/worker/routes/guest.ts", app: publicGuestRoutes, access: "public" },
+    { file: "src/worker/routes/guest.ts", app: guestRoutes, access: "signed-in" },
+    ...moduleRoutes("admin", {
+      "admin-cc": adminCcRoutes, admin: adminRoutes, "admin-import": adminImportRoutes, "admin-events": adminEventRoutes, "admin-support": adminSupportRoutes,
+      "admin-vault": adminVaultRoutes, "admin-quality": adminQualityRoutes, "admin-swipe": adminSwipeRoutes, "admin-outreach": adminOutreachRoutes,
+      "admin-outreach-mail": adminOutreachMailRoutes, "admin-sysinfo": adminSysinfoRoutes, "admin-developer": adminDeveloperRoutes, "admin-backups": adminBackupsRoutes,
+      "admin-finance": adminFinanceRoutes, "admin-contracts": adminContractsRoutes, "admin-partners": adminPartnersRoutes, "admin-deals": adminDealsRoutes,
+      "admin-reviews": adminReviewRoutes, "admin-guests": adminGuestRoutes, "admin-signups": adminSignupsRoutes, "admin-database": adminDatabaseRoutes,
+      "admin-storage": adminStorageRoutes, "admin-team": adminTeamRoutes, "admin-team-log": adminTeamLogRoutes, "admin-files": adminFilesRoutes,
+    }),
+    { file: "src/worker/routes/admin-milestones.ts", app: milestoneRoutes, access: "admin" },
+    { file: "src/worker/routes/admin-milestones.ts", app: milestoneRuleRoutes, access: "admin" },
+  ],
+  ["/api/health", "/api/status", "/api/access", "/.well-known/apple-app-site-association", "/.well-known/assetlinks.json"],
+);
 
 export default {
   fetch: app.fetch,

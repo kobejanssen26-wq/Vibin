@@ -10,7 +10,7 @@ import type { DB } from "../db/client";
 import { groupMembers, guestTokens, notificationPrefs, passkeys, profiles, userIdentities, users } from "../db/schema";
 import { track } from "./analytics";
 import { setCsrfCookie, setSessionCookie } from "./cookies";
-import { passwordOffMail, sendEmail, confirmCodeMail } from "./email";
+import { passwordOffMail, sendEmail, confirmCodeMail, mailLang, type MailLang } from "./email";
 import { badRequest } from "./errors";
 import { mergeGuest } from "./guests";
 import { newId } from "./id";
@@ -29,7 +29,7 @@ const nowS = () => Math.floor(Date.now() / 1000);
 const viaOf = (c: Ctx): "app" | "web" => (c.req.header(CLIENT_HEADER) === CLIENT_MOBILE ? "app" : "web");
 
 /** The language for a mail: what the page is in, else what they used last, else English. */
-export const mailLang = (c: Ctx, stored?: string | null): "nl" | "en" => ((c.req.header("x-vibin-lang") ?? stored) === "nl" ? "nl" : "en");
+export const requestMailLang = (c: Ctx, stored?: string | null): MailLang => mailLang(c.req.header("x-vibin-lang") ?? stored);
 
 const DEFAULT_PREFS = JSON.stringify({ invites: true, joins: true, activityMatch: true, dateVoting: true, dateMatch: true, upcoming: true, messages: true });
 
@@ -146,7 +146,7 @@ export async function claimByOwnership(
   await db.delete(passkeys).where(eq(passkeys.userId, user.id));
   await db.delete(userIdentities).where(eq(userIdentities.userId, user.id));
   await destroyAllSessions(c.env, user.id);
-  await sendEmail(c.env, { to: user.email, ...passwordOffMail(mailLang(c, user.lang)) });
+  await sendEmail(c.env, { to: user.email, ...passwordOffMail(requestMailLang(c, user.lang)) });
 }
 
 const CODE_TTL = 10 * 60;
@@ -157,7 +157,7 @@ export async function sendConfirmCode(c: Ctx, db: DB, user: { id: string; email:
   await rateLimit(c.env, "confirm-code-day", user.id, 15, 86400);
   const code = newLoginCode();
   await putChallenge(db, "confirm", user.id, { secretHash: await sha256Hex(`${user.id}:${code}`) }, CODE_TTL);
-  await sendEmail(c.env, { to: user.email, ...confirmCodeMail(code, mailLang(c, user.lang)) });
+  await sendEmail(c.env, { to: user.email, ...confirmCodeMail(code, requestMailLang(c, user.lang)) });
 }
 
 /**

@@ -86,6 +86,14 @@ export function createMockGitHub() {
       return send(200, { full_name: "acme/vibin", default_branch: defaultBranch });
     }
 
+    // ---- the whole tree of a branch (Git Trees API, recursive)
+    const t = p.match(/^\/repos\/acme\/vibin\/git\/trees\/(.+)$/);
+    if (t && req.method === "GET") {
+      const files = branches.get(t[1]);
+      if (!files) return send(404, { message: "Not Found" });
+      return send(200, { sha: heads.get(t[1]), truncated: false, tree: [...files].map(([path, f]) => ({ path, type: "blob", size: f.content.length, sha: f.sha })) });
+    }
+
     // ---- refs: read a branch head
     let m = p.match(/^\/repos\/acme\/vibin\/git\/ref\/heads\/(.+)$/);
     if (m && req.method === "GET") {

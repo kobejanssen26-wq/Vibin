@@ -99,6 +99,10 @@ export const TABLE_NOTES: Record<string, string> = {
   // Back-ups
   backup_snapshots: "Elke back-up die VIBIN van zichzelf maakt: wanneer, welke soort, gelukt of niet (Admin → Back-ups)",
   backup_parts: "De versleutelde inhoud van die back-ups, in stukken (zonder de sleutel onleesbaar)",
+  audit_undo: "Welke acties uit het logboek door de eigenaar zijn teruggedraaid",
+  catalogue_cleanup_backup: "Kopie van activiteiten van vóór een grote opruiming van de catalogus, zodat die terug te zetten is",
+  milestones: "Mijlpalen die VIBIN bereikt heeft (bv. 100 gebruikers)",
+  milestone_seen: "Welke teamleden een mijlpaal al gezien hebben",
   // Bedrijven & Partners, contracten, financiën
   partner_companies: "Bedrijven waar VIBIN mee werkt: profiel, ondernemingsnummer, status (Admin → Bedrijven & Partners)",
   partner_contacts: "Contactpersonen van die bedrijven",

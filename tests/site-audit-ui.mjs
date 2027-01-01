@@ -9,6 +9,7 @@
  *
  *   node tests/site-audit-ui.mjs                 (needs `npm run build` first; boots its own local copy with the real activity catalogue)
  *   AUDIT_QUICK=1 node tests/site-audit-ui.mjs   (English only, phone and laptop: about a third of the time)
+ *   AUDIT_LANGS=fr node tests/site-audit-ui.mjs  (only some languages; AUDIT_SHOTS=1 also keeps a screenshot of every screen)
  *
  * axe-core is not a dependency of the project: it is installed in a temporary folder when it is missing (needs the npm registry), or point AXE to a copy.
  * The result is printed as a table and written to $AUDIT_OUT (default: the temp folder) as audit.json, with a screenshot of every screen that has findings.
@@ -105,7 +106,8 @@ function seedCatalogue() {
 }
 
 /* ------------------------------------- what to look at ------------------------------------- */
-const LANGS = QUICK ? ["en"] : ["en", "nl", "fr"];
+const LANGS = (process.env.AUDIT_LANGS ?? (QUICK ? "en" : "en,nl,fr")).split(",").map((l) => l.trim()).filter(Boolean);
+const SHOTS = process.env.AUDIT_SHOTS === "1"; // a screenshot of every screen, not only of those with findings
 const SIZES = QUICK
   ? [["phone", 390, 844, true], ["laptop", 1366, 768, false]]
   : [["phone", 390, 844, true], ["tablet", 768, 1024, true], ["laptop", 1366, 768, false]];
@@ -243,7 +245,7 @@ async function main() {
             }, AXE_TAGS);
             const bad = issues.length || res.length;
             findings.push({ where, url, issues, axe: res });
-            if (bad) await page.screenshot({ path: path.join(OUT, `${where.replace(/[^\w]+/g, "_")}.png`), fullPage: false }).catch(() => {});
+            if (bad || SHOTS) await page.screenshot({ path: path.join(OUT, `${where.replace(/[^\w]+/g, "_")}.png`), fullPage: false }).catch(() => {});
             process.stdout.write(bad ? "x" : ".");
           } catch (e) {
             findings.push({ where, url, issues: [`could not check: ${String(e.message).slice(0, 160)}`], axe: [] });

@@ -31,11 +31,19 @@ const PAGES = [
   "/admin/providers", "/admin/partners", "/admin/contracts", "/admin/finance", "/admin/storage", "/admin/files", "/admin/documents", "/admin/file-access",
   "/admin/support", "/admin/reports", "/admin/users", "/admin/groups", "/admin/guests", "/admin/reviews", "/admin/team", "/admin/team-activity",
   "/admin/deals", "/admin/outreach", "/admin/dashboard", "/admin/analytics", "/admin/funnel", "/admin/errors", "/admin/flags", "/admin/settings",
-  "/admin/backups", "/admin/database", "/admin/system", "/admin/system-info", "/admin/audit", "/admin/vault",
+  "/admin/backups", "/admin/database", "/admin/system", "/admin/system-info", "/admin/audit", "/admin/vault", "/admin/developer/database", "/admin/developer/code",
 ];
 
 /** Pages that only show their texts after a click (a tab, a panel). Each step runs after the page has loaded, in whichever language is on. */
 const STEPS = {
+  "/admin/developer/database": async (page) => {
+    await page.getByRole("tab", { name: /^(Data|Gegevens)$/ }).click();
+    await page.getByText(/Newest first|Nieuwste eerst/).waitFor();
+  },
+  "/admin/developer/code": async (page) => {
+    await page.getByRole("tab", { name: /^(Folders|Mappen)$/ }).click();
+    await page.getByText(/Every change to the database|Elke wijziging aan de database/).waitFor();
+  },
   "/admin/outreach": async (page) => {
     await page.getByRole("button", { name: /^(Settings|Instellingen)$/ }).click();
     await page.getByText(/Language of the mail|Taal van de mail/).waitFor();

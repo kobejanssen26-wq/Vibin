@@ -111,6 +111,15 @@ try {
   ok("fits on a phone", (await a.page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
   await shot(a.page, "login");
 
+  const fr = await open("fr", { width: 360, height: 740 });
+  await fr.page.goto(`${SITE}/login`);
+  await fr.page.getByRole("link", { name: "Continuer avec Google" }).waitFor();
+  await fr.page.getByRole("button", { name: "Plutôt un code par e-mail" }).click();
+  await fr.page.getByRole("button", { name: "Envoyez-moi un code" }).waitFor();
+  ok("speaks French and still fits a small phone", (await fr.page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+  await shot(fr.page, "login-fr");
+  await fr.ctx.close();
+
   console.log("\nsigning up with a password");
   const email = `ui-${uniq()}@test.local`;
   await a.page.goto(`${SITE}/signup`);
