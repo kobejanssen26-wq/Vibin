@@ -12,7 +12,8 @@
     "@shared/constants": "./src/shared/constants.ts",
     "@shared/types": "./src/shared/types.ts",
     "@shared/company": "./src/shared/company.ts",
-    "@shared/rewards": "./src/shared/rewards.ts"
+    "@shared/rewards": "./src/shared/rewards.ts",
+    "@shared/money": "./src/shared/money.ts"
   },
   // Sync live-event sources + roll event statuses (upcoming -> live -> completed)
   // every 30 min. A no-op until an event source is enabled in the Command Center.

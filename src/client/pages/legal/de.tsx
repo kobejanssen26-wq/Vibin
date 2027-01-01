@@ -37,6 +37,7 @@ export function PrivacyDe() {
           ["Gast (Einladungslink ohne Konto): Vorname, Swipes, Terminabstimmungen und, falls du sie angibst, deine E-Mail-Adresse (nur, um dir deinen Link zu senden)", "Ohne Konto in einer Gruppe mitmachen und später zurückkommen", "Vertrag"],
           ["Gruppen, Einstellungen, Swipes, Abstimmungen, Termine, Pläne, Chatnachrichten", "Den Dienst erbringen", "Vertrag"],
           ["In einer Gruppe, in der jede Person selbst wählt: dein Startort (Gemeinde oder Postleitzahl), deine Entfernung und dein Budget. Die anderen Mitglieder sehen sie und wie weit jede Aktivität für dich ist", "Nur zeigen, was für alle passt", "Vertrag"],
+          ["Kostenteilung in einer Gruppe: was bezahlt wurde, von wem und für wen, und was als zurückgezahlt vermerkt wurde; wenn du eine hinzufügst, deine IBAN und den Namen auf deinem Konto (verschlüsselt gespeichert), nur sichtbar für Mitglieder, die dir Geld schulden", "Kosten teilen. VIBIN bewegt kein Geld: Zahlungen gehen von Bank zu Bank", "Vertrag"],
           ["Benachrichtigungen, E-Mails zu deinen Gruppen (und welche wann verschickt wurden) und die Push-Adresse deines Browsers oder Geräts", "Dich auf dem Laufenden halten: ein Match, fast ein Match, eine Frist, ein Plan, „Wie war es?“", "Vertrag; Einwilligung für Push"],
           ["„Wie war es?“ nach einem Plan: ob du dort warst, ein Daumen, einige Stichworte und, wenn du möchtest, ein Satz", "Deiner Gruppe, anderen nur als Zahl, zeigen, wie eine Aktivität war", "Vertrag und berechtigtes Interesse (6.1.b/f)"],
           ["Deals, Punkte und Pläne: Punkte, genutzte Codes, „wir waren dort“, wer bucht, fährt und mitfährt", "Prämien, Angebote und die Organisation des Ausflugs", "Vertrag (6.1.b)"],
@@ -77,7 +78,7 @@ export function PrivacyDe() {
 
       <H>6. Wie lange speichern wir Daten?</H>
       <UL>
-        <li>Konto und Profil: bis du dein Konto löschst, dann sofort entfernt. Deine Chatnachrichten bleiben anonym stehen, damit die Gruppe lesbar bleibt.</li>
+        <li>Konto und Profil: bis du dein Konto löschst, dann sofort entfernt. Deine Chatnachrichten und geteilten Kosten bleiben anonym stehen, damit die Gruppe lesbar bleibt.</li>
         <li>Gäste: Name, E-Mail-Adresse und der Satz, den du nach einer Aktivität geschrieben hast, werden 30 Tage nach deinem letzten Besuch gelöscht, oder sofort, wenn du im Menü „Delete my data“ wählst. Deine Stimmen und Daumen bleiben ohne diese Angaben erhalten, damit das Gruppenergebnis stimmt.</li>
         <li>Warteliste: bis VIBIN geöffnet ist und wir dir Bescheid gegeben haben, oder bis du die Löschung verlangst. Nach dem Abmelden behalten wir nur deine Adresse mit dem Vermerk „nicht mailen“.</li>
         <li>Nutzungsstatistiken: höchstens 25 Monate. Fehlerberichte und das Protokoll verschickter E-Mails und Benachrichtigungen: höchstens 12 Monate.</li>
@@ -167,6 +168,11 @@ export function TermsDe() {
         Reihenfolge. Ein Code funktioniert einmal, für die Gruppe oder Person, für die er erstellt wurde. Punkte haben keinen Geldwert, können nicht
         ausgezahlt oder weitergegeben werden und können entfernt werden, wenn sie durch Missbrauch erlangt wurden. Prämien gibt es, solange der Vorrat
         reicht. Angebote und Prämien betreffen nie Alkohol, Tabak oder Glücksspiel.
+      </P>
+
+      <P>
+        <strong>Kosten teilen.</strong> VIBIN führt nur die Liste, wer was bezahlt hat. Das Geld geht direkt von der Bank eines Mitglieds zur Bank eines anderen:
+        VIBIN ist kein Zahlungsdienst, verwahrt kein Geld und ist an diesen Zahlungen nicht beteiligt. Prüfe Name, IBAN und Betrag in deiner Banking-App, bevor du bestätigst.
       </P>
 
       <H>3. Dein Konto</H>

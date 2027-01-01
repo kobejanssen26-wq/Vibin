@@ -82,6 +82,10 @@ export const TABLE_NOTES: Record<string, string> = {
   // support and moderation
   reports: "Meldingen van gebruikers over een activiteit of persoon",
   user_blocks: "Wie wie geblokkeerd heeft in de groepschat (privé: de geblokkeerde weet het niet). Zonder namen of berichten, alleen de twee id's en de datum",
+  group_expenses: "Kosten delen: wie wat voor de groep betaalde (bedragen in centen)",
+  group_expense_shares: "Kosten delen: het deel van elke persoon in zo'n betaling",
+  group_payments: "Kosten delen: wat iemand als terugbetaald aanduidde (het geld zelf gaat van bank tot bank)",
+  payout_accounts: "Waarop iemand terugbetaald wil worden: naam en IBAN (versleuteld, niet zichtbaar in de admin)",
   support_tickets: "Helpdesk-vragen",
   support_messages: "Berichten binnen een helpdesk-vraag",
   // admin, security and system

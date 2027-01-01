@@ -35,6 +35,8 @@ import { Contact } from "./pages/Contact";
 const AdminApp = lazy(() =>
   import("./admin/AdminApp").then((m) => ({ default: m.AdminApp })),
 );
+// splitting costs brings a QR code library along: only loaded by who opens it
+const Costs = lazy(() => import("./pages/Costs").then((m) => ({ default: m.Costs })));
 import { NotFound } from "./pages/NotFound";
 
 function Protected({ children, account }: { children: JSX.Element; account?: boolean }) {
@@ -197,6 +199,7 @@ export function App({ onReady }: { onReady?: () => void }) {
       <Route path="/groups/:id/swipe" element={<Protected><Swipe /></Protected>} />
       <Route path="/groups/:id/date" element={<Protected><DateMatch /></Protected>} />
       <Route path="/groups/:id/plan" element={<Protected><PlanView /></Protected>} />
+      <Route path="/groups/:id/costs" element={<Protected><Suspense fallback={<LoadingScreen />}><Costs /></Suspense></Protected>} />
       <Route path="/plans/:planId" element={<Protected><PlanView /></Protected>} />
       <Route path="/settings" element={<Protected account><Profile /></Protected>} />
       <Route path="/points" element={<Protected account><Points /></Protected>} />

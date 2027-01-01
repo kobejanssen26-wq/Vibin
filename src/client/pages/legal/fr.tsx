@@ -37,6 +37,7 @@ export function PrivacyFr() {
           ["Invité (lien d'invitation sans compte) : prénom, swipes, votes pour les dates et, si vous la donnez, votre adresse e-mail (uniquement pour vous envoyer votre lien)", "Participer à un groupe sans compte et y revenir", "Contrat"],
           ["Groupes, réglages, swipes, votes, dates, plans, messages du chat", "Fournir le service", "Contrat"],
           ["Dans un groupe où chacun choisit pour soi : votre point de départ (commune ou code postal), votre distance et votre budget. Les autres membres les voient, ainsi que la distance de chaque activité pour vous", "Ne montrer que ce qui convient à tous", "Contrat"],
+          ["Partage des frais dans un groupe : ce qui a été payé, par qui et pour qui, et ce qui a été noté comme remboursé ; si vous l'ajoutez, votre IBAN et le nom sur votre compte (conservés chiffrés), visibles uniquement par les membres qui vous doivent de l'argent", "Partager les frais. VIBIN ne déplace pas d'argent : les paiements vont de banque à banque", "Contrat"],
           ["Notifications, e-mails sur vos groupes (et lesquels ont été envoyés quand) et l'adresse push de votre navigateur ou appareil", "Vous tenir informé : un match, presque un match, une échéance, un plan, « Alors, c'était comment ? »", "Contrat ; consentement pour le push"],
           ["« Alors, c'était comment ? » après un plan : si vous y êtes allé, un pouce, quelques étiquettes et, si vous voulez, une phrase", "Montrer à votre groupe, et aux autres uniquement sous forme de chiffres, comment était une activité", "Contrat et intérêt légitime (6.1.b/f)"],
           ["Deals, points et plans : points, codes utilisés, « nous y sommes allés », qui réserve, conduit et se fait conduire", "Récompenses, offres et organisation de la sortie", "Contrat (6.1.b)"],
@@ -78,7 +79,7 @@ export function PrivacyFr() {
 
       <H>6. Combien de temps conservons-nous les données ?</H>
       <UL>
-        <li>Compte et profil : jusqu'à la suppression de votre compte, puis supprimés immédiatement. Vos messages restent de façon anonyme pour que le groupe reste lisible.</li>
+        <li>Compte et profil : jusqu'à la suppression de votre compte, puis supprimés immédiatement. Vos messages et les frais partagés restent de façon anonyme pour que le groupe reste lisible.</li>
         <li>Invités : votre nom, votre adresse e-mail et la phrase que vous avez écrite après une activité sont effacés 30 jours après votre dernière visite, ou immédiatement si vous choisissez « Delete my data » dans le menu. Vos votes et vos pouces restent sans ces données pour que le résultat du groupe reste correct.</li>
         <li>Liste d'attente : jusqu'à l'ouverture de VIBIN et notre annonce, ou jusqu'à votre demande de suppression. Après désinscription, nous ne gardons que votre adresse avec la mention « ne pas envoyer d'e-mail ».</li>
         <li>Statistiques d'utilisation : 25 mois au maximum. Rapports d'erreur et journal des e-mails et notifications envoyés : 12 mois au maximum.</li>
@@ -168,6 +169,11 @@ export function TermsFr() {
         fonctionne une fois, pour le groupe ou la personne pour qui il a été créé. Les points n'ont aucune valeur monétaire, ne peuvent être ni versés ni
         transmis, et peuvent être retirés s'ils ont été obtenus par abus. Les récompenses sont disponibles dans la limite des stocks. Les offres et
         récompenses ne concernent jamais l'alcool, le tabac ou les jeux d'argent.
+      </P>
+
+      <P>
+        <strong>Partage des frais.</strong> VIBIN tient seulement la liste de qui a payé quoi. L’argent va directement de la banque d’un membre à celle d’un
+        autre : VIBIN n’est pas un service de paiement, ne détient aucun argent et n’est pas partie à ces paiements. Vérifiez le nom, l’IBAN et le montant dans votre appli bancaire avant de confirmer.
       </P>
 
       <H>3. Votre compte</H>

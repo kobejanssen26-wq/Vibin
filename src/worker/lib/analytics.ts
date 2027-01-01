@@ -51,6 +51,8 @@ export type EventName =
   | "round_set"
   // "everyone chooses their own": a member set their own start place, distance or budget
   | "wishes_set"
+  | "expense_added"
+  | "payment_marked"
   | "deadline_passed"
   | "reminder_whatsapp"
   | "notifications_off"

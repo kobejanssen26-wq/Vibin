@@ -89,6 +89,10 @@ jobs:
       - name: Own wishes and profiles suite
         run: node tests/wishes.mjs
 
+      # Splitting costs: balances to the cent, who may see a bank account or remove something, guests, accounts that go away. Boots its own `wrangler dev` on :8981.
+      - name: Cost splitting suite
+        run: node tests/costs.mjs
+
       # Whole-site security: headers on every kind of response, JSON-only / size-capped requests, throttled sign-in
       # that can't lock the owner out, suspended accounts, one-time authenticator codes, audit of refused requests.
       # Boots its own staging-mode `wrangler dev` on :8806 (rate limits on, nothing is sent anywhere).

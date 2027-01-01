@@ -239,6 +239,14 @@ export function PlanView() {
         <button className="btn-outline" onClick={share}>
           <IconShare size={16} /> {t("plan.share")}
         </button>
+        {/* whoever paid the tickets can add them in one tap: name and price for everybody who comes are filled in */}
+        <Link
+          to={`/groups/${plan.groupId}/costs?add=1&title=${encodeURIComponent(a.title)}${a.priceCents ? `&cents=${a.priceCents * plan.members.length}` : ""}`}
+          className="btn-outline col-span-2"
+          data-plan-costs
+        >
+          {t("costs.planButton")}
+        </Link>
         <Link to={`/groups/${plan.groupId}?tab=chat`} className="btn-dark col-span-2">
           <IconChat size={16} /> {t("plan.openChat")}
         </Link>

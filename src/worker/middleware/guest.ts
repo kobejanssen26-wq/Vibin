@@ -26,6 +26,12 @@ const ALLOWED: [string, RegExp][] = (
     ["GET", `/groups/${ID}/distances/${ID}`],
     // the profiles of the group's members
     ["GET", `/groups/${ID}/members/${ID}`],
+    // splitting costs: add what they paid, note what was paid back, and say where they want to be paid
+    ["(GET|POST)", `/groups/${ID}/expenses`],
+    ["DELETE", `/groups/${ID}/expenses/${ID}`],
+    ["POST", `/groups/${ID}/payments`],
+    ["DELETE", `/groups/${ID}/payments/${ID}`],
+    ["(GET|PUT|DELETE)", `/me/payout`],
     ["GET", `/geo/resolve`],
     ["GET", `/plans/${ID}`],
     ["GET", `/plans/${ID}/calendar\\.ics`],

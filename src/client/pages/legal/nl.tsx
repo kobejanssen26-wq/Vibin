@@ -37,6 +37,7 @@ export function PrivacyNl() {
           ["Gast (uitnodigingslink zonder account): voornaam, swipes, stemmen op datums en, als je dat opgeeft, je e-mailadres (alleen om je je link te sturen)", "Meedoen in een groep zonder account en later terugkomen", "Overeenkomst"],
           ["Groepen, instellingen, swipes, stemmen, datums, plannen, chatberichten", "De dienst leveren", "Overeenkomst"],
           ["In een groep waar iedereen zelf kiest: je vertrekplek (gemeente of postcode), je afstand en budget. De andere leden zien die, en hoe ver elke activiteit voor jou is", "Alleen tonen wat voor iedereen kan", "Overeenkomst"],
+          ["Kosten delen in een groep: wat er betaald is, door wie en voor wie, en wat als terugbetaald is aangeduid; als je er een invult, je IBAN en de naam op je rekening (versleuteld bewaard), alleen zichtbaar voor leden die jou geld schuldig zijn", "Kosten verdelen. VIBIN verplaatst geen geld: betalingen gaan van bank tot bank", "Overeenkomst"],
           ["Meldingen, mails over je groepen (en welke wanneer verstuurd zijn) en het pushadres van je browser of toestel", "Je op de hoogte houden: een match, bijna een match, een deadline, een plan, “Hoe was het?”", "Overeenkomst; toestemming voor pushberichten"],
           ["“Hoe was het?” na een plan: of je geweest bent, een duim, enkele labels en, als je wilt, één zin", "Je groep, en anderen enkel als telling, tonen hoe een activiteit was", "Overeenkomst en gerechtvaardigd belang (6.1.b/f)"],
           ["Deals, punten en plannen: punten, codes die je nam, “we zijn geweest”, wie reserveert, rijdt en meerijdt", "Beloningen, deals en de uitstap regelen", "Overeenkomst (6.1.b)"],
@@ -80,7 +81,7 @@ export function PrivacyNl() {
 
       <H>6. Hoe lang bewaren we ze?</H>
       <UL>
-        <li>Account en profiel: tot je je account verwijdert, dan meteen weg. Je chatberichten blijven anoniem staan zodat de groep leesbaar blijft.</li>
+        <li>Account en profiel: tot je je account verwijdert, dan meteen weg. Je chatberichten en gedeelde kosten blijven anoniem staan zodat de groep leesbaar blijft.</li>
         <li>Gasten: je naam, e-mailadres en de zin die je na een activiteit schreef worden 30 dagen na je laatste bezoek gewist, of meteen als je in het menu op “Verwijder mijn gegevens” klikt. Je stemmen en duimen blijven zonder die gegevens staan, zodat het resultaat van de groep klopt.</li>
         <li>Wachtlijst: tot VIBIN open is en we je dat lieten weten, of tot je vraagt om verwijderd te worden. Na uitschrijven bewaren we enkel je adres met de vermelding “niet mailen”.</li>
         <li>Gebruiksstatistieken: ten hoogste 25 maanden. Foutmeldingen en het logboek van verstuurde mails en meldingen: ten hoogste 12 maanden.</li>
@@ -172,6 +173,11 @@ export function TermsNl() {
         één keer, voor de groep of persoon waarvoor ze gemaakt is. Punten hebben geen geldwaarde, kunnen niet uitbetaald of doorgegeven worden en
         kunnen worden verwijderd als ze door misbruik zijn verkregen. Beloningen zijn er zolang de voorraad strekt. Deals en beloningen gaan nooit over
         alcohol, tabak of gokken.
+      </P>
+
+      <P>
+        <strong>Kosten delen.</strong> VIBIN houdt alleen de lijst bij van wie wat betaalde. Het geld gaat rechtstreeks van de bank van het ene lid naar die van
+        het andere: VIBIN is geen betaaldienst, houdt geen geld bij en is geen partij bij die betalingen. Controleer naam, IBAN en bedrag in je bankapp voor je bevestigt.
       </P>
 
       <H>3. Je account</H>

@@ -115,6 +115,59 @@ export interface WishDTO {
   chosen: { locationLabel: string | null; radiusKm: number | null; budgetBand: BudgetBand | null };
 }
 
+/* -------------------------------- costs -------------------------------- */
+/** Somebody in the group's ledger. `name` is null when their account is gone. */
+export interface CostPersonDTO {
+  id: string;
+  name: string | null;
+  avatarUrl: string | null;
+  /** still gets back (+) or still owes (−), in cents */
+  netCents: number;
+  /** they filled in a bank account, so a payment QR can be made */
+  hasPayout: boolean;
+  isYou: boolean;
+  /** in the group now (can be chosen for a new expense) */
+  current: boolean;
+}
+
+export interface ExpenseDTO {
+  id: string;
+  title: string;
+  amountCents: number;
+  paidBy: string;
+  sharedWith: string[];
+  yourShareCents: number;
+  createdAt: number;
+  canDelete: boolean;
+}
+
+export interface PaymentDTO {
+  id: string;
+  from: string;
+  to: string;
+  amountCents: number;
+  createdAt: number;
+  canDelete: boolean;
+}
+
+/** Where to send money: only for people you owe, and your own. */
+export interface PayoutDTO {
+  holderName: string;
+  iban: string;
+}
+
+export interface CostsDTO {
+  groupName: string;
+  totalCents: number;
+  expenses: ExpenseDTO[];
+  payments: PaymentDTO[];
+  people: CostPersonDTO[];
+  /** what settles everything, fewest-looking payments */
+  transfers: { from: string; to: string; amountCents: number }[];
+  payees: Record<string, PayoutDTO>;
+  isCreator: boolean;
+}
+
 /** How far a place is for one member. */
 export interface DistanceDTO {
   name: string;
