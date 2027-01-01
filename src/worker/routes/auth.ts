@@ -28,7 +28,7 @@ import { rateLimit, clientIp } from "../lib/ratelimit";
 import { newId } from "../lib/id";
 import { track } from "../lib/analytics";
 import { loadMe } from "../lib/me";
-import { CLIENT_HEADER, CLIENT_MOBILE } from "@shared/constants";
+import { CLIENT_HEADER, CLIENT_MOBILE, TERMS_VERSION } from "@shared/constants";
 import {
   passwordChangedBody,
   resetEmailBody,
@@ -75,8 +75,11 @@ app.post("/signup", async (c) => {
       email: emailSchema,
       password: passwordSchema,
       displayName: displayNameSchema,
+      // the "I am at least 13 and accept the terms" box. The sign-up page always sends it, so every real sign-up is on record; an older copy of the page may not send it yet.
+      acceptedTerms: z.boolean().optional(),
     }),
   );
+  if (body.acceptedTerms === false) throw badRequest("Confirm that you are at least 13 and accept the terms.");
   const db = createDb(c.env);
   const normalized = body.email;
   if (normalized.endsWith(".invalid")) throw badRequest("Use a real e-mail address.");
@@ -91,6 +94,7 @@ app.post("/signup", async (c) => {
   }
 
   const now = Math.floor(Date.now() / 1000);
+  const agreed = body.acceptedTerms ? { termsAcceptedAt: now, termsVersion: TERMS_VERSION } : {};
   // A guest who makes an account stays the same person: groups and votes stay.
   const guest = guestId ? await db.query.users.findFirst({ where: eq(users.id, guestId) }) : undefined;
   const upgrading = !!guest && guest.isGuest === 1 && guest.status === "active";
@@ -111,6 +115,7 @@ app.post("/signup", async (c) => {
           contactEmailVerifiedAt: null,
           convertedAt: now,
           convertedVia: via,
+          ...agreed,
           updatedAt: now,
         })
         .where(eq(users.id, userId)),
@@ -127,6 +132,7 @@ app.post("/signup", async (c) => {
       email: body.email,
       emailNormalized: normalized,
       passwordHash: await hashPassword(body.password),
+      ...agreed,
       createdAt: now,
       updatedAt: now,
     }),

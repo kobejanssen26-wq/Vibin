@@ -23,7 +23,7 @@ export function Signup() {
     setBusy(true);
     setErr(null);
     try {
-      await signup(form);
+      await signup({ ...form, acceptedTerms: agreed });
       nav(loc.state?.from ?? "/app", { replace: true });
     } catch (e) {
       setErr(
