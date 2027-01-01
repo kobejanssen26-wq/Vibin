@@ -11,6 +11,7 @@ import {
 import { InviteBox } from "../components/InviteBox";
 import { GroupChat } from "../components/GroupChat";
 import { ReportButton } from "../components/ReportButton";
+import { BlockButton } from "../components/BlockButton";
 import { PageHeader } from "../components/PageHeader";
 import { useConfirm } from "../components/Confirm";
 import { IconChevronRight } from "../components/icons";
@@ -155,6 +156,7 @@ export function GroupHome() {
                         label={t("group.report")}
                         modalTitle={t("group.reportMember", { name: m.displayName })}
                       />
+                      <BlockButton userId={m.id} name={m.displayName} blocked={m.blockedByYou} onDone={refetch} />
                       {group.isCreator && (
                         <MemberActions
                           groupId={id}

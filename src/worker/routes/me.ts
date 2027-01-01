@@ -15,6 +15,7 @@ import {
   plans,
   profiles,
   pushTokens,
+  userBlocks,
   users,
   webPushSubs,
   reviews,
@@ -35,6 +36,8 @@ import { accountMail, mailLang, sendEmail } from "../lib/email";
 import { isPushEndpoint, vapidKeys } from "../lib/webpush";
 import { rateLimit } from "../lib/ratelimit";
 import { sniffImageType } from "../lib/image-sniff";
+import { blockedIds, MAX_BLOCKS, sharesAGroup } from "../lib/blocks";
+import { toPublicUser } from "../lib/dto";
 import type { NotificationDTO } from "@shared/types";
 import { LIMITS } from "@shared/constants";
 
@@ -281,11 +284,52 @@ app.get("/plans", async (c) => {
   return c.json({ plans: dtos });
 });
 
+/* ------------------------------ blocking -------------------------------- */
+/** The people you blocked, newest first. */
+app.get("/blocks", async (c) => {
+  const db = createDb(c.env);
+  const rows = await db
+    .select({ userId: userBlocks.blockedId, at: userBlocks.createdAt, displayName: profiles.displayName, avatarKey: profiles.avatarKey })
+    .from(userBlocks)
+    .innerJoin(profiles, eq(profiles.userId, userBlocks.blockedId))
+    .where(eq(userBlocks.blockerId, uid(c)))
+    .orderBy(desc(userBlocks.createdAt));
+  return c.json({ blocks: rows.map((r) => ({ ...toPublicUser(r), blockedAt: r.at })) });
+});
+
+/** Stop seeing what somebody writes (and stop hearing about what they do). Private: they are not told. */
+app.post("/blocks", async (c) => {
+  await rateLimit(c.env, "block", uid(c), 60, 3600);
+  const { userId: target } = await parseBody(c, z.object({ userId: z.string().min(1).max(64) }));
+  if (target === uid(c)) throw badRequest("You can't block yourself.");
+  const db = createDb(c.env);
+  // only somebody you share (or shared) a group with; anything else is simply "not found"
+  if (!(await sharesAGroup(db, uid(c), target))) throw notFound();
+  const mine = await blockedIds(db, uid(c));
+  if (!mine.includes(target)) {
+    if (mine.length >= MAX_BLOCKS) throw badRequest("That's enough blocked people.");
+    await db.insert(userBlocks).values({ blockerId: uid(c), blockedId: target }).onConflictDoNothing();
+    // what they already sent you disappears from your notifications too
+    await c.env.DB.prepare(
+      "DELETE FROM notifications WHERE user_id = ?1 AND kind = 'message' AND json_extract(data, '$.messageId') IN (SELECT id FROM messages WHERE user_id = ?2)",
+    )
+      .bind(uid(c), target)
+      .run();
+  }
+  return c.json({ ok: true });
+});
+
+app.delete("/blocks/:userId", async (c) => {
+  const db = createDb(c.env);
+  await db.delete(userBlocks).where(and(eq(userBlocks.blockerId, uid(c)), eq(userBlocks.blockedId, c.req.param("userId"))));
+  return c.json({ ok: true });
+});
+
 /* ------------------------ GDPR: export & delete ---------------------- */
 app.get("/export", async (c) => {
   const db = createDb(c.env);
   const userId = uid(c);
-  const [user, profile, memberships, votes, dVotes, msgs, answers, points, codes, roles, visits, swaps, signInMethods, devicesWithPasskey] = await Promise.all([
+  const [user, profile, memberships, votes, dVotes, msgs, answers, points, codes, roles, visits, swaps, signInMethods, devicesWithPasskey, blocks] = await Promise.all([
     db.query.users.findFirst({
       where: eq(users.id, userId),
       columns: { passwordHash: false },
@@ -303,6 +347,7 @@ app.get("/export", async (c) => {
     db.select().from(planSwapVotes).where(eq(planSwapVotes.userId, userId)),
     db.select({ provider: userIdentities.provider, createdAt: userIdentities.createdAt }).from(userIdentities).where(eq(userIdentities.userId, userId)),
     db.select({ label: passkeys.label, createdAt: passkeys.createdAt, lastUsedAt: passkeys.lastUsedAt }).from(passkeys).where(eq(passkeys.userId, userId)),
+    db.select().from(userBlocks).where(eq(userBlocks.blockerId, userId)),
   ]);
   return c.json({
     exportedAt: new Date().toISOString(),
@@ -320,6 +365,7 @@ app.get("/export", async (c) => {
     rainChoices: swaps,
     signInMethods,
     passkeys: devicesWithPasskey,
+    blockedPeople: blocks,
     ...(await otherPersonalData(c.env, userId, user?.emailNormalized ?? "")),
   });
 });

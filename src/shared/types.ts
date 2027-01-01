@@ -45,6 +45,8 @@ export interface GroupMemberDTO extends PublicUser {
   counts?: boolean;
   /** finished the round */
   done?: boolean;
+  /** you blocked this person: you no longer see their messages (only set when true) */
+  blockedByYou?: boolean;
   /** set when another member has the same first name: a colour of their own */
   tone?: number;
   /** organiser only: how they came in / what they use; null = unknown (before this was recorded) */

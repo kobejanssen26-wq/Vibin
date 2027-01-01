@@ -40,6 +40,7 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 | De pagina "bestaat niet" had dezelfde titel als de startpagina, en elk scherm gaf aan zoekmachines hetzelfde adres (de startpagina) | Elke pagina heeft nu zijn eigen titel en adres |
 | **Er werd nergens bewaard dat iemand "ik ben 13 of ouder en ga akkoord" had aangevinkt** | Nu wordt bewaard wanneer, en met welke versie van de tekst (bij aanmelden én bij starten via een uitnodigingslink). Dit staat ook in "download mijn gegevens". Als een klacht of vraag komt, kun je het bewijzen |
 | **Frans was maar voor 44 van de 868 teksten vertaald**; de rest kwam in het Engels | Nu alle schermteksten in het Frans (868), plus de foutmeldingen van de server (102), de meldingsmails, de gastlink-mail en de pagina "geen mails meer". Ook de taalknoppen op de uitnodigingspagina hebben nu Frans. De mails voor bevestigen, wachtwoord en e-mailwijziging waren voor iedereen alleen Engels; ze volgen nu de taal van de bezoeker (Engels, Nederlands of Frans) |
+| **Je kon iemand in de groepschat niet blokkeren** (alleen melden; Apple en Google vragen dit bij apps met chat) | Toegevoegd, op jouw verzoek: onder elk bericht staat naast "Melden" nu "Blokkeren" (met een vraag vooraf), ook in de ledenlijst, en onder Profiel & instellingen staat de lijst "Geblokkeerde mensen" met "Deblokkeren". Wie je blokkeert: je ziet zijn of haar berichten en "Hoe was het"-zinnen niet meer en krijgt geen meldingen meer over die persoon. De geblokkeerde weet het niet, blijft in de groep en telt gewoon mee voor matches (de organisator kan iemand nog steeds uit de groep halen). In Engels, Nederlands en Frans. Eén zin in de voorwaarden (punt 5) en één regel in de privacytekst (bewaartermijnen) vertellen dit, in 4 talen; laat de jurist ze meelezen |
 | Oude notities zeiden dat je `deploy.bat` moet gebruiken | Bijgewerkt: uitrollen gaat vanzelf |
 | `security.txt` (het bestand waar onderzoekers lezen hoe ze een lek melden) verliep op 1 juni 2027 en was handmatig | Wordt nu bij elke uitrol automatisch vernieuwd (10 maanden vooruit), je hoeft er niet meer aan te denken |
 
@@ -63,11 +64,10 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 
 ## Wat ik voorstel toe te voegen (alleen belangrijke dingen)
 
-1. **"Blokkeren" in de groepschat.** Nu kun je een bericht melden (goed) en de organisator kan iemand uit de groep halen, maar je kunt iemand niet zelf verbergen. Apple vraagt dat bij apps met chat (regel 1.2: filteren, melden, blokkeren, contactgegevens, snelle reactie). De regels van het gedrag (voorwaarden, punt 4) en het melden (punt 5) staan al in de voorwaarden, dus dat hoeft geen aparte pagina. Advies: "verberg berichten van deze persoon" toevoegen vóór je naar Apple gaat.
-2. **Toegankelijkheidsverklaring** (korte pagina, later). Voor een heel klein bedrijf niet verplicht, maar Eventbrite, Tinder, Hinge en Bumble hebben er een, en onze automatische controle geeft nu bijna nergens fouten.
-3. **Webadres om je account te laten verwijderen** (Google Play vraagt dat, ook voor wie niet is ingelogd): gebruik `https://vibin.be/privacy#rechten`. Dat bestaat al en legt uit hoe (in Instellingen of via mail). In het conceptformulier van de app staat nu `vibin.be/settings`, dat vraagt inloggen; pas dat aan.
-4. **Een gratis bewaking van de site** (bv. UptimeRobot op `/api/health`), zodat jij een bericht krijgt als de site omvalt.
-5. **Later:** de foto's zelf bewaren (nu ziet elke bezoeker een foto rechtstreeks van de site van de zaak; dat staat wel in de privacyverklaring, maar kan kapotgaan als een zaak zijn site verandert).
+1. **Toegankelijkheidsverklaring** (korte pagina, later). Voor een heel klein bedrijf niet verplicht, maar Eventbrite, Tinder, Hinge en Bumble hebben er een, en onze automatische controle geeft nu bijna nergens fouten.
+2. **Webadres om je account te laten verwijderen** (Google Play vraagt dat, ook voor wie niet is ingelogd): gebruik `https://vibin.be/privacy#rechten`. Dat bestaat al en legt uit hoe (in Instellingen of via mail). In het conceptformulier van de app staat nu `vibin.be/settings`, dat vraagt inloggen; pas dat aan.
+3. **Een gratis bewaking van de site** (bv. UptimeRobot op `/api/health`), zodat jij een bericht krijgt als de site omvalt.
+4. **Later:** de foto's zelf bewaren (nu ziet elke bezoeker een foto rechtstreeks van de site van de zaak; dat staat wel in de privacyverklaring, maar kan kapotgaan als een zaak zijn site verandert).
 
 ## Wat kan wachten
 
@@ -81,9 +81,9 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 
 - De **echte app** (toont vibin.be) staat in een **andere tak** van de app-repo (`claude/fervent-ramanujan-o32kh5`). De hoofdtak `master` bevat nog de oude, zelfgebouwde app. Gevolg: wie de repo opent ziet de verkeerde. Advies: de nieuwe tak in `master` zetten (ik mag in die repo niet schrijven; zeg maar of ik toegang moet vragen).
 - Goed: de app vraagt alleen toestemming voor meldingen, geen camera/locatie/advertentie-ID. Alleen `https://vibin.be` opent binnen de app; andere links gaan naar de browser. Berichten van de website worden alleen geaccepteerd van vibin.be. Verwijderen van je account kan in de app (het is de website).
-- **Risico Apple:** Apple wijst apps af die "maar een website in een kader" zijn (regel 4.2). Met meldingen, delen, bestanden bewaren en de terug-knop is de kans beter, maar niet zeker. Google Play is soepeler. Begin met Android.
+- **Risico Apple:** Apple wijst apps af die "maar een website in een kader" zijn (regel 4.2). Met meldingen, delen, bestanden bewaren en de terug-knop is de kans beter, maar niet zeker. Google Play is soepeler. Begin met Android. Voor de chat vraagt Apple (regel 1.2) melden, blokkeren, regels en contactgegevens: dat staat nu allemaal in de app (blokkeren is toegevoegd).
 - De app-link-bestanden (`assetlinks.json` en `apple-app-site-association`) bevatten nog voorbeeldwaarden; zie punt 6 hierboven.
-- Google Play wil bij het insturen: schermafbeeldingen, een testaccount en het webadres voor verwijderen (zie "toevoegen" punt 3).
+- Google Play wil bij het insturen: schermafbeeldingen, een testaccount en het webadres voor verwijderen (zie "toevoegen" punt 2).
 - De winkelteksten zeggen "Gratis, zonder reclame". Dat klopt nu. Zodra er betaalde of gesponsorde plekken zijn, moet je die zin aanpassen, anders is het misleidend.
 
 ## Wat al goed is
@@ -114,6 +114,7 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 | Browsertest hele site, 3 talen × 3 formaten (171 schermen) | 0 bevindingen |
 | Browsertest alleen Frans, na het vertalen (57 schermen, met schermafbeeldingen bekeken) | 0 bevindingen; de langere Franse teksten passen op de telefoon |
 | Nieuwe tests: elke Engelse tekst heeft een Franse, dezelfde plaatsvervangers, Franse foutmeldingen, prijzen, tijden en mails | Alles goed (740 kleine tests in totaal) |
+| Blokkeren: servertest `tests/blocking.mjs` (40 controles: blokkeren, verbergen, meldingen, ledenlijst, "Hoe was het", download, gasten, account verwijderen, grenzen) en browsertest `tests/blocking-ui.mjs` (72 controles, 3 talen, telefoon en laptop, met toegankelijkheidscontrole) | Alles goed |
 | Bouwen van de site | Goed; `security.txt` krijgt een nieuwe verloopdatum |
 
-De database krijgt bij het uitrollen automatisch twee nieuwe lege kolommen (`terms_accepted_at`, `terms_version`, migratie 0033). Bestaande gegevens veranderen niet.
+De database krijgt bij het uitrollen automatisch twee nieuwe lege kolommen (`terms_accepted_at`, `terms_version`, migratie 0033) en een nieuwe lege tabel voor het blokkeren (`user_blocks`, migratie 0034). Bestaande gegevens veranderen niet.

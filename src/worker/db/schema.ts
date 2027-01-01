@@ -1096,6 +1096,27 @@ export const reports = sqliteTable(
   }),
 );
 
+/**
+ * "Block": somebody a person no longer wants to read in the group chat or among the "how was it" sentences. One-way and private (the blocked
+ * person is not told). Blocking never changes the group itself: that person still counts for matches, and the organiser can remove them.
+ */
+export const userBlocks = sqliteTable(
+  "user_blocks",
+  {
+    blockerId: text("blocker_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    blockedId: text("blocked_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.blockerId, t.blockedId] }),
+    blockedIdx: index("user_blocks_blocked_idx").on(t.blockedId),
+  }),
+);
+
 /* -------------------------------------------------------------------------- */
 /*  Help / support desk                                                       */
 /* -------------------------------------------------------------------------- */

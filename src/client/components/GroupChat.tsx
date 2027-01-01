@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { Avatar } from "./ui";
 import { IconSend } from "./icons";
 import { ReportButton } from "./ReportButton";
+import { BlockButton } from "./BlockButton";
 import { relativeTime } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { localizeServerText } from "../lib/server-text";
@@ -112,6 +113,7 @@ export function GroupChat({
                   <div className="flex items-center gap-1 px-1 text-[10px] text-navy-400">
                     <span>{relativeTime(m.createdAt)}</span>
                     {!m.isYou && m.meta.removed !== true && <ReportButton targetType="message" targetId={m.id} label={t("chat.report")} modalTitle={t("chat.reportTitle")} />}
+                    {!m.isYou && m.author && <BlockButton userId={m.author.id} name={m.author.displayName} onDone={() => void refetch()} />}
                   </div>
                 </div>
               </div>

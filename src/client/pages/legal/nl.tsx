@@ -88,6 +88,7 @@ export function PrivacyNl() {
         <li>Afgesloten supportvragen: ten hoogste 24 maanden.</li>
         <li>Zakelijke aanvragen en contactberichten: zolang nodig voor de opvolging, ten hoogste 24 maanden na het laatste contact.</li>
         <li>Contactgegevens van organisaties die we aanschreven: zolang hun vermelding in VIBIN staat of tot ze vragen te stoppen. Na bezwaar bewaren we enkel het adres op een “niet mailen”-lijst.</li>
+        <li>De lijst van mensen die je blokkeerde: tot je ze deblokkeert of je account verwijdert (ze zit in je gegevensdownload).</li>
         <li>Veiligheidslogboek van wat medewerkers deden (met IP-adres): ten hoogste 24 maanden.</li>
         <li>Inlogcodes: 10 minuten geldig en kort daarna verwijderd. Je Google-koppeling en Face ID- of vingerafdruksleutels: tot je ze verwijdert of je account wist.</li>
         <li>Reservekopieën: ten hoogste 3 maanden. Verwijderde gegevens verdwijnen daar tegen dan ook uit.</li>
@@ -190,6 +191,10 @@ export function TermsNl() {
         Activiteiten, groepen, personen, chatberichten en zinnen die na een activiteit zijn geschreven, kan je melden met de meldknop in de app. Zonder account, of bij inbreuk op auteursrecht of
         andere rechten, mail je <Mail to={CONTACT.general} /> met het adres van de pagina, wat er mis is en waarom, en je naam en e-mailadres (niet
         nodig bij seksueel misbruik van kinderen). Een mens bekijkt elke melding en beslist zo snel als redelijk kan. Je krijgt een ontvangstbevestiging en onze beslissing.
+      </P>
+      <P>
+        Je kan ook iemand blokkeren, in de groepschat of de ledenlijst: je ziet dan niet meer wat die persoon in je groepen schrijft en krijgt geen meldingen meer over die persoon. De persoon
+        hoort dat niet en blijft in de groep. Je kan het ongedaan maken bij <em>Profiel &amp; instellingen</em>.
       </P>
       <P>
         Bij overtredingen kunnen we inhoud verbergen of verwijderen, een account schorsen of verwijderen. We zeggen wat we deden en waarom. Ben je het

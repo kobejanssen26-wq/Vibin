@@ -81,6 +81,7 @@ export const TABLE_NOTES: Record<string, string> = {
   outreach_events: "Verloop van een mail (verzonden, geopend, teruggekomen)",
   // support and moderation
   reports: "Meldingen van gebruikers over een activiteit of persoon",
+  user_blocks: "Wie wie geblokkeerd heeft in de groepschat (privé: de geblokkeerde weet het niet). Zonder namen of berichten, alleen de twee id's en de datum",
   support_tickets: "Helpdesk-vragen",
   support_messages: "Berichten binnen een helpdesk-vraag",
   // admin, security and system

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "7f4eb7b1-a8e4-4ddd-8561-ec78020cad8c",
+  "id": "446d0d3a-7b0c-4aa2-a8c6-a62786d80b89",
   "prevId": "7d888da0-11f4-4fe7-9417-b0dec0a54081",
   "tables": {
     "activities": {
@@ -1736,60 +1736,6 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "auth_challenges": {
-      "name": "auth_challenges",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "secret_hash": {
-          "name": "secret_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "data": {
-          "name": "data",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "attempts": {
-          "name": "attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "auth_challenges_expires_idx": {
-          "name": "auth_challenges_expires_idx",
-          "columns": [
-            "expires_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -7262,96 +7208,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "passkeys": {
-      "name": "passkeys",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "public_key": {
-          "name": "public_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "counter": {
-          "name": "counter",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "transports": {
-          "name": "transports",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "label": {
-          "name": "label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch())"
-        },
-        "last_used_at": {
-          "name": "last_used_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "passkeys_user_idx": {
-          "name": "passkeys_user_idx",
-          "columns": [
-            "user_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "passkeys_user_id_users_id_fk": {
-          "name": "passkeys_user_id_users_id_fk",
-          "tableFrom": "passkeys",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "plans": {
       "name": "plans",
       "columns": {
@@ -8757,25 +8613,18 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "user_identities": {
-      "name": "user_identities",
+    "user_blocks": {
+      "name": "user_blocks",
       "columns": {
-        "provider": {
-          "name": "provider",
+        "blocker_id": {
+          "name": "blocker_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "subject": {
-          "name": "subject",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
+        "blocked_id": {
+          "name": "blocked_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -8791,21 +8640,34 @@
         }
       },
       "indexes": {
-        "user_identities_user_idx": {
-          "name": "user_identities_user_idx",
+        "user_blocks_blocked_idx": {
+          "name": "user_blocks_blocked_idx",
           "columns": [
-            "user_id"
+            "blocked_id"
           ],
           "isUnique": false
         }
       },
       "foreignKeys": {
-        "user_identities_user_id_users_id_fk": {
-          "name": "user_identities_user_id_users_id_fk",
-          "tableFrom": "user_identities",
+        "user_blocks_blocker_id_users_id_fk": {
+          "name": "user_blocks_blocker_id_users_id_fk",
+          "tableFrom": "user_blocks",
           "tableTo": "users",
           "columnsFrom": [
-            "user_id"
+            "blocker_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "user_blocks_blocked_id_users_id_fk": {
+          "name": "user_blocks_blocked_id_users_id_fk",
+          "tableFrom": "user_blocks",
+          "tableTo": "users",
+          "columnsFrom": [
+            "blocked_id"
           ],
           "columnsTo": [
             "id"
@@ -8815,12 +8677,12 @@
         }
       },
       "compositePrimaryKeys": {
-        "user_identities_provider_subject_pk": {
+        "user_blocks_blocker_id_blocked_id_pk": {
           "columns": [
-            "provider",
-            "subject"
+            "blocker_id",
+            "blocked_id"
           ],
-          "name": "user_identities_provider_subject_pk"
+          "name": "user_blocks_blocker_id_blocked_id_pk"
         }
       },
       "uniqueConstraints": {},

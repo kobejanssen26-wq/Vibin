@@ -84,6 +84,7 @@ export function PrivacyEn() {
         <li>Closed support questions: at most 24 months.</li>
         <li>Business enquiries and contact messages: as long as needed to follow up, at most 24 months after the last contact.</li>
         <li>Contact details of organisations we wrote to: as long as their listing is in VIBIN or until they ask us to stop. After an objection we keep only the address on a “do not mail” list.</li>
+        <li>The list of people you blocked: until you unblock them or delete your account (it is part of your data download).</li>
         <li>Security log of what staff did (with IP address): at most 24 months.</li>
         <li>Sign-in codes: valid for 10 minutes, removed shortly after. Your Google link and Face ID or fingerprint keys: until you remove them or delete your account.</li>
         <li>Back-ups: at most 3 months. Deleted data disappears from them by then.</li>
@@ -180,6 +181,10 @@ export function TermsEn() {
         You can report activities, groups, people, chat messages and sentences written after an activity with the report button in the app. Without an account, or for copyright and other
         rights, e-mail <Mail to={CONTACT.general} /> with the page address, what is wrong and why, and your name and e-mail (not needed for child sexual
         abuse). A person looks at every report and decides as soon as reasonably possible. You get a confirmation and our decision.
+      </P>
+      <P>
+        You can also block a person, from the group chat or the member list: you then no longer see what they write in your groups and you no longer get notifications about them. They
+        are not told, and they stay in the group. You can undo it under <em>Profile &amp; settings</em>.
       </P>
       <P>
         If rules are broken we may hide or remove content, or suspend or delete an account. We say what we did and why. If you disagree, e-mail{" "}
