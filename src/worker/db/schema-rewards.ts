@@ -209,3 +209,20 @@ export const planSwapVotes = sqliteTable(
     pk: primaryKey({ columns: [t.planId, t.userId] }),
   }),
 );
+
+/** "Make a day of it": places a member added to the plan, next to the matched activity. */
+export const planAddons = sqliteTable(
+  "plan_addons",
+  {
+    planId: text("plan_id")
+      .notNull()
+      .references(() => plans.id, { onDelete: "cascade" }),
+    activityId: text("activity_id")
+      .notNull()
+      .references(() => activities.id, { onDelete: "cascade" }),
+    /** plain id: the addition stays when an account goes */
+    addedBy: text("added_by").notNull(),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.planId, t.activityId] }) }),
+);

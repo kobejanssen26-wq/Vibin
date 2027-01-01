@@ -316,6 +316,49 @@ async function main() {
   ok("a withdrawn link stops working at once", (await bar("GET", "/zaak/me")).status === 401);
   await owner.call("POST", `${CC}/deals/companies/co2/link`);
   ok("a new link cancels the old one", (await other("GET", "/zaak/me")).status === 401);
+
+  console.log("\n[10] Make a day of it");
+  for (const [id, label] of [["food_drinks", "Eten"], ["entertainment", "Uit"], ["culture", "Cultuur"], ["relaxation", "Rust"]]) h.sql(`INSERT OR IGNORE INTO activity_categories (id, label, icon, sort, active) VALUES ('${id}', '${label}', 'x', 0, 1)`);
+  // around the bowling alley (50.9, 3.7)
+  activity("a_pizza", "Pizzeria Test", { indoor: "indoor", lat: 50.901, category: "food_drinks" });
+  activity("a_frituur", "Frituur Test", { indoor: "indoor", lat: 50.92, category: "food_drinks" });
+  activity("a_film", "Cinema Test", { indoor: "indoor", lat: 50.91, category: "entertainment" });
+  activity("a_museum", "Museum Test", { indoor: "indoor", lat: 50.94, category: "culture" });
+  activity("a_pricy", "Dure Spa", { indoor: "indoor", lat: 50.902, category: "relaxation" });
+  activity("a_far", "Ver Restaurant", { indoor: "indoor", lat: 51.4, category: "food_drinks" });
+  h.sql(`UPDATE activities SET price_band = '100_plus', price_cents = 15000 WHERE id = 'a_pricy'`);
+  const g2 = (await kim("POST", "/groups", { name: "Dagje Test" })).data.group;
+  await kim("PUT", `/groups/${g2.id}/settings`, { categories: [], allActivities: true, locationLabel: "Gent", lat: null, lng: null, radiusKm: 50, budgetBand: "10_25", dateMode: "unknown", dateSpecific: null, timeBand: "unknown", timeSpecific: null });
+  const code2 = (await kim("GET", `/groups/${g2.id}`)).data.group.inviteCode;
+  await lee("POST", `/invites/${code2}/join`, {});
+  planFor(g2.id, "p_day", "a_bowl", now + 3 * 86400);
+  const day = "/plans/p_day/dayout";
+  const ids = (list) => list.map((i) => i.activity.id).join();
+  r = await kim("GET", day);
+  ok("places of another kind nearby are suggested, food first", r.status === 200 && ids(r.data.dayOut.suggestions) === "a_pizza,a_film,a_museum" && r.data.dayOut.added.length === 0, r.data);
+  ok("…with the distance from the plan, not from home", r.data.dayOut.suggestions[0].km === 0.1, r.data.dayOut.suggestions[0]);
+  ok("an outsider sees nothing", (await eve("GET", day)).status === 403);
+  ok("a place that is too far cannot be added", (await kim("PUT", `${day}/a_far`)).status === 400);
+  ok("nor one above the group's budget", (await kim("PUT", `${day}/a_pricy`)).status === 400);
+  ok("nor something of the plan's own kind", (await kim("PUT", `${day}/a_hall`)).status === 400);
+  r = await kim("PUT", `${day}/a_pizza`);
+  ok("a member adds a place", r.data.dayOut?.added[0]?.activity.id === "a_pizza" && r.data.dayOut.added[0].addedBy === "Kim" && r.data.dayOut.added[0].canRemove, r.data);
+  ok("…then no second place to eat is suggested", !r.data.dayOut.suggestions.some((i) => i.activity.category === "food_drinks"), ids(r.data.dayOut.suggestions));
+  ok("…and the chat says so", h.rows(`SELECT COUNT(*) AS n FROM messages WHERE group_id = ${q(g2.id)} AND body = 'Kim added Pizzeria Test to the plan.'`)[0].n === 1);
+  ok("another member cannot take it off", (await lee("DELETE", `${day}/a_pizza`)).status === 403);
+  r = await lee("PUT", `${day}/a_film`);
+  ok("somebody else adds one too", r.data.dayOut?.added.length === 2, r.data);
+  r = await kim("DELETE", `${day}/a_film`);
+  ok("the organiser can take it off", r.status === 200 && ids(r.data.dayOut.added) === "a_pizza", r.data);
+  await lee("PUT", `${day}/a_film`);
+  await lee("PUT", `${day}/a_museum`);
+  ok("three extras is the most", (await kim("PUT", `${day}/a_frituur`)).status === 400);
+  r = await kim("GET", day);
+  ok("…and then nothing more is suggested", r.data.dayOut.added.length === 3 && r.data.dayOut.suggestions.length === 0, r.data);
+  ok("the data export holds what somebody added", (await lee("GET", "/me/export")).data.dayOutAdded?.length === 2);
+  const guest2 = person();
+  await guest2("POST", `/public/invites/${code2}/join`, { name: "Gast Twee" });
+  ok("a guest sees it too, and cannot remove what somebody else added", (await guest2("GET", day)).status === 200 && (await guest2("DELETE", `${day}/a_pizza`)).status === 403);
 }
 
 main()

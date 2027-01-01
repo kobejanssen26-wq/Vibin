@@ -32,6 +32,7 @@ const RULES: [RegExp, Key, string[]][] = [
   [/^Everyone can now choose their own distance, start place and budget\.$/, "srv.ownWishes", []],
   [/^From now on the members of this group can see each other's choices\.$/, "srv.openChoices", []],
   [/^(.+) added a cost: (.+)\.$/, "srv.costAdded", ["name", "title"]],
+  [/^(.+) added (.+) to the plan\.$/, "srv.dayoutAdded", ["name", "title"]],
 
   [/^It's a plan(?: —|:) (.+)!$/, "srv.n.planTitle", ["title"]],
   [/^Everyone's going\. Open the plan for details\.$/, "srv.n.planBody", []],

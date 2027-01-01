@@ -22,7 +22,7 @@ import {
   passkeys,
   userIdentities,
 } from "../db/schema";
-import { planRoles, planSwapVotes, planVisits, pointsLedger, redemptions } from "../db/schema-rewards";
+import { planAddons, planRoles, planSwapVotes, planVisits, pointsLedger, redemptions } from "../db/schema-rewards";
 import { emailSchema, parseBody, passwordSchema } from "../lib/validate";
 import { loadMe } from "../lib/me";
 import { planRowToDTO } from "../lib/plan-view";
@@ -350,7 +350,7 @@ app.delete("/payout", async (c) => {
 app.get("/export", async (c) => {
   const db = createDb(c.env);
   const userId = uid(c);
-  const [user, profile, memberships, votes, dVotes, msgs, answers, points, codes, roles, visits, swaps, signInMethods, devicesWithPasskey, blocks] = await Promise.all([
+  const [user, profile, memberships, votes, dVotes, msgs, answers, points, codes, roles, visits, swaps, signInMethods, devicesWithPasskey, blocks, addons] = await Promise.all([
     db.query.users.findFirst({
       where: eq(users.id, userId),
       columns: { passwordHash: false },
@@ -369,6 +369,7 @@ app.get("/export", async (c) => {
     db.select({ provider: userIdentities.provider, createdAt: userIdentities.createdAt }).from(userIdentities).where(eq(userIdentities.userId, userId)),
     db.select({ label: passkeys.label, createdAt: passkeys.createdAt, lastUsedAt: passkeys.lastUsedAt }).from(passkeys).where(eq(passkeys.userId, userId)),
     db.select().from(userBlocks).where(eq(userBlocks.blockerId, userId)),
+    db.select().from(planAddons).where(eq(planAddons.addedBy, userId)),
   ]);
   return c.json({
     exportedAt: new Date().toISOString(),
@@ -384,6 +385,7 @@ app.get("/export", async (c) => {
     planRoles: roles,
     planVisits: visits,
     rainChoices: swaps,
+    dayOutAdded: addons,
     signInMethods,
     passkeys: devicesWithPasskey,
     blockedPeople: blocks,

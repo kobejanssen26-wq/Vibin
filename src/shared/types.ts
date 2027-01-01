@@ -168,6 +168,22 @@ export interface CostsDTO {
   isCreator: boolean;
 }
 
+/* -------------------------------- a day out -------------------------------- */
+/** A place near the plan: suggested, or added by a member. */
+export interface DayOutItemDTO {
+  activity: ActivityDTO;
+  /** from the matched activity, not from anybody's home */
+  km: number;
+  /** who added it (only for added ones; null when that account is gone) */
+  addedBy: string | null;
+  canRemove: boolean;
+}
+
+export interface DayOutDTO {
+  added: DayOutItemDTO[];
+  suggestions: DayOutItemDTO[];
+}
+
 /** How far a place is for one member. */
 export interface DistanceDTO {
   name: string;

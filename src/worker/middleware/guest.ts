@@ -39,6 +39,8 @@ const ALLOWED: [string, RegExp][] = (
     ["GET", `/plans/${ID}/(extras|weather)`],
     ["POST", `/plans/${ID}/deals/${ID}/code`],
     ["(PUT|DELETE)", `/plans/${ID}/roles/(book|drive|ride)`],
+    ["GET", `/plans/${ID}/dayout`],
+    ["(PUT|DELETE)", `/plans/${ID}/dayout/${ID}`],
     ["PUT", `/plans/${ID}/(booked|swap-choice)`],
     ["GET", `/groups/${ID}/date-weather`],
     ["GET", `/deals/active`],

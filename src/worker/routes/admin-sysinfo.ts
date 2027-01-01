@@ -86,6 +86,7 @@ export const TABLE_NOTES: Record<string, string> = {
   group_expense_shares: "Kosten delen: het deel van elke persoon in zo'n betaling",
   group_payments: "Kosten delen: wat iemand als terugbetaald aanduidde (het geld zelf gaat van bank tot bank)",
   payout_accounts: "Waarop iemand terugbetaald wil worden: naam en IBAN (versleuteld, niet zichtbaar in de admin)",
+  plan_addons: "Dagje uit: plekken die een lid bij een plan heeft gezet",
   support_tickets: "Helpdesk-vragen",
   support_messages: "Berichten binnen een helpdesk-vraag",
   // admin, security and system

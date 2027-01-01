@@ -24,7 +24,7 @@ import {
   users,
   webPushSubs,
 } from "../db/schema";
-import { planRoles, planSwapVotes, planVisits, pointsLedger, redemptions } from "../db/schema-rewards";
+import { planAddons, planRoles, planSwapVotes, planVisits, pointsLedger, redemptions } from "../db/schema-rewards";
 import { GUEST_EMAIL_DOMAIN, GUEST_KEEP_DAYS, TERMS_VERSION } from "@shared/constants";
 import { newId, newSessionId } from "./id";
 import { sha256Hex } from "./password";
@@ -184,6 +184,7 @@ export async function mergeGuest(db: DB, env: Env, guestId: string, userId: stri
       await db.run(sql`update or ignore ${t} set user_id = ${userId} where user_id = ${guestId} and plan_id in (select id from plans where group_id = ${m.groupId})`);
     }
     await db.run(sql`update ${planRoles} set driver_id = ${userId} where driver_id = ${guestId} and plan_id in (select id from plans where group_id = ${m.groupId})`);
+    await db.run(sql`update ${planAddons} set added_by = ${userId} where added_by = ${guestId} and plan_id in (select id from plans where group_id = ${m.groupId})`);
     if (existing) {
       await db.delete(groupMembers).where(eq(groupMembers.id, m.id));
     } else {

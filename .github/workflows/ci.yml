@@ -80,8 +80,8 @@ jobs:
           rm -f .dev.vars
           node tests/developer-access.mjs
 
-      # Group deals and their codes, the company page, points and rewards, who-does-what, the rainy-day choice. Boots its
-      # own `wrangler dev` on :8931 against a throw-away D1, with a local stand-in for the weather service.
+      # Group deals and their codes, the company page, points and rewards, who-does-what, the rainy-day choice, extras for
+      # a day out. Boots its own `wrangler dev` on :8931 against a throw-away D1, with a local stand-in for the weather service.
       - name: Deals, points and weather suite
         run: node tests/rewards.mjs
 

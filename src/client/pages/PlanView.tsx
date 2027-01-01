@@ -18,6 +18,7 @@ import { ActivityRating } from "../components/ActivityRating";
 import { HowWasIt } from "../components/HowWasIt";
 import { SafeImage } from "../components/SafeImage";
 import { FairDistance } from "../components/FairDistance";
+import { DayOut } from "../components/DayOut";
 import {
   IconCalendar,
   IconChat,
@@ -251,6 +252,9 @@ export function PlanView() {
           <IconChat size={16} /> {t("plan.openChat")}
         </Link>
       </div>
+
+      {/* at the end, as an idea only: something near the plan to add */}
+      <DayOut planId={plan.id} groupId={plan.groupId} />
 
       <ActivityRating activityId={a.id} />
 

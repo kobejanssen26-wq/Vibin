@@ -39,6 +39,7 @@ import activityRoutes from "./routes/activities";
 import voteRoutes from "./routes/votes";
 import groupPeopleRoutes from "./routes/group-people";
 import expenseRoutes from "./routes/expenses";
+import dayOutRoutes from "./routes/dayout";
 import dateRoutes from "./routes/dates";
 import planRoutes from "./routes/plans";
 import planExtraRoutes from "./routes/plan-extras";
@@ -336,6 +337,7 @@ authed.route("/groups", groupRoutes);
 authed.route("/groups", voteRoutes);
 authed.route("/groups", groupPeopleRoutes); // everyone's own wishes, distances and profiles
 authed.route("/groups", expenseRoutes); // splitting costs
+authed.route("/", dayOutRoutes); // /plans/:planId/dayout
 authed.route("/groups", dateRoutes);
 authed.route("/groups", messageRoutes);
 authed.route("/", planRoutes); // /groups/:id/matches, /groups/:id/plans, /plans/:id
@@ -525,7 +527,7 @@ registerRoutes(
     ...moduleRoutes("signed-in", {
       reviews: reviewRoutes, invites: inviteRoutes, me: meRoutes, groups: groupRoutes, votes: voteRoutes, dates: dateRoutes, messages: messageRoutes, plans: planRoutes,
       "plan-extras": planExtraRoutes, points: pointsRoutes, deals: dealRoutes, activities: activityRoutes, reports: reportRoutes, events: eventRoutes,
-      "live-events": liveEventRoutes, geo: geoRoutes, categories: categoryRoutes, support: supportRoutes, "group-people": groupPeopleRoutes, expenses: expenseRoutes,
+      "live-events": liveEventRoutes, geo: geoRoutes, categories: categoryRoutes, support: supportRoutes, "group-people": groupPeopleRoutes, expenses: expenseRoutes, dayout: dayOutRoutes,
     }),
     // two routers live in passkeys.ts and in guest.ts: the public one and the signed-in one
     { file: "src/worker/routes/passkeys.ts", app: publicPasskeyRoutes, access: "public" },
