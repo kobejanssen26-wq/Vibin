@@ -65,9 +65,8 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 ## Wat ik voorstel toe te voegen (alleen belangrijke dingen)
 
 1. **Toegankelijkheidsverklaring** (korte pagina, later). Voor een heel klein bedrijf niet verplicht, maar Eventbrite, Tinder, Hinge en Bumble hebben er een, en onze automatische controle geeft nu bijna nergens fouten.
-2. **Webadres om je account te laten verwijderen** (Google Play vraagt dat, ook voor wie niet is ingelogd): gebruik `https://vibin.be/privacy#rechten`. Dat bestaat al en legt uit hoe (in Instellingen of via mail). In het conceptformulier van de app staat nu `vibin.be/settings`, dat vraagt inloggen; pas dat aan.
-3. **Een gratis bewaking van de site** (bv. UptimeRobot op `/api/health`), zodat jij een bericht krijgt als de site omvalt.
-4. **Later:** de foto's zelf bewaren (nu ziet elke bezoeker een foto rechtstreeks van de site van de zaak; dat staat wel in de privacyverklaring, maar kan kapotgaan als een zaak zijn site verandert).
+2. **Een gratis bewaking van de site** (bv. UptimeRobot op `/api/health`), zodat jij een bericht krijgt als de site omvalt.
+3. **Later:** de foto's zelf bewaren (nu ziet elke bezoeker een foto rechtstreeks van de site van de zaak; dat staat wel in de privacyverklaring, maar kan kapotgaan als een zaak zijn site verandert).
 
 ## Wat kan wachten
 
@@ -79,11 +78,11 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 
 ## De telefoon-app
 
-- De **echte app** (toont vibin.be) staat in een **andere tak** van de app-repo (`claude/fervent-ramanujan-o32kh5`). De hoofdtak `master` bevat nog de oude, zelfgebouwde app. Gevolg: wie de repo opent ziet de verkeerde. Advies: de nieuwe tak in `master` zetten (ik mag in die repo niet schrijven; zeg maar of ik toegang moet vragen).
+- De **echte app** (toont vibin.be) stond in een andere tak van de app-repo, terwijl de hoofdtak (`master`) nog de oude, zelfgebouwde app had. Op jouw verzoek is de hoofdtak nu bijgewerkt naar de echte app (gewoon vooruitgezet: er is niets overschreven, de oude app blijft in de geschiedenis). De winkelteksten zijn meteen bijgewerkt (verwijder-adres en de uitleg over melden en blokkeren voor de keurders).
 - Goed: de app vraagt alleen toestemming voor meldingen, geen camera/locatie/advertentie-ID. Alleen `https://vibin.be` opent binnen de app; andere links gaan naar de browser. Berichten van de website worden alleen geaccepteerd van vibin.be. Verwijderen van je account kan in de app (het is de website).
 - **Risico Apple:** Apple wijst apps af die "maar een website in een kader" zijn (regel 4.2). Met meldingen, delen, bestanden bewaren en de terug-knop is de kans beter, maar niet zeker. Google Play is soepeler. Begin met Android. Voor de chat vraagt Apple (regel 1.2) melden, blokkeren, regels en contactgegevens: dat staat nu allemaal in de app (blokkeren is toegevoegd).
 - De app-link-bestanden (`assetlinks.json` en `apple-app-site-association`) bevatten nog voorbeeldwaarden; zie punt 6 hierboven.
-- Google Play wil bij het insturen: schermafbeeldingen, een testaccount en het webadres voor verwijderen (zie "toevoegen" punt 2).
+- Google Play wil bij het insturen: schermafbeeldingen en een testaccount (dat maak jij aan). Het webadres om je account te laten verwijderen is gedaan: `https://vibin.be/privacy#rechten` (een openbare pagina, ook zonder inloggen; in de winkelteksten stond eerst `vibin.be/settings`, dat vraagt inloggen).
 - De winkelteksten zeggen "Gratis, zonder reclame". Dat klopt nu. Zodra er betaalde of gesponsorde plekken zijn, moet je die zin aanpassen, anders is het misleidend.
 
 ## Wat al goed is
