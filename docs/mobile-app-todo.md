@@ -1,6 +1,6 @@
 # Later te doen in de mobiele app (vibin-mobile)
 
-De app (tak `claude/fervent-ramanujan-o32kh5` van vibin-mobile) toont de website zelf; bijna alles zit er dus vanzelf in.
+De app (hoofdtak `master` van vibin-mobile, sinds 1 januari 2027) toont de website zelf; bijna alles zit er dus vanzelf in.
 
 ## Nieuwe app: nodig vóór de lancering (robotcontrole)
 
