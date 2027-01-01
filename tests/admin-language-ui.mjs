@@ -34,6 +34,14 @@ const PAGES = [
   "/admin/backups", "/admin/database", "/admin/system", "/admin/system-info", "/admin/audit", "/admin/vault",
 ];
 
+/** Pages that only show their texts after a click (a tab, a panel). Each step runs after the page has loaded, in whichever language is on. */
+const STEPS = {
+  "/admin/outreach": async (page) => {
+    await page.getByRole("button", { name: /^(Settings|Instellingen)$/ }).click();
+    await page.getByText(/Language of the mail|Taal van de mail/).waitFor();
+  },
+};
+
 async function main() {
   await h.start();
   const owner = await h.ownerSetup();
@@ -56,6 +64,8 @@ async function main() {
         await page.locator("aside").first().waitFor();
         await page.waitForLoadState("networkidle").catch(() => {});
         await page.waitForTimeout(400);
+        if (STEPS[p]) await STEPS[p](page);
+        if (process.env.SHOT_DIR && STEPS[p]) await page.screenshot({ path: `${process.env.SHOT_DIR}/lang-${p.replace(/\W+/g, "_")}.png`, fullPage: true });
         const text = await page.evaluate(() => {
           const main = document.querySelector("main") ?? document.body;
           const attrs = [...main.querySelectorAll("[title],[placeholder],[aria-label]")].flatMap((e) => [e.getAttribute("title"), e.getAttribute("placeholder"), e.getAttribute("aria-label")]).filter(Boolean);
@@ -65,7 +75,7 @@ async function main() {
         const hits = [];
         for (const l of lines) if (l.match(wordsOfTheOtherLanguage)) hits.push(l.trim().slice(0, 90));
         if (hits.length) foreign.push(`${p}: ${[...new Set(hits)].slice(0, 6).join(" | ")}`);
-        const bad = [...text.matchAll(/\{[A-Za-z]+\}|\bundefined\b|\bNaN\b|\[object Object\]/g)].map((m) => m[0]);
+        const bad = [...text.matchAll(/(?<!\{)\{[A-Za-z]+\}(?!\})|\bundefined\b|\bNaN\b|\[object Object\]/g)].map((m) => m[0]); // {{provider}} (double braces) is a template word the owner may type, not a gap
         if (bad.length) broken.push(`${p}: ${[...new Set(bad)].join(", ")}`);
       } catch (e) {
         broken.push(`${p}: ${String(e).slice(0, 120)}`);

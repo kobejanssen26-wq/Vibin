@@ -69,13 +69,25 @@ required for live), test inbox, subject and body template (`{{provider}}`,
 `{{website}}`, `{{contact}}`), pace (`perRun`, `dailyCap`), automatic discovery.
 Nothing is invented: unset values simply block live sending.
 
+**Language of the mail** (*Taal van de mail*): the texts exist in Dutch and in English (two sets of subject /
+one-activity text / several-activities text, both editable). The setting decides what a *new* draft contains:
+`both` (the default: the Dutch text first, a quiet line "English version below", then the English text; the subject
+holds both, separated by " / "), `nl` (Dutch only) or `en` (English only). A draft that was already prepared keeps its
+text until it is prepared again (which also voids its approval, as any change does).
+
 The footer — sender identity, where the address was found, and the opt-out link —
-is appended automatically and cannot be edited away.
+is appended automatically and cannot be edited away. It is in the same language(s) as the text it belongs to (a
+"both" mail gets it twice; a draft made before the English texts existed keeps its Dutch footer, so what was approved
+is what is sent; when the language of a text cannot be told, the footer is written in both). It is not part of the
+text an approval is pinned to.
 
 Server-side secrets (never in the frontend or the repo): `EMAIL_API_KEY` (Resend),
 `ENCRYPTION_KEY` (also signs the opt-out links).
 
 ## Opt-out and do-not-contact list
+
+The page behind the link, the confirmation after opting out and the e-mailed receipt are in the language of the
+message the link belongs to (`both`: Dutch and English, one after the other).
 
 Every mail contains `https://<site>/optout/<token>` (also sent as
 `List-Unsubscribe` / one-click `List-Unsubscribe-Post`). The token is an HMAC of the

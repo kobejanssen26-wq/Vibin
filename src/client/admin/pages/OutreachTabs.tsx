@@ -283,6 +283,10 @@ interface Config {
   subject: string;
   body: string;
   bodyMulti: string;
+  subjectEn: string;
+  bodyEn: string;
+  bodyMultiEn: string;
+  language: "both" | "nl" | "en";
   legalReview: { status: "not_reviewed" | "approved"; reviewedAt: number | null; note: string };
   dailyCap: number;
   perRun: number;
@@ -470,6 +474,14 @@ export function OutreachSettings({ onChanged }: { onChanged: () => void }) {
 
       <Panel title={t("Text of the introduction mail")} subtitle={t("{{provider}}, {{website}} and {{contact}} are filled in; {{activity}} (one activity) or {{activities}} (a list) names the activities. The unsubscribe line and your identity are always added at the bottom.")}>
         <div className="space-y-3">
+          <Field label={t("Language of the mail")} hint={t("Both: one mail with the Dutch text first and the English text below it. The subject, the unsubscribe line and the page behind the unsubscribe link follow this choice.")}>
+            <Select value={form.language} onChange={(e) => set("language", e.target.value as Config["language"])} className="w-full">
+              <option value="both">{t("Dutch and English in one mail")}</option>
+              <option value="nl">{t("Dutch only")}</option>
+              <option value="en">{t("English only")}</option>
+            </Select>
+          </Field>
+          <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("Dutch version")}</p>
           <Field label={t("Subject")}><Input className="w-full" value={form.subject} onChange={(e) => set("subject", e.target.value)} /></Field>
           <Field label={t("Text for one activity ({{activity}})")}>
             <textarea
@@ -483,6 +495,24 @@ export function OutreachSettings({ onChanged }: { onChanged: () => void }) {
             <textarea
               value={form.bodyMulti}
               onChange={(e) => set("bodyMulti", e.target.value)}
+              rows={16}
+              className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 font-mono text-[12px]"
+            />
+          </Field>
+          <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("English version")}</p>
+          <Field label={t("Subject")}><Input className="w-full" value={form.subjectEn} onChange={(e) => set("subjectEn", e.target.value)} /></Field>
+          <Field label={t("Text for one activity ({{activity}})")}>
+            <textarea
+              value={form.bodyEn}
+              onChange={(e) => set("bodyEn", e.target.value)}
+              rows={16}
+              className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 font-mono text-[12px]"
+            />
+          </Field>
+          <Field label={t("Text for several activities ({{activities}})")}>
+            <textarea
+              value={form.bodyMultiEn}
+              onChange={(e) => set("bodyMultiEn", e.target.value)}
               rows={16}
               className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 font-mono text-[12px]"
             />
@@ -519,6 +549,10 @@ export function OutreachSettings({ onChanged }: { onChanged: () => void }) {
                 subject: form.subject,
                 body: form.body,
                 bodyMulti: form.bodyMulti,
+                subjectEn: form.subjectEn,
+                bodyEn: form.bodyEn,
+                bodyMultiEn: form.bodyMultiEn,
+                language: form.language,
                 dailyCap: form.dailyCap,
                 perRun: form.perRun,
                 autoDiscovery: form.autoDiscovery,

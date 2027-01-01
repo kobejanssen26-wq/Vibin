@@ -11,14 +11,19 @@ import { Hono } from "hono";
 import type { Env, Vars } from "../env";
 import { newId } from "../lib/id";
 import { clientIp, rateLimit } from "../lib/ratelimit";
-import { verifyOptOut } from "../lib/outreach-core";
+import { footerLanguageFor, verifyOptOut, type MailLanguage } from "../lib/outreach-core";
 import { logAudit, sendOptOutReceipt } from "../lib/outreach-send";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
 
-const page = (title: string, body: string) => `<!doctype html>
-<html lang="nl"><head><meta charset="utf-8">
+/** The text of the page in the language(s) of the mail settings: Dutch, English, or both (Dutch first, a thin line between). */
+const texts = (language: MailLanguage, nl: string, en: string): string =>
+  language === "nl" ? nl : language === "en" ? en : `${nl}<hr style="border:0;border-top:1px solid #e6e8f0;margin:22px 0">${en}`;
+const titleOf = (language: MailLanguage, nl: string, en: string): string => (language === "nl" ? nl : language === "en" ? en : `${nl} / ${en}`);
+
+const page = (title: string, body: string, language: MailLanguage = "both") => `<!doctype html>
+<html lang="${language === "en" ? "en" : "nl"}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>${title}</title>
@@ -34,8 +39,10 @@ const page = (title: string, body: string) => `<!doctype html>
  * otherwise unsubscribe people who never asked to be. The GET page asks for a click.
  */
 async function handle(c: import("hono").Context<Ctx>, commit: boolean): Promise<Response> {
+  // Dutch and English until we know which message the link belongs to; then the language of that message
+  let language: MailLanguage = "both";
   const html = (title: string, body: string, status = 200) =>
-    c.html(page(title, body), status as 200, {
+    c.html(page(title, body, language), status as 200, {
       "cache-control": "no-store",
       "referrer-policy": "no-referrer",
       "x-content-type-options": "nosniff",
@@ -44,27 +51,50 @@ async function handle(c: import("hono").Context<Ctx>, commit: boolean): Promise<
 
   const token = c.req.param("token") ?? "";
   if (!c.env.ENCRYPTION_KEY || token.length > 120) {
-    return html("Link ongeldig", "<h1>Deze link is niet geldig</h1><p>Stuur ons een mailtje met “stop” als je geen berichten meer wilt ontvangen.</p>", 400);
+    return html(
+      titleOf(language, "Link ongeldig", "Invalid link"),
+      texts(
+        language,
+        "<h1>Deze link is niet geldig</h1><p>Stuur ons een mailtje met “stop” als je geen berichten meer wilt ontvangen.</p>",
+        "<h1>This link is not valid</h1><p>Send us an e-mail saying “stop” if you no longer want to receive messages.</p>",
+      ),
+      400,
+    );
   }
   const messageId = await verifyOptOut(c.env.ENCRYPTION_KEY, token);
   if (!messageId) {
-    return html("Link ongeldig", "<h1>Deze link is niet geldig</h1><p>Stuur ons een mailtje met “stop” als je geen berichten meer wilt ontvangen.</p>", 400);
+    return html(
+      titleOf(language, "Link ongeldig", "Invalid link"),
+      texts(
+        language,
+        "<h1>Deze link is niet geldig</h1><p>Stuur ons een mailtje met “stop” als je geen berichten meer wilt ontvangen.</p>",
+        "<h1>This link is not valid</h1><p>Send us an e-mail saying “stop” if you no longer want to receive messages.</p>",
+      ),
+      400,
+    );
   }
   const msg = await c.env.DB.prepare(
-    `SELECT id, org_id AS orgId, lower(to_email) AS email, test_mode AS testMode, status
+    `SELECT id, org_id AS orgId, lower(to_email) AS email, test_mode AS testMode, status, body_text AS bodyText
        FROM outreach_messages WHERE id = ?1`,
   )
     .bind(messageId)
-    .first<{ id: string; orgId: string; email: string; testMode: number; status: string }>();
+    .first<{ id: string; orgId: string; email: string; testMode: number; status: string; bodyText: string }>();
   if (!msg) {
-    return html("Link ongeldig", "<h1>Deze link is niet geldig</h1>", 404);
+    return html(titleOf(language, "Link ongeldig", "Invalid link"), texts(language, "<h1>Deze link is niet geldig</h1>", "<h1>This link is not valid</h1>"), 404);
   }
+  language = footerLanguageFor(msg.bodyText);
 
   if (!commit) {
+    const button =
+      language === "nl" ? "Ja, meld mij af" : language === "en" ? "Yes, unsubscribe me" : "Ja, meld mij af · Yes, unsubscribe me";
     return html(
-      "Afmelden",
-      `<h1>Geen berichten meer ontvangen?</h1><p>Klik op de knop om je af te melden. Er wordt niets gewijzigd zolang je niet klikt.</p>
-<form method="post" style="margin-top:16px"><button type="submit" style="font:inherit;font-weight:600;padding:10px 18px;border:0;border-radius:10px;background:#3155ff;color:#fff;cursor:pointer">Ja, meld mij af</button></form>`,
+      titleOf(language, "Afmelden", "Unsubscribe"),
+      `${texts(
+        language,
+        "<h1>Geen berichten meer ontvangen?</h1><p>Klik op de knop om je af te melden. Er wordt niets gewijzigd zolang je niet klikt.</p>",
+        "<h1>No more messages?</h1><p>Click the button to unsubscribe. Nothing changes until you click.</p>",
+      )}
+<form method="post" style="margin-top:16px"><button type="submit" style="font:inherit;font-weight:600;padding:10px 18px;border:0;border-radius:10px;background:#3155ff;color:#fff;cursor:pointer">${button}</button></form>`,
     );
   }
 
@@ -93,7 +123,7 @@ async function handle(c: import("hono").Context<Ctx>, commit: boolean): Promise<
   if (!msg.testMode && msg.status === "sent") {
     let note = "Ontvangstbevestiging van de afmelding verzonden.";
     try {
-      const r = await sendOptOutReceipt(c.env, msg.id, msg.email);
+      const r = await sendOptOutReceipt(c.env, msg.id, msg.email, language);
       if (!r.ok) note = `Ontvangstbevestiging NIET verzonden (${r.error}): stuur die handmatig.`;
     } catch (e) {
       note = `Ontvangstbevestiging NIET verzonden (${e instanceof Error ? e.message.slice(0, 80) : "fout"}): stuur die handmatig.`;
@@ -107,8 +137,12 @@ async function handle(c: import("hono").Context<Ctx>, commit: boolean): Promise<
   }
 
   return html(
-    "Afgemeld",
-    "<h1>Je bent afgemeld</h1><p>We sturen geen berichten meer naar dit adres. Bedankt voor het laten weten.</p><p>Per ongeluk afgemeld? Antwoord dan gerust op onze mail, dan helpen we je verder.</p>",
+    titleOf(language, "Afgemeld", "Unsubscribed"),
+    texts(
+      language,
+      "<h1>Je bent afgemeld</h1><p>We sturen geen berichten meer naar dit adres. Bedankt voor het laten weten.</p><p>Per ongeluk afgemeld? Antwoord dan gerust op onze mail, dan helpen we je verder.</p>",
+      "<h1>You have been unsubscribed</h1><p>We will not send any more messages to this address. Thank you for letting us know.</p><p>Unsubscribed by mistake? Just reply to our mail and we will help you.</p>",
+    ),
   );
 }
 

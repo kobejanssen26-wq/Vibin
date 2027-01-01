@@ -16,9 +16,11 @@ import { loadConfig } from "./outreach-config";
 import { mentionedElsewhere } from "./outreach-draft";
 import { runDiscoveryBatch } from "./outreach-discover";
 import {
+  ENGLISH_BELOW,
   buildFooter,
   buildHtml,
   emailDomain,
+  footerLanguageFor,
   evaluateSend,
   isValidEmail,
   messageHash,
@@ -43,11 +45,15 @@ export type SendOutcome =
 
 const nowSec = () => Math.floor(Date.now() / 1000);
 
+/** One text in the language(s) of the settings: Dutch, English, or both with the given separator in between. */
+const pick = (language: OutreachConfig["language"], nl: string, en: string, between: string): string =>
+  language === "en" ? en : language === "nl" ? nl : `${nl}${between}${en}`;
+
 export function optOutUrl(env: Env, token: string): string {
   return `${env.APP_URL.replace(/\/$/, "")}/optout/${token}`;
 }
 
-export const privacyUrl = (env: Env): string => `${env.APP_URL.replace(/\/$/, "")}/privacy?lang=nl`;
+export const privacyUrl = (env: Env, lang: "nl" | "en" = "nl"): string => `${env.APP_URL.replace(/\/$/, "")}/privacy?lang=${lang}`;
 
 /** Suppressed if the exact address, its domain or its registrable domain is listed. */
 export async function isSuppressed(env: Env, email: string): Promise<boolean> {
@@ -252,12 +258,21 @@ export async function sendTestEmail(
     to,
     originalTo: to,
     replyTo: config.replyTo || config.fromEmail,
-    subject: "Testmail vanuit VIBIN",
-    text: `Dit is een testmail om te controleren dat versturen vanaf ${config.fromEmail} werkt.
+    subject: pick(config.language, "Testmail vanuit VIBIN", "Test mail from VIBIN", " / "),
+    text: pick(
+      config.language,
+      `Dit is een testmail om te controleren dat versturen vanaf ${config.fromEmail} werkt.
 
 Als je dit leest, werkt de afzender (Resend + vibin.be).
 
 Het VIBIN-team`,
+      `This is a test mail to check that sending from ${config.fromEmail} works.
+
+If you are reading this, the sender works (Resend + vibin.be).
+
+The VIBIN team`,
+      `\n\n${ENGLISH_BELOW}\n\n`,
+    ),
     headers: {},
     idempotencyKey: `outreach-testmail-${Date.now()}`,
   });
@@ -273,19 +288,26 @@ export async function sendOptOutReceipt(
   env: Env,
   messageId: string,
   email: string,
+  language?: OutreachConfig["language"],
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const config = await loadConfig(env);
+  const config = { ...(await loadConfig(env)) };
+  if (language) config.language = language; // the language of the message that was opted out of
   if (!isValidEmail(config.fromEmail)) return { ok: false, error: "geen afzenderadres ingesteld" };
   const out = await deliver(env, {
     from: `${config.fromName} <${config.fromEmail}>`,
     to: email,
     originalTo: email,
     replyTo: config.replyTo || config.fromEmail,
-    subject: "We hebben je afmelding ontvangen",
+    subject: pick(config.language, "We hebben je afmelding ontvangen", "We have received your unsubscribe request", " / "),
     text:
-      "Hallo,\n\nWe hebben je verzoek ontvangen en geregistreerd: je ontvangt geen berichten meer van VIBIN op dit adres.\n\n" +
-      "Is dit per vergissing gebeurd? Antwoord dan gerust op deze mail.\n\nHet VIBIN-team" +
-      (config.contactAddress ? `\n${config.contactAddress}` : ""),
+      pick(
+        config.language,
+        "Hallo,\n\nWe hebben je verzoek ontvangen en geregistreerd: je ontvangt geen berichten meer van VIBIN op dit adres.\n\n" +
+          "Is dit per vergissing gebeurd? Antwoord dan gerust op deze mail.\n\nHet VIBIN-team",
+        "Hello,\n\nWe have received and registered your request: you will no longer receive messages from VIBIN at this address.\n\n" +
+          "Was this a mistake? Just reply to this mail.\n\nThe VIBIN team",
+        `\n\n${ENGLISH_BELOW}\n\n`,
+      ) + (config.contactAddress ? `\n${config.contactAddress}` : ""),
     headers: {},
     idempotencyKey: `outreach-optout-${messageId}`,
   });
@@ -334,6 +356,8 @@ export async function sendMessageNow(
     sourceUrl: row.c_src,
     optoutUrl: optOutUrl(env, token || "niet-beschikbaar-in-test"),
     privacyUrl: privacyUrl(env),
+    privacyUrlEn: privacyUrl(env, "en"),
+    language: footerLanguageFor(row.body_text),
   });
   let text = `${row.body_text}\n${footer}`;
   const optoutLink = optOutUrl(env, token || "niet-beschikbaar-in-test");
@@ -360,7 +384,7 @@ export async function sendMessageNow(
     replyTo: config.replyTo || config.contactAddress || config.fromEmail,
     subject,
     text,
-    html: buildHtml({ body: row.body_text, identity: config.senderIdentity, sourceUrl: row.c_src, optoutUrl: optoutLink, privacyUrl: privacyUrl(env), banner }),
+    html: buildHtml({ body: row.body_text, identity: config.senderIdentity, sourceUrl: row.c_src, optoutUrl: optoutLink, privacyUrl: privacyUrl(env), privacyUrlEn: privacyUrl(env, "en"), banner, language: footerLanguageFor(row.body_text) }),
     headers: token
       ? {
           "List-Unsubscribe": `<${optOutUrl(env, token)}>${config.contactAddress ? `, <mailto:${config.contactAddress}?subject=stop>` : ""}`,

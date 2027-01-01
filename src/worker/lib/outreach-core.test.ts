@@ -18,7 +18,13 @@ import {
   signOptOut,
   verifyOptOut,
   DEFAULT_BODY,
+  DEFAULT_BODY_EN,
   DEFAULT_BODY_MULTI,
+  DEFAULT_BODY_MULTI_EN,
+  DEFAULT_SUBJECT,
+  DEFAULT_SUBJECT_EN,
+  ENGLISH_BELOW,
+  footerLanguageFor,
   assessGroup,
   classifyRole,
   composeMail,
@@ -359,6 +365,124 @@ describe("composeMail", () => {
     const m = composeMail(cfg, { ...v, titles: [] });
     expect(m.body).toContain("jullie activiteit(en)");
     expect(m.body).not.toContain("{{");
+  });
+});
+
+describe("bilingual mail (Dutch + English)", () => {
+  const cfg = {
+    subject: DEFAULT_SUBJECT,
+    body: DEFAULT_BODY,
+    bodyMulti: DEFAULT_BODY_MULTI,
+    subjectEn: DEFAULT_SUBJECT_EN,
+    bodyEn: DEFAULT_BODY_EN,
+    bodyMultiEn: DEFAULT_BODY_MULTI_EN,
+  };
+  const v = { provider: "Bowling Gent", website: "vibin.be", contact: "a@b.be" };
+
+  it("a new installation sends both languages", () => {
+    expect(defaultConfig("https://vibin.be").language).toBe("both");
+  });
+
+  it("both: Dutch first, then the English-below line, then English; the subject has both", () => {
+    const m = composeMail({ ...cfg, language: "both" }, { ...v, titles: ["Karting"] });
+    expect(m.subject).toBe(`${DEFAULT_SUBJECT} / ${DEFAULT_SUBJECT_EN}`);
+    expect(m.body.startsWith("Beste Bowling Gent,")).toBe(true);
+    expect(m.body.trim().endsWith("The VIBIN team")).toBe(true);
+    const i = m.body.indexOf(ENGLISH_BELOW);
+    expect(i).toBeGreaterThan(0);
+    expect(m.body.slice(0, i)).toContain("Het VIBIN-team");
+    expect(m.body.slice(i)).toContain('Dear Bowling Gent,');
+    expect(m.body.slice(i)).toContain('your activity "Karting"');
+    expect(m.body).not.toContain("{{");
+  });
+
+  it("nl and en send one language only", () => {
+    const nl = composeMail({ ...cfg, language: "nl" }, { ...v, titles: ["Karting"] });
+    expect(nl.subject).toBe(DEFAULT_SUBJECT);
+    expect(nl.body).not.toContain(ENGLISH_BELOW);
+    expect(nl.body).not.toContain("Dear ");
+    const en = composeMail({ ...cfg, language: "en" }, { ...v, titles: ["Karting"] });
+    expect(en.subject).toBe(DEFAULT_SUBJECT_EN);
+    expect(en.body.startsWith("Dear Bowling Gent,")).toBe(true);
+    expect(en.body).not.toContain("Beste");
+    expect(en.body).not.toContain(ENGLISH_BELOW);
+  });
+
+  it("without a language in the settings the mail stays Dutch only, as it was", () => {
+    const m = composeMail({ subject: "Onderwerp", body: DEFAULT_BODY, bodyMulti: DEFAULT_BODY_MULTI }, { ...v, titles: ["Karting"] });
+    expect(m.subject).toBe("Onderwerp");
+    expect(m.body).not.toContain("Dear ");
+  });
+
+  it("several activities are listed in both parts, the long list is summarised in each language", () => {
+    const titles = Array.from({ length: 9 }, (_, i) => `Act ${i + 1}`);
+    expect(formatActivityList(titles, "nl")).toContain("- en nog 3 andere activiteiten");
+    expect(formatActivityList(titles, "en")).toContain("- and 3 more activities");
+    expect(formatActivityList(titles.slice(0, 7), "en")).toContain("- and 1 more activity");
+    const m = composeMail({ ...cfg, language: "both" }, { ...v, titles: ["Karting", "Lasergame"] });
+    expect(m.body.match(/- Karting\n- Lasergame/g)).toHaveLength(2);
+    expect(m.body).toContain("jullie activiteiten");
+    expect(m.body).toContain("your activities");
+  });
+
+  it("no provider name and no known activity: no gap, no placeholder, in both languages", () => {
+    const m = composeMail({ ...cfg, language: "both" }, { provider: "", website: "vibin.be", contact: "", titles: [] });
+    expect(m.body).toContain("Beste,");
+    expect(m.body).toContain("Dear,");
+    expect(m.body).toContain("jullie activiteit(en)");
+    expect(m.body).toContain("your activity or activities");
+    expect(m.body).not.toContain("{{");
+  });
+
+  it("the English texts have the same placeholders as the Dutch ones", () => {
+    const ph = (t: string) => [...new Set([...t.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]))].sort();
+    expect(ph(DEFAULT_BODY_EN)).toEqual(ph(DEFAULT_BODY));
+    expect(ph(DEFAULT_BODY_MULTI_EN)).toEqual(ph(DEFAULT_BODY_MULTI));
+  });
+
+  it("the footer says who sends it and how to stop in the language(s) of the mail", () => {
+    const f = { identity: "VIBIN", sourceUrl: "https://bowling.be/contact", optoutUrl: "https://vibin.be/optout/abc", privacyUrl: "https://vibin.be/privacy?lang=nl", privacyUrlEn: "https://vibin.be/privacy?lang=en" };
+    const both = buildFooter({ ...f, language: "both" });
+    expect(both).toContain("Meld je af: https://vibin.be/optout/abc");
+    expect(both).toContain("Unsubscribe: https://vibin.be/optout/abc");
+    expect(both).toContain("We vonden dit algemene adres op https://bowling.be/contact.");
+    expect(both).toContain("We found this general address at https://bowling.be/contact.");
+    expect(both).toContain("Hoe we met gegevens omgaan: https://vibin.be/privacy?lang=nl");
+    expect(both).toContain("How we handle data: https://vibin.be/privacy?lang=en");
+    const nl = buildFooter({ ...f, language: "nl" });
+    expect(nl).toContain("Meld je af:");
+    expect(nl).not.toContain("Unsubscribe");
+    const en = buildFooter({ ...f, language: "en" });
+    expect(en).toContain("Unsubscribe: https://vibin.be/optout/abc");
+    expect(en).not.toContain("Meld je af");
+    expect(en).toContain("VIBIN");
+  });
+
+  it("a prepared text keeps the footer language it was approved with", () => {
+    expect(footerLanguageFor(`Beste Bowling,\n\nTekst\n\n${ENGLISH_BELOW}\n\nDear Bowling,`)).toBe("both");
+    expect(footerLanguageFor("Beste Bowling,\n\nEen oud concept, alleen Nederlands.")).toBe("nl");
+    expect(footerLanguageFor("Geachte heer,\n\nTekst")).toBe("nl");
+    expect(footerLanguageFor("Dear Bowling,\n\nEnglish only.")).toBe("en");
+    expect(footerLanguageFor("Hello,\n\nEnglish only.")).toBe("en");
+    // unknown start (the owner wrote their own text): both languages, so the footer always covers the language of the text
+    expect(footerLanguageFor("Jullie activiteit is mooi.\n\nGroeten")).toBe("both");
+    expect(footerLanguageFor("")).toBe("both");
+  });
+
+  it("the html mail carries both footers, the language of the page and a quiet divider line", () => {
+    const f = { identity: "VIBIN", optoutUrl: "https://vibin.be/optout/tok.en", privacyUrl: "https://vibin.be/privacy?lang=nl", privacyUrlEn: "https://vibin.be/privacy?lang=en" };
+    const body = `Hallo,\n\n${ENGLISH_BELOW}\n\nHello,`;
+    const both = buildHtml({ body, ...f, language: "both" });
+    expect(both).toContain('<html lang="nl">');
+    expect(both).toContain(">Meld je af</a>");
+    expect(both).toContain(">Unsubscribe</a>");
+    expect(both).toContain('href="https://vibin.be/privacy?lang=en"');
+    expect(both).toContain("text-align:center");
+    const en = buildHtml({ body: "Hello,", ...f, language: "en" });
+    expect(en).toContain('<html lang="en">');
+    expect(en).not.toContain("Meld je af");
+    const nl = buildHtml({ body: "Hallo,", ...f, language: "nl" });
+    expect(nl).not.toContain("Unsubscribe");
   });
 });
 

@@ -1,4 +1,4 @@
-/** Dutch for pages/QualityResearch.tsx: English text -> Dutch (made with scripts/i18n). */
+/** Dutch for QualityResearch: English text -> Dutch (made with scripts/i18n). */
 export const nl: Record<string, string> = {
   "Approved": "Goedgekeurd",
   "Fix the data": "Gegevens corrigeren",
@@ -115,4 +115,5 @@ export const nl: Record<string, string> = {
   "activities": "activiteiten",
   "address unknown": "adres onbekend",
   "address for:": "adres voor:",
+  "Rule audit": "Regel-audit",
 };

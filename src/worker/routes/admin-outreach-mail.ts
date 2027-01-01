@@ -17,7 +17,7 @@ import { badRequest, conflict, notFound } from "../lib/errors";
 import { newId } from "../lib/id";
 import { rateLimit } from "../lib/ratelimit";
 import { parseBody } from "../lib/validate";
-import { buildFooter, messageHash, sha256Hex, signOptOut, type Reason } from "../lib/outreach-core";
+import { buildFooter, footerLanguageFor, messageHash, sha256Hex, signOptOut, type Reason } from "../lib/outreach-core";
 import { messageContext, prepareDraft } from "../lib/outreach-draft";
 import { liveReadiness, loadConfig } from "../lib/outreach-config";
 import { approveMessage, checkMessage, optOutUrl, drainCampaigns, warmMx, sendTestEmail, sendMessageNow, type Actor, privacyUrl } from "../lib/outreach-send";
@@ -86,6 +86,8 @@ async function fullText(env: Env, row: MsgRow, identity: string): Promise<string
     sourceUrl: row.c_src,
     optoutUrl: optOutUrl(env, token || "…"),
     privacyUrl: privacyUrl(env),
+    privacyUrlEn: privacyUrl(env, "en"),
+    language: footerLanguageFor(row.body_text), // the same language as the text, so what is approved is what is sent
   });
   return `${row.body_text}\n${footer}`;
 }

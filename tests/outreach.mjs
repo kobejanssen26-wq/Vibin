@@ -369,6 +369,10 @@ async function main() {
   // ---- 1. the happy path (test mode → dry-run) ----
   ok("1: preview ends with who we are, how to stop (link) and how we handle data (Belgian law and GDPR), without a '--' separator", /Liever geen berichten meer van VIBIN\? Meld je af: https?:\/\/\S+\/optout\//.test(r.data.finalText) && /Hoe we met gegevens omgaan: https?:\/\/\S+\/privacy/.test(r.data.finalText) && !/Je adres vonden we/.test(r.data.finalText) && !/^--$/m.test(r.data.finalText), r.data.finalText.slice(-400));
   ok("1: greeting uses the provider name", r.data.bodyText.startsWith("Beste Bowling OK,"), r.data.bodyText.slice(0, 40));
+  // ---- bilingual mail (Dutch + English) ----
+  ok("bilingual: by default one mail holds the Dutch text first, the divider line and then the English text", /Wij zijn VIBIN/.test(r.data.bodyText) && /— English version below —/.test(r.data.bodyText) && /Dear Bowling OK,/.test(r.data.bodyText) && r.data.bodyText.indexOf("Wij zijn VIBIN") < r.data.bodyText.indexOf("We are VIBIN"), r.data.bodyText.slice(0, 80));
+  ok("bilingual: the subject has both languages", / \/ /.test(r.data.subject) && /Mag ik VIBIN/.test(r.data.subject) && /introduce VIBIN/.test(r.data.subject), r.data.subject);
+  ok("bilingual: the footer says who sends it and how to stop in both languages", /Meld je af: https?:\/\/\S+\/optout\//.test(r.data.finalText) && /Unsubscribe: https?:\/\/\S+\/optout\//.test(r.data.finalText) && /How we handle data: https?:\/\/\S+\/privacy\?lang=en/.test(r.data.finalText) && /Hoe we met gegevens omgaan: https?:\/\/\S+\/privacy\?lang=nl/.test(r.data.finalText), r.data.finalText.slice(-600));
   const okHash = r.data.hash;
   r = await A("POST", `/messages/${okMsg}/send`, { hash: okHash });
   ok("1: approve-and-send succeeds in test mode as a dry-run", r.status === 200 && r.data.dryRun === true && r.data.test === true, r.data);
@@ -378,6 +382,31 @@ async function main() {
   const sentMsg = r.data.messages.find((m) => m.id === okMsg);
   ok("1: history lists it as sent test message with provider id", sentMsg && sentMsg.providerMessageId === "dry-run" && sentMsg.testMode === 1, sentMsg);
   ok("1: history stores subject and body", sentMsg.subject.length > 5 && sentMsg.bodyText.includes("Wij zijn VIBIN"));
+
+  // ---- language setting: Dutch only / English only / both ----
+  const cfgBefore = (await A("GET", "/config")).data.config;
+  r = await A("PUT", "/config", { language: "nl" });
+  ok("language: the setting can be changed to Dutch only", r.status === 200 && r.data.config.language === "nl", r.data);
+  r = await A("POST", "/orgs/o_ok/prepare", {});
+  const nlMsg = r.data.messageId;
+  r = await A("GET", `/messages/${nlMsg}`);
+  ok("language: Dutch only gives a Dutch mail and a Dutch footer", /^Beste Bowling OK,/.test(r.data.bodyText) && !/English version below|Dear /.test(r.data.bodyText) && !/ \/ /.test(r.data.subject) && /Meld je af:/.test(r.data.finalText) && !/Unsubscribe:/.test(r.data.finalText), r.data.subject);
+  r = await A("PUT", "/config", { language: "both" });
+  r = await A("GET", `/messages/${nlMsg}`);
+  ok("language: a draft that was made in Dutch keeps its Dutch footer when the setting changes (what was approved is what is sent)", /Meld je af:/.test(r.data.finalText) && !/Unsubscribe:/.test(r.data.finalText), r.data.finalText.slice(-300));
+  r = await A("PUT", "/config", { language: "en" });
+  r = await A("POST", "/orgs/o_ok/prepare", {});
+  r = await A("GET", `/messages/${r.data.messageId}`);
+  ok("language: English only gives an English mail and an English footer", /^Dear Bowling OK,/.test(r.data.bodyText) && !/Beste|Wij zijn/.test(r.data.bodyText) && /introduce VIBIN/.test(r.data.subject) && !/Mag ik/.test(r.data.subject) && /Unsubscribe:/.test(r.data.finalText) && !/Meld je af/.test(r.data.finalText), r.data.subject);
+  r = await A("PUT", "/config", { language: "klingon" });
+  ok("language: an unknown language is refused", r.status === 400 || r.status === 422, r.status);
+  r = await A("PUT", "/config", { language: "both", subjectEn: "Hello from VIBIN", bodyEn: "Dear {{provider}},\n\nEnglish text with enough words in it.\n\nThe VIBIN team" });
+  r = await A("POST", "/orgs/o_ok/prepare", {});
+  r = await A("GET", `/messages/${r.data.messageId}`);
+  ok("language: the English texts of the settings are used (and both languages again)", /Hello from VIBIN/.test(r.data.subject) && /English text with enough words/.test(r.data.bodyText) && /Wij zijn VIBIN/.test(r.data.bodyText), r.data.subject);
+  await A("PUT", "/config", { language: cfgBefore.language, subjectEn: cfgBefore.subjectEn, bodyEn: cfgBefore.bodyEn, bodyMultiEn: cfgBefore.bodyMultiEn });
+  r = await A("GET", "/config");
+  ok("language: the settings are put back as they were", r.data.config.language === "both" && r.data.config.subjectEn === cfgBefore.subjectEn && r.data.config.bodyEn === cfgBefore.bodyEn, r.data.config.language);
 
   // ---- 5. already contacted ----
   r = await A("POST", "/orgs/o_ok/prepare", {});
@@ -429,14 +458,16 @@ async function main() {
   const dev = fs.readFileSync(".dev.vars", "utf8");
   const secret = /^ENCRYPTION_KEY=(.+)$/m.exec(dev)?.[1]?.trim();
   const tokenFor = (id) => `${id}.${createHmac("sha256", `vibin-outreach-optout:${secret}`).update(id).digest("hex").slice(0, 32)}`;
-  r = await call(anon, "GET", `/optout/${tokenFor(optMsg).replace(/.$/, "0")}`);
+  r = await call(anon, "GET", `/optout/${tokenFor(optMsg).replace(/.$/, (c) => (c === "0" ? "1" : "0"))}`); // always a different last character (a plain "0" was right one time in sixteen)
   ok("opt-out: tampered link is rejected", r.status === 400, r.status);
   r = await call(anon, "GET", `/optout/${tokenFor(optMsg)}`);
   ok("opt-out: opening the link (scanner/preview) only shows a confirm button", r.status === 200 && /<form/i.test(String(r.data)) && !/Je bent afgemeld/.test(String(r.data)), String(r.data).slice(0, 120));
+  ok("opt-out: the page is in Dutch and English", /Geen berichten meer ontvangen/.test(String(r.data)) && /No more messages/.test(String(r.data)) && /Yes, unsubscribe me/.test(String(r.data)), String(r.data).slice(0, 200));
   r = await A("GET", "/orgs/o_opt");
   ok("opt-out: a plain GET does NOT unsubscribe anyone", r.data.org.excluded === false && r.data.contacts[0].suppressed === false, r.data.org);
   r = await call(anon, "POST", `/optout/${tokenFor(optMsg)}`);
   ok("opt-out: POST (button / one-click) unsubscribes, no login needed", r.status === 200 && /afgemeld/i.test(String(r.data)), String(r.data).slice(0, 120));
+  ok("opt-out: the confirmation is in Dutch and English", /Je bent afgemeld/.test(String(r.data)) && /You have been unsubscribed/.test(String(r.data)), String(r.data).slice(0, 200));
   r = await call(anon, "POST", `/optout/${tokenFor(optMsg)}`);
   ok("opt-out: POST is idempotent", r.status === 200);
   r = await A("GET", "/orgs/o_opt");

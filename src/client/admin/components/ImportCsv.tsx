@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { cc } from "../api";
 import { Badge, Btn, Panel, Select } from "../ui";
 
-import { t } from "../i18n";
+import { t, tr } from "../i18n";
 interface PreviewResp {
   importId: string;
   totalRows: number;
@@ -171,7 +171,7 @@ export function ImportCsv({ onImported }: { onImported: () => void }) {
                         <td className="py-1.5 pr-2">
                           <div className="font-medium text-slate-800">{d.title}</div>
                           <div className="text-slate-500">
-                            {d.reason} {t("— matches")} <Badge tone="amber">{d.existingTitle}</Badge>
+                            {tr(d.reason)} {t("— matches")} <Badge tone="amber">{d.existingTitle}</Badge>
                           </div>
                         </td>
                         <td className="py-1.5">

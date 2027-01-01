@@ -12,7 +12,7 @@ import {
 import type { SwipeCardData, TrashPreview } from "./swipe-types";
 import { safeHref } from "../../lib/safe-url";
 
-import { t, adminLocale } from "../i18n";
+import { t, adminLocale, tr } from "../i18n";
 const DAY_LABEL: Record<string, string> = { mon: "ma", tue: "di", wed: "wo", thu: "do", fri: "vr", sat: "za", sun: "zo" };
 const EVIDENCE_LABEL: Record<string, string> = {
   verified: "bevestigd",
@@ -183,7 +183,7 @@ export function DetailsDrawer({
               </p>
               {card.audit && (
                 <p className="mt-1">
-                  {t("Audit:")} <span className="font-medium">{card.audit.outcome}</span> ({card.audit.source}) — {card.audit.reason}
+                  {t("Audit:")} <span className="font-medium">{card.audit.outcome}</span> ({card.audit.source}) — {tr(card.audit.reason)}
                 </p>
               )}
               {card.research ? (
@@ -339,7 +339,7 @@ export function ActivityEditorModal({
                   <ul className="ml-4 mt-1 list-disc">
                     {conflictInfo.deleted.map((d) => (
                       <li key={d.id}>
-                        {d.title} — {d.reason}{" "}
+                        {d.title} — {tr(d.reason)}{" "}
                         <button className="font-semibold underline" onClick={() => onShowDeleted(d.title)}>
                           {t("show in “Deleted” to restore")}
                         </button>
@@ -355,7 +355,7 @@ export function ActivityEditorModal({
                     {conflictInfo.duplicates.map((d) => (
                       <li key={d.id}>
                         {d.title}
-                        {d.city ? ` (${d.city})` : ""} — {d.reason}
+                        {d.city ? ` (${d.city})` : ""} — {tr(d.reason)}
                         {d.active === false ? t("· not active") : ""}
                       </li>
                     ))}

@@ -5,7 +5,7 @@ import { useDebounced, useResource } from "../lib";
 import { Badge, Btn, ErrorNote, Input, Loading, Pager, Panel, Select, StatTile, Table, Td, Th, Tr, fmtNum } from "../ui";
 import { safeHref } from "../../lib/safe-url";
 
-import { t, adminLocale } from "../i18n";
+import { t, adminLocale, tr } from "../i18n";
 const VERDICT_LABEL: Record<string, string> = {
   approved: t("Approved"),
   fix_data: t("Fix the data"),
@@ -173,7 +173,7 @@ export function ResearchTab() {
                     </Td>
                     <Td className="max-w-[320px] text-xs text-slate-600">
                       {r.existence ? <>{EXIST_LABEL[r.existence]} · {METHOD_LABEL[r.method ?? ""] ?? r.method}</> : "—"}
-                      {r.note && <div className="truncate text-[11px] text-slate-500" title={r.note}>{r.note}</div>}
+                      {r.note && <div className="truncate text-[11px] text-slate-500" title={tr(r.note)}>{tr(r.note)}</div>}
                     </Td>
                     <Td className="text-xs">
                       {r.emails}
@@ -242,7 +242,7 @@ function ResearchDetail({ id, onClose, onChanged }: { id: string; onClose: () =>
                 <dt className="text-slate-500">Website</dt>
                 <dd>{data.activity.websiteUrl ? <a href={safeHref(data.activity.websiteUrl)} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">{data.activity.websiteUrl} ↗</a> : "—"}</dd>
                 <dt className="text-slate-500">Status</dt><dd>{data.activity.status}{data.activity.active ? "" : t("· hidden")}</dd>
-                {data.audit && (<><dt className="text-slate-500">Regel-audit</dt><dd>{VERDICT_LABEL[data.audit.outcome]} · <span className="font-mono text-[11px]">{data.audit.rule}</span> · {data.audit.reason}</dd></>)}
+                {data.audit && (<><dt className="text-slate-500">{t("Rule audit")}</dt><dd>{VERDICT_LABEL[data.audit.outcome]} · <span className="font-mono text-[11px]">{data.audit.rule}</span> · {tr(data.audit.reason)}</dd></>)}
               </dl>
             </Panel>
 
@@ -255,7 +255,7 @@ function ResearchDetail({ id, onClose, onChanged }: { id: string; onClose: () =>
                   <span>{EXIST_LABEL[r.existence]}</span>
                   <span className="text-slate-400">· {METHOD_LABEL[r.method] ?? r.method} · {when(r.researchedAt)}</span>
                 </div>
-                {r.note && <p className="text-[13px] text-slate-700">{r.note}</p>}
+                {r.note && <p className="text-[13px] text-slate-700">{tr(r.note)}</p>}
                 {r.duplicateOf && <p className="mt-1 text-[13px]">{t("Possible duplicate of")} <Link className="text-brand-600 hover:underline" to={`/admin/activities/${r.duplicateOf}`}>{r.duplicateOf}</Link> {t("(not merged).")}</p>}
               </Panel>
             )}
@@ -366,7 +366,7 @@ function EvidenceList({ items }: { items: EvItem[] }) {
           <div className="text-slate-700">{e.verified || e.found || "—"}{e.found && e.verified && e.found !== e.verified ? <span className="text-slate-400"> {t("(catalogue:")} {e.found})</span> : null}</div>
           {e.sourceUrl && <a href={safeHref(e.sourceUrl)} target="_blank" rel="noopener noreferrer" className="text-xs text-brand-600 hover:underline">{t("source ↗")}</a>}
           {e.quote && <div className="text-[11px] italic text-slate-500">“{e.quote}”</div>}
-          {e.note && <div className="text-[11px] text-slate-500">{e.note}</div>}
+          {e.note && <div className="text-[11px] text-slate-500">{tr(e.note)}</div>}
         </li>
       ))}
     </ul>

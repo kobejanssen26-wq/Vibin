@@ -80,7 +80,7 @@ function serverEnglish(text: string): string {
     .sort((a, b) => b.size - a.size);
   for (const p of serverPatterns) {
     const m = p.re.exec(text);
-    if (m) return p.en.replace(/\{(\w+)\}/g, (_x, k: string) => { const i = p.names.indexOf(k); if (i < 0) return ""; const part = m[i + 1] ?? ""; return k === "label" ? (SERVER_EN[part] ?? part) : part; });
+    if (m) return p.en.replace(/\{(\w+)\}/g, (_x, k: string) => { const i = p.names.indexOf(k); if (i < 0) return ""; const part = m[i + 1] ?? ""; return k === "label" || k === "active" || k === "reason" ? (SERVER_EN[part] ?? part) : part; });
   }
   return text;
 }

@@ -10,7 +10,7 @@ import { useDebounced, useMedia, useResource } from "../lib";
 import { ConfirmDialog, Dialog, errText } from "../storage/dialogs";
 import { Badge, Btn, ErrorNote, Input, Loading, PageTitle, Pager, Panel, Table, Td, Th, Tr } from "../ui";
 
-import { t, adminLocale } from "../i18n";
+import { t, adminLocale, tr } from "../i18n";
 /* ----------------------------------- wizard pages ----------------------------------- */
 export function ContractNew() {
   const { id = "" } = useParams();
@@ -164,7 +164,7 @@ export function ContractDetail() {
                     {t("Version")} {v.version} {v.version === last.version && <Badge tone="blue">{t("current")}</Badge>}
                   </p>
                   <p className="break-words text-xs text-slate-500">
-                    {new Date(v.createdAt * 1000).toLocaleString(adminLocale())} {v.note ? `· ${v.note}` : ""} {t("· fingerprint")} <code>{v.sha256.slice(0, 12)}</code>
+                    {new Date(v.createdAt * 1000).toLocaleString(adminLocale())} {v.note ? `· ${tr(v.note)}` : ""} {t("· fingerprint")} <code>{v.sha256.slice(0, 12)}</code>
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-2">
@@ -187,7 +187,7 @@ export function ContractDetail() {
                 </p>
                 <p className="break-words text-xs text-slate-500">
                   {new Date(e.at * 1000).toLocaleString(adminLocale())} · {e.by ?? t("unknown")}
-                  {e.note ? ` · ${e.note}` : ""}
+                  {e.note ? ` · ${tr(e.note)}` : ""}
                 </p>
               </li>
             ))}

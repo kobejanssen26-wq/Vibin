@@ -324,7 +324,15 @@ export function robotsAllows(robotsTxt: string, path: string, botToken = "vibinc
 /*  Message template                                                          */
 /* -------------------------------------------------------------------------- */
 
+/** Which language(s) the introduction mail is written in: one of the two, or both in one mail (Dutch first, then English). */
+export type MailLanguage = "both" | "nl" | "en";
+export const MAIL_LANGUAGES: readonly MailLanguage[] = ["both", "nl", "en"];
+
+/** The line between the Dutch and the English part of a bilingual mail. */
+export const ENGLISH_BELOW = "— English version below —";
+
 export const DEFAULT_SUBJECT = "Mag ik VIBIN kort aan jullie voorstellen?";
+export const DEFAULT_SUBJECT_EN = "May I briefly introduce VIBIN to you?";
 
 const INTRO = `Beste {{provider}},
 
@@ -365,6 +373,40 @@ We willen graag zoveel mogelijk interessante activiteiten uit België samenbreng
 
 ${OUTRO}`;
 
+/* The same mail in English. Kept next to the Dutch one, sentence for sentence, so a change is made in both. */
+
+const INTRO_EN = `Dear {{provider}},
+
+We are VIBIN, a new platform that will launch soon and helps people discover fun activities together with friends.
+
+With VIBIN, users swipe through different activities, say what they like and what they don't, and find out which activities suit their group. As soon as there is a match, they can take a closer look at the activity and, if they want, book or reserve it through the provider's own website.`;
+
+const OUTRO_EN = `Would you be interested in receiving more information about a possible listing on VIBIN?
+
+If you are interested, we would be happy to tell you more about the platform and what a possible collaboration could look like.
+
+Thank you in advance for your time!
+
+Kind regards,
+
+The VIBIN team`;
+
+/** English: one activity named in the mail ({{activity}}). */
+export const DEFAULT_BODY_EN = `${INTRO_EN}
+
+We would like to bring together as many interesting activities from Belgium as possible on our platform. So we thought it would be nice to introduce your activity "{{activity}}" to you as a possible addition to VIBIN.
+
+${OUTRO_EN}`;
+
+/** English: several activities of one organisation, listed once in a single mail ({{activities}}). */
+export const DEFAULT_BODY_MULTI_EN = `${INTRO_EN}
+
+We would like to bring together as many interesting activities from Belgium as possible on our platform. So we thought it would be nice to introduce your activities to you as a possible addition to VIBIN:
+
+{{activities}}
+
+${OUTRO_EN}`;
+
 export interface TemplateVars {
   provider: string;
   website: string;
@@ -385,6 +427,7 @@ export function renderTemplate(tpl: string, vars: TemplateVars): string {
   // A missing value must not leave a gap or a stray placeholder in the mail.
   return out
     .replace(/Beste ,/g, "Beste,")
+    .replace(/Dear ,/g, "Dear,")
     .replace(/ · $/gm, "")
     .replace(/^ · /gm, "")
     .replace(/\{\{[^}]*\}\}/g, "")
@@ -395,48 +438,96 @@ export function renderTemplate(tpl: string, vars: TemplateVars): string {
 /** Most activities listed by name in one mail; the rest is summarised. */
 export const MAX_LISTED_ACTIVITIES = 6;
 
-export function formatActivityList(titles: string[]): string {
+export function formatActivityList(titles: string[], lang: "nl" | "en" = "nl"): string {
   const shown = titles.slice(0, MAX_LISTED_ACTIVITIES).map((t) => `- ${t.trim()}`);
   const rest = titles.length - shown.length;
-  if (rest > 0) shown.push(`- en nog ${rest} andere activiteit${rest === 1 ? "" : "en"}`);
+  if (rest > 0) {
+    shown.push(lang === "en" ? `- and ${rest} more ${rest === 1 ? "activity" : "activities"}` : `- en nog ${rest} andere activiteit${rest === 1 ? "" : "en"}`);
+  }
   return shown.join("\n");
 }
 
+/** The templates of the owner's settings. Without the English ones (or the language) the mail is Dutch only, as before. */
+export interface MailTemplates {
+  subject: string;
+  body: string;
+  bodyMulti: string;
+  subjectEn?: string;
+  bodyEn?: string;
+  bodyMultiEn?: string;
+  language?: MailLanguage;
+}
+
 /**
- * Picks the template for the number of activities and fills it in. With no
+ * One language of the mail: picks the template for the number of activities and fills it in. With no
  * known activity (a legacy organisation without links) it falls back to the
  * neutral wording, so the mail never contains a gap or a made-up name.
  */
-export function composeMail(
-  cfg: { subject: string; body: string; bodyMulti: string },
+function composeOne(
+  lang: "nl" | "en",
+  cfg: MailTemplates,
   vars: { provider: string; website: string; contact: string; titles: string[] },
 ): { subject: string; body: string } {
+  const en = lang === "en";
+  const subject = en ? (cfg.subjectEn ?? DEFAULT_SUBJECT_EN) : cfg.subject;
+  const one = en ? (cfg.bodyEn ?? DEFAULT_BODY_EN) : cfg.body;
+  const many = en ? (cfg.bodyMultiEn ?? DEFAULT_BODY_MULTI_EN) : cfg.bodyMulti;
   const base = { provider: vars.provider, website: vars.website, contact: vars.contact };
   const n = vars.titles.length;
   if (n === 0) {
-    const generic = cfg.body.replace(/jullie activiteit\s+"?\{\{\s*activity\s*\}\}"?/g, "jullie activiteit(en)");
+    const generic = en
+      ? one.replace(/your activity\s+"?\{\{\s*activity\s*\}\}"?/g, "your activity or activities")
+      : one.replace(/jullie activiteit\s+"?\{\{\s*activity\s*\}\}"?/g, "jullie activiteit(en)");
     return {
-      subject: renderTemplate(cfg.subject, base),
+      subject: renderTemplate(subject, base),
       body: renderTemplate(generic, { ...base, activity: "" }),
     };
   }
-  const single = n === 1;
+  const activities = formatActivityList(vars.titles, lang);
   return {
-    subject: renderTemplate(cfg.subject, { ...base, activity: vars.titles[0], activities: formatActivityList(vars.titles) }),
-    body: renderTemplate(single ? cfg.body : cfg.bodyMulti, {
-      ...base,
-      activity: vars.titles[0],
-      activities: formatActivityList(vars.titles),
-    }),
+    subject: renderTemplate(subject, { ...base, activity: vars.titles[0], activities }),
+    body: renderTemplate(n === 1 ? one : many, { ...base, activity: vars.titles[0], activities }),
   };
+}
+
+/**
+ * The subject and text of the introduction mail in the language(s) of the settings: Dutch, English, or both in one mail
+ * (Dutch first, a line "English version below", then English; the subject has both, separated by " / ").
+ */
+export function composeMail(
+  cfg: MailTemplates,
+  vars: { provider: string; website: string; contact: string; titles: string[] },
+): { subject: string; body: string } {
+  const language = cfg.language ?? "nl";
+  if (language === "en") return composeOne("en", cfg, vars);
+  const nl = composeOne("nl", cfg, vars);
+  if (language === "nl") return nl;
+  const en = composeOne("en", cfg, vars);
+  return { subject: `${nl.subject} / ${en.subject}`, body: `${nl.body}\n\n${ENGLISH_BELOW}\n\n${en.body}` };
 }
 
 export interface FooterVars {
   identity: string;
   sourceUrl: string | null;
   optoutUrl: string;
-  /** where the recipient reads what happens with their address (GDPR art. 14) */
+  /** where the recipient reads what happens with their address (GDPR art. 14); the Dutch and the English page */
   privacyUrl?: string;
+  privacyUrlEn?: string;
+  /** the language(s) of the footer: the same as the mail (default: both) */
+  language?: MailLanguage;
+}
+
+/**
+ * The language(s) of the footer (and of the unsubscribe page and receipt) of a message that has already been prepared: the same as the text
+ * it belongs to, so what was approved is what is sent. A text with the "English version below" line is both; a text that starts like a Dutch
+ * letter is Dutch (that includes every draft made before the English texts existed); one that starts like an English letter is English.
+ * When in doubt the footer is in both languages: it then always covers the language of the text.
+ */
+export function footerLanguageFor(bodyText: string): MailLanguage {
+  if (bodyText.includes(ENGLISH_BELOW)) return "both";
+  if (/^\s*(Beste|Geachte|Dag|Hallo|Goedendag|Goedemorgen|Goedemiddag)\b/i.test(bodyText)) return "nl";
+  if (/^\s*(Dear|Hello|Hi|Good (morning|afternoon|day))\b/i.test(bodyText)) return "en";
+  return "both";
 }
 
 /**
@@ -444,20 +535,43 @@ export interface FooterVars {
  * say how to stop further mails, with an electronic way to do it, and to say who sends it.
  */
 export const OPT_OUT_TEXT = "Liever geen berichten meer van VIBIN?";
+export const OPT_OUT_TEXT_EN = "Would you rather not receive messages from VIBIN anymore?";
+
+const showsDutch = (l: MailLanguage | undefined) => l !== "en";
+const showsEnglish = (l: MailLanguage | undefined) => l !== "nl";
 
 export function buildFooter(f: FooterVars): string {
   const who = [f.identity.trim(), companyLine()].filter(Boolean).join("\n");
-  const source = f.sourceUrl ? `We vonden dit algemene adres op ${f.sourceUrl}. ` : "";
+  const blocks: string[] = [];
+  if (showsDutch(f.language)) {
+    const source = f.sourceUrl ? `We vonden dit algemene adres op ${f.sourceUrl}. ` : "";
+    blocks.push(`${source}${OPT_OUT_TEXT} Meld je af: ${f.optoutUrl}${f.privacyUrl ? `\nHoe we met gegevens omgaan: ${f.privacyUrl}` : ""}`);
+  }
+  if (showsEnglish(f.language)) {
+    const source = f.sourceUrl ? `We found this general address at ${f.sourceUrl}. ` : "";
+    const privacy = f.privacyUrlEn ?? f.privacyUrl;
+    blocks.push(`${source}${OPT_OUT_TEXT_EN} Unsubscribe: ${f.optoutUrl}${privacy ? `\nHow we handle data: ${privacy}` : ""}`);
+  }
   return `
 ${who}
 
-${source}${OPT_OUT_TEXT} Meld je af: ${f.optoutUrl}${f.privacyUrl ? `\nHoe we met gegevens omgaan: ${f.privacyUrl}` : ""}`;
+${blocks.join("\n\n")}`;
 }
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Plain text → a clean, single-column HTML mail (links, paragraphs, small grey footer). */
-export function buildHtml(f: { body: string; identity: string; optoutUrl: string; sourceUrl?: string | null; privacyUrl?: string; banner?: string }): string {
+export function buildHtml(f: {
+  body: string;
+  identity: string;
+  optoutUrl: string;
+  sourceUrl?: string | null;
+  privacyUrl?: string;
+  privacyUrlEn?: string;
+  banner?: string;
+  /** the language(s) of the footer: the same as the mail (default: both) */
+  language?: MailLanguage;
+}): string {
   const link = (s: string) =>
     escapeHtml(s).replace(
       /(https?:\/\/[^\s<]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\b(?:[a-z0-9-]+\.)+(?:be|com|eu)\b)/gi,
@@ -469,18 +583,32 @@ export function buildHtml(f: { body: string; identity: string; optoutUrl: string
   const paras = f.body
     .trim()
     .split(/\n{2,}/)
-    .map((p) => `<p style="margin:0 0 16px">${p.split("\n").map(link).join("<br>")}</p>`)
+    .map((p) =>
+      p.trim() === ENGLISH_BELOW
+        ? `<p style="margin:26px 0;text-align:center;font-size:13px;color:#8a90a6">${escapeHtml(ENGLISH_BELOW)}</p>`
+        : `<p style="margin:0 0 16px">${p.split("\n").map(link).join("<br>")}</p>`,
+    )
     .join("");
   const banner = f.banner
     ? `<p style="margin:0 0 18px;padding:8px 12px;background:#fff6d6;border-radius:6px;font-size:13px;color:#6b5600">${escapeHtml(f.banner)}</p>`
     : "";
   const who = [f.identity.trim(), companyLine()].filter(Boolean).map(escapeHtml).join("<br>");
-  const source = f.sourceUrl ? `We vonden dit algemene adres op ${escapeHtml(f.sourceUrl)}. ` : "";
-  const privacy = f.privacyUrl ? `<br><a href="${escapeHtml(f.privacyUrl)}" style="color:#3155ff">Hoe we met gegevens omgaan</a>` : "";
-  return `<!doctype html><html lang="nl"><body style="margin:0;padding:24px;background:#ffffff">
+  const privacyEn = f.privacyUrlEn ?? f.privacyUrl;
+  const blocks: string[] = [];
+  if (showsDutch(f.language)) {
+    const source = f.sourceUrl ? `We vonden dit algemene adres op ${escapeHtml(f.sourceUrl)}. ` : "";
+    const privacy = f.privacyUrl ? `<br><a href="${escapeHtml(f.privacyUrl)}" style="color:#3155ff">Hoe we met gegevens omgaan</a>` : "";
+    blocks.push(`${source}${OPT_OUT_TEXT} <a href="${escapeHtml(f.optoutUrl)}" style="color:#3155ff">Meld je af</a>.${privacy}`);
+  }
+  if (showsEnglish(f.language)) {
+    const source = f.sourceUrl ? `We found this general address at ${escapeHtml(f.sourceUrl)}. ` : "";
+    const privacy = privacyEn ? `<br><a href="${escapeHtml(privacyEn)}" style="color:#3155ff">How we handle data</a>` : "";
+    blocks.push(`${source}${OPT_OUT_TEXT_EN} <a href="${escapeHtml(f.optoutUrl)}" style="color:#3155ff">Unsubscribe</a>.${privacy}`);
+  }
+  return `<!doctype html><html lang="${showsDutch(f.language) ? "nl" : "en"}"><body style="margin:0;padding:24px;background:#ffffff">
 <div style="max-width:560px;margin:0 auto;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1f36">
 ${banner}${paras}
-<div style="margin-top:28px;padding-top:12px;border-top:1px solid #e6e8f0;font-size:12px;line-height:1.5;color:#5b6178">${who ? `${who}<br><br>` : ""}${source}${OPT_OUT_TEXT} <a href="${escapeHtml(f.optoutUrl)}" style="color:#3155ff">Meld je af</a>.${privacy}</div>
+<div style="margin-top:28px;padding-top:12px;border-top:1px solid #e6e8f0;font-size:12px;line-height:1.5;color:#5b6178">${who ? `${who}<br><br>` : ""}${blocks.join("<br><br>")}</div>
 </div></body></html>`;
 }
 
@@ -548,6 +676,11 @@ export interface OutreachConfig {
   body: string;
   /** Template for a mail that names several activities. */
   bodyMulti: string;
+  /** The same three texts in English, and which language(s) a mail is written in ("both" = Dutch, then English). */
+  subjectEn: string;
+  bodyEn: string;
+  bodyMultiEn: string;
+  language: MailLanguage;
   legalReview: {
     status: "not_reviewed" | "approved";
     reviewedAt: number | null;
@@ -698,6 +831,10 @@ export function defaultConfig(appUrl: string): OutreachConfig {
     subject: DEFAULT_SUBJECT,
     body: DEFAULT_BODY,
     bodyMulti: DEFAULT_BODY_MULTI,
+    subjectEn: DEFAULT_SUBJECT_EN,
+    bodyEn: DEFAULT_BODY_EN,
+    bodyMultiEn: DEFAULT_BODY_MULTI_EN,
+    language: "both",
     legalReview: { status: "not_reviewed", reviewedAt: null, reviewedBy: null, note: "" },
     dailyCap: 50,
     perRun: 10,

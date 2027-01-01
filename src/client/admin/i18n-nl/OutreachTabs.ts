@@ -136,4 +136,11 @@ export const nl: Record<string, string> = {
   "± 1 day": "± 1 dag",
   "± {n} days": "± {n} dagen",
   "you@example.com": "jouw@adres.be",
+  "Language of the mail": "Taal van de mail",
+  "Both: one mail with the Dutch text first and the English text below it. The subject, the unsubscribe line and the page behind the unsubscribe link follow this choice.": "Beide: één mail met eerst de Nederlandse tekst en eronder de Engelse. Het onderwerp, de afmeldregel en de pagina achter de afmeldlink volgen deze keuze.",
+  "Dutch and English in one mail": "Nederlands en Engels in één mail",
+  "Dutch only": "Alleen Nederlands",
+  "English only": "Alleen Engels",
+  "Dutch version": "Nederlandse versie",
+  "English version": "Engelse versie",
 };

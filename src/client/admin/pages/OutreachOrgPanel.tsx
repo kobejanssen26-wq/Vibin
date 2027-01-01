@@ -197,7 +197,7 @@ export function OrgPanel({ orgId, onClose, onChanged }: { orgId: string; onClose
             <Section title={t("Contact addresses")}>
               {data.contacts.length === 0 && (
                 <p className="text-[13px] text-slate-500">
-                  {t("No address known (")}{data.org.discoveryNote ?? data.org.discoveryStatus}{t("). Add one below with the source.")}
+                  {t("No address known (")}{tr(data.org.discoveryNote ?? data.org.discoveryStatus)}{t("). Add one below with the source.")}
                 </p>
               )}
               <div className="space-y-2">
@@ -314,7 +314,7 @@ export function OrgPanel({ orgId, onClose, onChanged }: { orgId: string; onClose
                   <li key={ev.id} className="text-slate-700">
                     <span className="font-semibold">{EVENT_LABEL[ev.kind] ?? ev.kind}</span>{" "}
                     <span className="text-xs text-slate-400">{fmtDate(ev.createdAt)}</span>
-                    {ev.body && <div className="whitespace-pre-wrap text-xs text-slate-600">{ev.body}</div>}
+                    {ev.body && <div className="whitespace-pre-wrap text-xs text-slate-600">{tr(ev.body)}</div>}
                   </li>
                 ))}
                 {data.messages.length === 0 && data.events.length === 0 && <li className="text-slate-400">{t("Nothing yet.")}</li>}
