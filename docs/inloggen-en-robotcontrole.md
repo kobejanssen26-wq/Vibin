@@ -11,9 +11,11 @@
 | Telefoonnummer (sms) | nee | een betaalde sms-dienst, zie hieronder |
 | Apple | nee | een Apple-ontwikkelaarsaccount (99 dollar per jaar) |
 
+Zolang de "binnenkort"-pagina aanstaat, zien gewone bezoekers het inlogscherm niet. Jij ziet het met je toegangscode.
+
 In de telefoon-app zie je de knoppen Google en Face ID niet: in het venster van de app werken die niet. De code per e-mail werkt er wel.
 
-Wie al een account had, houdt dat: inloggen met een code of met Google op hetzelfde e-mailadres komt in hetzelfde account uit.
+Wie al een account had, houdt dat: inloggen met een code op hetzelfde e-mailadres komt in hetzelfde account uit. Met Google ook, als het een Gmail- of Google Workspace-adres is; bij andere adressen vraagt de site om een code of het wachtwoord.
 
 **Veiligheid bij een niet-bevestigd e-mailadres.** Meldt iemand zich via code of Google aan bij een account waarvan het e-mailadres nooit bevestigd is, dan wordt het oude wachtwoord uitgeschakeld (iemand anders kon dat adres gebruikt hebben). De eigenaar van het adres krijgt daar een mail over en kiest eventueel een nieuw wachtwoord via "Wachtwoord vergeten". Accounts van jou en je medewerkers worden zo nooit aangepast.
 

@@ -155,6 +155,9 @@ async function main() {
     const EXPECTED_OPEN = new Set([
       "GET /.well-known/apple-app-site-association", "GET /.well-known/assetlinks.json", "POST /api/access", "GET /api/activities", "GET /api/activities/:id",
       "POST /api/auth/login", "POST /api/auth/logout", "POST /api/auth/request-reset", "POST /api/auth/reset", "GET /api/auth/session", "POST /api/auth/signup", "POST /api/auth/verify-email",
+      // the other ways in: which ones are on, a mailed code, Google and passkeys (rate-limited; codes and one-time challenges expire)
+      "GET /api/auth/options", "POST /api/auth/code/request", "POST /api/auth/code/verify", "POST /api/auth/code/complete", "GET /api/auth/google", "GET /api/auth/google/callback",
+      "POST /api/auth/passkey/options", "POST /api/auth/passkey",
       "GET /api/categories", "POST /api/contact", "GET /api/events", "GET /api/geo/resolve", "GET /api/go/activity/:id", "GET /api/health", "GET /api/invites/:code",
       "GET /api/live-events/:id", "GET /api/live-events/nearby", "GET /api/media/:key{.+}", "GET /api/media/streetview/:id", "GET /api/status", "POST /api/waitlist",
       // voting without an account (an invite link and a first name; rate-limited per address, per day and per group, capped per group) and signing back in with a personal link
@@ -596,7 +599,8 @@ async function main() {
     const html = await anon("GET", "/admin");
     const csp = html.headers.get("content-security-policy") ?? "";
     const scriptSrc = (csp.split(";").map((x) => x.trim()).find((x) => x.startsWith("script-src ")) ?? "").replace("script-src ", "");
-    ok("the page policy allows scripts only from our own origin (no inline script, no eval) and no framing, no plugins", scriptSrc === "'self'" && /frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp) && /base-uri 'self'/.test(csp), csp.slice(0, 300));
+    // the one exception is Cloudflare's robot check (lib/captcha.ts)
+    ok("the page policy allows scripts only from our own origin and the robot check (no inline script, no eval) and no framing, no plugins", scriptSrc === "'self' https://challenges.cloudflare.com" && /frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp) && /base-uri 'self'/.test(csp), csp.slice(0, 300));
     const api = await owner.call("GET", `${CC}/sysinfo`);
     ok("admin answers are never cached", /no-store/.test(api.headers.get("cache-control") ?? ""));
   }
