@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FILE_LEVELS, type FileLevel } from "@shared/constants";
 import { AdminApiError, cc } from "../api";
 import { useMedia } from "../lib";
@@ -6,6 +7,7 @@ import { Dialog } from "../storage/dialogs";
 import { FolderBadge, Icon, TypeBadge } from "../storage/icons";
 import { formatBytes, type TypeGroup } from "../storage/types";
 import { Badge, Btn, ErrorNote, Input, Loading, PageTitle, Panel } from "../ui";
+import { FilePreview, canPreview } from "./FilePreview";
 import { kindFor } from "./language";
 
 import { t, tr } from "../i18n";
@@ -56,6 +58,8 @@ interface OpenFile {
   sha: string;
   size: number;
   content: string | null;
+  /** Pictures only: the bytes, for the preview. */
+  image?: { mime: string; data: string } | null;
   readLevel: FileLevel;
   writeLevel: FileLevel;
   canEdit: boolean;
@@ -124,6 +128,7 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string; reload?: boolean } | null>(null);
   const [cursor, setCursor] = useState({ line: 1, col: 1 });
+  const [preview, setPreview] = useState(false);
   const [treeOpen, setTreeOpen] = useState(false);
   const docked = useMedia("(min-width: 1280px)");
 
@@ -207,6 +212,7 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
         setSaved(f.content ?? "");
         setCursor({ line: 1, col: 1 });
         setEditorKey((k) => k + 1);
+        setPreview(f.kind === "binary" && !!f.image); // a picture has nothing else to show
         setSelected(path);
         setCurrent(parentOf(path) || rootPath);
         reveal(parentOf(path) || rootPath);
@@ -219,6 +225,19 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
     },
     [reveal, rootPath],
   );
+
+  // a link such as /admin/files?open=index.html or ?dir=src/worker (used by the developer overview)
+  const [params, setParams] = useSearchParams();
+  const wanted = useRef({ open: params.get("open"), dir: params.get("dir") });
+  useEffect(() => {
+    if (docs || !config?.configured) return;
+    const { open, dir } = wanted.current;
+    if (!open && !dir) return;
+    wanted.current = { open: null, dir: null };
+    setParams({}, { replace: true });
+    if (open) void openFile(open);
+    else if (dir) void go(dir);
+  }, [config, docs, openFile, go, setParams]);
 
   const closeEditor = () => {
     if (dirtyRef.current && !window.confirm(DISCARD)) return;
@@ -568,6 +587,15 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
                   <span className="hidden rounded bg-slate-100 px-2 py-1 text-[11px] text-slate-600 sm:inline" title={t("Who may change this file. The owner sets that in File access.")}>
                     {t("Editable by:")} {whoMayChange(file.writeLevel)}
                   </span>
+                  {canPreview(file) && file.kind === "text" && (
+                    <span role="tablist" aria-label={t("View")} className="flex gap-1">
+                      {([false, true] as const).map((p) => (
+                        <button key={String(p)} type="button" role="tab" aria-selected={preview === p} onClick={() => setPreview(p)} className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${preview === p ? "border-brand-500 bg-brand-500 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>
+                          {p ? t("Preview") : t("Code")}
+                        </button>
+                      ))}
+                    </span>
+                  )}
                   <span className="ml-auto flex items-center gap-2">
                     {file.kind === "text" && file.canEdit ? (
                       <Btn variant="primary" disabled={!dirty} loading={saving} onClick={() => void save()}>
@@ -605,6 +633,11 @@ export function FileManager({ mode = "files" }: { mode?: "files" | "documents" }
               <Panel bodyClassName="p-0">
                 <div className="relative h-[calc(100dvh-20rem)] min-h-[380px] overflow-hidden rounded-b-lg bg-[#282c34]">
                   {opening && <div className="absolute inset-0 z-10 grid place-items-center bg-[#282c34]/70 text-sm text-slate-200">{t("Opening…")}</div>}
+                  {preview && canPreview(file) && (
+                    <div className="absolute inset-0 z-[5]">
+                      <FilePreview file={file} text={text} />
+                    </div>
+                  )}
                   {file.kind !== "text" && (
                     <div className="grid h-full place-items-center p-6 text-center text-sm text-slate-400">
                       <div>

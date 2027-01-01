@@ -148,6 +148,17 @@ export const HUBS: NavHub[] = [
     ],
   },
   {
+    id: "developer",
+    label: "Developer",
+    group: "Numbers and system",
+    icon: "code",
+    blurb: "How VIBIN is built: the whole database, the website files and the server.",
+    tabs: [
+      { to: "/admin/developer/database", label: "Database overview", need: "owner" },
+      { to: "/admin/developer/code", label: "Frontend & backend", need: "owner" },
+    ],
+  },
+  {
     id: "system",
     label: "System",
     group: "Numbers and system",
