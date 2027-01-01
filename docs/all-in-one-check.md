@@ -11,7 +11,7 @@ Dit is geen advies van een advocaat. Laat de teksten en de open punten nog door 
 3. De naam "Vibin" is nog niet gecontroleerd in het merkenregister.
 4. Een jurist moet de privacy- en voorwaardentekst nakijken.
 
-Verder heb ik een aantal fouten gevonden en **zelf hersteld** (zie hieronder), en een korte lijst **belangrijke dingen om toe te voegen**. Het grootste: **het Frans is maar voor een klein deel vertaald.**
+Verder heb ik een aantal fouten gevonden en **zelf hersteld** (zie hieronder), en een korte lijst **belangrijke dingen om toe te voegen**. Het grootste punt was **het Frans: dat was maar voor een klein deel vertaald. Op jouw verzoek is het nu helemaal vertaald** (zie hieronder).
 
 ## Wat ik heb nagekeken
 
@@ -39,6 +39,7 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 | Duitse privacy- en voorwaardenpagina: de pagina zei dat de taal Engels was | Klopt nu (Duits) |
 | De pagina "bestaat niet" had dezelfde titel als de startpagina, en elk scherm gaf aan zoekmachines hetzelfde adres (de startpagina) | Elke pagina heeft nu zijn eigen titel en adres |
 | **Er werd nergens bewaard dat iemand "ik ben 13 of ouder en ga akkoord" had aangevinkt** | Nu wordt bewaard wanneer, en met welke versie van de tekst (bij aanmelden én bij starten via een uitnodigingslink). Dit staat ook in "download mijn gegevens". Als een klacht of vraag komt, kun je het bewijzen |
+| **Frans was maar voor 44 van de 868 teksten vertaald**; de rest kwam in het Engels | Nu alle schermteksten in het Frans (868), plus de foutmeldingen van de server (102), de meldingsmails, de gastlink-mail en de pagina "geen mails meer". Ook de taalknoppen op de uitnodigingspagina hebben nu Frans. De mails voor bevestigen, wachtwoord en e-mailwijziging waren voor iedereen alleen Engels; ze volgen nu de taal van de bezoeker (Engels, Nederlands of Frans) |
 | Oude notities zeiden dat je `deploy.bat` moet gebruiken | Bijgewerkt: uitrollen gaat vanzelf |
 | `security.txt` (het bestand waar onderzoekers lezen hoe ze een lek melden) verliep op 1 juni 2027 en was handmatig | Wordt nu bij elke uitrol automatisch vernieuwd (10 maanden vooruit), je hoeft er niet meer aan te denken |
 
@@ -57,16 +58,16 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
    - Het Cloudflare-abonnement is te klein voor de start (zie `docs/go-live-checklist.md`).
 6. **Vóór je de app in de winkels zet:** vul na de eerste build `APPLE_TEAM_ID` en `ANDROID_CERT_SHA256` in (nu staan op vibin.be/.well-known nog voorbeeldwaarden, daardoor openen links niet in de app).
 7. **Foto's.** Nu komen **648 van de 669 foto's (97%) rechtstreeks van de sites van de zaken zelf**. In de oudere notitie stond "ongeveer 130", maar de lijst is sindsdien groter geworden. Ze worden niet gekopieerd en de bron staat erbij, wat Europese rechters meestal toelaten, maar het is een grijs gebied. Vraag toestemming (brief: `documents/letters/photo-permission-request.md`, bv. in de mail die je toch naar de zaken stuurt) en haal een foto meteen weg als iemand erom vraagt. De 21 foto's van Wikimedia hebben de vereiste bronvermelding al.
-8. **Drie foto's werken niet** in de echte lijst: Cinéma Vendôme en Verts de Terre (hun site heeft geen https) en Kajaks Korenlei (een tijdelijke Instagram-link, verloopt). Ik kan die in de database vervangen of verbergen, maar dat raakt de echte database; zeg maar of ik dat mag doen.
+8. **Laat een Franstalige de Franse teksten nalezen** (de schermen en de mails). Ik heb ze zorgvuldig vertaald, maar ik ben geen moedertaalspreker. Aanspreekvorm is "vous", zoals in de Franse juridische teksten. Schrijf fouten gewoon op; dan pas ik ze aan.
+9. **Drie foto's werken niet** in de echte lijst: Cinéma Vendôme en Verts de Terre (hun site heeft geen https) en Kajaks Korenlei (een tijdelijke Instagram-link, verloopt). Ik kan die in de database vervangen of verbergen, maar dat raakt de echte database; zeg maar of ik dat mag doen.
 
 ## Wat ik voorstel toe te voegen (alleen belangrijke dingen)
 
-1. **Frans afmaken.** De app biedt "Français" aan, maar maar 44 van de 869 teksten zijn vertaald. De rest komt in het Engels, dus een Franstalige gebruiker ziet een rommelige mix. Ongeveer 4 op de 10 Belgen spreken Frans (Wallonië en Brussel), en de lijst met activiteiten bevat ook veel plaatsen daar. Er bestaan ook taalregels voor informatie aan consumenten in België; ik kon de precieze tekst niet bevestigen, vraag het de jurist. Mijn advies: alles vertalen. Dat is een grote maar veilige klus (wat ontbreekt, valt terug op Engels). **Zeg maar ja.**
-2. **"Blokkeren" in de groepschat.** Nu kun je een bericht melden (goed) en de organisator kan iemand uit de groep halen, maar je kunt iemand niet zelf verbergen. Apple vraagt dat bij apps met chat (regel 1.2: filteren, melden, blokkeren, contactgegevens, snelle reactie). De regels van het gedrag (voorwaarden, punt 4) en het melden (punt 5) staan al in de voorwaarden, dus dat hoeft geen aparte pagina. Advies: "verberg berichten van deze persoon" toevoegen vóór je naar Apple gaat.
-3. **Toegankelijkheidsverklaring** (korte pagina, later). Voor een heel klein bedrijf niet verplicht, maar Eventbrite, Tinder, Hinge en Bumble hebben er een, en onze automatische controle geeft nu bijna nergens fouten.
-4. **Webadres om je account te laten verwijderen** (Google Play vraagt dat, ook voor wie niet is ingelogd): gebruik `https://vibin.be/privacy#rechten`. Dat bestaat al en legt uit hoe (in Instellingen of via mail). In het conceptformulier van de app staat nu `vibin.be/settings`, dat vraagt inloggen; pas dat aan.
-5. **Een gratis bewaking van de site** (bv. UptimeRobot op `/api/health`), zodat jij een bericht krijgt als de site omvalt.
-6. **Later:** de foto's zelf bewaren (nu ziet elke bezoeker een foto rechtstreeks van de site van de zaak; dat staat wel in de privacyverklaring, maar kan kapotgaan als een zaak zijn site verandert).
+1. **"Blokkeren" in de groepschat.** Nu kun je een bericht melden (goed) en de organisator kan iemand uit de groep halen, maar je kunt iemand niet zelf verbergen. Apple vraagt dat bij apps met chat (regel 1.2: filteren, melden, blokkeren, contactgegevens, snelle reactie). De regels van het gedrag (voorwaarden, punt 4) en het melden (punt 5) staan al in de voorwaarden, dus dat hoeft geen aparte pagina. Advies: "verberg berichten van deze persoon" toevoegen vóór je naar Apple gaat.
+2. **Toegankelijkheidsverklaring** (korte pagina, later). Voor een heel klein bedrijf niet verplicht, maar Eventbrite, Tinder, Hinge en Bumble hebben er een, en onze automatische controle geeft nu bijna nergens fouten.
+3. **Webadres om je account te laten verwijderen** (Google Play vraagt dat, ook voor wie niet is ingelogd): gebruik `https://vibin.be/privacy#rechten`. Dat bestaat al en legt uit hoe (in Instellingen of via mail). In het conceptformulier van de app staat nu `vibin.be/settings`, dat vraagt inloggen; pas dat aan.
+4. **Een gratis bewaking van de site** (bv. UptimeRobot op `/api/health`), zodat jij een bericht krijgt als de site omvalt.
+5. **Later:** de foto's zelf bewaren (nu ziet elke bezoeker een foto rechtstreeks van de site van de zaak; dat staat wel in de privacyverklaring, maar kan kapotgaan als een zaak zijn site verandert).
 
 ## Wat kan wachten
 
@@ -82,7 +83,7 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 - Goed: de app vraagt alleen toestemming voor meldingen, geen camera/locatie/advertentie-ID. Alleen `https://vibin.be` opent binnen de app; andere links gaan naar de browser. Berichten van de website worden alleen geaccepteerd van vibin.be. Verwijderen van je account kan in de app (het is de website).
 - **Risico Apple:** Apple wijst apps af die "maar een website in een kader" zijn (regel 4.2). Met meldingen, delen, bestanden bewaren en de terug-knop is de kans beter, maar niet zeker. Google Play is soepeler. Begin met Android.
 - De app-link-bestanden (`assetlinks.json` en `apple-app-site-association`) bevatten nog voorbeeldwaarden; zie punt 6 hierboven.
-- Google Play wil bij het insturen: schermafbeeldingen, een testaccount en het webadres voor verwijderen (zie "toevoegen" punt 4).
+- Google Play wil bij het insturen: schermafbeeldingen, een testaccount en het webadres voor verwijderen (zie "toevoegen" punt 3).
 - De winkelteksten zeggen "Gratis, zonder reclame". Dat klopt nu. Zodra er betaalde of gesponsorde plekken zijn, moet je die zin aanpassen, anders is het misleidend.
 
 ## Wat al goed is
@@ -111,6 +112,8 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 | Gasten-test (67, inclusief de nieuwe controle op het bewaren van "13+ en akkoord") | Alles goed |
 | Hoofdtest (integration), rondes-test (36) en "hoe was het"-test (13) | Alles goed |
 | Browsertest hele site, 3 talen × 3 formaten (171 schermen) | 0 bevindingen |
+| Browsertest alleen Frans, na het vertalen (57 schermen, met schermafbeeldingen bekeken) | 0 bevindingen; de langere Franse teksten passen op de telefoon |
+| Nieuwe tests: elke Engelse tekst heeft een Franse, dezelfde plaatsvervangers, Franse foutmeldingen, prijzen, tijden en mails | Alles goed (740 kleine tests in totaal) |
 | Bouwen van de site | Goed; `security.txt` krijgt een nieuwe verloopdatum |
 
 De database krijgt bij het uitrollen automatisch twee nieuwe lege kolommen (`terms_accepted_at`, `terms_version`, migratie 0033). Bestaande gegevens veranderen niet.
