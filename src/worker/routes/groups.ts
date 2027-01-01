@@ -85,7 +85,7 @@ app.post("/", async (c) => {
     }),
     // Default a new group to "all activities" so the creator can start swiping
     // in one tap; they can narrow it down on the config screen.
-    db.insert(groupSettings).values({ groupId, allActivities: 1, roundSize: DEFAULT_ROUND_SIZE, updatedAt: now }),
+    db.insert(groupSettings).values({ groupId, allActivities: 1, roundSize: DEFAULT_ROUND_SIZE, openChoicesSince: now, updatedAt: now }),
     db.insert(groupInvites).values({
       id: newId(),
       groupId,
@@ -330,6 +330,8 @@ const settingsSchema = z.object({
     .nullable(),
   // who chooses distance and budget: false = the organiser for everyone, true = everyone for themselves
   ownWishes: z.boolean().optional(),
+  // members see each other's choices on their profile
+  openChoices: z.boolean().optional(),
 });
 
 app.put("/:id/settings", async (c) => {
@@ -359,11 +361,13 @@ app.put("/:id/settings", async (c) => {
     }
   }
   const now = Math.floor(Date.now() / 1000);
-  const before = await db.query.groupSettings.findFirst({ where: eq(groupSettings.groupId, groupId), columns: { ownWishes: true } });
+  const before = await db.query.groupSettings.findFirst({ where: eq(groupSettings.groupId, groupId), columns: { ownWishes: true, openChoicesSince: true } });
   await db
     .update(groupSettings)
     .set({
       ownWishes: body.ownWishes === undefined ? undefined : body.ownWishes ? 1 : 0,
+      // switching it on never opens what was chosen while it was off
+      openChoicesSince: body.openChoices === undefined ? undefined : body.openChoices ? (before?.openChoicesSince ?? now) : null,
       categories: JSON.stringify(body.categories),
       allActivities: body.allActivities ? 1 : 0,
       locationLabel: body.locationLabel,
@@ -386,6 +390,9 @@ app.put("/:id/settings", async (c) => {
   track(c, "group_config_saved", { userId: uid(c), groupId });
   if (body.ownWishes && !before?.ownWishes) {
     await systemMessage(db, groupId, "Everyone can now choose their own distance, start place and budget.");
+  }
+  if (body.openChoices && before?.openChoicesSince == null) {
+    await systemMessage(db, groupId, "From now on the members of this group can see each other's choices.");
   }
 
   // Live filter change mid-swipe: swap the not-yet-voted tail of the shared

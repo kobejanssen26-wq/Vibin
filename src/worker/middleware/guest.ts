@@ -24,6 +24,8 @@ const ALLOWED: [string, RegExp][] = (
     // their own wishes when everyone chooses (place lookup included) and how far things are
     ["PUT", `/groups/${ID}/wishes`],
     ["GET", `/groups/${ID}/distances/${ID}`],
+    // the profiles of the group's members
+    ["GET", `/groups/${ID}/members/${ID}`],
     ["GET", `/geo/resolve`],
     ["GET", `/plans/${ID}`],
     ["GET", `/plans/${ID}/calendar\\.ics`],

@@ -54,7 +54,7 @@ export function PrivacyFr() {
         en premier dépendent en partie de vos choix précédents. Nous ne prenons aucune décision automatisée ayant des effets pour vous. Nous ne vendons
         pas de données personnelles et n'utilisons aucun traceur publicitaire.
       </P>
-      <P>VIBIN ne montre jamais qui a voté « non ». Quand la plupart d'un groupe de trois ou plus veulent une activité, le groupe voit combien et, une fois que vous avez voté vous-même, qui a dit oui : vos amis peuvent alors déduire votre vote.</P>
+      <P>Dans un groupe où les membres peuvent voir les choix des autres (l’organisateur décide ; les nouveaux groupes l’ont activé), les autres voient sur votre profil si vous avez dit oui ou non, seulement sur les cartes qu’ils ont eux-mêmes balayées et uniquement pour les choix faits depuis l’activation. Dans les autres groupes, VIBIN ne montre jamais qui a voté « non ». Quand la plupart d'un groupe de trois ou plus veulent une activité, le groupe voit combien et, une fois que vous avez voté vous-même, qui a dit oui : vos amis peuvent alors déduire votre vote. Les autres membres voient aussi depuis quand vous êtes dans le groupe, combien de cartes vous avez balayées et, si chacun choisit pour soi, vos souhaits.</P>
       <P>
         Les e-mails sur vos groupes ne vont qu'à une adresse que vous avez confirmée, au maximum deux par jour, pas la nuit et jamais avec de la
         publicité. Chaque e-mail contient un lien pour les arrêter, et vous pouvez désactiver chaque type. Les notifications du navigateur n'arrivent que

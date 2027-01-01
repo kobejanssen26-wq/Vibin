@@ -54,7 +54,7 @@ export function PrivacyNl() {
         deels af van je eerdere keuzes. We nemen geen automatische beslissingen met gevolgen voor jou. We verkopen geen persoonsgegevens en gebruiken
         geen advertentietrackers.
       </P>
-      <P>VIBIN toont nooit wie “nee” stemde. Wil het grootste deel van een groep van drie of meer iets doen, dan ziet de groep hoeveel dat er zijn en, als je er zelf al op stemde, wie ja zei: je vrienden kunnen dan afleiden wat jij stemde.</P>
+      <P>In een groep waar leden elkaars keuzes kunnen zien (de organisator beslist; bij nieuwe groepen staat het aan) zien de anderen op je profiel of je ja of nee zei, alleen bij kaarten die ze zelf ook swipeten en alleen voor keuzes vanaf het moment dat het aanstond. In andere groepen toont VIBIN nooit wie “nee” stemde. Wil het grootste deel van een groep van drie of meer iets doen, dan ziet de groep hoeveel dat er zijn en, als je er zelf al op stemde, wie ja zei: je vrienden kunnen dan afleiden wat jij stemde. De andere leden zien ook sinds wanneer je in de groep zit, hoeveel kaarten je swipete en, als iedereen zelf kiest, je wensen.</P>
       <P>
         Mails over je groepen gaan alleen naar een adres dat je bevestigde, ten hoogste twee per dag, niet 's nachts en nooit met reclame. In elke mail
         staat een link om ze te stoppen, en je kan elke soort apart uitzetten. Browsermeldingen krijg je alleen als je ze zelf aanzet.

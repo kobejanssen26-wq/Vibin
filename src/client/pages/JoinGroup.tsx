@@ -13,6 +13,7 @@ interface Preview {
     groupStatus: string;
     memberCount: number;
     alreadyMember: boolean;
+    openChoices?: boolean;
   };
 }
 
@@ -72,6 +73,7 @@ export function JoinGroup() {
         {t(preview.memberCount === 1 ? "joinGroup.memberOne" : "joinGroup.memberOther", { n: preview.memberCount })}
       </p>
 
+      {preview.openChoices && !preview.alreadyMember && <p className="mx-auto mt-3 max-w-xs text-xs text-navy-400">{t("choices.joinNote")}</p>}
       {err && <p className="mt-4 text-sm font-medium text-danger-600">{err}</p>}
 
       <div className="mx-auto mt-6 max-w-xs">

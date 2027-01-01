@@ -53,7 +53,7 @@ export function PrivacyEn() {
         You only have to give what is needed; without an e-mail address we cannot create an account. Which cards you see first depends
         partly on earlier choices. We make no automated decisions with legal effects. We do not sell personal data and use no advertising trackers.
       </P>
-      <P>VIBIN never shows who voted “no”. When most of a group of three or more want an activity, the group sees how many and, once you have voted on it yourself, who said yes: friends can then work out your vote.</P>
+      <P>In a group where members can see each other’s choices (the organiser decides; new groups have it on), other members can see on your profile whether you said yes or no, only for cards they have swiped themselves and only for choices made from the moment it was on. In other groups VIBIN never shows who voted “no”. When most of a group of three or more want an activity, the group sees how many and, once you have voted on it yourself, who said yes: friends can then work out your vote. The other members also see since when you are in the group, how many cards you swiped and, if everyone chooses for themselves, your wishes.</P>
       <P>
         E-mails about your groups go only to an address you confirmed, at most twice a day, not at night and never with advertising. Every mail has a link
         to stop them, and you can switch each kind off. Browser notifications only come when you turn them on.

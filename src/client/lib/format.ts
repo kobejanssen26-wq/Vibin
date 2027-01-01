@@ -18,6 +18,10 @@ export function formatWhen(epochSec: number | null): string {
   }).format(new Date(epochSec * 1000));
 }
 
+export function formatDate(epochSec: number): string {
+  return new Intl.DateTimeFormat(intlLocale(), { timeZone: TZ, day: "numeric", month: "long", year: "numeric" }).format(new Date(epochSec * 1000));
+}
+
 export function formatDay(epochSec: number): string {
   return new Intl.DateTimeFormat(intlLocale(), {
     timeZone: TZ,

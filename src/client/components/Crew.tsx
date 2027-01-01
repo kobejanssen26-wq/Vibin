@@ -1,8 +1,11 @@
 /**
  * Who is in: name, how far they are and whether they count. The organiser also sees how each one came in / what they use.
+ * Tapping somebody opens their profile.
  */
 import { useState, type ReactNode } from "react";
 import { Avatar } from "./ui";
+import { MemberProfileSheet } from "./MemberProfileSheet";
+import { IconChevronRight } from "./icons";
 import { api, ApiRequestError } from "../lib/api";
 import { useLang, type Key } from "../lib/i18n";
 import { LIMITS } from "@shared/constants";
@@ -12,8 +15,11 @@ export function Crew({ group, actions }: { group: GroupDTO; actions: (m: GroupMe
   const { t } = useLang();
   const round = group.roundSize ?? LIMITS.deckSize;
   const swiping = group.status !== "configuring";
+  const [openId, setOpenId] = useState<string | null>(null);
+  const shown = group.members.find((m) => m.id === openId);
   return (
     <div className="hairline">
+      {shown && <MemberProfileSheet groupId={group.id} member={shown} onClose={() => setOpenId(null)} />}
       {group.members.map((m) => {
         const via = m.lastVia ?? m.joinedVia;
         const parts = [m.role === "creator" ? t("group.roleCreator") : m.isGuest ? t("guest.badge") : t("group.roleMember")];
@@ -26,19 +32,22 @@ export function Crew({ group, actions }: { group: GroupDTO; actions: (m: GroupMe
         }
         return (
           <div key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3.5">
-            <Avatar name={m.displayName} url={m.avatarUrl} size={36} tone={m.tone} />
-            <div className="min-w-[11rem] flex-1">
-              <p className="truncate text-sm font-semibold">
-                {m.displayName}
-                {m.isYou && t("group.you")}
-                {group.isCreator && (
-                  <span className="ml-2 whitespace-nowrap rounded-full bg-paper-soft px-2 py-0.5 text-[11px] font-bold text-navy-500">
-                    {t(`crew.via.${via ?? "unknown"}` as Key)}
-                  </span>
-                )}
-              </p>
-              <p className="text-xs text-navy-400">{parts.join(" · ")}</p>
-            </div>
+            <button type="button" className="flex min-w-[11rem] flex-1 items-center gap-3 text-left" aria-label={t("profileOf.open", { name: m.displayName })} onClick={() => setOpenId(m.id)}>
+              <Avatar name={m.displayName} url={m.avatarUrl} size={36} tone={m.tone} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">
+                  {m.displayName}
+                  {m.isYou && t("group.you")}
+                  {group.isCreator && (
+                    <span className="ml-2 whitespace-nowrap rounded-full bg-paper-soft px-2 py-0.5 text-[11px] font-bold text-navy-500">
+                      {t(`crew.via.${via ?? "unknown"}` as Key)}
+                    </span>
+                  )}
+                </span>
+                <span className="block text-xs text-navy-400">{parts.join(" · ")}</span>
+              </span>
+              <IconChevronRight size={16} className="shrink-0 text-navy-300" />
+            </button>
             <div className="ml-auto">{actions(m)}</div>
           </div>
         );

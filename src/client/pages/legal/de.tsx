@@ -54,7 +54,7 @@ export function PrivacyDe() {
         zum Teil von früheren Entscheidungen ab. Wir treffen keine automatisierten Entscheidungen mit Folgen für dich. Wir verkaufen keine
         personenbezogenen Daten und verwenden keine Werbe-Tracker.
       </P>
-      <P>VIBIN zeigt nie, wer mit „Nein“ gestimmt hat. Wollen die meisten einer Gruppe ab drei Personen etwas unternehmen, sieht die Gruppe, wie viele das sind, und, wenn du selbst schon abgestimmt hast, wer Ja gesagt hat: Deine Freunde können dann ableiten, wie du gestimmt hast.</P>
+      <P>In einer Gruppe, in der die Mitglieder die Wahl der anderen sehen können (die Organisatorin oder der Organisator entscheidet; bei neuen Gruppen ist es an), sehen die anderen in deinem Profil, ob du Ja oder Nein gesagt hast, nur bei Karten, die sie selbst geswipt haben, und nur für Entscheidungen ab dem Zeitpunkt, an dem es an war. In anderen Gruppen zeigt VIBIN nie, wer mit „Nein“ gestimmt hat. Wollen die meisten einer Gruppe ab drei Personen etwas unternehmen, sieht die Gruppe, wie viele das sind, und, wenn du selbst schon abgestimmt hast, wer Ja gesagt hat: Deine Freunde können dann ableiten, wie du gestimmt hast. Die anderen Mitglieder sehen auch, seit wann du in der Gruppe bist, wie viele Karten du geswipt hast und, wenn jede Person selbst wählt, deine Wünsche.</P>
       <P>
         E-Mails zu deinen Gruppen gehen nur an eine Adresse, die du bestätigt hast, höchstens zwei pro Tag, nicht nachts und nie mit Werbung. Jede E-Mail
         enthält einen Link zum Abbestellen, und du kannst jede Art einzeln ausschalten. Browser-Benachrichtigungen kommen nur, wenn du sie einschaltest.

@@ -33,6 +33,7 @@ const DEFAULT_DRAFT: Draft = {
   timeSpecific: null,
   dateKnown: false,
   ownWishes: false,
+  openChoices: true,
 };
 
 export function GroupConfig() {
@@ -86,6 +87,7 @@ export function GroupConfig() {
           timeBand: draft.timeBand,
           timeSpecific: draft.timeSpecific,
           ownWishes: draft.ownWishes,
+          openChoices: draft.openChoices,
         },
       });
       setGroup(group);
@@ -234,6 +236,23 @@ export function GroupConfig() {
           ))}
         </div>
         {draft.ownWishes && <p className="mt-2 text-sm text-navy-500">{t("config.yourDefaults")}</p>}
+      </section>
+
+      {/* do members see each other's yes and no on their profile? */}
+      <section data-open-choices-setting>
+        <h2 className="mb-2 font-bold">{t("config.openChoicesTitle")}</h2>
+        <label className="flex items-start gap-3 rounded-2xl bg-paper-soft p-3">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-brand-500"
+            checked={draft.openChoices}
+            onChange={(e) => setDraft((d) => ({ ...d, openChoices: e.target.checked }))}
+          />
+          <span>
+            <span className="block font-semibold">{t("config.openChoices")}</span>
+            <span className="block text-sm text-navy-400">{t("config.openChoicesHint")}</span>
+          </span>
+        </label>
       </section>
 
       {/* location */}

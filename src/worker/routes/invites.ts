@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { and, eq, ne } from "drizzle-orm";
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
-import { groupInvites, groupMembers, groups } from "../db/schema";
+import { groupInvites, groupMembers, groupSettings, groups } from "../db/schema";
 import { badRequest, notFound } from "../lib/errors";
 import { newId } from "../lib/id";
 import { buildGroupDTO } from "../lib/group-view";
@@ -69,11 +69,13 @@ app.get("/:code", async (c) => {
       eq(groupMembers.userId, uid(c)),
     ),
   });
+  const settings = await db.query.groupSettings.findFirst({ where: eq(groupSettings.groupId, group.id), columns: { openChoicesSince: true } });
   return c.json({
     invite: {
       groupId: group.id,
       groupName: group.name,
       groupStatus: group.status,
+      openChoices: settings?.openChoicesSince != null,
       memberCount: members.length,
       alreadyMember:
         !!existing && existing.status !== "removed" && existing.status !== "left",

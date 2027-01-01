@@ -320,6 +320,11 @@ export const groupSettings = sqliteTable("group_settings", {
    * (group_members.wish_*). Who chose nothing goes with the organiser's settings above.
    */
   ownWishes: integer("own_wishes").notNull().default(0),
+  /**
+   * Members can see each other's yes and no on their profile, for choices made since this moment (and only for cards the viewer
+   * judged themselves). null = choices stay private. New groups start with it on; the organiser can switch it off.
+   */
+  openChoicesSince: integer("open_choices_since"),
   /** Bumped on every settings save. Votes are stamped with the generation
    *  active when cast (see activityVotes.filterGeneration) so undo/lastVoted
    *  can tell "this filter session" from "an earlier one" with an exact

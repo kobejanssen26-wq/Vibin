@@ -72,6 +72,35 @@ export interface GroupSettingsDTO {
   dateKnown: boolean;
   /** everyone chooses their own distance, start place and budget (the organiser's values are the default) */
   ownWishes: boolean;
+  /** members see each other's yes and no on their profile */
+  openChoices: boolean;
+}
+
+/** One member, as the others in the group see them. */
+export interface MemberProfileDTO {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+  role: "creator" | "member";
+  isGuest: boolean;
+  isYou: boolean;
+  joinedAt: number;
+  /** cards judged in this group */
+  swiped: number;
+  /** what counts for them, when everyone chooses their own; else null */
+  wishes: WishDTO | null;
+  /** the organiser's choice (what counts for everyone when wishes are shared) */
+  groupWishes: { locationLabel: string | null; radiusKm: number; budgetBand: BudgetBand };
+  /** their yes and no can be seen (your own profile always) */
+  open: boolean;
+  liked: number;
+  passed: number;
+  /** only cards you judged yourself */
+  choices: { activityId: string; title: string; category: CategoryId; value: ActivityVoteValue; matched: boolean }[];
+  /** cards they judged that you haven't yet */
+  hidden: number;
+  /** they also chose before choices were visible; those stay private */
+  olderPrivate: boolean;
 }
 
 /** What one member wants, when everyone chooses for themselves. */

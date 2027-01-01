@@ -36,6 +36,7 @@ export function settingsToDTO(
     timeSpecific: s.timeSpecific,
     dateKnown: groupHasKnownDate(s.dateMode),
     ownWishes: s.ownWishes === 1,
+    openChoices: s.openChoicesSince != null,
   };
 }
 

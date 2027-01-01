@@ -1,6 +1,7 @@
 /**
- * "Everyone chooses their own" (start place, distance, budget), black box: the stack only holds what fits everybody, cards come
- * back when wishes widen, distances per person, and who may change what. Boots its own `wrangler dev` on :8971.
+ * "Everyone chooses their own" (start place, distance, budget) and members' profiles, black box: the stack only holds what fits
+ * everybody, cards come back when wishes widen, distances per person, what others see of your choices, and who may change what.
+ * Boots its own `wrangler dev` on :8971.
  */
 import { createHarness } from "./helpers/harness.mjs";
 
@@ -151,6 +152,42 @@ async function main() {
   await sam("POST", `/groups/${h2.id}/start`, {});
   r = await eve("GET", `/groups/${h2.id}/swipe`);
   ok("no distances per person and no own wishes", r.data.ownWishes === false && r.data.queue.every((c) => !c.distances), r.data.queue[0]);
+
+  console.log("\n[8] Profiles and seeing each other's choices");
+  const [c1, c2, c3] = r.data.queue.map((c) => c.activity.id);
+  const h2Code = (await sam("GET", `/groups/${h2.id}`)).data.group.inviteCode;
+  ok("the swipe screen says the group can see choices (on for new groups)", r.data.filters.openChoices === true, r.data.filters);
+  ok("…and so does the invite page, for a visitor and for a member of the site", (await person()("GET", `/public/invites/${h2Code}`)).data.invite.openChoices === true && (await kim("GET", `/invites/${h2Code}`)).data.invite.openChoices === true);
+  await eve("POST", `/groups/${h2.id}/swipe`, { activityId: c1, value: "like" });
+  await eve("POST", `/groups/${h2.id}/swipe`, { activityId: c2, value: "nope" });
+  const profile = async (who, userId) => (await who("GET", `/groups/${h2.id}/members/${userId}`)).data.profile;
+  let p = await profile(sam, eve.id);
+  ok("the profile: joined, swiped, and the organiser's wishes", p.swiped === 2 && p.joinedAt > 0 && p.role === "member" && p.wishes === null && p.groupWishes.locationLabel === "Gent", p);
+  ok("nothing of their choices before you swiped those cards yourself", p.open === true && p.choices.length === 0 && p.hidden === 2 && p.liked === 0 && p.passed === 0, p);
+  await sam("POST", `/groups/${h2.id}/swipe`, { activityId: c2, value: "like" });
+  p = await profile(sam, eve.id);
+  ok("your card: their no shows", p.choices.length === 1 && p.choices[0].activityId === c2 && p.choices[0].value === "nope" && p.passed === 1 && p.hidden === 1, p);
+  p = await profile(eve, eve.id);
+  ok("your own profile shows everything", p.isYou && p.choices.length === 2 && p.liked === 1 && p.passed === 1 && p.hidden === 0, p);
+
+  r = await sam("PUT", `/groups/${h2.id}/settings`, { ...SETTINGS, openChoices: false });
+  ok("the organiser can keep choices private", r.data.group.settings.openChoices === false, r.data);
+  p = await profile(sam, eve.id);
+  ok("…then only how many cards", p.open === false && p.choices.length === 0 && p.liked === 0 && p.swiped === 2, p);
+  ok("…while you still see your own", (await profile(eve, eve.id)).choices.length === 2);
+  h.sql(`UPDATE activity_votes SET updated_at = updated_at - 100 WHERE group_id = '${h2.id}'`);
+  r = await sam("PUT", `/groups/${h2.id}/settings`, { ...SETTINGS, openChoices: true });
+  ok("switched on again, and the chat says so", r.data.group.settings.openChoices === true && (await sam("GET", `/groups/${h2.id}/messages`)).data.messages.some((m) => m.body.startsWith("From now on the members")));
+  p = await profile(sam, eve.id);
+  ok("what was chosen while it was off stays private", p.open && p.olderPrivate && p.choices.length === 0 && p.hidden === 0, p);
+  await eve("POST", `/groups/${h2.id}/swipe`, { activityId: c3, value: "superlike" });
+  await sam("POST", `/groups/${h2.id}/swipe`, { activityId: c3, value: "nope" });
+  p = await profile(sam, eve.id);
+  ok("later choices show", p.choices.length === 1 && p.choices[0].value === "superlike" && p.liked === 1, p);
+
+  ok("a guest can open profiles too", (await guest("GET", `/groups/${g.id}/members/${sam.id}`)).status === 200);
+  ok("an outsider cannot", (await kim("GET", `/groups/${h2.id}/members/${eve.id}`)).status === 403);
+  ok("someone who left has no profile any more", (await sam("GET", `/groups/${g.id}/members/${kim.id}`)).status === 404);
 }
 
 main()
