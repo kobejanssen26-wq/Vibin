@@ -15,11 +15,12 @@ import { clientIp, rateLimit } from "../lib/ratelimit";
 import { answersToken, readAnswersToken, sendWelcomeToEmail } from "../lib/signup-mail";
 import { copyFor, normLang } from "../lib/landing-i18n";
 import { newId } from "../lib/id";
+import { CAPTCHA_HEADER, checkCaptcha } from "../lib/captcha";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
 
-type Outcome = { type: "ok"; token?: string } | { type: "fout"; field: SignupField } | { type: "wacht" } | { type: "storing" };
+type Outcome = { type: "ok"; token?: string } | { type: "fout"; field: SignupField } | { type: "wacht" } | { type: "storing" } | { type: "robot" };
 
 app.post("/", async (c) => {
   const isForm = !(c.req.header("content-type") ?? "").includes("application/json");
@@ -51,6 +52,7 @@ app.post("/", async (c) => {
     if (o.type === "ok") return c.json(o.token ? { ok: true, token: o.token } : { ok: true });
     if (o.type === "fout") return c.json({ error: "invalid", field: o.field, message: fieldMessage(o.field, lang) }, 400);
     if (o.type === "wacht") return c.json({ error: "rate_limited", message: say.tooMany }, 429);
+    if (o.type === "robot") return c.json({ error: "captcha", message: say.robotCheck }, 400);
     return c.json({ error: "unavailable", message: say.serverTrouble }, 503);
   };
 
@@ -71,6 +73,10 @@ app.post("/", async (c) => {
   }
   const checked = checkSignup(raw, own);
   if (!checked.ok) return answer({ type: "fout", field: checked.field });
+
+  // the widget's answer travels in the form itself (its hidden field); the header is for other callers
+  const proof = typeof raw["cf-turnstile-response"] === "string" ? raw["cf-turnstile-response"] : c.req.header(CAPTCHA_HEADER);
+  if ((await checkCaptcha(c.env, proof, clientIp(c.req.raw), "waitlist")) !== "ok") return answer({ type: "robot" });
 
   try {
     if (await tooManyRecently(c.env)) return answer({ type: "wacht" });

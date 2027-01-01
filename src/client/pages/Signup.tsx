@@ -6,6 +6,9 @@ import { useAuth } from "../lib/auth";
 import { ApiRequestError } from "../lib/api";
 import { LIMITS } from "@shared/constants";
 import { useLang } from "../lib/i18n";
+import { EmailCodeForm } from "../components/EmailCodeForm";
+import { SignInChoices } from "../components/SignInChoices";
+import { useAuthOptions, useCaptcha } from "../lib/sign-in";
 
 export function Signup() {
   const { t } = useLang();
@@ -17,19 +20,25 @@ export function Signup() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const options = useAuthOptions();
+  const captcha = useCaptcha("signup");
+  const [mode, setMode] = useState<"password" | "code">("password");
+  const from = loc.state?.from ?? "/app";
+  const signedIn = () => nav(from, { replace: true });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setErr(null);
     try {
-      await signup({ ...form, acceptedTerms: agreed });
-      nav(loc.state?.from ?? "/app", { replace: true });
+      await signup({ ...form, acceptedTerms: agreed }, await captcha.headers());
+      signedIn();
     } catch (e) {
       setErr(
         e instanceof ApiRequestError ? e.message : t("auth.signup.error"),
       );
     } finally {
+      captcha.reset();
       setBusy(false);
     }
   };
@@ -47,6 +56,13 @@ export function Signup() {
         </>
       }
     >
+      <SignInChoices from={from} onSignedIn={signedIn} />
+      {mode === "code" ? (
+        <>
+          <EmailCodeForm initialEmail={form.email} initialName={form.displayName} onSignedIn={signedIn} />
+          <button type="button" className="block w-full py-3 text-center text-sm font-semibold text-brand-600" onClick={() => setMode("password")}>{t("auth.usePassword")}</button>
+        </>
+      ) : (
       <form onSubmit={submit} className="space-y-4">
         <Field
           label={t("auth.signup.yourName")}
@@ -88,11 +104,18 @@ export function Signup() {
             .
           </span>
         </label>
+        {captcha.box}
         {err && <p role="alert" className="text-sm font-medium text-danger-600">{err}</p>}
         <Button type="submit" loading={busy} className="w-full">
           {t("auth.signup.submit")}
         </Button>
+        {options?.emailCode && (
+          <Button type="button" variant="outline" className="w-full" onClick={() => { setErr(null); setMode("code"); }}>
+            {t("auth.useCode")}
+          </Button>
+        )}
       </form>
+      )}
     </AuthLayout>
   );
 }

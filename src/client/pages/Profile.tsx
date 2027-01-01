@@ -7,6 +7,8 @@ import { PageHeader } from "../components/PageHeader";
 import { downloadMyData } from "../lib/export-data";
 import { IconChevronRight } from "../components/icons";
 import { NotifyBox } from "../components/NotifyBox";
+import { ConfirmField, confirmation } from "../components/ConfirmField";
+import { PasskeySection } from "../components/PasskeySection";
 import { LANGUAGES, useLang, type Key } from "../lib/i18n";
 import type { Me } from "@shared/types";
 
@@ -83,7 +85,7 @@ export function Profile() {
     setDelBusy(true);
     setDelErr(null);
     try {
-      await api("/me/delete", { method: "POST", body: { password: delPw } });
+      await api("/me/delete", { method: "POST", body: confirmation(user?.hasPassword !== false, delPw) });
       localStorage.removeItem("vibin.appPush");
       await logout();
       nav("/");
@@ -236,6 +238,8 @@ export function Profile() {
         <SecuritySection currentEmail={user.email} />
       </div>
 
+      <PasskeySection hasPassword={user.hasPassword !== false} />
+
       <section>
         <SectionHead label={t("profile.help")} />
         <div className="card">
@@ -299,15 +303,7 @@ export function Profile() {
               void deleteAccount();
             }}
           >
-            <Field
-              label={t("profile.confirmPassword")}
-              type="password"
-              autoComplete="current-password"
-              required
-              value={delPw}
-              onChange={(e) => setDelPw(e.target.value)}
-              error={delErr ?? undefined}
-            />
+            <ConfirmField hasPassword={user.hasPassword !== false} label={t("profile.confirmPassword")} value={delPw} onChange={setDelPw} error={delErr ?? undefined} />
             <div className="flex gap-2">
               <Button
                 type="button"
@@ -338,6 +334,7 @@ function SecuritySection({ currentEmail }: { currentEmail: string }) {
   const { t } = useLang();
   const { user, setUser } = useAuth();
   const [open, setOpen] = useState<"none" | "email" | "password">("none");
+  const hasPassword = user?.hasPassword !== false;
 
   const [emailForm, setEmailForm] = useState({ newEmail: "", password: "" });
   const [emailBusy, setEmailBusy] = useState(false);
@@ -352,7 +349,7 @@ function SecuritySection({ currentEmail }: { currentEmail: string }) {
     try {
       const r = await api<{ email: string }>("/me/email", {
         method: "PATCH",
-        body: { newEmail: emailForm.newEmail.trim(), currentPassword: emailForm.password },
+        body: { newEmail: emailForm.newEmail.trim(), ...confirmation(hasPassword, emailForm.password, "currentPassword") },
       });
       if (user) setUser({ ...user, email: r.email, emailVerified: false });
       setEmailMsg(t("profile.emailUpdated"));
@@ -378,8 +375,9 @@ function SecuritySection({ currentEmail }: { currentEmail: string }) {
     try {
       await api("/me/password", {
         method: "PATCH",
-        body: { currentPassword: pwForm.current, newPassword: pwForm.next },
+        body: { newPassword: pwForm.next, ...confirmation(hasPassword, pwForm.current, "currentPassword") },
       });
+      if (user) setUser({ ...user, hasPassword: true });
       setPwMsg(t("profile.passwordChanged"));
       setPwForm({ current: "", next: "" });
       setOpen("none");
@@ -414,14 +412,7 @@ function SecuritySection({ currentEmail }: { currentEmail: string }) {
               value={emailForm.newEmail}
               onChange={(e) => setEmailForm({ ...emailForm, newEmail: e.target.value })}
             />
-            <Field
-              label={t("profile.currentPassword")}
-              type="password"
-              required
-              value={emailForm.password}
-              onChange={(e) => setEmailForm({ ...emailForm, password: e.target.value })}
-              error={emailErr ?? undefined}
-            />
+            <ConfirmField hasPassword={hasPassword} label={t("profile.currentPassword")} value={emailForm.password} onChange={(password) => setEmailForm({ ...emailForm, password })} error={emailErr ?? undefined} />
             <Button type="submit" loading={emailBusy} className="w-full">
               {t("profile.updateEmail")}
             </Button>
@@ -435,20 +426,13 @@ function SecuritySection({ currentEmail }: { currentEmail: string }) {
         >
           <div>
             <p className="font-semibold">{t("auth.password")}</p>
-            <p className="text-xs text-navy-400">••••••••</p>
+            <p className="text-xs text-navy-400">{hasPassword ? "••••••••" : t("profile.noPassword")}</p>
           </div>
-          <span className="text-xs font-semibold text-brand-600">{t("profile.change")}</span>
+          <span className="text-xs font-semibold text-brand-600">{hasPassword ? t("profile.change") : t("profile.setPassword")}</span>
         </button>
         {open === "password" && (
           <form onSubmit={changePassword} className="space-y-3 px-4 py-4">
-            <Field
-              label={t("profile.currentPassword")}
-              type="password"
-              autoComplete="current-password"
-              required
-              value={pwForm.current}
-              onChange={(e) => setPwForm({ ...pwForm, current: e.target.value })}
-            />
+            <ConfirmField hasPassword={hasPassword} label={t("profile.currentPassword")} value={pwForm.current} onChange={(current) => setPwForm({ ...pwForm, current })} />
             <Field
               label={t("auth.reset.newPassword")}
               type="password"

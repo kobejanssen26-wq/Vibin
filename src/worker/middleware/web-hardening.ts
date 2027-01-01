@@ -163,8 +163,11 @@ export const canonicalOrigin: MiddlewareHandler<Ctx> = async (c, next) => {
 
 /* ------------------------------ security headers --------------------------- */
 
+/** Cloudflare's robot check (Turnstile) is the one outside script and frame we allow (lib/captcha.ts). */
+const ROBOT_CHECK = "https://challenges.cloudflare.com";
+
 /**
- * The page policy. Scripts only from our own origin (no inline script, no eval) — that is what stops an
+ * The page policy. Scripts only from our own origin and the robot check (no inline script, no eval) — that is what stops an
  * injected `<script>` or inline handler from running even if some text were ever rendered unescaped.
  * Styles allow inline (React `style` attributes, the first-paint shell); the typeface is bundled, so no outside style
  * or font source is needed. Images may come
@@ -172,7 +175,8 @@ export const canonicalOrigin: MiddlewareHandler<Ctx> = async (c, next) => {
  */
 export const CONTENT_SECURITY_POLICY = {
   defaultSrc: ["'self'"],
-  scriptSrc: ["'self'"],
+  scriptSrc: ["'self'", ROBOT_CHECK],
+  frameSrc: ["'self'", ROBOT_CHECK],
   styleSrc: ["'self'", "'unsafe-inline'"],
   fontSrc: ["'self'", "data:"],
   imgSrc: ["'self'", "data:", "blob:", "https:"],

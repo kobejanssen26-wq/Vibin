@@ -10,6 +10,16 @@ import { getActiveLang } from "./i18n";
  */
 const NL: Record<string, string> = {
   "You need to sign in.": "Je moet inloggen.",
+  "Please complete the robot check and try again.": "Rond even de robotcontrole af en probeer opnieuw.",
+  "That code has expired. Ask for a new one.": "Die code is verlopen. Vraag een nieuwe aan.",
+  "That code is not right.": "Die code klopt niet.",
+  "This took too long. Ask for a new code.": "Dat duurde te lang. Vraag een nieuwe code aan.",
+  "This took too long. Please try again.": "Dat duurde te lang. Probeer opnieuw.",
+  "This account can't be used. Write to contact@vibin.be.": "Dit account kan niet gebruikt worden. Mail contact@vibin.be.",
+  "This passkey doesn't work here. Sign in another way.": "Deze inlogsleutel werkt hier niet. Log op een andere manier in.",
+  "That didn't work. Please try again.": "Dat lukte niet. Probeer opnieuw.",
+  "Remove a device first.": "Verwijder eerst een toestel.",
+  "Use your password for this.": "Gebruik hiervoor je wachtwoord.",
   "This browser is already used by another guest.": "Deze browser wordt al door een andere gast gebruikt.",
   "Pick a deadline that is still to come, at most two months ahead.": "Kies een deadline die nog moet komen, hoogstens twee maanden vooruit.",
   "This group swipes without rounds.": "Deze groep swipet zonder rondes.",

@@ -1,7 +1,7 @@
 import { COMPANY, CONTACT, companyKnown, companyLine } from "@shared/company";
 import { Ext, H, Mail, P, Table, UL } from "./parts";
 
-const UPDATED = "30 December 2026";
+const UPDATED = "1 January 2027";
 
 const Who = () =>
   companyKnown() ? (
@@ -32,7 +32,7 @@ export function PrivacyEn() {
       <Table
         head={["Data", "Purpose", "Basis (Art. 6 GDPR)"]}
         rows={[
-          ["Account: e-mail address, hashed password", "Signing in, security, account e-mails", "Contract (6.1.b)"],
+          ["Account: e-mail address; a hashed password if you choose one; your Google account number if you sign in with Google; a Face ID or fingerprint key if you turn that on (your face or finger never leaves your device); short-lived sign-in codes", "Signing in, security, account e-mails", "Contract (6.1.b)"],
           ["Profile: name and, if you wish, photo, age, location and bio", "Recognising you in your groups", "Contract"],
           ["Guest (invite link without account): first name, swipes, date votes and, if you leave one, your e-mail address (only to send you your link)", "Taking part in a group without an account and getting back in", "Contract"],
           ["Groups, settings, swipes, votes, dates, plans, chat messages", "Providing the service", "Contract"],
@@ -44,11 +44,12 @@ export function PrivacyEn() {
           ["Contact form, support questions and content reports", "Handling your question or report", "Contract, legitimate interest, legal obligation"],
           ["Usage: activities you view and links you click, steps such as opening an invite link, joining or finishing a round (and whether that was via the link, the website or the app), error reports", "Improving and fixing", "Legitimate interest (6.1.f)"],
           ["Technical: IP address, browser type, time", "Security and abuse prevention", "Legitimate interest"],
+          ["Robot check on sign-up, sign-in and contact forms (Cloudflare Turnstile): IP address and browser details", "Keeping robots out", "Legitimate interest (6.1.f)"],
           ["Business contact details providers publish on their websites", "Contacting organisations about their listing", "Legitimate interest"],
         ]}
       />
       <P>
-        You only have to give what is needed; without an e-mail address and password we cannot create an account. Which cards you see first depends
+        You only have to give what is needed; without an e-mail address we cannot create an account. Which cards you see first depends
         partly on earlier choices. We make no automated decisions with legal effects. We do not sell personal data and use no advertising trackers.
       </P>
       <P>VIBIN never shows who voted “no”. When most of a group of three or more want an activity, the group sees how many and, once you have voted on it yourself, who said yes: friends can then work out your vote.</P>
@@ -63,7 +64,7 @@ export function PrivacyEn() {
         <li>From five groups on, anyone who views an activity sees a count such as “8 of 9 groups liked this”, never names or sentences.</li>
         <li>The company whose deal you use sees your group's name and how many people come, never your names. For a reward you take with your points it sees your first name.</li>
         <li>The weather for your plan comes from MET Norway: our server asks them for the place of the plan only, never anything about you.</li>
-        <li>Cloudflare (hosting, database, security), Resend (e-mail), Expo (push messages in the mobile app), your browser's notification service (Google, Apple, Mozilla or Microsoft, only if you turn notifications on; the content is encrypted) and, only when the support assistant is on, Anthropic (the text of your support question).</li>
+        <li>Cloudflare (hosting, database, security and the robot check), Google (only if you choose “Continue with Google”: it tells us your name and e-mail address), Resend (e-mail), Expo (push messages in the mobile app), your browser's notification service (Google, Apple, Mozilla or Microsoft, only if you turn notifications on; the content is encrypted) and, only when the support assistant is on, Anthropic (the text of your support question).</li>
         <li>Some activity photos load directly from Wikimedia Commons, Unsplash or the provider's website. Those servers then see your IP address.</li>
         <li>When you click through to a provider you leave VIBIN and their privacy policy applies. We do not give them your name or e-mail address.</li>
         <li>Authorities, only when the law requires it.</li>
@@ -84,6 +85,7 @@ export function PrivacyEn() {
         <li>Business enquiries and contact messages: as long as needed to follow up, at most 24 months after the last contact.</li>
         <li>Contact details of organisations we wrote to: as long as their listing is in VIBIN or until they ask us to stop. After an objection we keep only the address on a “do not mail” list.</li>
         <li>Security log of what staff did (with IP address): at most 24 months.</li>
+        <li>Sign-in codes: valid for 10 minutes, removed shortly after. Your Google link and Face ID or fingerprint keys: until you remove them or delete your account.</li>
         <li>Back-ups: at most 3 months. Deleted data disappears from them by then.</li>
       </UL>
 
@@ -105,6 +107,7 @@ export function PrivacyEn() {
         rows={[
           ["vibin_session (cookie)", "Staying signed in, also as a guest", "14 days after your last visit"],
           ["vibin_csrf (cookie)", "Protection against forged requests", "14 days after your last visit"],
+          ["vibin_oauth (cookie)", "Only while you sign in with Google: ties the answer to your browser", "10 minutes"],
           ["vibin_preview (cookie)", "Access with a test code before launch", "30 days"],
           ["vibin_admin, vibin_admin_csrf (cookies)", "VIBIN staff only", "12 hours"],
           ["vibin_zaak (cookie)", "Keeps a partner company signed in on its company page", "180 days"],

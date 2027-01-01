@@ -1,7 +1,24 @@
 # Later te doen in de mobiele app (vibin-mobile)
 
-> **Achterhaald.** Deze lijst hoort bij de oude, zelfgebouwde app (tak `master` van vibin-mobile). De nieuwe app toont de website zelf en staat
-> in de tak `claude/fervent-ramanujan-o32kh5` (zie `docs/all-in-one-check.md`); alles hieronder zit daarin vanzelf.
+De app (tak `claude/fervent-ramanujan-o32kh5` van vibin-mobile) toont de website zelf; bijna alles zit er dus vanzelf in.
+
+## Nieuwe app: nodig vóór de lancering (robotcontrole)
+
+De website heeft nu een robotcontrole (Cloudflare Turnstile) in een ingebed kadertje. In de huidige app stuurt `onShouldStartLoadWithRequest`
+(`App.tsx`) zo'n kadertje op iPhone naar de browser, waardoor inloggen en aanmelden in de app niet zouden werken. Bovenaan die functie moet:
+
+```ts
+// kaders binnen onze eigen pagina (de robotcontrole) laden gewoon; alleen hele pagina's gaan de app uit
+if (req.isTopFrame === false) return true;
+```
+
+Android meldt ingebedde kaders niet, dus daar verandert niets. Google- en Face ID-knoppen zijn in de app bewust verborgen (`inApp()`).
+
+---
+
+## Oude lijst (achterhaald)
+
+> **Achterhaald.** Deze lijst hoort bij de oude, zelfgebouwde app (tak `master`); alles hieronder zit in de nieuwe app vanzelf.
 
 De website en server kunnen dit al; de app is nog niet aangepast.
 

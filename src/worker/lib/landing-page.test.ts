@@ -253,8 +253,11 @@ describe("the script", () => {
     const urls = [...LANDING_JS.matchAll(/fetch\(\s*"([^"]+)"/g)].map((m) => m[1]);
     expect([...urls].sort()).toEqual(["/api/waitlist", "/api/waitlist/answers"]);
     expect(LANDING_JS).toContain("prefers-reduced-motion: reduce");
-    // sharing and "copy link" are deliberate (the share button); tracking and storage are not
-    expect(LANDING_JS).not.toMatch(/XMLHttpRequest|sendBeacon|localStorage|sessionStorage|document\.cookie|https?:\/\//);
+    // sharing and "copy link" are deliberate (the share button); tracking and storage are not. The one outside address is
+    // Cloudflare's robot check, fetched only when the page carries one (data-captcha, i.e. when its keys are set)
+    const check = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    expect(LANDING_JS.split(check)).toHaveLength(2);
+    expect(LANDING_JS.replace(check, "")).not.toMatch(/XMLHttpRequest|sendBeacon|localStorage|sessionStorage|document\.cookie|https?:\/\//);
   });
 });
 
@@ -339,5 +342,22 @@ describe("after signing up: share with friends and two optional questions", () =
   it("never puts a strange token in the page", () => {
     expect(parseFlash((k) => ({ aangemeld: "ok", soort: "gebruiker", t: '"><script>x</script>' })[k])?.token).toBeUndefined();
     expect(parseFlash((k) => ({ aangemeld: "ok", soort: "gebruiker", t: "an-token.0123456789abcdef0123456789abcdef" })[k])?.token).toBe("an-token.0123456789abcdef0123456789abcdef");
+  });
+});
+
+describe("the robot check on the page", () => {
+  it("is absent while switched off", () => {
+    expect(page()).not.toContain("data-captcha");
+    expect(page()).not.toContain("<noscript>");
+  });
+  it("sits in both forms when switched on, says why without JavaScript, and loads nothing from the page itself", () => {
+    const html = page({ captcha: '1x00000000000000000000AA"><x' });
+    expect(html.match(/data-captcha="1x00000000000000000000AA&quot;&gt;&lt;x"/g)).toHaveLength(2);
+    expect(html.match(/<noscript>/g)).toHaveLength(2);
+    expect(html).not.toMatch(/src="https?:\/\/challenges/);
+  });
+  it("shows its own message after a plain form post that failed the check", () => {
+    const html = page({ lang: "nl", flash: parseFlash((k) => ({ aangemeld: "robot" })[k]) });
+    expect(html).toContain("Rond even de robotcontrole af");
   });
 });

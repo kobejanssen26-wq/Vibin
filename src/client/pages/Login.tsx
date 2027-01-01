@@ -1,33 +1,50 @@
 import { FormEvent, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AuthLayout } from "./authLayout";
 import { Button, Field } from "../components/ui";
+import { EmailCodeForm } from "../components/EmailCodeForm";
+import { SignInChoices } from "../components/SignInChoices";
 import { useAuth } from "../lib/auth";
 import { ApiRequestError } from "../lib/api";
-import { useLang } from "../lib/i18n";
+import { useLang, type Key } from "../lib/i18n";
+import { useAuthOptions, useCaptcha } from "../lib/sign-in";
+
+/** What /api/auth/google/callback can say when it sends someone back here. */
+const GOOGLE_PROBLEMS = ["cancelled", "expired", "failed", "unverified", "blocked", "other"];
 
 export function Login() {
   const { t } = useLang();
   const { login } = useAuth();
   const nav = useNavigate();
   const loc = useLocation() as { state?: { from?: string } };
+  const [search] = useSearchParams();
+  const options = useAuthOptions();
+  const captcha = useCaptcha("login");
+  const [mode, setMode] = useState<"password" | "code">("password");
   const [form, setForm] = useState({ email: "", password: "" });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const from = loc.state?.from ?? "/app";
+  const google = search.get("google");
+  const googleProblem = google && GOOGLE_PROBLEMS.includes(google) ? t(`auth.google.${google}` as Key) : null;
+  const signedIn = () => nav(from, { replace: true });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setErr(null);
     try {
-      await login(form);
-      nav(loc.state?.from ?? "/app", { replace: true });
+      await login(form, await captcha.headers());
+      signedIn();
     } catch (e) {
       setErr(e instanceof ApiRequestError ? e.message : t("auth.login.error"));
     } finally {
+      captcha.reset();
       setBusy(false);
     }
   };
+
+  const switchLink = "block w-full py-3 text-center text-sm font-semibold text-brand-600";
 
   return (
     <AuthLayout
@@ -46,34 +63,49 @@ export function Login() {
         </>
       }
     >
-      <form onSubmit={submit} className="space-y-4">
-        <Field
-          label={t("auth.email")}
-          type="email"
-          autoComplete="email"
-          required
-          value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-        />
-        <Field
-          label={t("auth.password")}
-          type="password"
-          autoComplete="current-password"
-          required
-          value={form.password}
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-        />
-        {err && <p className="text-sm font-medium text-danger-600">{err}</p>}
-        <Button type="submit" loading={busy} className="w-full">
-          {t("auth.login.submit")}
-        </Button>
-        <Link
-          to="/forgot-password"
-          className="block py-3 text-center text-sm text-navy-400"
-        >
-          {t("auth.login.forgot")}
-        </Link>
-      </form>
+      {googleProblem && <p role="alert" className="mb-4 text-sm font-medium text-danger-600">{googleProblem}</p>}
+      <SignInChoices from={from} passkey onSignedIn={signedIn} />
+      {mode === "code" ? (
+        <>
+          <EmailCodeForm initialEmail={form.email} onSignedIn={signedIn} />
+          <button type="button" className={switchLink} onClick={() => setMode("password")}>{t("auth.usePassword")}</button>
+        </>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          <Field
+            label={t("auth.email")}
+            type="email"
+            autoComplete="email"
+            required
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+          />
+          <Field
+            label={t("auth.password")}
+            type="password"
+            autoComplete="current-password"
+            required
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+          />
+          {captcha.box}
+          {err && <p role="alert" className="text-sm font-medium text-danger-600">{err}</p>}
+          <Button type="submit" loading={busy} className="w-full">
+            {t("auth.login.submit")}
+          </Button>
+          {options?.emailCode && (
+            <Button type="button" variant="outline" className="w-full" onClick={() => { setErr(null); setMode("code"); }}>
+              {t("auth.useCode")}
+            </Button>
+          )}
+          <Link
+            to="/forgot-password"
+            className="block py-3 text-center text-sm text-navy-400"
+          >
+            {t("auth.login.forgot")}
+          </Link>
+        </form>
+      )}
     </AuthLayout>
   );
 }

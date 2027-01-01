@@ -4,6 +4,7 @@ import { profiles, users } from "../db/schema";
 import type { Me } from "@shared/types";
 import { avatarUrl, initialsFrom } from "./dto";
 import { notFound } from "./errors";
+import { NO_PASSWORD } from "./accounts";
 
 export async function loadMe(db: DB, userId: string): Promise<Me> {
   const row = await db
@@ -13,6 +14,7 @@ export async function loadMe(db: DB, userId: string): Promise<Me> {
       emailVerifiedAt: users.emailVerifiedAt,
       role: users.role,
       isGuest: users.isGuest,
+      passwordHash: users.passwordHash,
       displayName: profiles.displayName,
       avatarKey: profiles.avatarKey,
       age: profiles.age,
@@ -32,6 +34,8 @@ export async function loadMe(db: DB, userId: string): Promise<Me> {
     email: row.isGuest ? "" : row.email,
     isGuest: row.isGuest === 1,
     emailVerified: row.emailVerifiedAt != null,
+    // only whether there is one: accounts made with a code or Google have none
+    hasPassword: row.isGuest !== 1 && row.passwordHash !== NO_PASSWORD,
     role: row.role,
     displayName: row.displayName,
     avatarUrl: avatarUrl(row.avatarKey),

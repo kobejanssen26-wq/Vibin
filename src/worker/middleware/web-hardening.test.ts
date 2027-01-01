@@ -147,7 +147,9 @@ describe("securityHeaders", () => {
   it("sends a strict page policy: own scripts only, nobody may frame us, no plugins", async () => {
     const csp = (await get({})).get("content-security-policy") ?? "";
     expect(csp).toContain("default-src 'self'");
-    expect(csp).toMatch(/script-src 'self'(;|$)/); // no 'unsafe-inline' / 'unsafe-eval' for scripts
+    // our own scripts plus Cloudflare's robot check, nothing else: no 'unsafe-inline' / 'unsafe-eval'
+    expect(csp).toMatch(/script-src 'self' https:\/\/challenges\.cloudflare\.com(;|$)/);
+    expect(csp).toMatch(/frame-src 'self' https:\/\/challenges\.cloudflare\.com(;|$)/);
     expect(csp).not.toMatch(/script-src[^;]*unsafe/);
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");

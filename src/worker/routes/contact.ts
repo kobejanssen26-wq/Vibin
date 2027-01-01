@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Env, Vars } from "../env";
 import { clientIp, rateLimit } from "../lib/ratelimit";
 import { sendEmail } from "../lib/email";
+import { requireCaptcha } from "../lib/captcha";
 import { parseBody } from "../lib/validate";
 
 type Ctx = { Bindings: Env; Variables: Vars };
@@ -33,6 +34,7 @@ app.post("/", async (c) => {
       message: z.string().trim().min(5).max(4000),
     }),
   );
+  await requireCaptcha(c, "contact");
   const oneLine = (t: string) => t.replace(/[\r\n\u2028\u2029]+/g, " ").trim();
   await sendEmail(c.env, {
     to: c.env.SUPPORT_EMAIL || c.env.EMAIL_FROM || "hello@vibin.be",

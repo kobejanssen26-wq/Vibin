@@ -1,0 +1,55 @@
+# Inloggen en robotcontrole
+
+## Hoe klanten nu kunnen inloggen
+
+| Manier | Werkt het al? | Wat is ervoor nodig |
+| --- | --- | --- |
+| E-mailadres + wachtwoord | ja | niets |
+| Code per e-mail (geen wachtwoord) | ja | niets (de mailservice staat al aan) |
+| Face ID, vingerafdruk of toestelcode | ja, in de browser | niets. Eerst eenmalig aanzetten: Profiel → *Face ID of vingerafdruk* |
+| Doorgaan met Google | ja, zodra de twee Google-sleutels er staan | zie hieronder |
+| Telefoonnummer (sms) | nee | een betaalde sms-dienst, zie hieronder |
+| Apple | nee | een Apple-ontwikkelaarsaccount (99 dollar per jaar) |
+
+In de telefoon-app zie je de knoppen Google en Face ID niet: in het venster van de app werken die niet. De code per e-mail werkt er wel.
+
+Wie al een account had, houdt dat: inloggen met een code of met Google op hetzelfde e-mailadres komt in hetzelfde account uit.
+
+**Veiligheid bij een niet-bevestigd e-mailadres.** Meldt iemand zich via code of Google aan bij een account waarvan het e-mailadres nooit bevestigd is, dan wordt het oude wachtwoord uitgeschakeld (iemand anders kon dat adres gebruikt hebben). De eigenaar van het adres krijgt daar een mail over en kiest eventueel een nieuw wachtwoord via "Wachtwoord vergeten". Accounts van jou en je medewerkers worden zo nooit aangepast.
+
+## De robotcontrole
+
+Dit is Cloudflare Turnstile (gratis). Meestal zie je niets; alleen bij twijfel verschijnt er een vinkje. De controle staat op: aanmelden, inloggen, wachtwoord vergeten, code aanvragen, contactformulier, meedoen als gast en de wachtpagina. Het admin-deel heeft zijn eigen beveiliging.
+
+De controle staat **aan zodra beide sleutels er zijn**, anders uit (dan werkt alles zoals vroeger):
+
+- `TURNSTILE_SITE_KEY` (mag iedereen zien) en `TURNSTILE_SECRET_KEY` (geheim).
+- Ze staan bij Cloudflare: dash.cloudflare.com → **Workers & Pages** → **vibin** → **Settings** → **Variables and Secrets**.
+- De bijhorende "widget" staat onder **Turnstile** (domein `vibin.be`).
+- **Uitzetten** (bij problemen): verwijder één van de twee op die pagina.
+
+Geen antwoord van Cloudflare zelf, of een verkeerde geheime sleutel? Dan laat de site het verzoek door (en noteert het in de logboeken): een instelfoutje mag niemand buitensluiten. De limieten op aantal pogingen blijven altijd werken.
+
+## Google aanzetten (± 10 minuten, alleen jij kunt dit)
+
+1. Ga naar [console.cloud.google.com](https://console.cloud.google.com) en maak een project, naam `VIBIN`.
+2. Open **Google Auth Platform** (heet soms "OAuth consent screen"): app-naam `VIBIN`, jouw support-adres, publiek **External**. Bij *Branding*: website `https://vibin.be`, privacy `https://vibin.be/privacy`, voorwaarden `https://vibin.be/terms`.
+3. Zet bij *Audience* de app op **In production** ("Publish app"). Anders kunnen alleen testgebruikers inloggen.
+4. **Clients** → **Create client** → type **Web application**. Bij *Authorized redirect URIs* vul je exact in: `https://vibin.be/api/auth/google/callback`
+5. Je krijgt een **Client ID** en **Client secret**. Zet ze zelf bij Cloudflare: **Workers & Pages** → **vibin** → **Settings** → **Variables and Secrets** → **Add** → type **Secret**, namen `GOOGLE_CLIENT_ID` en `GOOGLE_CLIENT_SECRET` → **Deploy**.
+
+Zet die sleutels nooit in een chat, mail of bestand. Daarna staat de knop "Doorgaan met Google" er vanzelf.
+
+## Telefoonnummer (sms)
+
+Niet gebouwd: elke sms kost geld, en er is een account bij een sms-dienst nodig (bijvoorbeeld Twilio Verify). Bij Twilio kost een sms naar België $0,11 ([prijslijst](https://www.twilio.com/en-us/sms/pricing/be), november 2026) plus $0,05 per geslaagde controle ([Verify](https://www.twilio.com/en-us/verify/pricing), december 2026): samen ongeveer 16 dollarcent per keer dat iemand zo inlogt. Controleer de actuele prijs vóór je beslist. Let ook op misbruik: robots laten graag sms'en versturen naar dure nummers; de robotcontrole helpt daartegen. Wil je het toch: maak het account aan en zeg het in een chat.
+
+## Apple
+
+"Doorgaan met Apple" vraagt een Apple Developer-account (99 dollar per jaar). Dat heb je ook nodig om de app in de App Store te zetten. Doe je dat, dan kan Apple erbij.
+
+## Voor ontwikkelaars
+
+- `src/worker/lib/captcha.ts`, `routes/auth.ts`, `routes/auth-google.ts`, `routes/passkeys.ts`, `lib/accounts.ts`; scherm: `src/client/lib/sign-in.tsx`.
+- Nieuwe tabellen: `auth_challenges` (tijdelijk, niet in de back-up), `user_identities`, `passkeys`.
+- Test: `node tests/login-options.mjs` (met nagebouwde mail-, Turnstile- en Google-diensten). Alleen in `APP_ENV=development` kunnen `TURNSTILE_VERIFY_URL`, `GOOGLE_TOKEN_URL` en `EMAIL_API_URL` naar die nabootsingen wijzen.

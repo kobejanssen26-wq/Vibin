@@ -5,6 +5,7 @@ import { Button, Field } from "../components/ui";
 import { api, ApiRequestError } from "../lib/api";
 import { useLang, type Key } from "../lib/i18n";
 import { CONTACT } from "@shared/company";
+import { useCaptcha } from "../lib/sign-in";
 
 const REASONS = ["problem", "idea", "business", "activity_correction", "question", "other"] as const;
 
@@ -17,6 +18,7 @@ export function Contact() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const captcha = useCaptcha("contact");
 
   const submit = async () => {
     setBusy(true);
@@ -25,11 +27,13 @@ export function Contact() {
       await api("/contact", {
         method: "POST",
         body: { name: name.trim(), email: email.trim(), reason, message: message.trim() },
+        headers: await captcha.headers(),
       });
       setSent(true);
     } catch (e) {
       setErr(e instanceof ApiRequestError ? e.message : t("contact.error"));
     } finally {
+      captcha.reset();
       setBusy(false);
     }
   };
@@ -107,6 +111,7 @@ export function Contact() {
             />
           </label>
 
+          {captcha.box}
           {err && <p className="text-sm font-medium text-danger-600">{err}</p>}
 
           <Button

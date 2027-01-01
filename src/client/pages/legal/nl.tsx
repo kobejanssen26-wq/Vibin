@@ -1,7 +1,7 @@
 import { COMPANY, CONTACT, companyKnown, companyLine } from "@shared/company";
 import { Ext, H, Mail, P, Table, UL } from "./parts";
 
-const UPDATED = "30 december 2026";
+const UPDATED = "1 januari 2027";
 
 const Who = () =>
   companyKnown() ? (
@@ -32,7 +32,7 @@ export function PrivacyNl() {
       <Table
         head={["Gegevens", "Waarvoor", "Grond (art. 6 AVG)"]}
         rows={[
-          ["Account: e-mailadres, versleuteld wachtwoord (hash)", "Inloggen en beveiligen, mails over je account", "Overeenkomst (6.1.b)"],
+          ["Account: e-mailadres; een versleuteld wachtwoord (hash) als je er een kiest; je Google-accountnummer als je met Google inlogt; een Face ID- of vingerafdruksleutel als je die aanzet (je gezicht of vinger verlaat je toestel nooit); inlogcodes die kort geldig zijn", "Inloggen en beveiligen, mails over je account", "Overeenkomst (6.1.b)"],
           ["Profiel: naam en, als je wilt, foto, leeftijd, plaats en bio", "Je herkenbaar maken in je groepen", "Overeenkomst"],
           ["Gast (uitnodigingslink zonder account): voornaam, swipes, stemmen op datums en, als je dat opgeeft, je e-mailadres (alleen om je je link te sturen)", "Meedoen in een groep zonder account en later terugkomen", "Overeenkomst"],
           ["Groepen, instellingen, swipes, stemmen, datums, plannen, chatberichten", "De dienst leveren", "Overeenkomst"],
@@ -44,11 +44,12 @@ export function PrivacyNl() {
           ["Contactformulier, supportvragen en meldingen van inhoud", "Je vraag of melding behandelen", "Overeenkomst, gerechtvaardigd belang, wettelijke plicht"],
           ["Gebruik: welke activiteiten je bekijkt en op welke links je klikt, stappen zoals een uitnodigingslink openen, meedoen of een ronde afwerken (en of dat via de link, de website of de app was), foutmeldingen", "Verbeteren en fouten oplossen", "Gerechtvaardigd belang (6.1.f)"],
           ["Technisch: IP-adres, type browser, tijdstip", "Beveiliging en misbruik tegengaan", "Gerechtvaardigd belang"],
+          ["Robotcontrole bij aanmelden, inloggen en contactformulieren (Cloudflare Turnstile): IP-adres en gegevens van je browser", "Robots buiten houden", "Gerechtvaardigd belang (6.1.f)"],
           ["Zakelijke contactgegevens van aanbieders die openbaar op hun website staan", "Organisaties contacteren over hun vermelding", "Gerechtvaardigd belang"],
         ]}
       />
       <P>
-        Je hoeft niets te geven dat niet nodig is; zonder e-mailadres en wachtwoord kunnen we geen account maken. Welke kaarten je eerst ziet, hangt
+        Je hoeft niets te geven dat niet nodig is; zonder e-mailadres kunnen we geen account maken. Welke kaarten je eerst ziet, hangt
         deels af van je eerdere keuzes. We nemen geen automatische beslissingen met gevolgen voor jou. We verkopen geen persoonsgegevens en gebruiken
         geen advertentietrackers.
       </P>
@@ -64,7 +65,7 @@ export function PrivacyNl() {
         <li>Vanaf vijf groepen ziet wie een activiteit bekijkt een telling zoals “8 van 9 groepen vonden dit leuk”, nooit namen of zinnen.</li>
         <li>Het bedrijf waarvan je een deal gebruikt, ziet de naam van je groep en hoeveel personen er komen, nooit jullie namen. Bij een beloning die je met je punten neemt, ziet het je voornaam.</li>
         <li>Het weer bij je plan komt van MET Norway: onze server vraagt het alleen voor de plaats van het plan, nooit iets over jou.</li>
-        <li>Cloudflare (hosting, database en beveiliging), Resend (e-mail), Expo (pushberichten in de mobiele app), de meldingsdienst van je browser (Google, Apple, Mozilla of Microsoft, alleen als je meldingen aanzet; de inhoud is versleuteld) en, alleen als de supportassistent aan staat, Anthropic (de tekst van je supportvraag).</li>
+        <li>Cloudflare (hosting, database, beveiliging en de robotcontrole), Google (alleen als je “Doorgaan met Google” kiest: Google vertelt ons je naam en e-mailadres), Resend (e-mail), Expo (pushberichten in de mobiele app), de meldingsdienst van je browser (Google, Apple, Mozilla of Microsoft, alleen als je meldingen aanzet; de inhoud is versleuteld) en, alleen als de supportassistent aan staat, Anthropic (de tekst van je supportvraag).</li>
         <li>Foto's van activiteiten worden deels rechtstreeks geladen van Wikimedia Commons, Unsplash of de website van de aanbieder. Die servers zien dan je IP-adres.</li>
         <li>Klik je op een link naar een aanbieder, dan verlaat je VIBIN en geldt hun privacybeleid. Wij geven hen je naam of e-mailadres niet door.</li>
         <li>Overheden, alleen wanneer de wet dat verplicht.</li>
@@ -88,6 +89,7 @@ export function PrivacyNl() {
         <li>Zakelijke aanvragen en contactberichten: zolang nodig voor de opvolging, ten hoogste 24 maanden na het laatste contact.</li>
         <li>Contactgegevens van organisaties die we aanschreven: zolang hun vermelding in VIBIN staat of tot ze vragen te stoppen. Na bezwaar bewaren we enkel het adres op een “niet mailen”-lijst.</li>
         <li>Veiligheidslogboek van wat medewerkers deden (met IP-adres): ten hoogste 24 maanden.</li>
+        <li>Inlogcodes: 10 minuten geldig en kort daarna verwijderd. Je Google-koppeling en Face ID- of vingerafdruksleutels: tot je ze verwijdert of je account wist.</li>
         <li>Reservekopieën: ten hoogste 3 maanden. Verwijderde gegevens verdwijnen daar tegen dan ook uit.</li>
       </UL>
 
@@ -112,6 +114,7 @@ export function PrivacyNl() {
         rows={[
           ["vibin_session (cookie)", "Ingelogd blijven, ook als gast", "14 dagen na je laatste bezoek"],
           ["vibin_csrf (cookie)", "Bescherming tegen vervalste verzoeken", "14 dagen na je laatste bezoek"],
+          ["vibin_oauth (cookie)", "Alleen terwijl je met Google inlogt: koppelt het antwoord aan je browser", "10 minuten"],
           ["vibin_preview (cookie)", "Toegang met een testcode vóór de lancering", "30 dagen"],
           ["vibin_admin, vibin_admin_csrf (cookies)", "Alleen voor medewerkers van VIBIN", "12 uur"],
           ["vibin_zaak (cookie)", "Houdt een partnerbedrijf aangemeld op de bedrijfspagina", "180 dagen"],

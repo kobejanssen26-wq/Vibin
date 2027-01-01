@@ -115,6 +115,7 @@ describe("parseManifest / summarise", () => {
   it("lists what is never backed up and what is never restored", () => {
     expect(NEVER_BACKED_UP.has("admin_sessions")).toBe(true);
     expect(NEVER_BACKED_UP.has("email_tokens")).toBe(true);
+    expect(NEVER_BACKED_UP.has("auth_challenges")).toBe(true);
     expect(NEVER_BACKED_UP.has("doc_file_chunks")).toBe(true);
     expect(NEVER_BACKED_UP.has("backup_parts")).toBe(true);
     expect(NEVER_RESTORED.has("audit_log")).toBe(true);

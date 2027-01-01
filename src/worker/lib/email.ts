@@ -52,7 +52,8 @@ export async function sendEmail(env: Env, msg: OutboundEmail): Promise<void> {
   // break the caller's flow — a failed verification / reset mail is recoverable
   // (the user can ask for another), a 500 on signup is not. Log and move on.
   try {
-    const res = await fetch("https://api.resend.com/emails", {
+    const url = env.APP_ENV === "development" && env.EMAIL_API_URL ? env.EMAIL_API_URL : "https://api.resend.com/emails";
+    const res = await fetch(url, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${env.EMAIL_API_KEY}`,
@@ -83,6 +84,31 @@ export function changeEmailVerifyBody(url: string): OutboundEmail["text"] {
 
 export function resetEmailBody(url: string): OutboundEmail["text"] {
   return `Someone (hopefully you) asked to reset your VIBIN password.\n\nReset it here:\n${url}\n\nThis link expires in 1 hour. If you didn't request this, ignore this message and your password won't change.`;
+}
+
+/* Signing in without a password. The code is in the subject too, so it can be read from the notification. */
+export function loginCodeMail(code: string, lang: "nl" | "en"): { subject: string; text: string } {
+  return lang === "nl"
+    ? { subject: `${code} is je inlogcode voor VIBIN`, text: `Je inlogcode: ${code}\n\nTyp hem in op vibin.be. De code werkt 10 minuten.\n\nNiet zelf gevraagd? Negeer dit bericht: zonder deze code komt niemand binnen.` }
+    : { subject: `${code} is your VIBIN code`, text: `Your sign-in code: ${code}\n\nType it in on vibin.be. It works for 10 minutes.\n\nDidn't ask for it? Ignore this message: nobody gets in without the code.` };
+}
+
+export function confirmCodeMail(code: string, lang: "nl" | "en"): { subject: string; text: string } {
+  return lang === "nl"
+    ? { subject: `${code} is je bevestigingscode voor VIBIN`, text: `Je code: ${code}\n\nMet deze code bevestig je een wijziging aan je account. Hij werkt 10 minuten.\n\nNiet zelf gevraagd? Dan is iemand ingelogd op je account: mail contact@vibin.be.` }
+    : { subject: `${code} is your VIBIN confirmation code`, text: `Your code: ${code}\n\nIt confirms a change to your account and works for 10 minutes.\n\nDidn't ask for it? Then someone is signed in to your account: mail contact@vibin.be.` };
+}
+
+export function passwordOffMail(lang: "nl" | "en"): { subject: string; text: string } {
+  return lang === "nl"
+    ? { subject: "Je VIBIN-wachtwoord staat uit", text: "Je logde net in zonder wachtwoord, met een code of met Google. Je e-mailadres was nog niet bevestigd, dus voor de veiligheid hebben we je oude wachtwoord uitgeschakeld en je elders uitgelogd.\n\nWil je weer een wachtwoord? Kies er een via \"Wachtwoord vergeten\" op de inlogpagina." }
+    : { subject: "Your VIBIN password is switched off", text: "You just signed in without a password, with a code or with Google. Your e-mail address had not been confirmed yet, so to be safe we switched off your old password and signed you out elsewhere.\n\nWant a password again? Choose one with \"Forgot your password?\" on the sign-in page." };
+}
+
+export function passkeyAddedMail(label: string, lang: "nl" | "en"): { subject: string; text: string } {
+  return lang === "nl"
+    ? { subject: "Inloggen met Face ID of vingerafdruk staat aan", text: `Je kunt nu met dit toestel (${label}) inloggen bij VIBIN, zonder wachtwoord.\n\nWas jij dit niet? Reset je wachtwoord via \"Wachtwoord vergeten\" (dan vervalt ook deze inlogmethode) en mail contact@vibin.be.` }
+    : { subject: "Face ID or fingerprint sign-in is on", text: `You can now sign in to VIBIN with this device (${label}), without a password.\n\nWasn't you? Reset your password with \"Forgot your password?\" (that also removes this sign-in method) and mail contact@vibin.be.` };
 }
 
 /** Security notices: sent to the address on the account so a takeover doesn't go unnoticed. */

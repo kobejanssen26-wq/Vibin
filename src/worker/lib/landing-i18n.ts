@@ -88,6 +88,9 @@ export interface LandingCopy {
   badWebsite: string;
   tooMany: string;
   serverTrouble: string;
+  /** The robot check did not pass (only while it is switched on). */
+  robotCheck: string;
+  needsScript: string;
   moment: string;
   /** "{email}" is the better address. */
   didYouMean: string;
@@ -167,6 +170,8 @@ const en: LandingCopy = {
   badWebsite: "That web address doesn't look right. Leave it empty or use something like www.yourcompany.com.",
   tooMany: "Too many attempts from this device. Please try again in a few minutes.",
   serverTrouble: "Something went wrong on our side. Please try again in a few minutes, or email us.",
+  robotCheck: "Please complete the robot check and try again. Don't see it? Reload the page.",
+  needsScript: "Signing up needs JavaScript. Turn it on and reload the page.",
   moment: "One moment…",
   didYouMean: "Did you mean {email}?",
   noConnection: "No connection. Check your internet and try again.",
@@ -244,6 +249,8 @@ const nl: LandingCopy = {
   badWebsite: "Dat webadres lijkt niet te kloppen. Laat het leeg of gebruik zoiets als www.jouwbedrijf.be.",
   tooMany: "Te veel pogingen vanaf dit toestel. Probeer het over een paar minuten opnieuw.",
   serverTrouble: "Er ging iets mis aan onze kant. Probeer het over een paar minuten opnieuw, of mail ons.",
+  robotCheck: "Rond even de robotcontrole af en probeer opnieuw. Zie je niets? Herlaad de pagina.",
+  needsScript: "Om je aan te melden moet JavaScript aanstaan. Zet het aan en herlaad de pagina.",
   moment: "Even geduld…",
   didYouMean: "Bedoel je {email}?",
   noConnection: "Geen verbinding. Controleer je internet en probeer opnieuw.",
@@ -321,6 +328,8 @@ const fr: LandingCopy = {
   badWebsite: "Cette adresse web ne semble pas correcte. Laissez-la vide ou utilisez par exemple www.votreentreprise.be.",
   tooMany: "Trop de tentatives depuis cet appareil. Réessayez dans quelques minutes.",
   serverTrouble: "Un problème est survenu de notre côté. Réessayez dans quelques minutes, ou écrivez-nous.",
+  robotCheck: "Terminez la vérification anti-robot puis réessayez. Vous ne la voyez pas ? Rechargez la page.",
+  needsScript: "L'inscription nécessite JavaScript. Activez-le et rechargez la page.",
   moment: "Un instant…",
   didYouMean: "Vous vouliez dire {email} ?",
   noConnection: "Pas de connexion. Vérifiez votre internet et réessayez.",
@@ -398,6 +407,8 @@ const de: LandingCopy = {
   badWebsite: "Diese Webadresse scheint nicht zu stimmen. Lass das Feld leer oder nutze etwa www.deinunternehmen.be.",
   tooMany: "Zu viele Versuche von diesem Gerät. Bitte versuche es in ein paar Minuten noch einmal.",
   serverTrouble: "Auf unserer Seite ist etwas schiefgegangen. Versuche es in ein paar Minuten noch einmal, oder schreib uns.",
+  robotCheck: "Bitte schließe die Roboter-Prüfung ab und versuche es erneut. Siehst du nichts? Lade die Seite neu.",
+  needsScript: "Für die Anmeldung muss JavaScript aktiv sein. Schalte es ein und lade die Seite neu.",
   moment: "Einen Moment…",
   didYouMean: "Meinst du {email}?",
   noConnection: "Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.",

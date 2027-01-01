@@ -43,7 +43,7 @@ const tx = (t: string): string => t.replace(/&/g, "&amp;").replace(/</g, "&lt;")
 
 export type FlashKind = "gebruiker" | "bedrijf";
 export interface Flash {
-  type: "ok" | "fout" | "wacht" | "storing";
+  type: "ok" | "fout" | "wacht" | "storing" | "robot";
   kind: FlashKind;
   field?: "email" | "company" | "website";
   /** After a sign-up of a person: the token that lets the page take their two answers (also without JavaScript). */
@@ -55,7 +55,7 @@ export interface Flash {
 /** Read ?aangemeld=…&soort=…&veld=…&t=…&antwoord=ok against a whitelist; anything else is ignored. */
 export function parseFlash(get: (k: string) => string | null | undefined): Flash | null {
   const type = get("aangemeld");
-  if (type !== "ok" && type !== "fout" && type !== "wacht" && type !== "storing") return null;
+  if (type !== "ok" && type !== "fout" && type !== "wacht" && type !== "storing" && type !== "robot") return null;
   const kind: FlashKind = get("soort") === "bedrijf" ? "bedrijf" : "gebruiker";
   const f = get("veld");
   const field = f === "email" || f === "company" || f === "website" ? f : undefined;
@@ -69,6 +69,7 @@ const flashText = (f: Flash | null, kind: FlashKind, c: LandingCopy): string => 
   if (!f || f.kind !== kind || f.type === "ok") return "";
   if (f.type === "wacht") return c.tooMany;
   if (f.type === "storing") return c.serverTrouble;
+  if (f.type === "robot") return c.robotCheck;
   return f.field === "company" ? c.badCompany : f.field === "website" ? c.badWebsite : c.badEmail;
 };
 
@@ -91,6 +92,13 @@ const hidden = (kind: "user" | "business", a: Attribution, ref: string, lang: La
   (a.content ? `<input type="hidden" name="utm_content" value="${esc(a.content)}">` : "") +
   (ref ? `<input type="hidden" name="ref" value="${esc(ref)}">` : "") +
   `<div class="hp" aria-hidden="true"><label>${tx(c.honeypot)} <input type="text" name="nickname" tabindex="-1" autocomplete="off"></label></div>`;
+
+/**
+ * The robot check (Cloudflare Turnstile), only while it is configured: the script fills this spot and adds the hidden field with the answer.
+ * Nothing shows unless Cloudflare needs a tick. It needs JavaScript, so without it the visitor is told to turn it on.
+ */
+const captchaBox = (o: LandingOptions, c: LandingCopy): string =>
+  o.captcha ? `\n<div class="captcha" data-captcha="${esc(o.captcha)}"></div><noscript><p class="msg err">${tx(c.needsScript)}</p></noscript>` : "";
 
 /** The link people share: this page, marked as coming from a friend (so the owner sees how many came this way), in the language they use. */
 export const shareUrl = (origin: string, lang: Lang): string => `${origin}/?utm_source=share&utm_medium=friend${lang === DEFAULT_LANG ? "" : `&lang=${lang}`}`;
@@ -139,7 +147,7 @@ function userBox(o: LandingOptions, c: LandingCopy): string {
 <form method="post" action="/api/waitlist" data-signup="user" novalidate>
 ${hidden("user", o.attribution, o.referrer, o.lang, c)}
 <label class="sr" for="email">${tx(c.emailLabel)}</label>
-<div class="row"><input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="${tx(c.emailPlaceholder)}" required maxlength="254" aria-describedby="email-msg"><button class="btn" type="submit">${tx(c.button)}</button></div>
+<div class="row"><input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="${tx(c.emailPlaceholder)}" required maxlength="254" aria-describedby="email-msg"><button class="btn" type="submit">${tx(c.button)}</button></div>${captchaBox(o, c)}
 <p class="msg${err ? " err" : ""}" id="email-msg" ${err ? 'role="alert"' : 'aria-live="polite"'}>${esc(err)}</p>
 <p class="fine">${withPrivacy(c.fine, c, o.lang)}</p>${proof ? `\n<p class="fine">${tx(proof)}.</p>` : ""}
 </form></div>`;
@@ -160,7 +168,7 @@ ${hidden("business", o.attribution, o.referrer, o.lang, c)}
 <div><label class="l" for="biz-email">${tx(c.bizEmail)}</label><input id="biz-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required maxlength="254"></div>
 </div>
 <label class="l" for="biz-message">${tx(c.bizMessage)}${opt}</label><textarea id="biz-message" name="message" maxlength="2000" rows="3"></textarea>
-<p class="msg${err ? " err" : ""}" id="biz-msg" ${err ? 'role="alert"' : 'aria-live="polite"'}>${esc(err)}</p>
+<p class="msg${err ? " err" : ""}" id="biz-msg" ${err ? 'role="alert"' : 'aria-live="polite"'}>${esc(err)}</p>${captchaBox(o, c)}
 <button class="btn" type="submit">${tx(c.bizButton)}</button>
 <p class="fine">${withPrivacy(c.bizFine, c, o.lang)}</p>
 </form></div>`;
@@ -188,6 +196,8 @@ export interface LandingOptions {
   indexable: boolean;
   year: number;
   jsPath: string;
+  /** The robot check's public key, or nothing while it is switched off. */
+  captcha?: string | null;
 }
 
 /** The address of this page in a language, keeping the advertisement tags (so switching language never loses where a visitor came from). */
@@ -204,7 +214,7 @@ function langHref(lang: Lang, a: Attribution): string {
 
 /** The texts the script needs, as data. Closing tags cannot occur in them (the values are escaped as JSON and "<" is written as \u003c). */
 function scriptTexts(c: LandingCopy): string {
-  const t = { badEmail: c.badEmail, badCompany: c.badCompany, moment: c.moment, didYouMean: c.didYouMean, noConnection: c.noConnection, genericError: c.genericError, done: c.done, shareCopied: c.shareCopied, askThanks: c.askThanks };
+  const t = { badEmail: c.badEmail, badCompany: c.badCompany, moment: c.moment, didYouMean: c.didYouMean, noConnection: c.noConnection, genericError: c.genericError, done: c.done, shareCopied: c.shareCopied, askThanks: c.askThanks, robotCheck: c.robotCheck };
   return JSON.stringify(t).replace(/</g, "\\u003c");
 }
 
@@ -328,6 +338,7 @@ h1{margin:0;font-size:clamp(2.3rem,8vw,4.1rem);line-height:1.06;letter-spacing:-
 .btn:hover{transform:translateY(-2px)}
 .btn[disabled]{opacity:.6;cursor:progress;transform:none}
 input::placeholder,textarea::placeholder{color:#8f97bd}
+.captcha iframe{margin-top:8px;max-width:100%}
 .msg{min-height:1.4em;margin:9px 2px 0;font-size:14px;font-weight:600;color:var(--muted)}
 .msg.err{color:var(--red)}
 .fine{margin:4px 2px 0;font-size:13.5px;color:var(--muted)}
@@ -556,6 +567,40 @@ export const LANDING_JS = String.raw`(function () {
     });
   }
 
+  /* the robot check (only when the page carries one): the script is fetched then, one widget per form, and an answer works once */
+  function renderCheck(box) {
+    if (!window.turnstile || box.getAttribute("data-widget")) { return; }
+    var details = box.closest("details");
+    if (details && !details.open) { details.addEventListener("toggle", function () { if (details.open) { renderCheck(box); } }); return; }
+    var size = box.clientWidth && box.clientWidth < 300 ? "compact" : "flexible";
+    var id = window.turnstile.render(box, { sitekey: box.getAttribute("data-captcha"), action: "waitlist", appearance: "interaction-only", theme: "dark", size: size, language: document.documentElement.lang });
+    box.setAttribute("data-widget", id || "");
+  }
+  function loadChecks() {
+    var boxes = document.querySelectorAll("[data-captcha]");
+    if (!boxes.length) { return; }
+    var s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    s.async = true;
+    s.onload = function () { for (var i = 0; i < boxes.length; i++) { renderCheck(boxes[i]); } };
+    document.head.appendChild(s);
+  }
+  /* the answer may still be on its way (a slow connection, or someone very quick): wait a little */
+  function checkAnswer(box, done) {
+    var tries = 0;
+    (function look() {
+      var id = box.getAttribute("data-widget");
+      var token = window.turnstile && id ? window.turnstile.getResponse(id) : "";
+      if (token) { done(token); return; }
+      if (++tries > 48) { done(""); return; }
+      setTimeout(look, 250);
+    })();
+  }
+  function resetCheck(form) {
+    var box = form.querySelector("[data-captcha]");
+    if (box && window.turnstile && box.getAttribute("data-widget")) { window.turnstile.reset(box.getAttribute("data-widget")); }
+  }
+
   function success(form, kind, token) {
     var box = form.closest("[data-signup-box]");
     var tpl = document.getElementById(kind === "business" ? "tpl-business-ok" : "tpl-user-ok");
@@ -597,19 +642,31 @@ export const LANDING_JS = String.raw`(function () {
     var button = form.querySelector("button[type=submit]");
     if (button) { button.disabled = true; }
     setMessage(form, say("moment", "One moment…"), false);
-    fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(data) })
-      .then(function (res) { return res.json().catch(function () { return {}; }).then(function (body) { return { status: res.status, body: body }; }); })
-      .then(function (r) {
-        if (r.status >= 200 && r.status < 300 && r.body && r.body.ok) { success(form, kind, r.body.token || ""); return; }
-        if (button) { button.disabled = false; }
-        var text = r.body && r.body.message ? r.body.message : say("genericError", "Something went wrong. Please try again in a moment.");
-        setMessage(form, text, true);
-        if (r.body && r.body.field) { var f = field(form, r.body.field); if (f) { f.focus(); } }
-      })
-      .catch(function () {
-        if (button) { button.disabled = false; }
-        setMessage(form, say("noConnection", "No connection. Check your internet and try again."), true);
-      });
+    var check = form.querySelector("[data-captcha]");
+    if (!check) { send(); return; }
+    checkAnswer(check, function (answer) {
+      if (answer) { data["cf-turnstile-response"] = answer; send(); return; }
+      if (button) { button.disabled = false; }
+      setMessage(form, say("robotCheck", "Please complete the robot check and try again."), true);
+    });
+
+    function send() {
+      fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(data) })
+        .then(function (res) { return res.json().catch(function () { return {}; }).then(function (body) { return { status: res.status, body: body }; }); })
+        .then(function (r) {
+          if (r.status >= 200 && r.status < 300 && r.body && r.body.ok) { success(form, kind, r.body.token || ""); return; }
+          if (button) { button.disabled = false; }
+          resetCheck(form);
+          var text = r.body && r.body.message ? r.body.message : say("genericError", "Something went wrong. Please try again in a moment.");
+          setMessage(form, text, true);
+          if (r.body && r.body.field) { var f = field(form, r.body.field); if (f) { f.focus(); } }
+        })
+        .catch(function () {
+          if (button) { button.disabled = false; }
+          resetCheck(form);
+          setMessage(form, say("noConnection", "No connection. Check your internet and try again."), true);
+        });
+    }
   }
 
   function wire() {
@@ -623,6 +680,7 @@ export const LANDING_JS = String.raw`(function () {
     }
     wireShare(document);
     wireAnswers(document);
+    loadChecks();
     if (window.history && window.history.replaceState && /[?&]aangemeld=/.test(window.location.search)) {
       var lang = /[?&]lang=([a-z]{2})/.exec(window.location.search);
       window.history.replaceState(null, "", window.location.pathname + (lang ? "?lang=" + lang[1] : "") + window.location.hash);

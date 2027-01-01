@@ -18,13 +18,16 @@ import {
   users,
   webPushSubs,
   reviews,
+  passkeys,
+  userIdentities,
 } from "../db/schema";
 import { planRoles, planSwapVotes, planVisits, pointsLedger, redemptions } from "../db/schema-rewards";
 import { emailSchema, parseBody, passwordSchema } from "../lib/validate";
 import { loadMe } from "../lib/me";
 import { planRowToDTO } from "../lib/plan-view";
 import { AppError, badRequest, notFound } from "../lib/errors";
-import { hashPassword, sha256Hex, verifyPassword } from "../lib/password";
+import { confirmOwner, hasPassword, sendConfirmCode } from "../lib/accounts";
+import { hashPassword, sha256Hex } from "../lib/password";
 import { destroyAllSessions } from "../lib/session";
 import { clearSessionCookie } from "../lib/cookies";
 import { newId } from "../lib/id";
@@ -282,7 +285,7 @@ app.get("/plans", async (c) => {
 app.get("/export", async (c) => {
   const db = createDb(c.env);
   const userId = uid(c);
-  const [user, profile, memberships, votes, dVotes, msgs, answers, points, codes, roles, visits, swaps] = await Promise.all([
+  const [user, profile, memberships, votes, dVotes, msgs, answers, points, codes, roles, visits, swaps, signInMethods, devicesWithPasskey] = await Promise.all([
     db.query.users.findFirst({
       where: eq(users.id, userId),
       columns: { passwordHash: false },
@@ -298,6 +301,8 @@ app.get("/export", async (c) => {
     db.select().from(planRoles).where(eq(planRoles.userId, userId)),
     db.select().from(planVisits).where(eq(planVisits.userId, userId)),
     db.select().from(planSwapVotes).where(eq(planSwapVotes.userId, userId)),
+    db.select({ provider: userIdentities.provider, createdAt: userIdentities.createdAt }).from(userIdentities).where(eq(userIdentities.userId, userId)),
+    db.select({ label: passkeys.label, createdAt: passkeys.createdAt, lastUsedAt: passkeys.lastUsedAt }).from(passkeys).where(eq(passkeys.userId, userId)),
   ]);
   return c.json({
     exportedAt: new Date().toISOString(),
@@ -313,6 +318,8 @@ app.get("/export", async (c) => {
     planRoles: roles,
     planVisits: visits,
     rainChoices: swaps,
+    signInMethods,
+    passkeys: devicesWithPasskey,
     ...(await otherPersonalData(c.env, userId, user?.emailNormalized ?? "")),
   });
 });
@@ -335,15 +342,25 @@ async function otherPersonalData(env: Env, userId: string, email: string) {
   return { supportTickets, supportMessages, reports, notificationPreferences, notifications, devices, browserNotifications, messagesSent, usage, waitingList };
 }
 
+/** For an account without a password (made with a code or Google): mail the code that confirms a change. */
+app.post("/confirm-code", async (c) => {
+  const db = createDb(c.env);
+  const user = await db.query.users.findFirst({ where: eq(users.id, uid(c)) });
+  if (!user) throw notFound();
+  if (hasPassword(user.passwordHash)) throw badRequest("Use your password for this.");
+  await sendConfirmCode(c, db, user);
+  return c.json({ ok: true });
+});
+
+const confirmation = { password: z.string().max(200).optional(), code: z.string().max(10).optional() };
+
 app.post("/delete", async (c) => {
-  await rateLimit(c.env, "pw-verify", uid(c), 6, 15 * 60); // password guesses with a stolen session
-  const body = await parseBody(c, z.object({ password: z.string().min(1).max(200) }));
+  const body = await parseBody(c, z.object(confirmation));
   const db = createDb(c.env);
   const userId = uid(c);
   const user = await db.query.users.findFirst({ where: eq(users.id, userId) });
   if (!user) throw notFound();
-  const { ok } = await verifyPassword(body.password, user.passwordHash);
-  if (!ok) throw badRequest("Password is incorrect.");
+  await confirmOwner(c, db, user, body);
 
   // Reassign or archive groups this user created so co-members aren't orphaned.
   const owned = await db
@@ -389,17 +406,15 @@ app.post("/delete", async (c) => {
 
 /* --------------------------- security settings -------------------------- */
 app.patch("/password", async (c) => {
-  await rateLimit(c.env, "pw-verify", uid(c), 6, 15 * 60); // password guesses with a stolen session
   const body = await parseBody(
     c,
-    z.object({ currentPassword: z.string().min(1).max(200), newPassword: passwordSchema }),
+    z.object({ currentPassword: z.string().max(200).optional(), code: z.string().max(10).optional(), newPassword: passwordSchema }),
   );
   const db = createDb(c.env);
   const userId = uid(c);
   const user = await db.query.users.findFirst({ where: eq(users.id, userId) });
   if (!user) throw notFound();
-  const { ok } = await verifyPassword(body.currentPassword, user.passwordHash);
-  if (!ok) throw badRequest("Current password is incorrect.");
+  await confirmOwner(c, db, user, { password: body.currentPassword, code: body.code }, "Current password is incorrect.");
 
   await db
     .update(users)
@@ -413,22 +428,21 @@ app.patch("/password", async (c) => {
 });
 
 app.patch("/email", async (c) => {
-  await rateLimit(c.env, "pw-verify", uid(c), 6, 15 * 60); // password guesses with a stolen session
   const body = await parseBody(
     c,
-    z.object({ newEmail: emailSchema, currentPassword: z.string().min(1).max(200) }),
+    z.object({ newEmail: emailSchema, currentPassword: z.string().max(200).optional(), code: z.string().max(10).optional() }),
   );
   const db = createDb(c.env);
   const userId = uid(c);
   const user = await db.query.users.findFirst({ where: eq(users.id, userId) });
   if (!user) throw notFound();
-  const { ok } = await verifyPassword(body.currentPassword, user.passwordHash);
-  if (!ok) throw badRequest("Current password is incorrect.");
 
+  // what can be checked without the code comes first, so a typo does not use the code up
   const normalized = body.newEmail.toLowerCase();
   if (normalized === user.emailNormalized) throw badRequest("That's already your email.");
   const taken = await db.query.users.findFirst({ where: eq(users.emailNormalized, normalized) });
   if (taken) throw badRequest("That email is already in use.");
+  await confirmOwner(c, db, user, { password: body.currentPassword, code: body.code }, "Current password is incorrect.");
 
   const now = Math.floor(Date.now() / 1000);
   await db

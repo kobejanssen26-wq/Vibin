@@ -1,7 +1,7 @@
 import { COMPANY, CONTACT, companyKnown, companyLine } from "@shared/company";
 import { Ext, H, Mail, P, Table, UL } from "./parts";
 
-const UPDATED = "30. Dezember 2026";
+const UPDATED = "1. Januar 2027";
 
 const Who = () =>
   companyKnown() ? (
@@ -32,7 +32,7 @@ export function PrivacyDe() {
       <Table
         head={["Daten", "Zweck", "Grundlage (Art. 6 DSGVO)"]}
         rows={[
-          ["Konto: E-Mail-Adresse, gehashtes Passwort", "Anmelden, Sicherheit, E-Mails zum Konto", "Vertrag (6.1.b)"],
+          ["Konto: E-Mail-Adresse; ein gehashtes Passwort, wenn du eines wählst; deine Google-Kontonummer, wenn du dich mit Google anmeldest; ein Schlüssel für Face ID oder Fingerabdruck, wenn du das einschaltest (dein Gesicht oder Finger verlässt dein Gerät nie); kurz gültige Anmeldecodes", "Anmelden, Sicherheit, E-Mails zum Konto", "Vertrag (6.1.b)"],
           ["Profil: Name und, wenn du möchtest, Foto, Alter, Ort und Bio", "Dich in deinen Gruppen erkennbar machen", "Vertrag"],
           ["Gast (Einladungslink ohne Konto): Vorname, Swipes, Terminabstimmungen und, falls du sie angibst, deine E-Mail-Adresse (nur, um dir deinen Link zu senden)", "Ohne Konto in einer Gruppe mitmachen und später zurückkommen", "Vertrag"],
           ["Gruppen, Einstellungen, Swipes, Abstimmungen, Termine, Pläne, Chatnachrichten", "Den Dienst erbringen", "Vertrag"],
@@ -44,11 +44,12 @@ export function PrivacyDe() {
           ["Kontaktformular, Supportfragen und Meldungen von Inhalten", "Deine Frage oder Meldung bearbeiten", "Vertrag, berechtigtes Interesse, rechtliche Pflicht"],
           ["Nutzung: angesehene Aktivitäten, angeklickte Links, Schritte wie einen Einladungslink öffnen, beitreten oder eine Runde abschließen (und ob über den Link, die Website oder die App), Fehlerberichte", "Verbessern und Fehler beheben", "Berechtigtes Interesse (6.1.f)"],
           ["Technisch: IP-Adresse, Browsertyp, Zeitpunkt", "Sicherheit und Schutz vor Missbrauch", "Berechtigtes Interesse"],
+          ["Roboter-Prüfung bei Registrierung, Anmeldung und Kontaktformularen (Cloudflare Turnstile): IP-Adresse und Angaben zum Browser", "Roboter fernhalten", "Berechtigtes Interesse (6.1.f)"],
           ["Geschäftliche Kontaktdaten, die Anbieter auf ihrer Website veröffentlichen", "Organisationen zu ihrem Eintrag kontaktieren", "Berechtigtes Interesse"],
         ]}
       />
       <P>
-        Du musst nur angeben, was nötig ist; ohne E-Mail-Adresse und Passwort können wir kein Konto erstellen. Welche Karten du zuerst siehst, hängt
+        Du musst nur angeben, was nötig ist; ohne E-Mail-Adresse können wir kein Konto erstellen. Welche Karten du zuerst siehst, hängt
         zum Teil von früheren Entscheidungen ab. Wir treffen keine automatisierten Entscheidungen mit Folgen für dich. Wir verkaufen keine
         personenbezogenen Daten und verwenden keine Werbe-Tracker.
       </P>
@@ -64,7 +65,7 @@ export function PrivacyDe() {
         <li>Ab fünf Gruppen sieht jede Person, die eine Aktivität ansieht, eine Zahl wie „8 von 9 Gruppen gefiel das“, nie Namen oder Sätze.</li>
         <li>Das Unternehmen, dessen Angebot du nutzt, sieht den Namen deiner Gruppe und wie viele Personen kommen, nie eure Namen. Bei einer Prämie, die du mit Punkten holst, sieht es deinen Vornamen.</li>
         <li>Das Wetter zu eurem Plan kommt von MET Norway: Unser Server fragt nur mit dem Ort des Plans an, nie mit Angaben über dich.</li>
-        <li>Cloudflare (Hosting, Datenbank, Sicherheit), Resend (E-Mail), Expo (Push-Nachrichten in der mobilen App), der Benachrichtigungsdienst deines Browsers (Google, Apple, Mozilla oder Microsoft, nur wenn du Benachrichtigungen einschaltest; der Inhalt ist verschlüsselt) und, nur wenn der Hilfe-Assistent eingeschaltet ist, Anthropic (der Text deiner Supportfrage).</li>
+        <li>Cloudflare (Hosting, Datenbank, Sicherheit und die Roboter-Prüfung), Google (nur wenn du „Mit Google fortfahren“ wählst: Google teilt uns deinen Namen und deine E-Mail-Adresse mit), Resend (E-Mail), Expo (Push-Nachrichten in der mobilen App), der Benachrichtigungsdienst deines Browsers (Google, Apple, Mozilla oder Microsoft, nur wenn du Benachrichtigungen einschaltest; der Inhalt ist verschlüsselt) und, nur wenn der Hilfe-Assistent eingeschaltet ist, Anthropic (der Text deiner Supportfrage).</li>
         <li>Manche Aktivitätsfotos werden direkt von Wikimedia Commons, Unsplash oder der Website des Anbieters geladen. Diese Server sehen dann deine IP-Adresse.</li>
         <li>Klickst du zu einem Anbieter, verlässt du VIBIN und es gilt dessen Datenschutzerklärung. Wir geben ihm weder deinen Namen noch deine E-Mail-Adresse.</li>
         <li>Behörden, nur wenn das Gesetz es verlangt.</li>
@@ -85,6 +86,7 @@ export function PrivacyDe() {
         <li>Geschäftsanfragen und Kontaktnachrichten: so lange für die Bearbeitung nötig, höchstens 24 Monate nach dem letzten Kontakt.</li>
         <li>Kontaktdaten angeschriebener Organisationen: solange ihr Eintrag in VIBIN steht oder bis sie uns bitten aufzuhören. Nach einem Widerspruch behalten wir nur die Adresse auf einer „nicht anschreiben“-Liste.</li>
         <li>Sicherheitsprotokoll der Aktionen des Personals (mit IP-Adresse): höchstens 24 Monate.</li>
+        <li>Anmeldecodes: 10 Minuten gültig und kurz danach gelöscht. Deine Google-Verknüpfung und Schlüssel für Face ID oder Fingerabdruck: bis du sie entfernst oder dein Konto löschst.</li>
         <li>Sicherungskopien: höchstens 3 Monate. Gelöschte Daten sind dann auch dort verschwunden.</li>
       </UL>
 
@@ -106,6 +108,7 @@ export function PrivacyDe() {
         rows={[
           ["vibin_session (Cookie)", "Angemeldet bleiben, auch als Gast", "14 Tage nach deinem letzten Besuch"],
           ["vibin_csrf (Cookie)", "Schutz vor gefälschten Anfragen", "14 Tage nach deinem letzten Besuch"],
+          ["vibin_oauth (Cookie)", "Nur während der Anmeldung mit Google: verbindet die Antwort mit deinem Browser", "10 Minuten"],
           ["vibin_preview (Cookie)", "Zugang mit einem Testcode vor dem Start", "30 Tage"],
           ["vibin_admin, vibin_admin_csrf (Cookies)", "Nur für Mitarbeitende von VIBIN", "12 Stunden"],
           ["vibin_zaak (Cookie)", "Hält ein Partnerunternehmen auf seiner Unternehmensseite angemeldet", "180 Tage"],

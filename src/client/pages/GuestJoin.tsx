@@ -9,6 +9,7 @@ import { Button, LoadingScreen } from "../components/ui";
 import { api, ApiRequestError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { LANGUAGES, useLang } from "../lib/i18n";
+import { useCaptcha } from "../lib/sign-in";
 import { GUEST_MIN_SWIPES, LIMITS } from "@shared/constants";
 
 interface Invite {
@@ -57,6 +58,7 @@ export function GuestJoin() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [joined, setJoined] = useState<{ groupId: string; name: string } | null>(null);
+  const captcha = useCaptcha("guest-join");
 
   useEffect(() => {
     api<{ invite: Invite }>(`/public/invites/${code}`)
@@ -85,12 +87,15 @@ export function GuestJoin() {
       const { groupId } = await api<{ groupId: string }>(`/public/invites/${code}/join`, {
         method: "POST",
         body: user ? {} : { name: first, acceptedTerms: true },
+        // only a new guest needs the robot check
+        headers: user ? undefined : await captcha.headers(),
       });
       await refresh();
       setJoined({ groupId, name: user?.displayName ?? first });
     } catch (e) {
       setErr(e instanceof ApiRequestError ? e.message : t("joinGroup.couldNotJoin"));
     } finally {
+      captcha.reset();
       setBusy(false);
     }
   };
@@ -158,6 +163,7 @@ export function GuestJoin() {
               <input className="field w-full" autoComplete="given-name" maxLength={LIMITS.displayName.max} value={name} onChange={(e) => setName(e.target.value)} />
             </label>
           )}
+          {!user && captcha.box}
           {err && <p className="text-sm font-medium text-danger-600" role="alert">{err}</p>}
           <Button type="submit" className="w-full" loading={busy}>{t("guest.start")}</Button>
           <p className="text-center text-xs text-navy-400">

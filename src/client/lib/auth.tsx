@@ -19,8 +19,8 @@ interface AuthState {
     displayName: string;
     /** the "I am at least 13 and accept the terms" box (the server keeps when, and which version) */
     acceptedTerms: boolean;
-  }) => Promise<void>;
-  login: (input: { email: string; password: string }) => Promise<void>;
+  }, headers?: Record<string, string>) => Promise<void>;
+  login: (input: { email: string; password: string }, headers?: Record<string, string>) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   setUser: (u: Me) => void;
@@ -54,18 +54,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(null);
   }, []);
 
-  const signup: AuthState["signup"] = async (input) => {
+  const signup: AuthState["signup"] = async (input, headers) => {
     const { user } = await api<{ user: Me }>("/auth/signup", {
       method: "POST",
       body: input,
+      headers,
     });
     setUser(user);
   };
 
-  const login: AuthState["login"] = async (input) => {
+  const login: AuthState["login"] = async (input, headers) => {
     const { user } = await api<{ user: Me }>("/auth/login", {
       method: "POST",
       body: input,
+      headers,
     });
     setUser(user);
   };

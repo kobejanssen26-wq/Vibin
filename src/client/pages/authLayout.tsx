@@ -14,8 +14,11 @@ export function AuthLayout({
   footer?: ReactNode;
 }) {
   return (
-    <div className="relative min-h-full overflow-hidden bg-paper">
-      <BrandBackdrop className="-bottom-6 -right-24 h-[26rem] w-[26rem] md:-bottom-10 md:-right-12 md:h-[40rem] md:w-[40rem]" />
+    <div className="relative min-h-full bg-paper">
+      {/* clipped on its own: around the whole page, focusing a field could slide everything sideways */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <BrandBackdrop className="-bottom-6 -right-24 h-[26rem] w-[26rem] md:-bottom-10 md:-right-12 md:h-[40rem] md:w-[40rem]" />
+      </div>
 
       <main className="safe-t safe-b relative mx-auto flex min-h-full max-w-md flex-col justify-center px-5 py-12">
         <Link

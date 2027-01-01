@@ -12,6 +12,7 @@ import { groupInvites, groupMembers, groups, profiles, users } from "../db/schem
 import { parseBody, displayNameSchema, emailSchema } from "../lib/validate";
 import { AppError, badRequest, forbidden, notFound } from "../lib/errors";
 import { clientIp, rateLimit } from "../lib/ratelimit";
+import { requireCaptcha } from "../lib/captcha";
 import { newId } from "../lib/id";
 import { censor } from "../lib/profanity";
 import { track } from "../lib/analytics";
@@ -114,6 +115,7 @@ publicGuestRoutes.post("/invites/:code/join", async (c) => {
   if (!userId) {
     if (!body.name) throw badRequest("Fill in your first name.");
     if (censor(body.name).flagged) throw badRequest("Pick another name.");
+    await requireCaptcha(c, "guest-join");
     userId = await createGuestUser(db, body.name, body.acceptedTerms === true);
     await startGuestSession(c, userId);
   }

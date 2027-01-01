@@ -1,7 +1,7 @@
 import { COMPANY, CONTACT, companyKnown, companyLine } from "@shared/company";
 import { Ext, H, Mail, P, Table, UL } from "./parts";
 
-const UPDATED = "30 décembre 2026";
+const UPDATED = "1er janvier 2027";
 
 const Who = () =>
   companyKnown() ? (
@@ -32,7 +32,7 @@ export function PrivacyFr() {
       <Table
         head={["Données", "Finalité", "Base (art. 6 RGPD)"]}
         rows={[
-          ["Compte : adresse e-mail, mot de passe haché", "Connexion, sécurité, e-mails liés au compte", "Contrat (6.1.b)"],
+          ["Compte : adresse e-mail ; un mot de passe haché si vous en choisissez un ; le numéro de votre compte Google si vous vous connectez avec Google ; une clé Face ID ou empreinte digitale si vous l’activez (votre visage ou votre doigt ne quitte jamais votre appareil) ; des codes de connexion de courte durée", "Connexion, sécurité, e-mails liés au compte", "Contrat (6.1.b)"],
           ["Profil : nom et, si vous le souhaitez, photo, âge, lieu et bio", "Vous reconnaître dans vos groupes", "Contrat"],
           ["Invité (lien d'invitation sans compte) : prénom, swipes, votes pour les dates et, si vous la donnez, votre adresse e-mail (uniquement pour vous envoyer votre lien)", "Participer à un groupe sans compte et y revenir", "Contrat"],
           ["Groupes, réglages, swipes, votes, dates, plans, messages du chat", "Fournir le service", "Contrat"],
@@ -44,11 +44,12 @@ export function PrivacyFr() {
           ["Formulaire de contact, questions d'assistance et signalements de contenu", "Traiter votre question ou signalement", "Contrat, intérêt légitime, obligation légale"],
           ["Utilisation : activités consultées, liens cliqués, étapes comme ouvrir un lien d'invitation, rejoindre ou terminer un tour (et si c'était via le lien, le site ou l'application), rapports d'erreur", "Améliorer et corriger", "Intérêt légitime (6.1.f)"],
           ["Données techniques : adresse IP, type de navigateur, moment", "Sécurité et prévention des abus", "Intérêt légitime"],
+          ["Vérification anti-robot à l’inscription, à la connexion et sur les formulaires de contact (Cloudflare Turnstile) : adresse IP et informations du navigateur", "Bloquer les robots", "Intérêt légitime (6.1.f)"],
           ["Coordonnées professionnelles que les prestataires publient sur leur site", "Contacter les organisations au sujet de leur fiche", "Intérêt légitime"],
         ]}
       />
       <P>
-        Vous ne devez fournir que le nécessaire ; sans adresse e-mail ni mot de passe, nous ne pouvons pas créer de compte. Les cartes que vous voyez
+        Vous ne devez fournir que le nécessaire ; sans adresse e-mail, nous ne pouvons pas créer de compte. Les cartes que vous voyez
         en premier dépendent en partie de vos choix précédents. Nous ne prenons aucune décision automatisée ayant des effets pour vous. Nous ne vendons
         pas de données personnelles et n'utilisons aucun traceur publicitaire.
       </P>
@@ -65,7 +66,7 @@ export function PrivacyFr() {
         <li>À partir de cinq groupes, toute personne qui consulte une activité voit un chiffre comme « 8 groupes sur 9 ont aimé », jamais de noms ni de phrases.</li>
         <li>L'entreprise dont vous utilisez l'offre voit le nom de votre groupe et le nombre de personnes, jamais vos noms. Pour une récompense prise avec vos points, elle voit votre prénom.</li>
         <li>La météo de votre plan vient de MET Norway : notre serveur la demande uniquement pour le lieu du plan, jamais rien à votre sujet.</li>
-        <li>Cloudflare (hébergement, base de données, sécurité), Resend (e-mail), Expo (notifications push dans l'application mobile), le service de notification de votre navigateur (Google, Apple, Mozilla ou Microsoft, seulement si vous activez les notifications ; le contenu est chiffré) et, seulement lorsque l'assistant d'aide est activé, Anthropic (le texte de votre question).</li>
+        <li>Cloudflare (hébergement, base de données, sécurité et la vérification anti-robot), Google (seulement si vous choisissez « Continuer avec Google » : Google nous communique votre nom et votre adresse e-mail), Resend (e-mail), Expo (notifications push dans l'application mobile), le service de notification de votre navigateur (Google, Apple, Mozilla ou Microsoft, seulement si vous activez les notifications ; le contenu est chiffré) et, seulement lorsque l'assistant d'aide est activé, Anthropic (le texte de votre question).</li>
         <li>Certaines photos d'activités se chargent directement depuis Wikimedia Commons, Unsplash ou le site du prestataire. Ces serveurs voient alors votre adresse IP.</li>
         <li>Lorsque vous cliquez vers un prestataire, vous quittez VIBIN et sa politique de confidentialité s'applique. Nous ne lui transmettons ni votre nom ni votre adresse e-mail.</li>
         <li>Les autorités, uniquement lorsque la loi l'exige.</li>
@@ -86,6 +87,7 @@ export function PrivacyFr() {
         <li>Demandes professionnelles et messages de contact : le temps du suivi, au maximum 24 mois après le dernier contact.</li>
         <li>Coordonnées des organisations contactées : tant que leur fiche figure dans VIBIN ou jusqu'à ce qu'elles demandent d'arrêter. Après opposition, nous ne gardons que l'adresse sur une liste « ne pas contacter ».</li>
         <li>Journal de sécurité des actions du personnel (avec adresse IP) : 24 mois au maximum.</li>
+        <li>Codes de connexion : valables 10 minutes, supprimés peu après. Votre lien avec Google et vos clés Face ID ou empreinte : jusqu’à ce que vous les retiriez ou supprimiez votre compte.</li>
         <li>Sauvegardes : 3 mois au maximum. Les données supprimées en disparaissent à ce terme.</li>
       </UL>
 
@@ -107,6 +109,7 @@ export function PrivacyFr() {
         rows={[
           ["vibin_session (cookie)", "Rester connecté, aussi comme invité", "14 jours après votre dernière visite"],
           ["vibin_csrf (cookie)", "Protection contre les requêtes falsifiées", "14 jours après votre dernière visite"],
+          ["vibin_oauth (cookie)", "Seulement pendant la connexion avec Google : relie la réponse à votre navigateur", "10 minutes"],
           ["vibin_preview (cookie)", "Accès avec un code test avant le lancement", "30 jours"],
           ["vibin_admin, vibin_admin_csrf (cookies)", "Réservés au personnel de VIBIN", "12 heures"],
           ["vibin_zaak (cookie)", "Garde une entreprise partenaire connectée sur sa page entreprise", "180 jours"],

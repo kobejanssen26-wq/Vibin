@@ -28,7 +28,7 @@ export type BackupStatus = "running" | "ok" | "failed";
 
 export const FORMAT_VERSION = 1;
 /** Never in a snapshot: sessions + one-time links (restoring them would revive old sign-ins), file bytes (too big for a row dump), and the back-ups themselves. */
-export const NEVER_BACKED_UP: ReadonlySet<string> = new Set(["admin_sessions", "email_tokens", "guest_tokens", "doc_file_chunks", "backup_snapshots", "backup_parts"]);
+export const NEVER_BACKED_UP: ReadonlySet<string> = new Set(["admin_sessions", "email_tokens", "guest_tokens", "auth_challenges", "doc_file_chunks", "backup_snapshots", "backup_parts"]);
 /** In a snapshot (for reading) but never written back by a restore: a restore must never rewrite history. */
 export const NEVER_RESTORED: ReadonlySet<string> = new Set(["audit_log", "audit_undo", "credential_access_log", "db_change_sets", "db_changes"]);
 

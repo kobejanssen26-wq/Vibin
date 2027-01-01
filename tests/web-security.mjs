@@ -146,7 +146,7 @@ async function main() {
   const wants = (name, res) => {
     const h = res.headers;
     const csp = h.get("content-security-policy") ?? "";
-    ok(`${name}: only our own scripts may run (CSP), no inline/eval`, /script-src 'self'(;|$)/.test(csp) && !/script-src[^;]*unsafe/.test(csp), csp);
+    ok(`${name}: only our own scripts may run (CSP), no inline/eval`, /script-src 'self' https:\/\/challenges\.cloudflare\.com(;|$)/.test(csp) && !/script-src[^;]*unsafe/.test(csp), csp);
     ok(`${name}: nobody may frame it, no plugins, form posts stay on-site`, csp.includes("frame-ancestors 'none'") && h.get("x-frame-options") === "DENY" && csp.includes("object-src 'none'") && csp.includes("form-action 'self'"));
     ok(`${name}: nosniff, referrer and permissions policy, opener isolation`, h.get("x-content-type-options") === "nosniff" && ["strict-origin-when-cross-origin", "no-referrer"].includes(h.get("referrer-policy")) && (h.get("permissions-policy") ?? "").includes("camera=()") && h.get("cross-origin-opener-policy") === "same-origin");
   };

@@ -87,6 +87,19 @@ export interface Env {
   DOCS_MAX_TOTAL_MB?: string;
   /** Back-ups: the largest snapshot (sealed size) the Worker will make, in MB. Optional — defaults to 150. */
   BACKUP_MAX_MB?: string;
+  /**
+   * Robot check (Cloudflare Turnstile). The check is ON only when BOTH keys are set; with one or none, forms work as before.
+   * The site key is public (it is in the page); the secret key is a Worker secret. See docs/inloggen-en-robotcontrole.md.
+   */
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
+  /** "Continue with Google": the button appears only when both are set (OAuth client of type "Web application"). */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  /** Development only (ignored elsewhere): the test suites point these at local mocks. */
+  TURNSTILE_VERIFY_URL?: string;
+  GOOGLE_TOKEN_URL?: string;
+  EMAIL_API_URL?: string;
   /** Development / staging only: "fail" makes the outreach mock provider return an error
    *  (used by the integration tests). Ignored in production. */
   OUTREACH_MOCK_PROVIDER?: string;

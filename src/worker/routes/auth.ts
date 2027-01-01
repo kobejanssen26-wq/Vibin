@@ -1,4 +1,4 @@
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -9,27 +9,21 @@ import {
 } from "../lib/validate";
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
-import { emailTokens, groupMembers, guestTokens, notificationPrefs, profiles, users } from "../db/schema";
-import { mergeGuest } from "../lib/guests";
+import { emailTokens, passkeys, users } from "../db/schema";
+import { NO_PASSWORD, authBody, claimByOwnership, createAccount, mailLang, signIn, startSession } from "../lib/accounts";
+import { captchaSiteKey, requireCaptcha } from "../lib/captcha";
+import { newLoginCode, putChallenge, takeChallenge, tryCode } from "../lib/challenges";
 import { hashPassword, sha256Hex, verifyPassword } from "../lib/password";
-import {
-  createSession,
-  destroyAllSessions,
-  destroySession,
-  trackUserSession,
-} from "../lib/session";
-import {
-  clearSessionCookie,
-  setCsrfCookie,
-  setSessionCookie,
-} from "../lib/cookies";
-import { badRequest, unauthorized } from "../lib/errors";
+import { destroyAllSessions, destroySession } from "../lib/session";
+import { clearSessionCookie } from "../lib/cookies";
+import { badRequest, forbidden, notFound, unauthorized } from "../lib/errors";
 import { rateLimit, clientIp } from "../lib/ratelimit";
-import { newId } from "../lib/id";
+import { newId, newSessionId } from "../lib/id";
 import { track } from "../lib/analytics";
 import { loadMe } from "../lib/me";
-import { CLIENT_HEADER, CLIENT_MOBILE, TERMS_VERSION } from "@shared/constants";
+import { googleEnabled } from "./auth-google";
 import {
+  loginCodeMail,
   passwordChangedBody,
   resetEmailBody,
   sendEmail,
@@ -41,30 +35,12 @@ const app = new Hono<Ctx>();
 
 const HOUR = 3600;
 
-async function startSession(c: Context<Ctx>, userId: string) {
-  const ua = c.req.header("user-agent") ?? "";
-  const { sessionId, csrf } = await createSession(c.env, userId, ua);
-  await trackUserSession(c.env, userId, sessionId);
-  setSessionCookie(c, sessionId);
-  setCsrfCookie(c, csrf);
-  return { sessionId, csrf };
-}
+/** Codes by mail work when mail can be sent (in development the code is printed to the console). */
+const emailCodeEnabled = (env: Env): boolean => !!env.EMAIL_API_KEY || env.APP_ENV === "development";
 
-/**
- * Auth response body. Web gets `{ user }` and relies on the Set-Cookie headers.
- * A native client (`X-Vibin-Client: mobile`) additionally gets the bearer
- * `token` (= session id) and `csrf` to keep in secure storage.
- */
-function authBody(
-  c: Context<Ctx>,
-  user: unknown,
-  session: { sessionId: string; csrf: string },
-) {
-  if (c.req.header(CLIENT_HEADER) === CLIENT_MOBILE) {
-    return { user, token: session.sessionId, csrf: session.csrf };
-  }
-  return { user };
-}
+/* ------------------------------- options -------------------------------- */
+/** What the sign-in pages may offer (nothing secret: only whether things are switched on, and the robot check's public key). */
+app.get("/options", (c) => c.json({ captcha: captchaSiteKey(c.env), google: googleEnabled(c.env), emailCode: emailCodeEnabled(c.env) }));
 
 /* ------------------------------- signup --------------------------------- */
 app.post("/signup", async (c) => {
@@ -83,7 +59,7 @@ app.post("/signup", async (c) => {
   const db = createDb(c.env);
   const normalized = body.email;
   if (normalized.endsWith(".invalid")) throw badRequest("Use a real e-mail address.");
-  const guestId = c.get("isGuest") ? c.get("userId") : null;
+  await requireCaptcha(c, "signup");
 
   const existing = await db.query.users.findFirst({
     where: eq(users.emailNormalized, normalized),
@@ -94,67 +70,13 @@ app.post("/signup", async (c) => {
   }
 
   const now = Math.floor(Date.now() / 1000);
-  const agreed = body.acceptedTerms ? { termsAcceptedAt: now, termsVersion: TERMS_VERSION } : {};
-  // A guest who makes an account stays the same person: groups and votes stay.
-  const guest = guestId ? await db.query.users.findFirst({ where: eq(users.id, guestId) }) : undefined;
-  const upgrading = !!guest && guest.isGuest === 1 && guest.status === "active";
-  const userId = upgrading ? guest.id : newId();
-  if (upgrading) {
-    const via = c.req.header(CLIENT_HEADER) === CLIENT_MOBILE ? "app" : "web";
-    await db.batch([
-      db
-        .update(users)
-        .set({
-          email: body.email,
-          emailNormalized: normalized,
-          passwordHash: await hashPassword(body.password),
-          isGuest: 0,
-          // already confirmed through the personal link in their mail
-          emailVerifiedAt: guest.contactEmail === normalized ? guest.contactEmailVerifiedAt : null,
-          contactEmail: null,
-          contactEmailVerifiedAt: null,
-          convertedAt: now,
-          convertedVia: via,
-          ...agreed,
-          updatedAt: now,
-        })
-        .where(eq(users.id, userId)),
-      db.update(profiles).set({ displayName: body.displayName, updatedAt: now }).where(eq(profiles.userId, userId)),
-      db.delete(guestTokens).where(eq(guestTokens.userId, userId)),
-      db.update(groupMembers).set({ lastVia: via }).where(eq(groupMembers.userId, userId)),
-    ]);
-    // after the personal links are gone, so none can open a new guest session in between
-    await destroyAllSessions(c.env, userId);
-    track(c, "guest_converted", { userId, props: { via, existing: false }, dedupeKey: `guest_converted:${userId}` });
-  } else await db.batch([
-    db.insert(users).values({
-      id: userId,
-      email: body.email,
-      emailNormalized: normalized,
-      passwordHash: await hashPassword(body.password),
-      ...agreed,
-      createdAt: now,
-      updatedAt: now,
-    }),
-    db.insert(profiles).values({
-      userId,
-      displayName: body.displayName,
-      updatedAt: now,
-    }),
-    db.insert(notificationPrefs).values({
-      userId,
-      channels: JSON.stringify({
-        invites: true,
-        joins: true,
-        activityMatch: true,
-        dateVoting: true,
-        dateMatch: true,
-        upcoming: true,
-        messages: true,
-      }),
-      updatedAt: now,
-    }),
-  ]);
+  const userId = await createAccount(c, db, {
+    email: normalized,
+    passwordHash: await hashPassword(body.password),
+    displayName: body.displayName,
+    acceptedTerms: body.acceptedTerms === true,
+    emailVerified: false,
+  });
 
   // Email verification token (link logged in dev).
   const token = crypto.randomUUID();
@@ -190,6 +112,7 @@ app.post("/login", async (c) => {
   // higher per-address ceiling still brakes a distributed run without handing out a cheap lock-out.
   await rateLimit(c.env, "login-email-ip", `${body.email}:${ip}`, 6, 10 * 60);
   await rateLimit(c.env, "login-email", body.email, 40, 10 * 60);
+  await requireCaptcha(c, "login");
   const db = createDb(c.env);
   const user = await db.query.users.findFirst({
     where: eq(users.emailNormalized, body.email),
@@ -211,15 +134,7 @@ app.post("/login", async (c) => {
       .where(eq(users.id, user.id));
   }
 
-  // signing in to an existing account while voting as a guest: groups and votes come along
-  const guestId = c.get("isGuest") ? c.get("userId") : null;
-  if (guestId && guestId !== user.id) {
-    await mergeGuest(db, c.env, guestId, user.id);
-    await destroyAllSessions(c.env, guestId);
-    track(c, "guest_converted", { userId: user.id, props: { existing: true }, dedupeKey: `guest_converted:${guestId}` });
-  }
-
-  const session = await startSession(c, user.id);
+  const session = await signIn(c, db, user.id);
   return c.json(authBody(c, await loadMe(db, user.id), session));
 });
 
@@ -269,6 +184,7 @@ app.post("/verify-email", async (c) => {
 app.post("/request-reset", async (c) => {
   await rateLimit(c.env, "reset-req", clientIp(c.req.raw), 5, 15 * 60);
   const body = await parseBody(c, z.object({ email: emailSchema }));
+  await requireCaptcha(c, "reset");
   // Counted whether or not the address exists, so it can't be used to mail-bomb someone or to probe accounts.
   await rateLimit(c.env, "reset-req-email", body.email, 3, 60 * 60);
   const db = createDb(c.env);
@@ -321,6 +237,8 @@ app.post("/reset", async (c) => {
       .set({ passwordHash: await hashPassword(body.password), updatedAt: now })
       .where(eq(users.id, tok.userId)),
     db.update(emailTokens).set({ usedAt: now }).where(eq(emailTokens.id, tok.id)),
+    // a reset is also what someone does after a break-in: a passkey an intruder added must not survive it
+    db.delete(passkeys).where(eq(passkeys.userId, tok.userId)),
   ]);
   await destroyAllSessions(c.env, tok.userId);
   clearSessionCookie(c);
@@ -333,6 +251,64 @@ app.post("/reset", async (c) => {
     });
   }
   return c.json({ ok: true });
+});
+
+/* ------------------------- sign in with a mailed code --------------------- */
+/** Always answers ok, whether or not the address has an account (the next step tells, but only to who reads the mailbox). */
+app.post("/code/request", async (c) => {
+  await rateLimit(c.env, "code-req", clientIp(c.req.raw), 5, 10 * 60);
+  if (!emailCodeEnabled(c.env)) throw notFound();
+  const body = await parseBody(c, z.object({ email: emailSchema }));
+  if (body.email.endsWith(".invalid")) throw badRequest("Use a real e-mail address.");
+  await requireCaptcha(c, "code");
+  await rateLimit(c.env, "code-req-email", body.email, 3, 10 * 60);
+  await rateLimit(c.env, "code-req-email-day", body.email, 10, 24 * HOUR);
+  const code = newLoginCode();
+  await putChallenge(createDb(c.env), "code", body.email, { secretHash: await sha256Hex(`${body.email}:${code}`) }, 10 * 60);
+  await sendEmail(c.env, { to: body.email, ...loginCodeMail(code, mailLang(c)) });
+  return c.json({ ok: true });
+});
+
+app.post("/code/verify", async (c) => {
+  await rateLimit(c.env, "code-try", clientIp(c.req.raw), 20, 10 * 60);
+  const body = await parseBody(c, z.object({ email: emailSchema, code: z.string().trim().regex(/^\d{6}$/) }));
+  await rateLimit(c.env, "code-try-email", body.email, 12, 10 * 60);
+  const db = createDb(c.env);
+  const result = await tryCode(db, "code", body.email, await sha256Hex(`${body.email}:${body.code}`));
+  if (result === "gone") throw badRequest("That code has expired. Ask for a new one.");
+  if (result !== "ok") throw badRequest("That code is not right.");
+
+  const user = await db.query.users.findFirst({ where: eq(users.emailNormalized, body.email) });
+  if (!user) {
+    // new here: one more question (their name) before the account exists
+    const ticket = newSessionId();
+    await putChallenge(db, "signup", ticket, { data: { email: body.email } }, 15 * 60);
+    return c.json({ needsName: true, ticket });
+  }
+  if (user.status !== "active" || user.isGuest === 1) throw forbidden("This account can't be used. Write to contact@vibin.be.");
+  await claimByOwnership(c, db, user);
+  const session = await signIn(c, db, user.id);
+  return c.json(authBody(c, await loadMe(db, user.id), session));
+});
+
+app.post("/code/complete", async (c) => {
+  await rateLimit(c.env, "code-complete", clientIp(c.req.raw), 10, 10 * 60);
+  const body = await parseBody(c, z.object({ ticket: z.string().min(20).max(100), displayName: displayNameSchema, acceptedTerms: z.boolean().optional() }));
+  if (body.acceptedTerms !== true) throw badRequest("Confirm that you are at least 13 and accept the terms.");
+  const db = createDb(c.env);
+  const pending = await takeChallenge<{ email: string }>(db, "signup", body.ticket);
+  if (!pending) throw badRequest("This took too long. Ask for a new code.");
+  const existing = await db.query.users.findFirst({ where: eq(users.emailNormalized, pending.email) });
+  if (existing) {
+    if (existing.status !== "active" || existing.isGuest === 1) throw forbidden("This account can't be used. Write to contact@vibin.be.");
+    await claimByOwnership(c, db, existing);
+    const session = await signIn(c, db, existing.id);
+    return c.json(authBody(c, await loadMe(db, existing.id), session));
+  }
+  const userId = await createAccount(c, db, { email: pending.email, passwordHash: NO_PASSWORD, displayName: body.displayName, acceptedTerms: true, emailVerified: true });
+  const session = await startSession(c, userId);
+  track(c, "user_registered", { userId, dedupeKey: `user_registered:${userId}` });
+  return c.json(authBody(c, await loadMe(db, userId), session), 201);
 });
 
 export default app;

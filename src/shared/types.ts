@@ -25,6 +25,8 @@ export interface Me extends PublicUser {
   isGuest?: boolean;
   email: string;
   emailVerified: boolean;
+  /** false for accounts made with a mailed code or Google: they confirm changes with a code instead */
+  hasPassword?: boolean;
   role: "user" | "admin" | "developer" | "owner";
   age: number | null;
   locationLabel: string | null;

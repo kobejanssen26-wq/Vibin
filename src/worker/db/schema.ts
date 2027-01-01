@@ -174,6 +174,61 @@ export const guestTokens = sqliteTable(
   }),
 );
 
+/**
+ * Short-lived things while someone is signing in: an e-mailed login code, the "almost there" step for a new account, the state of a Google
+ * round trip, a passkey challenge. Rows are used once, expire within minutes and are swept by the 30-minute cron. Only hashes of codes and
+ * keys are stored.
+ */
+export const authChallenges = sqliteTable(
+  "auth_challenges",
+  {
+    /** "<kind>:<sha256 of the key>" */
+    id: text("id").primaryKey(),
+    secretHash: text("secret_hash"),
+    /** small JSON */
+    data: text("data"),
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (t) => ({ expiresIdx: index("auth_challenges_expires_idx").on(t.expiresAt) }),
+);
+
+/** "Continue with Google": which Google account belongs to which VIBIN account. */
+export const userIdentities = sqliteTable(
+  "user_identities",
+  {
+    provider: text("provider", { enum: ["google"] }).notNull(),
+    /** the provider's own id for this person (Google's "sub") */
+    subject: text("subject").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.provider, t.subject] }), userIdx: index("user_identities_user_idx").on(t.userId) }),
+);
+
+/** Passkeys (Face ID, fingerprint, Windows Hello): the public half only, the private key never leaves the person's device. */
+export const passkeys = sqliteTable(
+  "passkeys",
+  {
+    /** credential id, base64url */
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    publicKey: text("public_key").notNull(),
+    counter: integer("counter").notNull().default(0),
+    /** JSON list ("internal", "hybrid", ...) */
+    transports: text("transports"),
+    /** "iPhone", "Windows", ... : so people recognise which is which */
+    label: text("label").notNull(),
+    createdAt: integer("created_at").notNull().default(now),
+    lastUsedAt: integer("last_used_at"),
+  },
+  (t) => ({ userIdx: index("passkeys_user_idx").on(t.userId) }),
+);
+
 /* -------------------------------------------------------------------------- */
 /*  Groups                                                                   */
 /* -------------------------------------------------------------------------- */

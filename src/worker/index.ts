@@ -27,6 +27,10 @@ import { createDb } from "./db/client";
 import { runDueSources } from "./events/sync";
 
 import authRoutes from "./routes/auth";
+import googleRoutes from "./routes/auth-google";
+import { myPasskeyRoutes, publicPasskeyRoutes } from "./routes/passkeys";
+import { sweepChallenges } from "./lib/challenges";
+import { captchaSiteKey } from "./lib/captcha";
 import adminAuthRoutes from "./routes/admin-auth";
 import meRoutes from "./routes/me";
 import groupRoutes from "./routes/groups";
@@ -251,6 +255,8 @@ api.use("*", async (c, next) => {
 });
 
 api.route("/auth", authRoutes);
+api.route("/auth/google", googleRoutes);
+api.route("/auth/passkey", publicPasskeyRoutes);
 api.route("/media", mediaRoutes);
 // Public outbound-click redirect — no auth required (§3); withSession above
 // already best-effort-populates userId when a session cookie is present.
@@ -320,6 +326,7 @@ authed.route("/guest", guestRoutes);
 authed.route("/", reviewRoutes); // /groups/:id/reviews, /plans/:id/review, /activities/:id/rating
 authed.route("/invites", inviteRoutes);
 authed.route("/me", meRoutes);
+authed.route("/me/passkeys", myPasskeyRoutes);
 authed.route("/groups", groupRoutes);
 authed.route("/groups", voteRoutes);
 authed.route("/groups", dateRoutes);
@@ -436,6 +443,7 @@ async function landingResponse(c: Context<Ctx>, status: 200 | 503): Promise<Resp
   const referrer = refHost(c.req.header("referer"), ownHost);
   const home = status === 200;
   const html = renderLanding({
+    captcha: captchaSiteKey(c.env),
     origin,
     lang: normLang(q.get("lang")),
     notice: m.msg && m.msg.trim() !== DEFAULT_NOTICE ? m.msg : "",
@@ -511,6 +519,12 @@ export default {
     ctx.waitUntil(
       runOutreachTick(env).catch((e) => {
         console.error("outreach tick failed", e);
+      }),
+    );
+    // expired login codes and other half-finished sign-ins
+    ctx.waitUntil(
+      sweepChallenges(createDb(env)).catch((e) => {
+        console.error("sign-in sweep failed", e);
       }),
     );
     // one automatic back-up a day (the 30-minute cron only checks whether one is due)

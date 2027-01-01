@@ -94,6 +94,11 @@ jobs:
       - name: Reporting and moderation suite
         run: node tests/moderation.mjs
 
+      # The robot check, signing in with a mailed code, Google and passkeys, accounts without a password. Boots its own `wrangler dev`
+      # on :8951, with local stand-ins for the mail service, Cloudflare's check and Google.
+      - name: Sign-in and robot check suite
+        run: node tests/login-options.mjs
+
   deploy:
     name: Deploy to Cloudflare
     needs: verify
