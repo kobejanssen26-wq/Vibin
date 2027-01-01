@@ -23,12 +23,18 @@ Wie al een account had, houdt dat: inloggen met een code op hetzelfde e-mailadre
 
 Dit is Cloudflare Turnstile (gratis). Meestal zie je niets; alleen bij twijfel verschijnt er een vinkje. De controle staat op: aanmelden, inloggen, wachtwoord vergeten, code aanvragen, contactformulier, meedoen als gast en de wachtpagina. Het admin-deel heeft zijn eigen beveiliging.
 
-De controle staat **aan zodra beide sleutels er zijn**, anders uit (dan werkt alles zoals vroeger):
+De controle staat **aan zodra beide sleutels er zijn**, anders uit (dan werkt alles zoals vroeger).
 
-- `TURNSTILE_SITE_KEY` (mag iedereen zien) en `TURNSTILE_SECRET_KEY` (geheim).
-- Ze staan bij Cloudflare: dash.cloudflare.com → **Workers & Pages** → **vibin** → **Settings** → **Variables and Secrets**.
-- De bijhorende "widget" staat onder **Turnstile** (domein `vibin.be`).
-- **Uitzetten** (bij problemen): verwijder één van de twee op die pagina.
+**Aanzetten (± 3 minuten, eenmalig, alleen jij kunt dit):**
+
+1. Ga naar [dash.cloudflare.com](https://dash.cloudflare.com), zoek **Turnstile** (links in het menu of via de zoekbalk) → **Add widget**.
+2. Naam `VIBIN`, domein `vibin.be`, modus **Managed** → **Create**. Je ziet een **Site Key** en een **Secret Key**.
+3. **Workers & Pages** → **vibin** → **Settings** → **Variables and Secrets** → **Add** → type **Secret**:
+   naam `TURNSTILE_SITE_KEY` met de Site Key, en nog eens naam `TURNSTILE_SECRET_KEY` met de Secret Key → **Deploy**.
+
+Zet de Secret Key nooit in een chat of bestand.
+
+**Uitzetten** (bij problemen): verwijder één van de twee op die pagina.
 
 Geen antwoord van Cloudflare zelf, of een verkeerde geheime sleutel? Dan laat de site het verzoek door (en noteert het in de logboeken): een instelfoutje mag niemand buitensluiten. De limieten op aantal pogingen blijven altijd werken.
 
