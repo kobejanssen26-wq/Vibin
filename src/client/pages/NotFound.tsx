@@ -6,7 +6,7 @@ export function NotFound() {
   const { t } = useLang();
   return (
     <div className="min-h-full bg-paper">
-      <div className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center px-5 py-20 text-center">
+      <main className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center px-5 py-20 text-center">
         <span className="grid h-16 w-16 place-items-center rounded-3xl border border-paper-line bg-paper-card">
           <LogoMark className="h-9 w-9" />
         </span>
@@ -19,7 +19,7 @@ export function NotFound() {
         <Link to="/" className="btn-primary mt-6">
           {t("notFound.back")}
         </Link>
-      </div>
+      </main>
     </div>
   );
 }

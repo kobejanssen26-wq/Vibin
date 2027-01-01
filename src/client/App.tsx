@@ -119,8 +119,18 @@ export function App({ onReady }: { onReady?: () => void }) {
 
   useEffect(() => {
     if (loc.pathname.startsWith("/admin")) return; // the Command Center sets its own context
-    const rule = TITLE_RULES.find(([re]) => re.test(loc.pathname));
-    document.title = rule ? `${t(rule[1])} · VIBIN` : t("meta.title");
+    // "/privacy/" opens the same screen as "/privacy"
+    const path = loc.pathname.replace(/\/+$/, "") || "/";
+    const rule = TITLE_RULES.find(([re]) => re.test(path));
+    // an address that matches no screen is the "nothing here" page and must not share the home page's title
+    document.title = rule ? `${t(rule[1])} · VIBIN` : path === "/" ? t("meta.title") : `${t("notFound.title")} · VIBIN`;
+    // every screen shares one HTML file, so the address search engines should remember follows the screen (it was always the home page)
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonical) {
+      const href = new URL(path, canonical.href).href;
+      canonical.href = href;
+      document.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.setAttribute("content", href);
+    }
   }, [loc.pathname, t]);
   const [maint, setMaint] = useState<{ on: boolean; message: string } | null>(
     null,
