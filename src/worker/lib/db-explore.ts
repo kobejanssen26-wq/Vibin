@@ -228,7 +228,11 @@ export interface RowsResult {
 
 const q = (id: string) => `"${id}"`;
 
-export async function readRows(env: Env, t: TableStructure, query: RowsQuery): Promise<RowsResult> {
+/** What the search box and a followed relation ask for. */
+export type RowsFilter = Pick<RowsQuery, "q" | "column" | "value">;
+
+/** The WHERE of a search / relation filter, on shown columns only. Throws RangeError for a column that may not be filtered on. */
+function filterOf(t: TableStructure, query: RowsFilter): { clause: string; binds: unknown[] } {
   const visible = t.columns.filter((c) => !c.hidden);
   // a secret setting can hide in system_settings.value: it may not be searched or filtered on either (a search would give it away)
   const searchable = t.name === "system_settings" ? visible.filter((c) => c.name !== "value") : visible;
@@ -245,40 +249,82 @@ export async function readRows(env: Env, t: TableStructure, query: RowsQuery): P
     binds.push((query.value ?? "").slice(0, 200));
     where.push(`CAST(${q(col.name)} AS TEXT) = ?${binds.length}`);
   }
-  const clause = where.length ? ` WHERE ${where.join(" AND ")}` : "";
+  return { clause: where.length ? ` WHERE ${where.join(" AND ")}` : "", binds };
+}
 
+/** Hidden columns are asked only "is there something?", so their value never leaves the database. `cut`: keep this many characters. */
+function selectOf(t: TableStructure, cut: number | null): string {
+  return t.columns
+    .map((c) =>
+      c.hidden
+        ? `CASE WHEN ${q(c.name)} IS NULL THEN NULL ELSE 1 END AS ${q(c.name)}`
+        : `CASE typeof(${q(c.name)}) WHEN 'blob' THEN '(binary)'${cut == null ? "" : ` WHEN 'text' THEN substr(${q(c.name)}, 1, ${cut + 1})`} ELSE ${q(c.name)} END AS ${q(c.name)}`,
+    )
+    .join(", ");
+}
+
+function cellsOf(t: TableStructure, r: Record<string, unknown>, cut: number | null): Cell[] {
+  return t.columns.map((c): Cell => {
+    const raw = r[c.name];
+    if (raw === null || raw === undefined) return { v: null };
+    if (c.hidden) return { v: null, hidden: true };
+    // one setting is a secret by its name (e.g. the hash of the preview code)
+    if (t.name === "system_settings" && c.name === "value" && isSecretSettingKey(String(r["key"] ?? ""))) return { v: null, hidden: true };
+    if (typeof raw === "number") return { v: raw };
+    const text = String(raw);
+    return cut != null && text.length > cut ? { v: text.slice(0, cut), cut: true } : { v: text };
+  });
+}
+
+export async function readRows(env: Env, t: TableStructure, query: RowsQuery): Promise<RowsResult> {
+  const { clause, binds } = filterOf(t, query);
   const pk = t.columns.filter((c) => c.pk > 0).sort((a, b) => a.pk - b.pk).map((c) => c.name);
   const newest = SORT_COLUMNS.find((s) => t.columns.some((c) => c.name === s));
   const sortedBy = [...(newest ? [newest] : []), ...pk.filter((k) => k !== newest)];
   const order = sortedBy.length ? ` ORDER BY ${sortedBy.map((c) => `${q(c)} DESC`).join(", ")}` : "";
-
-  // hidden columns are asked only "is there something?", so their value never leaves the database
-  const select = t.columns
-    .map((c) =>
-      c.hidden
-        ? `CASE WHEN ${q(c.name)} IS NULL THEN NULL ELSE 1 END AS ${q(c.name)}`
-        : `CASE typeof(${q(c.name)}) WHEN 'blob' THEN '(binary)' WHEN 'text' THEN substr(${q(c.name)}, 1, ${CELL_LIMIT + 1}) ELSE ${q(c.name)} END AS ${q(c.name)}`,
-    )
-    .join(", ");
   const limit = Math.min(Math.max(Math.trunc(query.limit) || 25, 1), 100);
   const offset = Math.max(Math.trunc(query.offset) || 0, 0);
   const [found, total] = await env.DB.batch<Record<string, unknown>>([
-    env.DB.prepare(`SELECT ${select} FROM ${q(t.name)}${clause}${order} LIMIT ${limit} OFFSET ${offset}`).bind(...binds),
+    env.DB.prepare(`SELECT ${selectOf(t, CELL_LIMIT)} FROM ${q(t.name)}${clause}${order} LIMIT ${limit} OFFSET ${offset}`).bind(...binds),
     env.DB.prepare(`SELECT COUNT(*) AS n FROM ${q(t.name)}${clause}`).bind(...binds),
   ]);
 
   const columns = t.columns.map((c) => c.name);
-  const rows = found!.results.map((r) =>
-    t.columns.map((c): Cell => {
-      const raw = r[c.name];
-      if (raw === null || raw === undefined) return { v: null };
-      if (c.hidden) return { v: null, hidden: true };
-      // one setting is a secret by its name (e.g. the hash of the preview code)
-      if (t.name === "system_settings" && c.name === "value" && isSecretSettingKey(String(r["key"] ?? ""))) return { v: null, hidden: true };
-      if (typeof raw === "number") return { v: raw };
-      const text = String(raw);
-      return text.length > CELL_LIMIT ? { v: text.slice(0, CELL_LIMIT), cut: true } : { v: text };
-    }),
-  );
+  const rows = found!.results.map((r) => cellsOf(t, r, CELL_LIMIT));
   return { columns, rows, total: Number(total!.results[0]?.["n"] ?? 0), sortedBy };
+}
+
+/* ------------------------------------------------------------------------------------------ *
+ * Everything, for the download buttons
+ * ------------------------------------------------------------------------------------------ */
+
+export const EXPORT_BATCH = 500;
+
+export async function countFiltered(env: Env, t: TableStructure, query: RowsFilter): Promise<number> {
+  const { clause, binds } = filterOf(t, query);
+  const row = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${q(t.name)}${clause}`).bind(...binds).first<{ n: number }>();
+  return Number(row?.n ?? 0);
+}
+
+/**
+ * Every row (oldest first), in portions, with the same rules as on screen: a hidden column's value never leaves the database.
+ * Pages by rowid, so a large table is not read again for every portion (a table WITHOUT ROWID falls back to OFFSET).
+ */
+export async function* exportRows(env: Env, t: TableStructure, query: RowsFilter): AsyncGenerator<Cell[][]> {
+  const { clause, binds } = filterOf(t, query);
+  const select = selectOf(t, null);
+  const byRowid = !/WITHOUT\s+ROWID/i.test(t.sql);
+  let last = Number.MIN_SAFE_INTEGER;
+  let offset = 0;
+  for (;;) {
+    const statement = byRowid
+      ? env.DB.prepare(`SELECT rowid AS "__rowid", ${select} FROM ${q(t.name)}${clause ? `${clause} AND` : " WHERE"} rowid > ?${binds.length + 1} ORDER BY rowid LIMIT ${EXPORT_BATCH}`).bind(...binds, last)
+      : env.DB.prepare(`SELECT ${select} FROM ${q(t.name)}${clause} LIMIT ${EXPORT_BATCH} OFFSET ${offset}`).bind(...binds);
+    const rows = (await statement.all<Record<string, unknown>>()).results;
+    if (!rows.length) return;
+    yield rows.map((r) => cellsOf(t, r, null));
+    if (rows.length < EXPORT_BATCH) return;
+    if (byRowid) last = Number(rows[rows.length - 1]!["__rowid"]);
+    else offset += rows.length;
+  }
 }

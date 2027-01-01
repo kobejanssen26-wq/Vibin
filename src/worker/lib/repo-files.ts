@@ -318,6 +318,72 @@ export async function listDir(cfg: RepoConfig, dir: string): Promise<RepoEntry[]
   return out;
 }
 
+/* ------------------------------ history and roll-outs ------------------------------ */
+
+export interface RepoCommit {
+  sha: string;
+  /** The first line of the message. */
+  title: string;
+  at: number;
+}
+interface RawCommit {
+  sha?: unknown;
+  commit?: { message?: unknown; committer?: { date?: unknown } | null };
+}
+const toCommit = (raw: RawCommit): RepoCommit[] => {
+  if (typeof raw.sha !== "string") return [];
+  const at = Date.parse(String(raw.commit?.committer?.date ?? ""));
+  return [{ sha: raw.sha, title: String(raw.commit?.message ?? "").split("\n")[0]!.slice(0, 200), at: Number.isFinite(at) ? Math.floor(at / 1000) : 0 }];
+};
+
+/** The newest changes of a branch, newest first. */
+export async function listCommits(cfg: RepoConfig, branch: string, count: number): Promise<RepoCommit[]> {
+  const res = await gh(cfg, `/repos/${cfg.repo}/commits?sha=${encodeURIComponent(branch)}&per_page=${count}`);
+  if (!res.ok) throw await failure(res, "The list of changes");
+  return ((await res.json()) as RawCommit[]).flatMap(toCommit);
+}
+
+/** The changes on `branch` that are not in the commit `base`, newest first. null when GitHub does not know that commit. */
+export async function compareSince(cfg: RepoConfig, base: string, branch: string): Promise<RepoCommit[] | null> {
+  if (!/^[0-9a-f]{7,40}$/i.test(base)) return null;
+  const res = await gh(cfg, `/repos/${cfg.repo}/compare/${base}...${encodeURIComponent(branch)}`);
+  if (!res.ok) return null;
+  const j = (await res.json()) as { commits?: RawCommit[] };
+  return (j.commits ?? []).flatMap(toCommit).reverse();
+}
+
+export interface RepoRun {
+  sha: string;
+  title: string;
+  /** queued / in_progress / completed … */
+  status: string;
+  /** success / failure / cancelled …, only when completed. */
+  conclusion: string | null;
+  at: number | null;
+  url: string | null;
+}
+
+/** The latest runs of the roll-out workflow on a branch. null when the key may not see them (the screen then just links to GitHub). */
+export async function listRuns(cfg: RepoConfig, branch: string, count: number, workflow = "ci.yml"): Promise<RepoRun[] | null> {
+  const res = await gh(cfg, `/repos/${cfg.repo}/actions/workflows/${workflow}/runs?branch=${encodeURIComponent(branch)}&event=push&per_page=${count}`);
+  if (!res.ok) return null;
+  const j = (await res.json()) as { workflow_runs?: Array<Record<string, unknown>> };
+  return (j.workflow_runs ?? []).flatMap((r) => {
+    if (typeof r.head_sha !== "string") return [];
+    const at = Date.parse(String(r.run_started_at ?? r.created_at ?? ""));
+    return [
+      {
+        sha: r.head_sha,
+        title: String(r.display_title ?? "").slice(0, 200),
+        status: String(r.status ?? ""),
+        conclusion: typeof r.conclusion === "string" ? r.conclusion : null,
+        at: Number.isFinite(at) ? Math.floor(at / 1000) : null,
+        url: typeof r.html_url === "string" && r.html_url.startsWith("https://github.com/") ? r.html_url : null,
+      },
+    ];
+  });
+}
+
 /** Pictures up to this size are handed to the browser as a preview. */
 export const MAX_PREVIEW_BYTES = 800_000;
 const PICTURES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", ico: "image/x-icon" };

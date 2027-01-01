@@ -176,7 +176,8 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy
+          # the commit is shown in the admin under Developer -> What is live
+          command: deploy --var DEPLOY_SHA:${{ github.sha }}
 
       - name: Check that the live site answers
         if: steps.fresh.outputs.newest == 'true'

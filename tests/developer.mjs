@@ -1,18 +1,27 @@
 /**
- * Admin → Developer (database overview + frontend & backend): only the owner, secrets never leave the server.
+ * Admin → Developer (database overview, frontend & backend, what is live, downloads): only the owner, secrets never leave the server.
  *
  *   node tests/developer.mjs
  *
  * Boots a throw-away local D1, a mock GitHub and its own `wrangler dev`.
  */
+import { strFromU8, unzipSync } from "fflate";
 import { createHarness, CC } from "./helpers/harness.mjs";
 import { createMockGitHub } from "./helpers/mock-github.mjs";
 
 const PORT = Number(process.env.PORT ?? 8961);
-const { mock, repo } = createMockGitHub();
+const { mock, repo, history, runs } = createMockGitHub();
+// three changes on main; the middle one is live, so one is waiting and its roll-out is busy
+const SHA = (c) => c.repeat(40);
+const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+history.push({ sha: SHA("c"), message: "Newest change\n\nlonger text", date: ago(3) }, { sha: SHA("b"), message: "Live change", date: ago(90) }, { sha: SHA("a"), message: "Older change", date: ago(200) });
+runs.push(
+  { head_sha: SHA("c"), display_title: "Newest change", status: "in_progress", conclusion: null, run_started_at: ago(3), html_url: "https://github.com/acme/vibin/actions/runs/3" },
+  { head_sha: SHA("b"), display_title: "Live change", status: "completed", conclusion: "success", run_started_at: ago(90), html_url: "https://github.com/acme/vibin/actions/runs/2" },
+);
 repo.set("src/client/App.tsx", { content: Buffer.from('import { Landing } from "./pages/Landing";\n<Route path="/" element={<Landing />} />\n'), sha: "a1" });
 repo.set("src/client/pages/Landing.tsx", { content: Buffer.from("export const Landing = () => null;\n"), sha: "a2" });
-const h = createHarness({ port: PORT, extraVars: ["GITHUB_TOKEN:test-token", "GITHUB_REPO:acme/vibin", "GITHUB_BRANCH:admin-edits", `GITHUB_API_BASE:http://127.0.0.1:${PORT + 1}`] });
+const h = createHarness({ port: PORT, extraVars: ["GITHUB_TOKEN:test-token", "GITHUB_REPO:acme/vibin", "GITHUB_BRANCH:admin-edits", `GITHUB_API_BASE:http://127.0.0.1:${PORT + 1}`, `DEPLOY_SHA:${"b".repeat(40)}`] });
 const { ok } = h;
 
 /** Values that must never show up in anything these pages send. */
@@ -74,8 +83,40 @@ async function main() {
   r = await owner.call("GET", `${CC}/files/read?path=.dev.vars`);
   ok("…and a secret file is still refused", r.status >= 400, r.status);
 
-  console.log("\n[3] Only the owner");
-  for (const path of ["database", "database/users", "code"]) {
+  console.log("\n[3] What is live");
+  r = await owner.call("GET", `${CC}/developer/live`);
+  // local dev has version info without a time (Cloudflare adds it), so "since" may be empty here
+  ok("the live version", r.status === 200 && r.data.live.sha === SHA("b") && (r.data.live.since === null || r.data.live.since > 0), r.data?.live);
+  ok("…the newest change is on its way, one change waiting", r.data.state === "rolling_out" && r.data.waiting?.length === 1 && r.data.waiting[0].title === "Newest change", { state: r.data.state, waiting: r.data.waiting });
+  ok("…with the latest roll-outs", r.data.runs?.length === 2 && r.data.current?.title === "Live change", r.data.runs);
+  ok("…and no key in the answer", !r.text.includes("test-token"));
+  runs[0].status = "completed";
+  runs[0].conclusion = "failure";
+  r = await owner.call("GET", `${CC}/developer/live`);
+  ok("a failed roll-out is reported as such", r.data.state === "failed", r.data.state);
+
+  console.log("\n[4] Downloads");
+  r = await owner.call("GET", `${CC}/developer/database/users/export?format=csv`);
+  ok("the whole table as CSV", r.status === 200 && /text\/csv/.test(r.headers.get("content-type")) && /attachment; filename="vibin-users-\d{4}-\d{2}-\d{2}\.csv"/.test(r.headers.get("content-disposition")), r.headers.get("content-disposition"));
+  ok("…with the column names, the rows and dates people can read", r.text.startsWith("\uFEFFid,email") && r.text.includes("kim@test.local") && /\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(r.text), r.text.slice(0, 200));
+  ok("…and hidden columns stay hidden", leaks(r.text).length === 0 && r.text.includes("(hidden)"), leaks(r.text));
+  for (const t of ["group_invites", "messages", "notifications", "system_settings", "admin_totp"]) {
+    const x = await owner.call("GET", `${CC}/developer/database/${t}/export?format=csv`);
+    ok(`no secret in the download of ${t}`, x.status === 200 && leaks(x.text).length === 0, { status: x.status, leaks: leaks(x.text) });
+  }
+  r = await owner.call("GET", `${CC}/developer/database/users/export?format=xlsx`);
+  const sheet = r.status === 200 && r.buf.subarray(0, 2).toString() === "PK" ? strFromU8(unzipSync(new Uint8Array(r.buf))["xl/worksheets/sheet1.xml"]) : "";
+  ok("the whole table as Excel", sheet.includes("kim@test.local") && sheet.includes("(hidden)") && leaks(sheet).length === 0, { status: r.status, leaks: leaks(sheet) });
+  r = await owner.call("GET", `${CC}/developer/database/users/export?format=csv&q=kim`);
+  ok("only the rows a search shows", r.text.trim().split("\r\n").length === 2 && r.text.includes("kim@test.local"), r.text);
+  r = await owner.call("GET", `${CC}/developer/database/users/export?format=csv&column=password_hash&value=x`);
+  ok("…never filtered on a hidden column", r.status === 400, r.status);
+  r = await owner.call("GET", `${CC}/developer/database/nope/export`);
+  ok("a table that does not exist is a 404", r.status === 404, r.status);
+  ok("every download is written in the log", h.rows("SELECT COUNT(*) AS n FROM audit_log WHERE action='developer.export'")[0].n >= 7);
+
+  console.log("\n[5] Only the owner");
+  for (const path of ["database", "database/users", "database/users/export", "code", "live"]) {
     const x = await member.call("GET", `${CC}/developer/${path}`);
     ok(`a team member is refused: ${path}`, x.status === 403, x.status);
     const y = await new h.Client().call("GET", `${CC}/developer/${path}`);

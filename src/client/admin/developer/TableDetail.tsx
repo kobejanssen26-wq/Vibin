@@ -27,6 +27,10 @@ export function TableDetail({ table, all, tab, onTab, onOpen, follow, onClearFol
           <h2 className="break-all font-mono text-lg font-bold text-slate-900">{table.name}</h2>
           <Badge tone="slate">{tr(table.group)}</Badge>
           <span className="text-xs tabular-nums text-slate-500">{table.rows === 1 ? t("1 row") : t("{n} rows", { n: table.rows.toLocaleString(adminLocale()) })}</span>
+          <span className="ml-auto flex items-center gap-2 text-xs text-slate-500">
+            {t("Download this table")}
+            <Download table={table.name} rows={table.rows} />
+          </span>
         </div>
         {table.note && <p className="mt-0.5 text-xs text-slate-500">{tr(table.note)}</p>}
       </div>
@@ -41,6 +45,30 @@ export function TableDetail({ table, all, tab, onTab, onOpen, follow, onClearFol
       {tab === "data" && <Data key={table.name} table={table} onOpen={onOpen} follow={follow && follow.table === table.name ? follow : null} onClearFollow={onClearFollow} />}
       {tab === "sql" && <Sql table={table} />}
     </div>
+  );
+}
+
+/** Excel is built in one go, so the server refuses larger tables for it (EXCEL_MAX_ROWS in routes/admin-developer.ts). */
+const EXCEL_MAX_ROWS = 20_000;
+
+const downloadBtn = "rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50";
+
+/** Buttons that fetch the whole table, or the rows a search or relation shows. Hidden columns stay hidden in the file. */
+function Download({ table, rows, filter }: { table: string; rows: number; filter?: Record<string, string> }) {
+  const url = (format: string) => `/api/admin/cc/developer/database/${encodeURIComponent(table)}/export?${new URLSearchParams({ ...filter, format }).toString()}`;
+  return (
+    <span className="flex items-center gap-1.5">
+      {rows <= EXCEL_MAX_ROWS ? (
+        <a className={downloadBtn} href={url("xlsx")} download>
+          Excel
+        </a>
+      ) : (
+        <span className="text-slate-400">{t("Too large for Excel, use CSV.")}</span>
+      )}
+      <a className={downloadBtn} href={url("csv")} download>
+        CSV
+      </a>
+    </span>
   );
 }
 
@@ -233,6 +261,12 @@ function Data({ table, onOpen, follow, onClearFollow }: { table: DevTable; onOpe
           </span>
         )}
         <span className="ml-auto text-xs text-slate-500">{data?.sortedBy.length ? t("Newest first (by {column})", { column: data.sortedBy[0]! }) : ""}</span>
+        {(q || follow) && data && data.total > 0 && (
+          <span className="flex basis-full items-center gap-2 text-xs text-slate-500">
+            {data.total === 1 ? t("Download this row") : t("Download these {n} rows", { n: data.total.toLocaleString(adminLocale()) })}
+            <Download table={table.name} rows={data.total} filter={{ ...(q ? { q } : {}), ...(follow ? { column: follow.column, value: follow.value } : {}) }} />
+          </span>
+        )}
       </div>
       {rows.error ? (
         <div className="p-3">

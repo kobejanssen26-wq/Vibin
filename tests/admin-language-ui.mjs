@@ -31,7 +31,7 @@ const PAGES = [
   "/admin/providers", "/admin/partners", "/admin/contracts", "/admin/finance", "/admin/storage", "/admin/files", "/admin/documents", "/admin/file-access",
   "/admin/support", "/admin/reports", "/admin/users", "/admin/groups", "/admin/guests", "/admin/reviews", "/admin/team", "/admin/team-activity",
   "/admin/deals", "/admin/outreach", "/admin/dashboard", "/admin/analytics", "/admin/funnel", "/admin/errors", "/admin/flags", "/admin/settings",
-  "/admin/backups", "/admin/database", "/admin/system", "/admin/system-info", "/admin/audit", "/admin/vault", "/admin/developer/database", "/admin/developer/code",
+  "/admin/backups", "/admin/database", "/admin/system", "/admin/system-info", "/admin/audit", "/admin/vault", "/admin/developer/database", "/admin/developer/code", "/admin/developer/live",
 ];
 
 /** Pages that only show their texts after a click (a tab, a panel). Each step runs after the page has loaded, in whichever language is on. */

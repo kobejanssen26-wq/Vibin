@@ -45,6 +45,7 @@ import { Storage } from "./pages/Storage";
 import { Database } from "./pages/Database";
 import { DevDatabase } from "./pages/DevDatabase";
 import { DevCode } from "./pages/DevCode";
+import { DevLive } from "./pages/DevLive";
 import { Partners } from "./pages/Partners";
 import { Deals } from "./pages/Deals";
 import { PartnerDetail } from "./pages/PartnerDetail";
@@ -161,6 +162,7 @@ function AdminRoutes() {
         <Route path="/database" element={<Guard need="owner"><Database /></Guard>} />
         <Route path="/developer/database" element={<Guard need="owner"><DevDatabase /></Guard>} />
         <Route path="/developer/code" element={<Guard need="owner"><DevCode /></Guard>} />
+        <Route path="/developer/live" element={<Guard need="owner"><DevLive /></Guard>} />
         <Route path="/storage" element={<Guard need="storage.read"><Storage /></Guard>} />
         <Route path="/system-info" element={<Guard need="owner"><SystemInfo /></Guard>} />
         <Route path="/file-access" element={<Guard need="owner"><FileAccess /></Guard>} />

@@ -6,6 +6,8 @@ export interface Env {
   /** Optional — only bound when R2 is enabled on the account. */
   MEDIA?: R2Bucket;
   ASSETS: Fetcher;
+  /** Which version of the Worker this is and when it was put live (Admin → Developer → What is live). */
+  CF_VERSION_METADATA?: { id: string; tag: string; timestamp: string };
 
   // --- vars ---
   APP_ENV: "development" | "staging" | "production";
@@ -13,6 +15,8 @@ export interface Env {
   /** Optional deploy marker (git sha / CI build number) shown in the Command
    *  Center version panel. Falls back to "dev" when unset. */
   BUILD_ID?: string;
+  /** The commit that is live, passed by the roll-out (scripts/deploy.mjs and ci.yml). */
+  DEPLOY_SHA?: string;
   /**
    * How many days of inactivity before a user session expires (sliding
    * window — every authenticated request within the window extends it).
