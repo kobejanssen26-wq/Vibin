@@ -3,7 +3,7 @@ import { getActiveLang } from "./i18n";
 /**
  * The worker answers with fixed English error messages (src/worker/lib/errors.ts
  * and the routes). Users see them in forms and dialogs, so the user-facing ones
- * are re-rendered per language here, keyed by the exact English text. If the
+ * are re-rendered per language (Dutch and French) here, keyed by the exact English text. If the
  * worker's wording ever changes, that message simply falls back to English —
  * never a wrong translation (api-errors.test.ts also checks every key still
  * exists in the worker source). Admin/owner/setup messages stay English.
@@ -113,18 +113,127 @@ const NL: Record<string, string> = {
   "This link doesn't work (any more). Ask VIBIN for a new one.": "Deze link werkt niet (meer). Vraag VIBIN een nieuwe.",
 };
 
-const PATTERNS_NL: [RegExp, (m: RegExpExecArray) => string][] = [
-  [/^Groups are capped at (\d+) members\.$/, (m) => `Groepen zijn beperkt tot ${m[1]} leden.`],
-];
+const FR: Record<string, string> = {
+  "You need to sign in.": "Vous devez vous connecter.",
+  "This browser is already used by another guest.": "Ce navigateur est déjà utilisé par un autre invité.",
+  "Pick a deadline that is still to come, at most two months ahead.": "Choisissez une date limite à venir, au maximum dans deux mois.",
+  "This group swipes without rounds.": "Ce groupe swipe sans tours.",
+  "That's enough rounds for one group.": "Cela fait assez de tours pour un groupe.",
+  "There are no more activities with these filters.": "Il n'y a plus d'activités avec ces filtres.",
+  "This browser's notification service isn't supported.": "Le service de notifications de ce navigateur n'est pas pris en charge.",
+  "You can only answer this in the two weeks after the plan.": "Vous ne pouvez répondre que dans les deux semaines après le plan.",
+  "You already answered this.": "Vous avez déjà répondu.",
+  "Make an account to do this.": "Créez un compte pour faire cela.",
+  "You're already signed in.": "Vous êtes déjà connecté(e).",
+  "Fill in your first name.": "Indiquez votre prénom.",
+  "Pick another name.": "Choisissez un autre nom.",
+  "This personal link doesn't work any more.": "Ce lien personnel ne fonctionne plus.",
+  "Use a real e-mail address.": "Utilisez une vraie adresse e-mail.",
+  "Confirm that you are at least 13 and accept the terms.": "Confirmez que vous avez au moins 13 ans et que vous acceptez les conditions.",
+  "You don't have access to this.": "Vous n'y avez pas accès.",
+  "Not found.": "Introuvable.",
+  "Too many requests. Slow down a little.": "Trop de demandes. Ralentissez un peu.",
+  "Something went wrong on our side.": "Une erreur s'est produite de notre côté.",
+  "Some fields are invalid.": "Certains champs ne sont pas valides.",
+  "Invalid query parameters.": "Paramètres de recherche non valides.",
+  "Invalid or missing CSRF token. Refresh and retry.": "Jeton de sécurité non valide ou manquant. Actualisez la page et réessayez.",
+  "An account with that email already exists.": "Un compte existe déjà avec cette adresse e-mail.",
+  "Email or password is incorrect.": "L'adresse e-mail ou le mot de passe est incorrect.",
+  "That email is already in use.": "Cette adresse e-mail est déjà utilisée.",
+  "That's already your email.": "C'est déjà votre adresse e-mail.",
+  "Current password is incorrect.": "Le mot de passe actuel est incorrect.",
+  "Password is incorrect.": "Le mot de passe est incorrect.",
+  "Password re-entry failed.": "La confirmation du mot de passe a échoué.",
+  "This reset link is invalid or has expired.": "Ce lien de réinitialisation n'est pas valable ou a expiré.",
+  "This verification link is invalid or has expired.": "Ce lien de vérification n'est pas valable ou a expiré.",
+  "Group not found.": "Groupe introuvable.",
+  "That group doesn't exist.": "Ce groupe n'existe pas.",
+  "That group is no longer available.": "Ce groupe n'est plus disponible.",
+  "Group isn't archived.": "Le groupe n'est pas archivé.",
+  "That invite link isn't valid.": "Ce lien d'invitation n'est pas valable.",
+  "This invite link has already been used up.": "Ce lien d'invitation a déjà été entièrement utilisé.",
+  "This invite link has been revoked.": "Ce lien d'invitation a été retiré.",
+  "This invite link has expired. Ask for a new one.": "Ce lien d'invitation a expiré. Demandez-en un nouveau.",
+  "Only the group creator can do that.": "Seul le créateur du groupe peut faire cela.",
+  "You're not a member of this group.": "Vous n'êtes pas membre de ce groupe.",
+  "You're currently marked inactive in this group.": "Vous êtes actuellement marqué(e) comme inactif(ve) dans ce groupe.",
+  "That person isn't in this group.": "Cette personne n'est pas dans ce groupe.",
+  "You can't change your own status.": "Vous ne pouvez pas modifier votre propre statut.",
+  "Configure the group first.": "Configurez d'abord le groupe.",
+  "Group has no settings yet.": "Le groupe n'a pas encore de configuration.",
+  "Settings are locked once a plan is in progress.": "La configuration est verrouillée dès qu'un plan est en cours.",
+  "Pick at least one category, or choose “All activities”.": "Choisissez au moins une catégorie, ou « Toutes les activités ».",
+  "Set up the group before swiping.": "Configurez le groupe avant de swiper.",
+  "This group isn't swiping right now.": "Ce groupe ne swipe pas en ce moment.",
+  "This group has already moved past swiping.": "Ce groupe a déjà dépassé l'étape du swipe.",
+  "Nothing to undo.": "Rien à annuler.",
+  "That card already matched, so it can't be undone.": "Cette carte a déjà donné un match, elle ne peut donc pas être annulée.",
+  "That activity isn't in this group's deck.": "Cette activité ne fait pas partie du paquet de ce groupe.",
+  "This group already has a plan. Restarting would lose it.": "Ce groupe a déjà un plan. Recommencer le ferait perdre.",
+  "Activity not found.": "Activité introuvable.",
+  "Plan not found.": "Plan introuvable.",
+  "This plan doesn't have a confirmed date yet.": "Ce plan n'a pas encore de date confirmée.",
+  "Choose a specific date.": "Choisissez une date précise.",
+  "Pick a time at least an hour from now.": "Choisissez une heure au moins une heure à l'avance.",
+  "That time is already an option.": "Ce moment est déjà une option.",
+  "That's enough options. Vote on these.": "Cela fait assez d'options. Votez pour celles-ci.",
+  "The date is already decided.": "La date est déjà fixée.",
+  "The date is already locked in for this plan.": "La date est déjà confirmée pour ce plan.",
+  "No match is waiting on a date yet.": "Aucun match n'attend encore une date.",
+  "No match is waiting on a date.": "Aucun match n'attend une date.",
+  "That date option doesn't belong to this group.": "Cette option de date n'appartient pas à ce groupe.",
+  "This activity has no outbound link of that kind.": "Cette activité n'a pas de lien externe de ce type.",
+  "Image must be under 5 MB.": "L'image doit faire moins de 5 Mo.",
+  "Use a JPEG, PNG or WebP image.": "Utilisez une image JPEG, PNG ou WebP.",
+  "No file uploaded.": "Aucun fichier envoyé.",
+  "Image not found.": "Image introuvable.",
+  "This ticket is closed. Start a new one.": "Ce ticket est clôturé. Ouvrez-en un nouveau.",
+  "Ticket not found.": "Ticket introuvable.",
+  "Report not found.": "Signalement introuvable.",
+  "You cannot delete your own account.": "Vous ne pouvez pas supprimer votre propre compte ici.",
+  "Account not found.": "Compte introuvable.",
+  "User not found.": "Utilisateur introuvable.",
+  "Nothing to update.": "Rien à mettre à jour.",
+  "Thanks, our team will take a look.": "Merci, notre équipe va y jeter un œil.",
+  "This deal isn't available for this plan.": "Cette offre n'est pas disponible pour ce plan.",
+  "Your group is still too small for this deal.": "Votre groupe est encore trop petit pour cette offre.",
+  "This deal is used up.": "Cette offre est épuisée.",
+  "This reward isn't available any more.": "Cette récompense n'est plus disponible.",
+  "This reward could not be taken. Try again.": "Impossible d'obtenir cette récompense. Réessayez.",
+  "That code can't be cancelled.": "Ce code ne peut pas être annulé.",
+  "This code was already used.": "Ce code a déjà été utilisé.",
+  "This code has expired or was cancelled.": "Ce code a expiré ou a été annulé.",
+  "You already took this reward.": "Vous avez déjà obtenu cette récompense.",
+  "This reward is sold out.": "Cette récompense est épuisée.",
+  "You don't have enough points yet.": "Vous n'avez pas encore assez de points.",
+  "Somebody else is already booking.": "Quelqu'un d'autre s'occupe déjà de la réservation.",
+  "Only the person who is booking can tick this.": "Seule la personne qui réserve peut cocher cela.",
+  "More people are already riding with you.": "D'autres personnes sont déjà dans votre voiture.",
+  "That person isn't driving.": "Cette personne ne conduit pas.",
+  "That car is full.": "Cette voiture est pleine.",
+  "You're driving yourself. Stop driving first.": "Vous conduisez vous-même. Arrêtez d'abord de conduire.",
+  "It's already booked, so the plan stays.": "C'est déjà réservé, le plan reste donc inchangé.",
+  "That place isn't one of the suggestions.": "Ce lieu ne fait pas partie des suggestions.",
+  "We don't know this code.": "Nous ne connaissons pas ce code.",
+  "This link doesn't work (any more). Ask VIBIN for a new one.": "Ce lien ne fonctionne pas (ou plus). Demandez-en un nouveau à VIBIN.",
+};
+
+const PATTERNS: Record<"nl" | "fr", [RegExp, (m: RegExpExecArray) => string][]> = {
+  nl: [[/^Groups are capped at (\d+) members\.$/, (m) => `Groepen zijn beperkt tot ${m[1]} leden.`]],
+  fr: [[/^Groups are capped at (\d+) members\.$/, (m) => `Les groupes sont limités à ${m[1]} membres.`]],
+};
+const MESSAGES = { nl: NL, fr: FR } as const;
 
 /** Exported for the drift test. */
 export const API_ERROR_KEYS = Object.keys(NL);
+export const API_ERROR_KEYS_FR = Object.keys(FR);
 
 export function localizeApiError(message: string): string {
-  if (getActiveLang() !== "nl") return message;
-  const hit = NL[message];
+  const lang = getActiveLang();
+  if (lang !== "nl" && lang !== "fr") return message;
+  const hit = MESSAGES[lang][message];
   if (hit) return hit;
-  for (const [re, fn] of PATTERNS_NL) {
+  for (const [re, fn] of PATTERNS[lang]) {
     const m = re.exec(message);
     if (m) return fn(m);
   }

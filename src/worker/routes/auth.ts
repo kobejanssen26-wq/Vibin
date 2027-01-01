@@ -29,12 +29,7 @@ import { newId } from "../lib/id";
 import { track } from "../lib/analytics";
 import { loadMe } from "../lib/me";
 import { CLIENT_HEADER, CLIENT_MOBILE, TERMS_VERSION } from "@shared/constants";
-import {
-  passwordChangedBody,
-  resetEmailBody,
-  sendEmail,
-  verifyEmailBody,
-} from "../lib/email";
+import { accountMail, mailLang, sendEmail } from "../lib/email";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -166,11 +161,7 @@ app.post("/signup", async (c) => {
     expiresAt: now + 24 * HOUR,
     createdAt: now,
   });
-  await sendEmail(c.env, {
-    to: body.email,
-    subject: "Confirm your VIBIN account",
-    text: verifyEmailBody(`${c.env.APP_URL}/verify-email?token=${token}`),
-  });
+  await sendEmail(c.env, { to: body.email, ...accountMail("verify", mailLang(c.req.header("x-vibin-lang")), `${c.env.APP_URL}/verify-email?token=${token}`) });
 
   const session = await startSession(c, userId);
   track(c, "user_registered", { userId, dedupeKey: `user_registered:${userId}` });
@@ -288,11 +279,7 @@ app.post("/request-reset", async (c) => {
       expiresAt: now + HOUR,
       createdAt: now,
     });
-    await sendEmail(c.env, {
-      to: user.email,
-      subject: "Reset your VIBIN password",
-      text: resetEmailBody(`${c.env.APP_URL}/reset-password?token=${token}`),
-    });
+    await sendEmail(c.env, { to: user.email, ...accountMail("reset", mailLang(c.req.header("x-vibin-lang")), `${c.env.APP_URL}/reset-password?token=${token}`) });
   }
   // Never reveal whether the email exists.
   return c.json({ ok: true });
@@ -326,11 +313,7 @@ app.post("/reset", async (c) => {
   clearSessionCookie(c);
   const owner = await db.query.users.findFirst({ where: eq(users.id, tok.userId), columns: { email: true } });
   if (owner) {
-    await sendEmail(c.env, {
-      to: owner.email,
-      subject: "Your VIBIN password was changed",
-      text: passwordChangedBody(),
-    });
+    await sendEmail(c.env, { to: owner.email, ...accountMail("passwordChanged", mailLang(c.req.header("x-vibin-lang"))) });
   }
   return c.json({ ok: true });
 });

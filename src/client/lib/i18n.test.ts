@@ -18,17 +18,25 @@ describe("dictionaries", () => {
     expect(bad).toEqual([]);
   });
 
-  it("Dutch covers every English key", () => {
+  it.each(["nl", "fr"] as const)("%s covers every English key", (lang) => {
     const BRAND_ONLY = ["footer.vibin"]; // the wordmark is identical in every language
     const missing = Object.keys(DICTIONARIES.en).filter(
-      (k) => !(k in DICTIONARIES.nl) && !BRAND_ONLY.includes(k),
+      (k) => !(k in DICTIONARIES[lang]) && !BRAND_ONLY.includes(k),
     );
     expect(missing).toEqual([]);
   });
 
   it("falls back to English for a key a language lacks", () => {
-    setActiveLang("fr");
-    expect(translate("swipe.pass")).toBe("Pass");
+    const fr = DICTIONARIES.fr as Record<string, string>;
+    const saved = fr["swipe.pass"]!;
+    delete fr["swipe.pass"];
+    try {
+      setActiveLang("fr");
+      expect(translate("swipe.pass")).toBe("Pass");
+    } finally {
+      fr["swipe.pass"] = saved;
+    }
+    expect(translate("swipe.pass")).toBe("Passer");
   });
 });
 
@@ -103,8 +111,8 @@ describe("localizeServerText", () => {
     for (const [stored, now] of OLD_SERVER_SAMPLES) expect(localizeServerText(stored)).toBe(now);
   });
 
-  it("translates every known worker template in Dutch, keeping the dynamic parts", () => {
-    setActiveLang("nl");
+  it.each(["nl", "fr"] as const)("translates every known worker template in %s, keeping the dynamic parts", (lang) => {
+    setActiveLang(lang);
     for (const s of [...SERVER_SAMPLES, ...OLD_SERVER_SAMPLES.map(([stored]) => stored)]) {
       const out = localizeServerText(s);
       expect(out, s).not.toBe(s);
@@ -131,6 +139,15 @@ describe("format helpers", () => {
     expect(localizePrice("Price information unavailable")).toBe("Prijs niet beschikbaar");
   });
 
+  it("localizes the worker's price templates in French", () => {
+    setActiveLang("fr");
+    expect(localizePrice("Free")).toBe("Gratuit");
+    expect(localizePrice("€13 / person")).toBe("€13 / personne");
+    expect(localizePrice("From €0–10 / person")).toBe("À partir de €0–10 / personne");
+    expect(localizePrice("Approx. €10–25 / person")).toBe("Env. €10–25 / personne");
+    expect(localizePrice("Price information unavailable")).toBe("Prix non disponible");
+  });
+
   it("is the identity in English", () => {
     for (const p of ["Free", "€13 / person", "From €0–10 / person", "Approx. €10–25 / person", "€12 p.p.", "Group price"])
       expect(localizePrice(p)).toBe(p);
@@ -147,5 +164,8 @@ describe("format helpers", () => {
     setActiveLang("nl");
     expect(formatDuration(90)).toBe("1 u 30 min");
     expect(relativeTime(Date.now() / 1000 - 5)).toBe("zonet");
+    setActiveLang("fr");
+    expect(formatDuration(90)).toBe("1 h 30 min");
+    expect(relativeTime(Date.now() / 1000 - 5)).toBe("à l'instant");
   });
 });

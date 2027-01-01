@@ -53,7 +53,7 @@ export function JoinGroupBox() {
       <form onSubmit={submit} className="mt-3 flex flex-wrap items-start gap-2">
         <input
           aria-label={t("joinBox.inviteCode")}
-          placeholder="ABC123 or vibin.be/join/ABC123"
+          placeholder={t("joinBox.placeholder")}
           value={code}
           onChange={(e) => setCode(e.target.value)}
           className="field min-w-0 flex-1"

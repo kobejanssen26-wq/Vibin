@@ -28,7 +28,7 @@ import { hashPassword, sha256Hex, verifyPassword } from "../lib/password";
 import { destroyAllSessions } from "../lib/session";
 import { clearSessionCookie } from "../lib/cookies";
 import { newId } from "../lib/id";
-import { changeEmailVerifyBody, emailChangedNoticeBody, passwordChangedBody, sendEmail, verifyEmailBody } from "../lib/email";
+import { accountMail, mailLang, sendEmail } from "../lib/email";
 import { isPushEndpoint, vapidKeys } from "../lib/webpush";
 import { rateLimit } from "../lib/ratelimit";
 import { sniffImageType } from "../lib/image-sniff";
@@ -198,7 +198,7 @@ app.post("/verify-email", async (c) => {
     const now = Math.floor(Date.now() / 1000);
     const token = crypto.randomUUID();
     await db.insert(emailTokens).values({ id: newId(), userId: user.id, kind: "verify", tokenHash: await sha256Hex(token), expiresAt: now + 24 * 3600, createdAt: now });
-    await sendEmail(c.env, { to: user.email, subject: "Confirm your VIBIN account", text: verifyEmailBody(`${c.env.APP_URL}/verify-email?token=${token}`) });
+    await sendEmail(c.env, { to: user.email, ...accountMail("verify", mailLang(c.req.header("x-vibin-lang")), `${c.env.APP_URL}/verify-email?token=${token}`) });
   }
   return c.json({ ok: true });
 });
@@ -408,7 +408,7 @@ app.patch("/password", async (c) => {
   // A changed password should sign the account out everywhere else — keep
   // only the session making this request alive.
   await destroyAllSessions(c.env, userId, c.get("sessionId") ?? undefined);
-  await sendEmail(c.env, { to: user.email, subject: "Your VIBIN password was changed", text: passwordChangedBody() });
+  await sendEmail(c.env, { to: user.email, ...accountMail("passwordChanged", mailLang(c.req.header("x-vibin-lang"))) });
   return c.json({ ok: true });
 });
 
@@ -445,20 +445,13 @@ app.patch("/email", async (c) => {
     expiresAt: now + 24 * 3600,
     createdAt: now,
   });
-  await sendEmail(c.env, {
-    to: body.newEmail,
-    subject: "Confirm your new VIBIN email",
-    text: changeEmailVerifyBody(`${c.env.APP_URL}/verify-email?token=${token}`),
-  });
+  const lang = mailLang(c.req.header("x-vibin-lang"));
+  await sendEmail(c.env, { to: body.newEmail, ...accountMail("changeEmail", lang, `${c.env.APP_URL}/verify-email?token=${token}`) });
 
   // Same reasoning as password change: sign out other devices, not this one.
   await destroyAllSessions(c.env, userId, c.get("sessionId") ?? undefined);
   // Tell the OLD address too — that is where a takeover would otherwise go unnoticed.
-  await sendEmail(c.env, {
-    to: user.email,
-    subject: "The email address on your VIBIN account was changed",
-    text: emailChangedNoticeBody(body.newEmail),
-  });
+  await sendEmail(c.env, { to: user.email, ...accountMail("emailChanged", lang, body.newEmail) });
   return c.json({ ok: true, email: body.newEmail });
 });
 

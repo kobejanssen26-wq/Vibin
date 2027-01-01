@@ -27,7 +27,7 @@ export function GuestShell({ children }: { children: React.ReactNode }) {
       <header className="flex items-center justify-between">
         <Wordmark />
         <div className="flex gap-1">
-          {LANGUAGES.filter((l) => l.code !== "fr").map((l) => (
+          {LANGUAGES.map((l) => (
             <button
               key={l.code}
               type="button"
