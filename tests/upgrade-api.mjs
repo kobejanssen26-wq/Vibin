@@ -1042,6 +1042,9 @@ wb.save(sys.argv[2])`, path.join(dir, "export.xlsx"), path.join(dir, "saved.xlsx
   const fFull = await h.joinViaInvite(owner, "ffull@test.local", ["finance.write", "storage.write", "partners.read", "contracts.read"], "FFull");
   const entry = (id) => h.rows(`SELECT * FROM finance_entries WHERE id = '${id}'`)[0];
   const money = (p, extra = {}) => ({ companyId: cb, ...p, ...extra });
+  // "overdue" is judged against today, so the dates that have to stay open count from today (in UTC, like the server)
+  const now = Date.now();
+  const daysFromToday = (n) => new Date(now + n * 86_400_000).toISOString().slice(0, 10);
 
   // --- doors ---
   r = await guest.call("GET", `${F}/overview`);
@@ -1068,9 +1071,9 @@ wb.save(sys.argv[2])`, path.join(dir, "export.xlsx"), path.join(dir, "saved.xlsx
   await badEntry(money({ kind: "invoice", reference: "X-1", amountCents: 100, entryDate: "2026-12-01", method: "cash" }), /betaalwijze/, "a payment method on an invoice");
   await badEntry({ companyId: "nope", kind: "invoice", reference: "X-1", amountCents: 100, entryDate: "2026-12-01" }, /bestaat niet/, "an unknown company", 404);
   await badEntry(money({ kind: "banana", reference: "X-1", amountCents: 100, entryDate: "2026-12-01" }), /Some fields|invalid|kind/i, "an unknown kind");
-  r = await fWrite.call("POST", `${F}/entries`, money({ kind: "invoice", reference: "2026-001", amountCents: 125000, entryDate: "2026-12-01", description: "Commissie november" }));
+  r = await fWrite.call("POST", `${F}/entries`, money({ kind: "invoice", reference: "2026-001", amountCents: 125000, entryDate: daysFromToday(-20), description: "Commissie november" }));
   const i1 = r.data?.entry?.id;
-  ok("an invoice is added; the due date follows the payment term of the company's contract (30 days)", r.status === 201 && r.data.entry.kindLabel === "Factuur" && r.data.entry.dueDate === "2026-12-31" && r.data.entry.state === "open" && r.data.entry.openCents === 125000, r.data);
+  ok("an invoice is added; the due date follows the payment term of the company's contract (30 days)", r.status === 201 && r.data.entry.kindLabel === "Factuur" && r.data.entry.dueDate === daysFromToday(-20 + 30) && r.data.entry.state === "open" && r.data.entry.openCents === 125000, r.data);
   r = await fWrite.call("POST", `${F}/entries`, money({ kind: "invoice", reference: "2026-001", amountCents: 100, entryDate: "2026-12-02" }));
   ok("the same invoice number again is refused (409)", r.status === 409 && r.data.details?.duplicateOf === i1);
   r = await fWrite.call("POST", `${F}/entries`, money({ kind: "invoice", reference: "2026-002", amountCents: 80000, entryDate: "2026-01-05", dueDate: "2026-02-04" }));
@@ -1122,8 +1125,8 @@ wb.save(sys.argv[2])`, path.join(dir, "export.xlsx"), path.join(dir, "saved.xlsx
   ok("an invoice number that exists is refused (409)", r.status === 409);
   r = await fWrite.call("PATCH", `${F}/entries/${i2}`, { dueDate: "2026-01-01" });
   ok("a due date before the invoice date is refused (400)", r.status === 400);
-  r = await fWrite.call("PATCH", `${F}/entries/${i2}`, { dueDate: "2027-02-04", note: "Afbetalingsplan afgesproken", description: "Commissie december" });
-  ok("the due date, a note and the description can be changed (and the invoice is no longer overdue)", r.status === 200 && r.data.entry.dueDate === "2027-02-04" && r.data.entry.note === "Afbetalingsplan afgesproken" && r.data.entry.state === "open", r.data);
+  r = await fWrite.call("PATCH", `${F}/entries/${i2}`, { dueDate: daysFromToday(30), note: "Afbetalingsplan afgesproken", description: "Commissie december" });
+  ok("the due date, a note and the description can be changed (and the invoice is no longer overdue)", r.status === 200 && r.data.entry.dueDate === daysFromToday(30) && r.data.entry.note === "Afbetalingsplan afgesproken" && r.data.entry.state === "open", r.data);
   r = await fWrite.call("PATCH", `${F}/entries/${p1}`, { dueDate: "2027-01-01" });
   ok("a payment has no due date (400)", r.status === 400);
   r = await fWrite.call("POST", `${F}/entries/${i1}/cancel`, { reason: "Fout bedrag" });

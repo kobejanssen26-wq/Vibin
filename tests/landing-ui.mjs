@@ -34,6 +34,9 @@ async function open(browser, { width, height, mobile = false, js = true, reduced
   return { ctx, page, errors };
 }
 
+/** The admin opens in English for someone who never chose; the checks below read it in Dutch. */
+const adminInDutch = (ctx) => ctx.addInitScript(() => localStorage.setItem("vibin.admin.lang", "nl"));
+
 async function main() {
   await h.start();
   const owner = await h.ownerSetup();
@@ -289,6 +292,7 @@ async function main() {
   for (const [label, width, height] of [["computer", 1366, 1000], ["telefoon", 390, 900]]) {
     const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, acceptDownloads: true });
     await ctx.addCookies(h.cookiesFor(owner));
+    await adminInDutch(ctx);
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
@@ -360,6 +364,7 @@ async function main() {
   {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
     await ctx.addCookies(h.cookiesFor(owner));
+    await adminInDutch(ctx);
     const page = await ctx.newPage();
     await page.goto(BASE + "/admin/signups", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Aanmeldingen" }).waitFor();
