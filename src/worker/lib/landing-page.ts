@@ -338,7 +338,7 @@ h1{margin:0;font-size:clamp(2.3rem,8vw,4.1rem);line-height:1.06;letter-spacing:-
 .btn:hover{transform:translateY(-2px)}
 .btn[disabled]{opacity:.6;cursor:progress;transform:none}
 input::placeholder,textarea::placeholder{color:#8f97bd}
-.captcha iframe{margin-top:8px;max-width:100%}
+.captcha>div{margin-top:8px;max-width:100%}
 .msg{min-height:1.4em;margin:9px 2px 0;font-size:14px;font-weight:600;color:var(--muted)}
 .msg.err{color:var(--red)}
 .fine{margin:4px 2px 0;font-size:13.5px;color:var(--muted)}
