@@ -25,6 +25,7 @@ import { GUEST_EMAIL_DOMAIN, GUEST_KEEP_DAYS, TERMS_VERSION } from "@shared/cons
 import { newId, newSessionId } from "./id";
 import { sha256Hex } from "./password";
 import { recomputeMatches } from "./engine-run";
+import { NO_WISHES } from "./wishes";
 import { destroyAllSessions } from "./session";
 
 /** Never a valid password hash, so no password can ever match a guest. */
@@ -116,6 +117,8 @@ export async function anonymizeGuest(db: DB, env: Env, userId: string): Promise<
     db.delete(notifications).where(sql`json_extract(${notifications.data}, '$.memberId') = ${userId}`),
     db.update(messages).set({ body: "Gast joined the group." }).where(sql`${messages.kind} = 'system' and json_extract(${messages.meta}, '$.userId') = ${userId}`),
     db.update(groupMembers).set({ status: "left" }).where(and(eq(groupMembers.userId, userId), inArray(groupMembers.status, ["active", "inactive"]))),
+    // where they started from is theirs: gone, also from groups they had already left
+    db.update(groupMembers).set(NO_WISHES).where(eq(groupMembers.userId, userId)),
   ]);
   await destroyAllSessions(env, userId);
   for (const m of mine) await recomputeMatches(db, env, m.groupId, userId);

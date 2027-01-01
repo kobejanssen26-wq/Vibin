@@ -36,6 +36,7 @@ export function PrivacyDe() {
           ["Profil: Name und, wenn du möchtest, Foto, Alter, Ort und Bio", "Dich in deinen Gruppen erkennbar machen", "Vertrag"],
           ["Gast (Einladungslink ohne Konto): Vorname, Swipes, Terminabstimmungen und, falls du sie angibst, deine E-Mail-Adresse (nur, um dir deinen Link zu senden)", "Ohne Konto in einer Gruppe mitmachen und später zurückkommen", "Vertrag"],
           ["Gruppen, Einstellungen, Swipes, Abstimmungen, Termine, Pläne, Chatnachrichten", "Den Dienst erbringen", "Vertrag"],
+          ["In einer Gruppe, in der jede Person selbst wählt: dein Startort (Gemeinde oder Postleitzahl), deine Entfernung und dein Budget. Die anderen Mitglieder sehen sie und wie weit jede Aktivität für dich ist", "Nur zeigen, was für alle passt", "Vertrag"],
           ["Benachrichtigungen, E-Mails zu deinen Gruppen (und welche wann verschickt wurden) und die Push-Adresse deines Browsers oder Geräts", "Dich auf dem Laufenden halten: ein Match, fast ein Match, eine Frist, ein Plan, „Wie war es?“", "Vertrag; Einwilligung für Push"],
           ["„Wie war es?“ nach einem Plan: ob du dort warst, ein Daumen, einige Stichworte und, wenn du möchtest, ein Satz", "Deiner Gruppe, anderen nur als Zahl, zeigen, wie eine Aktivität war", "Vertrag und berechtigtes Interesse (6.1.b/f)"],
           ["Deals, Punkte und Pläne: Punkte, genutzte Codes, „wir waren dort“, wer bucht, fährt und mitfährt", "Prämien, Angebote und die Organisation des Ausflugs", "Vertrag (6.1.b)"],
