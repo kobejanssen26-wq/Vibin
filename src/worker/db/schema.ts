@@ -59,6 +59,9 @@ export const users = sqliteTable(
     convertedVia: text("converted_via"),
     /** Language they last used, for messages we send. */
     lang: text("lang"),
+    /** When they ticked "I am at least 13 and accept the terms" (or started through an invite link), and which version of the texts that was (TERMS_VERSION). */
+    termsAcceptedAt: integer("terms_accepted_at"),
+    termsVersion: text("terms_version"),
     createdAt: integer("created_at").notNull().default(now),
     updatedAt: integer("updated_at").notNull().default(now),
   },

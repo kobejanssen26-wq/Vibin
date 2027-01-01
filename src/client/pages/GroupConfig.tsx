@@ -200,6 +200,9 @@ export function GroupConfig() {
             <button
               key={c.id}
               type="button"
+              // a disabled look must also be a disabled control: keyboard and screen-reader users could still switch these while "all activities" is on
+              disabled={draft.allActivities}
+              aria-pressed={draft.categories.includes(c.id as never)}
               className={draft.categories.includes(c.id as never) ? "chip-on" : "chip"}
               onClick={() => toggleCat(c.id)}
             >

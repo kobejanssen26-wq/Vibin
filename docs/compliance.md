@@ -18,7 +18,7 @@ Dit is geen advies van een advocaat. Laat de teksten en de open punten nog door 
    doorzoeken. Kijk zelf even op [boip.int](https://www.boip.int) (Benelux) en
    [tmdn.org/tmview](https://www.tmdn.org/tmview) (Europa). Is de naam vrij, registreer hem dan vóór je veel
    reclame maakt (enkele honderden euro's).
-4. **Foto's van aanbieders.** Ongeveer 130 foto's worden rechtstreeks van de websites van de zaken getoond. Ze
+4. **Foto's van aanbieders.** Ongeveer 650 foto's (97% van de lijst, gemeten op 1 januari 2027) worden rechtstreeks van de websites van de zaken getoond. Ze
    worden niet gekopieerd en er staat nu "Photo: naam-van-de-site" bij. Europese rechters laten dat meestal toe,
    maar het is een grijs gebied en geen toestemming. Vraag ze liefst toestemming
    (brief: `documents/letters/photo-permission-request.md`) en haal een foto meteen weg als iemand erom vraagt.
@@ -26,8 +26,8 @@ Dit is geen advies van een advocaat. Laat de teksten en de open punten nog door 
 
 ## Daarna
 
-- **Online zetten:** dubbelklik `deploy.bat` op je computer. Automatisch uitrollen staat niet aan. Het werkt ook de
-  database bij (nodig voor deals, punten en weer). Wil je dat het vanzelf gaat: zie `docs/automatic-deploy.md`.
+- **Online zetten:** gaat vanzelf. Elke wijziging die op `main` komt en de controles haalt, staat ongeveer 12 minuten later live
+  (ook de database-updates). `deploy.bat` is alleen nog een noodoplossing. Zie `docs/automatic-deploy.md`.
 - **Vóór de eerste deal:** laat het bedrijf het partnercontract tekenen uit Admin (versie 1.1: geen alcohol, tabak of
   gokken, en wat het bedrijf van een klant ziet). Oudere concepten zeggen dat VIBIN niets deelt; dat klopt niet meer.
 - De verwerkersovereenkomsten (DPA) van Cloudflare en Resend bewaren (online te vinden, gratis).
@@ -35,8 +35,8 @@ Dit is geen advies van een advocaat. Laat de teksten en de open punten nog door 
 - Na de lanceermail de wachtlijst verwijderen (dat beloof je in de privacyverklaring).
 - Regelmatig kijken in Admin → Reports (meldingen snel afhandelen) en Admin → Back-ups (staat alles op "ok"?).
 - Ga je geld vragen (partners, betaalde plekken)? Laat eerst btw, facturen en voorwaarden nakijken.
-- De mobiele app is apart en nog niet nagekeken op de regels van Apple en Google. Die moet ook de
-  "ik ben 13 of ouder"-vink krijgen.
+- De mobiele app (die vibin.be laat zien) is op 1 januari 2027 nagekeken, zie `docs/all-in-one-check.md`. Ze gebruikt de
+  website zelf, dus de "13 of ouder"-vink en het bewaren van het akkoord zitten er al in.
 
 ## Wat er nu is opgelost
 

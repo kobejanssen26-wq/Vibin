@@ -1,6 +1,7 @@
 # Later te doen in de mobiele app (vibin-mobile)
 
-> Niet meer nodig zodra de nieuwe app (die de website zelf laat zien) in gebruik is.
+> **Achterhaald.** Deze lijst hoort bij de oude, zelfgebouwde app (tak `master` van vibin-mobile). De nieuwe app toont de website zelf en staat
+> in de tak `claude/fervent-ramanujan-o32kh5` (zie `docs/all-in-one-check.md`); alles hieronder zit daarin vanzelf.
 
 De website en server kunnen dit al; de app is nog niet aangepast.
 

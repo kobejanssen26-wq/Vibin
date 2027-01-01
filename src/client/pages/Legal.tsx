@@ -39,9 +39,17 @@ export function Legal({ tab }: { tab: "privacy" | "terms" }) {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash, view, tab]);
 
+  // German is not an app language, so the page language would stay "en" while the text is German (screen readers would read it with the wrong voice)
+  useEffect(() => {
+    document.documentElement.lang = view;
+    return () => {
+      document.documentElement.lang = lang;
+    };
+  }, [view, lang]);
+
   const { Privacy, Terms, back } = LANGS[view];
   return (
-    <div className="mx-auto max-w-2xl px-5 py-10">
+    <main className="mx-auto max-w-2xl px-5 py-10">
       <Link to="/" className="-ml-2 mb-6 inline-flex min-h-[44px] items-center gap-1 px-2 text-sm font-semibold text-navy-500 hover:text-navy">
         <IconArrowLeft size={16} /> {back}
       </Link>
@@ -76,6 +84,6 @@ export function Legal({ tab }: { tab: "privacy" | "terms" }) {
       <article className="card p-6 sm:p-8" lang={view}>
         {tab === "privacy" ? <Privacy /> : <Terms />}
       </article>
-    </div>
+    </main>
   );
 }

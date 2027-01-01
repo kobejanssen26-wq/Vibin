@@ -79,7 +79,8 @@ publicGuestRoutes.post("/invites/:code/join", async (c) => {
   const ip = clientIp(c.req.raw);
   await rateLimit(c.env, "guest-join", ip, 20, 10 * 60);
   await rateLimit(c.env, "guest-join-day", ip, 80, 86400);
-  const body = await parseBody(c, z.object({ name: displayNameSchema.optional() }));
+  // acceptedTerms: the page says "by starting you confirm you are at least 13 and accept the terms"; older copies of the page may not send it yet
+  const body = await parseBody(c, z.object({ name: displayNameSchema.optional(), acceptedTerms: z.boolean().optional() }));
   const current = c.get("userId");
   if (current && !c.get("isGuest")) throw badRequest("You're already signed in.");
 
@@ -113,7 +114,7 @@ publicGuestRoutes.post("/invites/:code/join", async (c) => {
   if (!userId) {
     if (!body.name) throw badRequest("Fill in your first name.");
     if (censor(body.name).flagged) throw badRequest("Pick another name.");
-    userId = await createGuestUser(db, body.name);
+    userId = await createGuestUser(db, body.name, body.acceptedTerms === true);
     await startGuestSession(c, userId);
   }
   if (existing) {

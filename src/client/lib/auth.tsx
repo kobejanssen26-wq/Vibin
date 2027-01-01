@@ -17,6 +17,8 @@ interface AuthState {
     email: string;
     password: string;
     displayName: string;
+    /** the "I am at least 13 and accept the terms" box (the server keeps when, and which version) */
+    acceptedTerms: boolean;
   }) => Promise<void>;
   login: (input: { email: string; password: string }) => Promise<void>;
   logout: () => Promise<void>;

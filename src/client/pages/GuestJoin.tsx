@@ -24,7 +24,7 @@ export function GuestShell({ children }: { children: React.ReactNode }) {
   const { lang, setLang } = useLang();
   return (
     <div className="safe-t safe-b mx-auto flex min-h-full w-full max-w-md flex-col px-5 py-6">
-      <div className="flex items-center justify-between">
+      <header className="flex items-center justify-between">
         <Wordmark />
         <div className="flex gap-1">
           {LANGUAGES.filter((l) => l.code !== "fr").map((l) => (
@@ -32,7 +32,7 @@ export function GuestShell({ children }: { children: React.ReactNode }) {
               key={l.code}
               type="button"
               aria-pressed={lang === l.code}
-              aria-label={l.label}
+              aria-label={`${l.code.toUpperCase()} ${l.label}`}
               onClick={() => setLang(l.code)}
               className={`min-h-[36px] rounded-lg px-2.5 text-xs font-bold uppercase ${lang === l.code ? "bg-navy text-white" : "text-navy-400"}`}
             >
@@ -40,8 +40,8 @@ export function GuestShell({ children }: { children: React.ReactNode }) {
             </button>
           ))}
         </div>
-      </div>
-      <div className="flex flex-1 flex-col justify-center gap-4 py-8">{children}</div>
+      </header>
+      <main className="flex flex-1 flex-col justify-center gap-4 py-8">{children}</main>
     </div>
   );
 }
@@ -84,7 +84,7 @@ export function GuestJoin() {
     try {
       const { groupId } = await api<{ groupId: string }>(`/public/invites/${code}/join`, {
         method: "POST",
-        body: user ? {} : { name: first },
+        body: user ? {} : { name: first, acceptedTerms: true },
       });
       await refresh();
       setJoined({ groupId, name: user?.displayName ?? first });

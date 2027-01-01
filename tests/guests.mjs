@@ -222,6 +222,23 @@ async function run() {
   const chat = (await sam("GET", `/groups/${g4.id}/messages`)).json.messages.map((m) => m.body).join(" ");
   ok("and the name is gone from the group's messages", !chat.includes("Weg"));
 
+  // "I am at least 13 and accept the terms" is on record: when, and which version of the texts (visible in the person's own data download)
+  const agreed = client();
+  const agreedEmail = `agreed-${uniq()}@example.com`;
+  ok("signing up with the box unticked is refused", (await client()("POST", "/auth/signup", { email: `no-${uniq()}@example.com`, password: "supersecret123", displayName: "Nee", acceptedTerms: false })).status === 400);
+  ok("signing up with the box ticked works", (await agreed("POST", "/auth/signup", { email: agreedEmail, password: "supersecret123", displayName: "Akkoord", acceptedTerms: true })).status === 201);
+  const agreedUser = (await agreed("GET", "/me/export")).json.user;
+  ok("the time and version are kept for an account", typeof agreedUser.termsAcceptedAt === "number" && Math.abs(agreedUser.termsAcceptedAt - Date.now() / 1000) < 120 && /^\d{4}-\d{2}-\d{2}$/.test(agreedUser.termsVersion), agreedUser);
+  const older = await account("Oud"); // an older copy of the page does not send the box yet: still works, nothing recorded
+  const olderUser = (await older("GET", "/me/export")).json.user;
+  ok("an older page without the box still works, with nothing recorded", olderUser.termsAcceptedAt === null && olderUser.termsVersion === null, olderUser);
+  const starter = client();
+  const host = await account("Gastheer");
+  const gStart = await swipingGroup(host);
+  await starter("POST", `/public/invites/${gStart.inviteCode}/join`, { name: "Begint", acceptedTerms: true });
+  const starterUser = (await starter("GET", "/me/export")).json.user;
+  ok("a guest who starts through a link is on record too", typeof starterUser.termsAcceptedAt === "number" && typeof starterUser.termsVersion === "string", starterUser);
+
   // the organiser deletes their account: a guest never becomes the organiser
   const boss = await account("Boss");
   const g5 = await swipingGroup(boss);

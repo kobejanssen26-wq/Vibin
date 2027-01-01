@@ -307,7 +307,7 @@ const EN = {
   // Swipe.tsx
   "swipe.back": "Group",
   "swipe.startOver": "Start over",
-  "swipe.startOverAria": "Start swiping over from scratch",
+  "swipe.startOverAria": "Start over: swipe everything again from scratch",
   "swipe.startOverConfirmTitle": "Start over?",
   "swipe.startOverConfirmMessage": "Everyone in the group gets a fresh set of cards to swipe. Your group, its members and the chat all stay exactly as they are.",
   "swipe.startOverConfirmLabel": "Start over",
@@ -342,7 +342,6 @@ const EN = {
   "swipe.filterCategoriesCount": "{n} categories",
   "swipe.filterDateSet": "Date set",
   "swipe.filterChange": "Change ›",
-  "swipe.filterChangeAria": "Change filters",
 
   // shared activity chrome (SwipeCard.tsx + ActivityExpanded.tsx)
   "activity.at": "at",
@@ -1246,7 +1245,7 @@ const NL: Partial<Record<Key, string>> = {
   // Swipe.tsx
   "swipe.back": "Groep",
   "swipe.startOver": "Opnieuw beginnen",
-  "swipe.startOverAria": "Begin opnieuw met swipen",
+  "swipe.startOverAria": "Opnieuw beginnen: alles opnieuw swipen",
   "swipe.startOverConfirmTitle": "Opnieuw beginnen?",
   "swipe.startOverConfirmMessage": "Iedereen in de groep krijgt een verse set kaarten om te swipen. Je groep, de leden en de chat blijven precies zoals ze zijn.",
   "swipe.startOverConfirmLabel": "Opnieuw beginnen",
@@ -1281,7 +1280,6 @@ const NL: Partial<Record<Key, string>> = {
   "swipe.filterCategoriesCount": "{n} categorieën",
   "swipe.filterDateSet": "Datum ingesteld",
   "swipe.filterChange": "Wijzigen ›",
-  "swipe.filterChangeAria": "Filters aanpassen",
 
   // shared activity chrome (SwipeCard.tsx + ActivityExpanded.tsx)
   "activity.at": "bij",

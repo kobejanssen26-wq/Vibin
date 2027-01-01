@@ -35,7 +35,7 @@ export function Contact() {
   };
 
   return (
-    <div className="mx-auto max-w-xl px-5 py-10">
+    <main className="mx-auto max-w-xl px-5 py-10">
       <Link
         to="/"
         className="-ml-2 mb-6 inline-flex min-h-[44px] items-center gap-1 px-2 text-sm font-semibold text-navy-500 hover:text-navy"
@@ -125,6 +125,6 @@ export function Contact() {
           </p>
         </div>
       )}
-    </div>
+    </main>
   );
 }

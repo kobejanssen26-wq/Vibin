@@ -40,6 +40,7 @@ export function Landing() {
         </nav>
       </header>
 
+      <main>
       {/* ---------- hero ---------- */}
       <section className="relative overflow-hidden">
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 pt-8 md:grid-cols-[1.12fr_0.88fr] md:gap-14 md:pb-24 md:pt-12">
@@ -140,6 +141,8 @@ export function Landing() {
           </Link>
         </div>
       </section>
+
+      </main>
 
       <SiteFooter />
     </div>

@@ -292,6 +292,7 @@ export function Swipe() {
 
   return (
     <div className="swipe-page mx-auto flex w-full max-w-xl flex-col">
+      <h1 className="sr-only">{t("title.swipe")}</h1>
       <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
         <Link
           to={`/groups/${id}`}
@@ -562,9 +563,7 @@ function FilterBar({
   return (
     <div className="swipe-filters mb-3 shrink-0">
       {canChange ? (
-        <Link to={`/groups/${groupId}/configure`} aria-label={t("swipe.filterChangeAria")}>
-          {inner}
-        </Link>
+        <Link to={`/groups/${groupId}/configure`}>{inner}</Link>
       ) : (
         inner
       )}

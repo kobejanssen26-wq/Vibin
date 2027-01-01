@@ -13,7 +13,7 @@ const STATUS_TONE: Record<string, string> = {
   configuring: "bg-amber-400/15 text-amber-700",
   swiping: "bg-brand-500/10 text-brand-600",
   date_matching: "bg-brand-500/10 text-brand-600",
-  planned: "bg-lime-400/25 text-lime-700",
+  planned: "bg-lime-400/25 text-lime-800",
   archived: "bg-navy/10 text-navy-400",
 };
 

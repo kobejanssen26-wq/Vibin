@@ -268,6 +268,12 @@ export const ADMIN_CSRF_HEADER = "x-vibin-admin-csrf";
 export const ADMIN_SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
 export const ADMIN_MFA_GRACE_SECONDS = 60 * 10; // re-auth window for reveal actions
 
+/**
+ * Which version of the terms and privacy statement a person agreed to at sign-up (kept next to the date shown on the legal pages: "Last updated").
+ * Change it together with that date, whenever the texts change in a way people should agree to again.
+ */
+export const TERMS_VERSION = "2026-12-30";
+
 export const LIMITS = {
   groupName: { min: 2, max: 60 },
   displayName: { min: 2, max: 40 },

@@ -21,7 +21,7 @@ import {
   webPushSubs,
 } from "../db/schema";
 import { planRoles, planSwapVotes, planVisits, pointsLedger, redemptions } from "../db/schema-rewards";
-import { GUEST_EMAIL_DOMAIN, GUEST_KEEP_DAYS } from "@shared/constants";
+import { GUEST_EMAIL_DOMAIN, GUEST_KEEP_DAYS, TERMS_VERSION } from "@shared/constants";
 import { newId, newSessionId } from "./id";
 import { sha256Hex } from "./password";
 import { recomputeMatches } from "./engine-run";
@@ -34,12 +34,16 @@ const nowS = () => Math.floor(Date.now() / 1000);
 
 const DEFAULT_PREFS = JSON.stringify({ invites: true, joins: true, activityMatch: true, dateVoting: true, dateMatch: true, upcoming: true, messages: true });
 
-export async function createGuestUser(db: DB, name: string): Promise<string> {
+export async function createGuestUser(db: DB, name: string, acceptedTerms = false): Promise<string> {
   const id = newId();
   const now = nowS();
   const email = `g-${id.toLowerCase()}-${newSessionId().slice(0, 6).toLowerCase()}@${GUEST_EMAIL_DOMAIN}`;
   await db.batch([
-    db.insert(users).values({ id, email, emailNormalized: email, passwordHash: NO_PASSWORD, isGuest: 1, createdAt: now, updatedAt: now }),
+    db.insert(users).values({
+      id, email, emailNormalized: email, passwordHash: NO_PASSWORD, isGuest: 1,
+      ...(acceptedTerms ? { termsAcceptedAt: now, termsVersion: TERMS_VERSION } : {}),
+      createdAt: now, updatedAt: now,
+    }),
     db.insert(profiles).values({ userId: id, displayName: name, updatedAt: now }),
     db.insert(notificationPrefs).values({ userId: id, channels: DEFAULT_PREFS, updatedAt: now }),
   ]);

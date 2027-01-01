@@ -17,7 +17,7 @@ export function AuthLayout({
     <div className="relative min-h-full overflow-hidden bg-paper">
       <BrandBackdrop className="-bottom-6 -right-24 h-[26rem] w-[26rem] md:-bottom-10 md:-right-12 md:h-[40rem] md:w-[40rem]" />
 
-      <div className="safe-t safe-b relative mx-auto flex min-h-full max-w-md flex-col justify-center px-5 py-12">
+      <main className="safe-t safe-b relative mx-auto flex min-h-full max-w-md flex-col justify-center px-5 py-12">
         <Link
           to="/"
           className="mx-auto mb-8 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
@@ -34,7 +34,7 @@ export function AuthLayout({
         {footer && (
           <p className="mt-4 text-center text-sm text-navy-400">{footer}</p>
         )}
-      </div>
+      </main>
     </div>
   );
 }

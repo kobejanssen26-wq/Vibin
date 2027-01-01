@@ -24,6 +24,7 @@ const NL: Record<string, string> = {
   "Pick another name.": "Kies een andere naam.",
   "This personal link doesn't work any more.": "Deze persoonlijke link werkt niet meer.",
   "Use a real e-mail address.": "Gebruik een echt e-mailadres.",
+  "Confirm that you are at least 13 and accept the terms.": "Bevestig dat je minstens 13 jaar bent en de voorwaarden accepteert.",
   "You don't have access to this.": "Je hebt hier geen toegang toe.",
   "Not found.": "Niet gevonden.",
   "Too many requests. Slow down a little.": "Te veel verzoeken. Doe het even rustiger aan.",
