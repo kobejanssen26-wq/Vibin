@@ -23,14 +23,15 @@ Wie al een account had, houdt dat: inloggen met een code op hetzelfde e-mailadre
 
 Dit is Cloudflare Turnstile (gratis). Meestal zie je niets; alleen bij twijfel verschijnt er een vinkje. De controle staat op: aanmelden, inloggen, wachtwoord vergeten, code aanvragen, contactformulier, meedoen als gast en de wachtpagina. Het admin-deel heeft zijn eigen beveiliging.
 
-De controle staat **aan zodra beide sleutels er zijn**, anders uit (dan werkt alles zoals vroeger).
+De controle staat **aan** sinds januari 2027. Ze werkt zodra beide sleutels er zijn; zonder sleutels is ze uit (dan werkt alles zoals vroeger).
 
-**Aanzetten (± 3 minuten, eenmalig, alleen jij kunt dit):**
+**Zo zijn de sleutels gemaakt (en zo doe je het opnieuw, ± 3 minuten):**
 
 1. Ga naar [dash.cloudflare.com](https://dash.cloudflare.com), zoek **Turnstile** (links in het menu of via de zoekbalk) → **Add widget**.
 2. Naam `VIBIN`, domein `vibin.be`, modus **Managed** → **Create**. Je ziet een **Site Key** en een **Secret Key**.
 3. **Workers & Pages** → **vibin** → **Settings** → **Variables and Secrets** → **Add** → type **Secret**:
    naam `TURNSTILE_SITE_KEY` met de Site Key, en nog eens naam `TURNSTILE_SECRET_KEY` met de Secret Key → **Deploy**.
+   Let op: in dat venster is **Key** de naam en **Value** de code.
 
 Zet de Secret Key nooit in een chat of bestand.
 
