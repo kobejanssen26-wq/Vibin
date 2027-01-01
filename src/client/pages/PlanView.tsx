@@ -17,6 +17,7 @@ import { useAuth } from "../lib/auth";
 import { ActivityRating } from "../components/ActivityRating";
 import { HowWasIt } from "../components/HowWasIt";
 import { SafeImage } from "../components/SafeImage";
+import { FairDistance } from "../components/FairDistance";
 import {
   IconCalendar,
   IconChat,
@@ -151,6 +152,7 @@ export function PlanView() {
           <DescriptionCredit credit={a.descriptionCredit} />
           <div className="grid gap-2 border-t border-paper-line pt-3 text-sm">
             <Row icon={<IconMapPin size={16} />} text={plan.locationLabel} />
+            <FairDistance groupId={plan.groupId} activityId={a.id} className="pl-[26px]" />
             <Row icon={<IconCalendar size={16} />} text={formatWhen(plan.startsAt)} />
             <AvailabilityNote status={plan.availabilityStatus} className="-mt-1.5 pl-[26px]" />
             <Row icon={<IconTag size={16} />} text={localizePrice(a.priceLabel)} />

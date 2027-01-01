@@ -36,6 +36,7 @@ export function PrivacyNl() {
           ["Profiel: naam en, als je wilt, foto, leeftijd, plaats en bio", "Je herkenbaar maken in je groepen", "Overeenkomst"],
           ["Gast (uitnodigingslink zonder account): voornaam, swipes, stemmen op datums en, als je dat opgeeft, je e-mailadres (alleen om je je link te sturen)", "Meedoen in een groep zonder account en later terugkomen", "Overeenkomst"],
           ["Groepen, instellingen, swipes, stemmen, datums, plannen, chatberichten", "De dienst leveren", "Overeenkomst"],
+          ["In een groep waar iedereen zelf kiest: je vertrekplek (gemeente of postcode), je afstand en budget. De andere leden zien die, en hoe ver elke activiteit voor jou is", "Alleen tonen wat voor iedereen kan", "Overeenkomst"],
           ["Meldingen, mails over je groepen (en welke wanneer verstuurd zijn) en het pushadres van je browser of toestel", "Je op de hoogte houden: een match, bijna een match, een deadline, een plan, “Hoe was het?”", "Overeenkomst; toestemming voor pushberichten"],
           ["“Hoe was het?” na een plan: of je geweest bent, een duim, enkele labels en, als je wilt, één zin", "Je groep, en anderen enkel als telling, tonen hoe een activiteit was", "Overeenkomst en gerechtvaardigd belang (6.1.b/f)"],
           ["Deals, punten en plannen: punten, codes die je nam, “we zijn geweest”, wie reserveert, rijdt en meerijdt", "Beloningen, deals en de uitstap regelen", "Overeenkomst (6.1.b)"],

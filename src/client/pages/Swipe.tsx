@@ -28,6 +28,7 @@ import {
 } from "../components/icons";
 import { useAuth } from "../lib/auth";
 import { GuestSave } from "../components/GuestSave";
+import { WishesSheet } from "../components/WishesSheet";
 import { BUDGET_BANDS, GUEST_MIN_SWIPES, LIMITS } from "@shared/constants";
 import type { DealDTO } from "@shared/rewards";
 import type {
@@ -76,6 +77,23 @@ export function Swipe() {
   const [celebrate, setCelebrate] = useState<MatchDTO | null>(null);
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState<SwipeCardDTO | null>(null);
+  const [wishesOpen, setWishesOpen] = useState(false);
+  // "everyone chooses their own" is asked about once per group, and never again after "Later"
+  const [wishHint, setWishHint] = useState(() => {
+    try {
+      return !localStorage.getItem(`vibin_wishes_hint_${id}`);
+    } catch {
+      return true;
+    }
+  });
+  const closeHint = () => {
+    setWishHint(false);
+    try {
+      localStorage.setItem(`vibin_wishes_hint_${id}`, "1");
+    } catch {
+      /* storage unavailable */
+    }
+  };
   /** places with a group deal right now, by activity */
   const [deals, setDeals] = useState<Map<string, DealDTO>>(new Map());
   useEffect(() => {
@@ -347,7 +365,27 @@ export function Swipe() {
           groupId={id}
           filters={meta.filters}
           canChange={meta.canChangeFilters}
+          onWishes={meta.ownWishes && !meta.canChangeFilters && meta.myWishes ? () => setWishesOpen(true) : undefined}
         />
+      )}
+
+      {wishHint && meta.ownWishes && !meta.canChangeFilters && meta.myWishes && !meta.myWishes.own && (
+        <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-lime-400/25 px-3 py-2 text-xs font-semibold text-navy" data-wish-hint>
+          <span className="min-w-[12rem] flex-1">{t("swipe.wishesBanner")}</span>
+          <button
+            type="button"
+            className="rounded-full bg-navy px-3 py-1.5 text-white"
+            onClick={() => {
+              closeHint();
+              setWishesOpen(true);
+            }}
+          >
+            {t("swipe.wishesSet")}
+          </button>
+          <button type="button" className="px-1 py-1.5 text-navy-500" onClick={closeHint}>
+            {t("swipe.wishesLater")}
+          </button>
+        </div>
       )}
 
       {guest && meta.swipedByYou < Math.min(GUEST_MIN_SWIPES, meta.deckSize || GUEST_MIN_SWIPES) ? (
@@ -358,7 +396,24 @@ export function Swipe() {
         <p className="mb-2 self-start rounded-full bg-lime-400 px-3 py-1.5 text-xs font-bold text-navy" role="status">{t("guest.counts")}</p>
       ) : null}
 
-      {trulyDone ? (
+      {trulyDone && meta.nothingFits ? (
+        <EmptyState
+          icon={<IconTag size={28} />}
+          title={t("swipe.nothingFitsTitle")}
+          message={t("swipe.nothingFitsBody")}
+          action={
+            meta.canChangeFilters ? (
+              <Link to={`/groups/${id}/configure`} className="btn-primary">
+                {t("swipe.changeFilters")}
+              </Link>
+            ) : (
+              <button type="button" className="btn-primary" onClick={() => setWishesOpen(true)}>
+                {t("wishes.title")}
+              </button>
+            )
+          }
+        />
+      ) : trulyDone ? (
         <EmptyState
           icon={
             meta.status === "planned" || meta.status === "date_matching" ? <IconCalendar size={28} /> : <IconCheck size={28} />
@@ -430,6 +485,7 @@ export function Swipe() {
                 <SwipeCard
                   key={top.activity.id}
                   activity={top.activity}
+                  distances={top.distances}
                   deal={deals.get(top.activity.id)}
                   onSwipe={vote}
                   onExpand={() => setExpanded(top)}
@@ -480,9 +536,20 @@ export function Swipe() {
       {expanded && (
         <ActivityExpanded
           activity={expanded.activity}
+          distances={expanded.distances}
           deal={deals.get(expanded.activity.id)}
           groupId={id}
           onClose={() => setExpanded(null)}
+        />
+      )}
+
+      {wishesOpen && meta.myWishes && meta.wishDefaults && (
+        <WishesSheet
+          groupId={id}
+          defaults={meta.wishDefaults}
+          current={meta.myWishes}
+          onClose={() => setWishesOpen(false)}
+          onSaved={() => void load(true)}
         />
       )}
 
@@ -519,10 +586,13 @@ function FilterBar({
   groupId,
   filters,
   canChange,
+  onWishes,
 }: {
   groupId: string;
   filters: NonNullable<SwipeStateDTO["filters"]>;
   canChange: boolean;
+  /** everyone chooses their own: open my wishes */
+  onWishes?: () => void;
 }) {
   const { t } = useLang();
   const chips: string[] = [];
@@ -552,9 +622,9 @@ function FilterBar({
           {c}
         </span>
       ))}
-      {canChange && (
+      {(canChange || onWishes) && (
         <span className="rounded-full bg-brand-500 px-2.5 py-1 text-xs font-semibold text-white">
-          {t("swipe.filterChange")}
+          {t(onWishes ? "swipe.myWishes" : "swipe.filterChange")}
         </span>
       )}
     </div>
@@ -564,6 +634,10 @@ function FilterBar({
     <div className="swipe-filters mb-3 shrink-0">
       {canChange ? (
         <Link to={`/groups/${groupId}/configure`}>{inner}</Link>
+      ) : onWishes ? (
+        <button type="button" onClick={onWishes} className="text-left">
+          {inner}
+        </button>
       ) : (
         inner
       )}

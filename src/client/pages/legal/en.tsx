@@ -36,6 +36,7 @@ export function PrivacyEn() {
           ["Profile: name and, if you wish, photo, age, location and bio", "Recognising you in your groups", "Contract"],
           ["Guest (invite link without account): first name, swipes, date votes and, if you leave one, your e-mail address (only to send you your link)", "Taking part in a group without an account and getting back in", "Contract"],
           ["Groups, settings, swipes, votes, dates, plans, chat messages", "Providing the service", "Contract"],
+          ["In a group where everyone chooses for themselves: your start place (town or postcode), your distance and budget. The other members see them, and how far each activity is for you", "Showing only what works for everyone", "Contract"],
           ["Notifications, e-mails about your groups (and which were sent when) and the push address of your browser or mobile device", "Keeping you informed: a match, almost a match, a deadline, a plan, “How was it?”", "Contract; consent for push"],
           ["“How was it?” after a plan: whether you went, a thumb, a few labels and, if you like, one sentence", "Showing your group, and others as counts only, how an activity was", "Contract and legitimate interest (6.1.b/f)"],
           ["Deals, points and plans: points, codes you took, “we went”, who books, drives and rides along", "Rewards, deals and arranging the outing", "Contract (6.1.b)"],

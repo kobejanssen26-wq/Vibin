@@ -70,6 +70,27 @@ export interface GroupSettingsDTO {
   timeSpecific: string | null;
   /** derived: does the group already know when? (skips date-matching phase) */
   dateKnown: boolean;
+  /** everyone chooses their own distance, start place and budget (the organiser's values are the default) */
+  ownWishes: boolean;
+}
+
+/** What one member wants, when everyone chooses for themselves. */
+export interface WishDTO {
+  /** what counts for this member: what they chose, else the organiser's */
+  locationLabel: string | null;
+  radiusKm: number;
+  budgetBand: BudgetBand;
+  /** false: nothing of their own, they go with the organiser */
+  own: boolean;
+  /** only what they chose themselves; null = like the organiser */
+  chosen: { locationLabel: string | null; radiusKm: number | null; budgetBand: BudgetBand | null };
+}
+
+/** How far a place is for one member. */
+export interface DistanceDTO {
+  name: string;
+  km: number;
+  you: boolean;
 }
 
 export interface GroupDTO {
@@ -94,6 +115,8 @@ export interface GroupDTO {
   countingCount?: number;
   /** "we are with N": no match before this many count */
   expectedMembers?: number | null;
+  /** your wishes, when everyone chooses their own */
+  myWishes?: WishDTO | null;
   inviteCode: string | null;
   inviteUrl: string | null;
 }
@@ -271,6 +294,8 @@ export interface SwipeCardDTO {
   yourVote: ActivityVoteValue | null;
   position: number;
   deckSize: number;
+  /** how far it is per member, when everyone chooses their own start place */
+  distances?: DistanceDTO[];
 }
 
 export interface SwipeStateDTO {
@@ -295,6 +320,13 @@ export interface SwipeStateDTO {
   filters: GroupSettingsDTO | null;
   /** whether this member may change the group's filters (creator only) */
   canChangeFilters: boolean;
+  /** everyone chooses their own wishes; `filters` then shows yours */
+  ownWishes?: boolean;
+  myWishes?: WishDTO | null;
+  /** the organiser's choice: what "like the organiser" means */
+  wishDefaults?: { locationLabel: string | null; radiusKm: number; budgetBand: BudgetBand } | null;
+  /** everyone chooses their own, and nothing at all fits everybody */
+  nothingFits?: boolean;
   /** true only when the queue is empty AND the backend has nothing more */
   finished: boolean;
 }

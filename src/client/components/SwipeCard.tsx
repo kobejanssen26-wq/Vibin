@@ -1,7 +1,7 @@
 import { PhotoCredit } from "./PhotoCredit";
 import { DescriptionCredit } from "./DescriptionCredit";
 import { useCallback, useRef, useState } from "react";
-import type { ActivityDTO } from "@shared/types";
+import type { ActivityDTO, DistanceDTO } from "@shared/types";
 import type { DealDTO } from "@shared/rewards";
 import { IconMapPin, IconInfo, IconTag } from "./icons";
 import { CategoryIcon, categoryBg } from "./CategoryIcon";
@@ -28,6 +28,7 @@ export function SwipeCard({
   z = 1,
   offset = 0,
   deal,
+  distances,
 }: {
   activity: ActivityDTO;
   onSwipe?: (dir: SwipeDir) => void;
@@ -40,6 +41,8 @@ export function SwipeCard({
   offset?: number;
   /** The place has a group deal right now. */
   deal?: DealDTO | null;
+  /** how far it is for each member, when everyone starts from their own place */
+  distances?: DistanceDTO[];
 }) {
   const { t } = useLang();
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
@@ -213,6 +216,14 @@ export function SwipeCard({
                 {activity.distanceKm != null && ` · ${activity.distanceKm} km`}
               </span>
             </p>
+            {distances && distances.some((d) => !d.you) && (
+              <p className="truncate pl-[19px] text-xs text-white/75" data-others-distance>
+                {distances
+                  .filter((d) => !d.you)
+                  .map((d) => `${d.name} ${d.km} km`)
+                  .join(" · ")}
+              </p>
+            )}
           </div>
         </div>
 

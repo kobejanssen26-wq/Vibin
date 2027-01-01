@@ -14,6 +14,7 @@ import { groupHasKnownDate } from "../engine/match";
 import { swipeCounts } from "./members";
 import { blockedIds } from "./blocks";
 import { roundLimit } from "./rounds";
+import { wishDTO } from "./wishes";
 import type { CategoryId } from "@shared/constants";
 
 export function settingsToDTO(
@@ -34,6 +35,7 @@ export function settingsToDTO(
     timeBand: s.timeBand,
     timeSpecific: s.timeSpecific,
     dateKnown: groupHasKnownDate(s.dateMode),
+    ownWishes: s.ownWishes === 1,
   };
 }
 
@@ -90,6 +92,7 @@ export async function buildGroupDTO(
   const settingsRow = await db.query.groupSettings.findFirst({
     where: eq(groupSettings.groupId, group.id),
   });
+  const myWishes = settingsRow?.ownWishes === 1 && me ? wishDTO(settingsRow, me.m) : null;
 
   const invite = await db.query.groupInvites.findFirst({
     where: (i, { and: a, eq: e, isNull }) =>
@@ -113,6 +116,7 @@ export async function buildGroupDTO(
     finale: settingsRow?.finaleAt != null && group.status === "swiping",
     countingCount: members.filter((m) => m.counts).length,
     expectedMembers: settingsRow?.expectedMembers ?? null,
+    myWishes,
     // a guest can't invite others: sharing the link is the organiser's and the members' call
     inviteCode: viewerIsGuest ? null : (invite?.code ?? null),
     inviteUrl: invite && !viewerIsGuest ? `${appUrl}/join/${invite.code}` : null,
