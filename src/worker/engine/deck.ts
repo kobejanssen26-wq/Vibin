@@ -6,13 +6,18 @@
  * pool in the same order, so undo is stable and a match still means "everyone
  * liked the same card".
  */
-import { and, eq, gte, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
 import type { DB } from "../db/client";
-import { activities, activityVotes, groupActivityPool } from "../db/schema";
-import { LIMITS } from "@shared/constants";
+import { activities, activityVotes, groupActivityPool, matches } from "../db/schema";
+import { LIMITS, type BudgetBand } from "@shared/constants";
 import type { Activity, GroupSettings } from "../db/schema";
 import { rankActivities, type RankContext } from "./rank";
 import { noAlcoholUnderAge, userVisible } from "../lib/visibility";
+import { haversineKm } from "../lib/geo";
+import { loadWishes, type Wish } from "../lib/wishes";
+import { chunk } from "../lib/chunk";
+
+export { haversineKm };
 
 /**
  * Personalization is a suggestion, not a decision: only this many leading
@@ -25,24 +30,6 @@ const RANK_SUGGESTION_SLOTS = 3;
 
 /** Live events are few next to the whole catalogue: one card in this many is kept for one, so they are not lost in the shuffle. */
 const EVENT_EVERY = 5;
-
-/** Straight-line distance in km between two WGS84 points. */
-export function haversineKm(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number,
-): number {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLng = ((lng2 - lng1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(a));
-}
 
 /**
  * Lat/lng delta (in *1e6 integer units, matching the DB) that bounds a
@@ -76,9 +63,52 @@ function shuffle<T>(xs: T[]): T[] {
   return xs;
 }
 
+const ALL_BANDS = BUDGET_TO_BANDS.any!;
+const bandsOf = (budget: BudgetBand | string) => BUDGET_TO_BANDS[budget] ?? ALL_BANDS;
+
+/** A circle a card has to be inside. lat/lng are degrees * 1e6, like the database. */
+export interface Circle {
+  lat: number;
+  lng: number;
+  radiusKm: number;
+}
+
+/** What limits the cards by place and money. Every circle must contain the place; the price has to be in `bands`. */
+export interface Limits {
+  circles: Circle[];
+  bands: string[];
+}
+
+/**
+ * The group's limits. Normally the organiser's place, distance and budget. With "everyone chooses their own": everybody's circles
+ * together, and only the price levels that everybody's budget includes (that is the lowest budget).
+ */
+export function limitsOf(settings: Pick<GroupSettings, "lat" | "lng" | "radiusKm" | "budgetBand" | "ownWishes">, wishes: Wish[] = []): Limits {
+  const people = settings.ownWishes && wishes.length ? wishes : [settings];
+  const seen = new Set<string>();
+  const circles: Circle[] = [];
+  for (const p of people) {
+    if (p.lat == null || p.lng == null) continue;
+    const key = `${p.lat}:${p.lng}:${p.radiusKm}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    circles.push({ lat: p.lat, lng: p.lng, radiusKm: p.radiusKm });
+  }
+  return { circles, bands: ALL_BANDS.filter((b) => people.every((p) => bandsOf(p.budgetBand).includes(b))) };
+}
+
+async function limitsFor(db: DB, settings: GroupSettings): Promise<Limits> {
+  return limitsOf(settings, settings.ownWishes ? await loadWishes(db, settings) : []);
+}
+
+export function insideAll(circles: Circle[], lat: number | null, lng: number | null): boolean {
+  if (circles.length === 0) return true;
+  if (lat == null || lng == null) return false;
+  return circles.every((c) => haversineKm(c.lat / 1e6, c.lng / 1e6, lat / 1e6, lng / 1e6) <= c.radiusKm);
+}
+
 /** The shared WHERE for "an activity this group could be shown", minus geo. */
-function baseWhere(settings: GroupSettings) {
-  const bands = BUDGET_TO_BANDS[settings.budgetBand] ?? BUDGET_TO_BANDS.any!;
+function baseWhere(settings: GroupSettings, bands: string[] = bandsOf(settings.budgetBand)) {
   const cats: string[] = settings.allActivities
     ? []
     : (JSON.parse(settings.categories) as string[]);
@@ -95,14 +125,41 @@ function baseWhere(settings: GroupSettings) {
   ];
 }
 
-function geoWhere(settings: GroupSettings) {
-  if (settings.lat == null || settings.lng == null) return [];
-  const { dLatE6, dLngE6 } = boundingBoxE6(settings.lat, settings.radiusKm);
+/**
+ * "Inside this circle" in plain arithmetic on a flat map (D1 has no trigonometry), with a small margin: the exact check follows
+ * in the code. Only needed when there are several circles: their boxes can overlap where the circles don't.
+ */
+function circleWhere(c: Circle): SQL {
+  const ky = 111.32 / 1e6; // km per unit of latitude (degrees * 1e6)
+  const kx = ky * Math.cos((c.lat / 1e6) * (Math.PI / 180));
+  const r = c.radiusKm * 1.01 + 0.5;
+  const n = (v: number) => sql.raw(String(Number(v)));
+  const dy = sql`((${activities.lat} - ${n(c.lat)}) * ${n(ky)})`;
+  const dx = sql`((${activities.lng} - ${n(c.lng)}) * ${n(kx)})`;
+  return sql`${dy} * ${dy} + ${dx} * ${dx} <= ${n(r * r)}`;
+}
+
+function geoWhere(circles: Circle[]): SQL[] {
+  if (circles.length === 0) return [];
+  // the overlap of every circle's bounding box
+  let latMin = -Infinity;
+  let latMax = Infinity;
+  let lngMin = -Infinity;
+  let lngMax = Infinity;
+  for (const c of circles) {
+    const { dLatE6, dLngE6 } = boundingBoxE6(c.lat, c.radiusKm);
+    latMin = Math.max(latMin, c.lat - dLatE6);
+    latMax = Math.min(latMax, c.lat + dLatE6);
+    lngMin = Math.max(lngMin, c.lng - dLngE6);
+    lngMax = Math.min(lngMax, c.lng + dLngE6);
+  }
+  if (latMin > latMax || lngMin > lngMax) return [sql`0`]; // too far apart: nothing can be inside all of them
   return [
-    gte(activities.lat, settings.lat - dLatE6),
-    lte(activities.lat, settings.lat + dLatE6),
-    gte(activities.lng, settings.lng - dLngE6),
-    lte(activities.lng, settings.lng + dLngE6),
+    gte(activities.lat, latMin),
+    lte(activities.lat, latMax),
+    gte(activities.lng, lngMin),
+    lte(activities.lng, lngMax),
+    ...(circles.length > 1 ? circles.map(circleWhere) : []),
   ];
 }
 
@@ -151,16 +208,17 @@ export async function buildDeckBatch(
   opts: { groupId?: string; limit?: number; rank?: RankContext | null } = {},
 ): Promise<DeckBatch> {
   const limit = opts.limit ?? LIMITS.deckSize;
-  const hasRadius = settings.lat != null && settings.lng != null;
+  const limits = await limitsFor(db, settings);
+  const hasRadius = limits.circles.length > 0;
 
   const where = [
-    ...baseWhere(settings),
-    ...geoWhere(settings),
+    ...baseWhere(settings, limits.bands),
+    ...geoWhere(limits.circles),
     ...(opts.groupId ? seenByGroup(db, opts.groupId) : []),
   ];
 
   // Pull a generous random candidate sample (bounded — fair to the whole
-  // catalogue), then keep only what's truly inside the circle.
+  // catalogue), then keep only what's truly inside the circle(s).
   const cap = hasRadius ? Math.max(limit * 12, 600) : Math.max(limit * 6, 300);
   let rows = await db
     .select()
@@ -169,16 +227,7 @@ export async function buildDeckBatch(
     .orderBy(sql`RANDOM()`)
     .limit(cap);
 
-  if (hasRadius) {
-    const glat = settings.lat! / 1e6;
-    const glng = settings.lng! / 1e6;
-    rows = rows.filter(
-      (a) =>
-        a.lat != null &&
-        a.lng != null &&
-        haversineKm(glat, glng, a.lat / 1e6, a.lng / 1e6) <= settings.radiusKm,
-    );
-  }
+  if (hasRadius) rows = rows.filter((a) => insideAll(limits.circles, a.lat, a.lng));
 
   // events are drawn on their own (soonest first), then mixed in between the ordinary cards
   const eventRows = await db
@@ -187,9 +236,7 @@ export async function buildDeckBatch(
     .where(and(...where, isNotNull(activities.eventEndsAt)))
     .orderBy(activities.eventEndsAt)
     .limit(cap);
-  const nearEvents = hasRadius
-    ? eventRows.filter((a) => a.lat != null && a.lng != null && haversineKm(settings.lat! / 1e6, settings.lng! / 1e6, a.lat / 1e6, a.lng / 1e6) <= settings.radiusKm)
-    : eventRows;
+  const nearEvents = hasRadius ? eventRows.filter((a) => insideAll(limits.circles, a.lat, a.lng)) : eventRows;
   rows = rows.filter((a) => a.eventEndsAt == null);
   const eventCount = Math.min(nearEvents.length, Math.max(Math.ceil(limit / EVENT_EVERY), limit - rows.length));
   const eventIds = shuffle(nearEvents.slice(0, eventCount * 4)).slice(0, eventCount).map((a) => a.id);
@@ -249,29 +296,41 @@ export async function eligibleCandidates(
   settings: GroupSettings,
   cap = 200,
 ): Promise<Activity[]> {
+  const limits = await limitsFor(db, settings);
   const rows = await db
     .select()
     .from(activities)
-    .where(and(...baseWhere(settings), ...geoWhere(settings)))
+    .where(and(...baseWhere(settings, limits.bands), ...geoWhere(limits.circles)))
     .orderBy(sql`RANDOM()`)
     .limit(cap);
-  if (settings.lat == null || settings.lng == null) return rows;
-  const glat = settings.lat / 1e6;
-  const glng = settings.lng / 1e6;
-  return rows.filter(
-    (a) =>
-      a.lat != null &&
-      a.lng != null &&
-      haversineKm(glat, glng, a.lat / 1e6, a.lng / 1e6) <= settings.radiusKm,
-  );
+  return rows.filter((a) => insideAll(limits.circles, a.lat, a.lng));
 }
 
 /**
- * With this many candidates or fewer left, `countEligibleActivities` checks them against the exact
- * circle (one extra, small query). Above it the bounding-box count is returned as is: with that many
- * candidates some are certain to lie inside the circle (it fills ~40-78% of its box).
+ * With this many candidates or fewer left, they are checked against the exact circle (one extra, small query). Above it the
+ * bounding-box count is returned as is: with that many candidates some are certain to lie inside the circle (it fills ~40-78%
+ * of its box). With several circles the box count is much less reliable, so the check reaches further.
  */
 const EXACT_CHECK_MAX = 200;
+const EXACT_CHECK_MAX_SHARED = 1000;
+
+async function countFitting(db: DB, settings: GroupSettings, limits: Limits, extra: SQL[]): Promise<number> {
+  const where = [...baseWhere(settings, limits.bands), ...geoWhere(limits.circles), ...extra];
+  const rows = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(activities)
+    .where(and(...where));
+  const n = rows[0]?.n ?? 0;
+  const max = limits.circles.length > 1 ? EXACT_CHECK_MAX_SHARED : EXACT_CHECK_MAX;
+  if (n === 0 || n > max || limits.circles.length === 0) return n;
+
+  const points = await db
+    .select({ lat: activities.lat, lng: activities.lng })
+    .from(activities)
+    .where(and(...where))
+    .limit(max);
+  return points.filter((a) => insideAll(limits.circles, a.lat, a.lng)).length;
+}
 
 /**
  * How many activities match the filters that this group hasn't pooled/voted on yet — "can the client
@@ -286,31 +345,60 @@ export async function countEligibleActivities(
   settings: GroupSettings,
   groupId: string,
 ): Promise<number> {
-  const where = [
-    ...baseWhere(settings),
-    ...geoWhere(settings),
-    ...seenByGroup(db, groupId),
-  ];
-  const rows = await db
-    .select({ n: sql<number>`count(*)` })
-    .from(activities)
-    .where(and(...where));
-  const n = rows[0]?.n ?? 0;
-  if (n === 0 || n > EXACT_CHECK_MAX || settings.lat == null || settings.lng == null) return n;
+  return countFitting(db, settings, await limitsFor(db, settings), seenByGroup(db, groupId));
+}
 
-  const points = await db
-    .select({ lat: activities.lat, lng: activities.lng })
+/** Is there anything at all that fits these limits (also what the group already saw)? */
+export async function anythingFits(db: DB, settings: GroupSettings, wishes?: Wish[]): Promise<boolean> {
+  const limits = wishes ? limitsOf(settings, wishes) : await limitsFor(db, settings);
+  return (await countFitting(db, settings, limits, [])) > 0;
+}
+
+/**
+ * After the limits changed ("everyone chooses their own"): cards that no longer fit everybody leave the stack (their votes stay
+ * stored), and cards that were voted on before and fit (again) come back.
+ */
+export async function fitPool(db: DB, settings: GroupSettings): Promise<void> {
+  const groupId = settings.groupId;
+  const limits = await limitsFor(db, settings);
+  const fits = (a: { lat: number | null; lng: number | null; priceBand: string | null }) =>
+    insideAll(limits.circles, a.lat, a.lng) && (a.priceBand == null || limits.bands.includes(a.priceBand));
+
+  if (settings.ownWishes) {
+    const pooled = await db
+      .select({ id: activities.id, lat: activities.lat, lng: activities.lng, priceBand: activities.priceBand })
+      .from(groupActivityPool)
+      .innerJoin(activities, eq(activities.id, groupActivityPool.activityId))
+      .where(eq(groupActivityPool.groupId, groupId));
+    const drop = pooled.filter((a) => !fits(a)).map((a) => a.id);
+    for (const b of chunk(drop, 50)) {
+      await db.delete(groupActivityPool).where(and(eq(groupActivityPool.groupId, groupId), inArray(groupActivityPool.activityId, b)));
+    }
+  }
+
+  const back = await db
+    .select({ id: activities.id, lat: activities.lat, lng: activities.lng, priceBand: activities.priceBand })
     .from(activities)
-    .where(and(...where))
-    .limit(EXACT_CHECK_MAX);
-  const glat = settings.lat / 1e6;
-  const glng = settings.lng / 1e6;
-  return points.filter(
-    (a) =>
-      a.lat != null &&
-      a.lng != null &&
-      haversineKm(glat, glng, a.lat / 1e6, a.lng / 1e6) <= settings.radiusKm,
-  ).length;
+    .where(
+      and(
+        ...baseWhere(settings, limits.bands),
+        ...geoWhere(limits.circles),
+        inArray(activities.id, db.select({ id: activityVotes.activityId }).from(activityVotes).where(eq(activityVotes.groupId, groupId))),
+        notInArray(activities.id, db.select({ id: groupActivityPool.activityId }).from(groupActivityPool).where(eq(groupActivityPool.groupId, groupId))),
+        notInArray(activities.id, db.select({ id: matches.activityId }).from(matches).where(eq(matches.groupId, groupId))),
+      ),
+    );
+  const ids = back.filter(fits).map((a) => a.id);
+  if (ids.length === 0) return;
+  const last = await db
+    .select({ m: sql<number>`coalesce(max(${groupActivityPool.sort}), -1)` })
+    .from(groupActivityPool)
+    .where(eq(groupActivityPool.groupId, groupId));
+  const now = Math.floor(Date.now() / 1000);
+  let sort = (last[0]?.m ?? -1) + 1;
+  for (const b of chunk(ids, 20)) {
+    await db.insert(groupActivityPool).values(b.map((activityId) => ({ groupId, activityId, sort: sort++, addedAt: now }))).onConflictDoNothing();
+  }
 }
 
 /**
@@ -325,14 +413,15 @@ export async function indoorNearby(
   excludeIds: string[],
   radiusKm = 15,
 ): Promise<string[]> {
-  const around = { ...settings, lat: latE6, lng: lngE6, radiusKm, allActivities: 1 };
+  const around = { ...settings, allActivities: 1 };
+  const { bands } = await limitsFor(db, settings);
   const rows = await db
     .select({ id: activities.id, lat: activities.lat, lng: activities.lng })
     .from(activities)
     .where(
       and(
-        ...baseWhere(around),
-        ...geoWhere(around),
+        ...baseWhere(around, bands),
+        ...geoWhere([{ lat: latE6, lng: lngE6, radiusKm }]),
         eq(activities.indoorOutdoor, "indoor"),
         isNull(activities.eventEndsAt),
         ...(excludeIds.length ? [notInArray(activities.id, excludeIds)] : []),

@@ -315,6 +315,11 @@ export const groupSettings = sqliteTable("group_settings", {
   finaleAt: integer("finale_at"),
   /** "We are N people": no match until this many members count. null = not set. */
   expectedMembers: integer("expected_members"),
+  /**
+   * 0 = the organiser chooses distance, start place and budget for everyone; 1 = everyone chooses their own
+   * (group_members.wish_*). Who chose nothing goes with the organiser's settings above.
+   */
+  ownWishes: integer("own_wishes").notNull().default(0),
   /** Bumped on every settings save. Votes are stamped with the generation
    *  active when cast (see activityVotes.filterGeneration) so undo/lastVoted
    *  can tell "this filter session" from "an earlier one" with an exact
@@ -358,6 +363,12 @@ export const groupMembers = sqliteTable(
     countedAt: integer("counted_at"),
     /** When they finished their round of cards. */
     doneAt: integer("done_at"),
+    /* Their own choice when the group lets everyone choose (group_settings.own_wishes). null = same as the organiser. */
+    wishLat: integer("wish_lat"), // * 1e6, like group_settings
+    wishLng: integer("wish_lng"),
+    wishPlace: text("wish_place"),
+    wishRadiusKm: integer("wish_radius_km"),
+    wishBudget: text("wish_budget", { enum: ["any", "free", "0_10", "10_25", "25_50", "50_100", "100_plus"] }),
   },
   (t) => ({
     memberUnq: uniqueIndex("group_members_group_user_unq").on(

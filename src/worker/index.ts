@@ -37,6 +37,7 @@ import groupRoutes from "./routes/groups";
 import inviteRoutes from "./routes/invites";
 import activityRoutes from "./routes/activities";
 import voteRoutes from "./routes/votes";
+import groupPeopleRoutes from "./routes/group-people";
 import dateRoutes from "./routes/dates";
 import planRoutes from "./routes/plans";
 import planExtraRoutes from "./routes/plan-extras";
@@ -332,6 +333,7 @@ authed.route("/me", meRoutes);
 authed.route("/me/passkeys", myPasskeyRoutes);
 authed.route("/groups", groupRoutes);
 authed.route("/groups", voteRoutes);
+authed.route("/groups", groupPeopleRoutes); // everyone's own wishes and distances
 authed.route("/groups", dateRoutes);
 authed.route("/groups", messageRoutes);
 authed.route("/", planRoutes); // /groups/:id/matches, /groups/:id/plans, /plans/:id

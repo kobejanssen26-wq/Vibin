@@ -36,6 +36,7 @@ export function PrivacyFr() {
           ["Profil : nom et, si vous le souhaitez, photo, âge, lieu et bio", "Vous reconnaître dans vos groupes", "Contrat"],
           ["Invité (lien d'invitation sans compte) : prénom, swipes, votes pour les dates et, si vous la donnez, votre adresse e-mail (uniquement pour vous envoyer votre lien)", "Participer à un groupe sans compte et y revenir", "Contrat"],
           ["Groupes, réglages, swipes, votes, dates, plans, messages du chat", "Fournir le service", "Contrat"],
+          ["Dans un groupe où chacun choisit pour soi : votre point de départ (commune ou code postal), votre distance et votre budget. Les autres membres les voient, ainsi que la distance de chaque activité pour vous", "Ne montrer que ce qui convient à tous", "Contrat"],
           ["Notifications, e-mails sur vos groupes (et lesquels ont été envoyés quand) et l'adresse push de votre navigateur ou appareil", "Vous tenir informé : un match, presque un match, une échéance, un plan, « Alors, c'était comment ? »", "Contrat ; consentement pour le push"],
           ["« Alors, c'était comment ? » après un plan : si vous y êtes allé, un pouce, quelques étiquettes et, si vous voulez, une phrase", "Montrer à votre groupe, et aux autres uniquement sous forme de chiffres, comment était une activité", "Contrat et intérêt légitime (6.1.b/f)"],
           ["Deals, points et plans : points, codes utilisés, « nous y sommes allés », qui réserve, conduit et se fait conduire", "Récompenses, offres et organisation de la sortie", "Contrat (6.1.b)"],

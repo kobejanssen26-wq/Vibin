@@ -27,12 +27,13 @@ import {
 } from "../lib/access";
 import { systemMessage } from "../lib/notify";
 import { activityVoteProgress } from "../engine/match";
-import { buildDeckBatch, countEligibleActivities, haversineKm } from "../engine/deck";
+import { anythingFits, buildDeckBatch, countEligibleActivities, fitPool, haversineKm } from "../engine/deck";
+import { distancesTo, loadWishes, wishDTO, wishOf } from "../lib/wishes";
 import { loadRankContext, rankingWorthwhile } from "../engine/rank-context";
 import type { RankContext } from "../engine/rank";
 import { runActivityMatch } from "../lib/engine-run";
 import { matchDTO } from "../lib/match-view";
-import { afterSwipe, channelOf, swipeCount, touchMember } from "../lib/members";
+import { afterSwipe, channelOf, stackSwipeCount, swipeCount, touchMember } from "../lib/members";
 import { settingsToDTO } from "../lib/group-view";
 import { toActivityDTO } from "../lib/dto";
 import { userVisible } from "../lib/visibility";
@@ -104,8 +105,15 @@ async function buildSwipeState(
   const settings = await db.query.groupSettings.findFirst({
     where: eq(groupSettings.groupId, groupId),
   });
-  const glat = settings?.lat != null ? settings.lat / 1e6 : null;
-  const glng = settings?.lng != null ? settings.lng / 1e6 : null;
+  // "everyone chooses their own": distances and the filter chips are the viewer's
+  const wishes = settings?.ownWishes ? await loadWishes(db, settings) : [];
+  const me = settings?.ownWishes
+    ? await db.query.groupMembers.findFirst({ where: and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, userId)) })
+    : null;
+  const mine = settings?.ownWishes && me ? wishOf(settings, me) : null;
+  const from = mine ?? settings;
+  const glat = from?.lat != null ? from.lat / 1e6 : null;
+  const glng = from?.lng != null ? from.lng / 1e6 : null;
 
   // The queue = pooled activities this user hasn't voted on and the group hasn't
   // matched, in deck order. Bounded — the client keeps it topped up by swiping
@@ -140,6 +148,7 @@ async function buildSwipeState(
     yourVote: null,
     position: idx,
     deckSize: queueActs.length,
+    ...(wishes.length ? { distances: distancesTo(wishes, a, userId) } : {}),
   }));
 
   // last card this user voted on (for undo) — scoped to the current filter
@@ -176,20 +185,14 @@ async function buildSwipeState(
     };
   }
 
-  const [poolCountRow, swipedRow] = await Promise.all([
+  const [poolCountRow, swipedByYou] = await Promise.all([
     db
       .select({ n: sql<number>`count(*)` })
       .from(groupActivityPool)
       .where(eq(groupActivityPool.groupId, groupId)),
-    db
-      .select({ n: sql<number>`count(*)` })
-      .from(activityVotes)
-      .where(
-        and(eq(activityVotes.groupId, groupId), eq(activityVotes.userId, userId)),
-      ),
+    stackSwipeCount(db, groupId, userId),
   ]);
   const deckSize = poolCountRow[0]?.n ?? 0;
-  const swipedByYou = swipedRow[0]?.n ?? 0;
 
   // collective progress on the frontmost undecided card
   let currentProgress: SwipeStateDTO["currentProgress"] = null;
@@ -219,6 +222,18 @@ async function buildSwipeState(
     orderBy: [desc(matches.matchedAt)],
   });
 
+  const nothingFits =
+    !!settings?.ownWishes && queue.length === 0 && !hasMore && (group.status === "swiping" || group.status === "date_matching") && !(await anythingFits(db, settings));
+
+  const filters = settingsToDTO(settings);
+  if (filters && mine) {
+    filters.locationLabel = mine.place;
+    filters.lat = glat;
+    filters.lng = glng;
+    filters.radiusKm = mine.radiusKm;
+    filters.budgetBand = mine.budgetBand;
+  }
+
   return {
     groupId,
     status: group.status,
@@ -230,7 +245,11 @@ async function buildSwipeState(
     hasMore,
     swipedByYou,
     roundSize: limit,
-    filters: settingsToDTO(settings),
+    filters,
+    ownWishes: !!settings?.ownWishes,
+    myWishes: settings?.ownWishes && me ? wishDTO(settings, me) : null,
+    wishDefaults: settings?.ownWishes ? { locationLabel: settings.locationLabel, radiusKm: settings.radiusKm, budgetBand: settings.budgetBand } : null,
+    nothingFits,
     canChangeFilters: group.creatorId === userId,
     finished: deckSize > 0 && queue.length === 0 && !hasMore,
   };
@@ -298,8 +317,9 @@ export async function extendPool(
 
 /**
  * Rebuild the not-yet-voted tail of the pool from the current settings. Votes
- * and matches are untouched: only unswiped cards are swapped. Called after a
- * mid-swipe filter change.
+ * and matches are untouched: only unswiped cards are swapped (and, with "everyone
+ * chooses their own", cards that no longer fit everybody leave the stack). Called
+ * after a mid-swipe filter change.
  */
 export async function rebuildPoolTail(
   db: DB,
@@ -322,6 +342,9 @@ export async function rebuildPoolTail(
         ),
       ),
     );
+
+  const settings = await db.query.groupSettings.findFirst({ where: eq(groupSettings.groupId, groupId) });
+  if (settings) await fitPool(db, settings);
 
   await extendPool(db, groupId, { rank: await contextForGroup(db, groupId, userId) });
 }

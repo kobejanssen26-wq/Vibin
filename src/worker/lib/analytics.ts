@@ -49,6 +49,8 @@ export type EventName =
   | "member_removed"
   | "invite_revoked"
   | "round_set"
+  // "everyone chooses their own": a member set their own start place, distance or budget
+  | "wishes_set"
   | "deadline_passed"
   | "reminder_whatsapp"
   | "notifications_off"

@@ -85,6 +85,10 @@ jobs:
       - name: Deals, points and weather suite
         run: node tests/rewards.mjs
 
+      # "Everyone chooses their own": only cards that fit everybody, per-person distances, who may change what. Boots its own `wrangler dev` on :8971.
+      - name: Own wishes suite
+        run: node tests/wishes.mjs
+
       # Whole-site security: headers on every kind of response, JSON-only / size-capped requests, throttled sign-in
       # that can't lock the owner out, suspended accounts, one-time authenticator codes, audit of refused requests.
       # Boots its own staging-mode `wrangler dev` on :8806 (rate limits on, nothing is sent anywhere).

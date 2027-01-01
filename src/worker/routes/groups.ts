@@ -31,6 +31,7 @@ import { closeDeadline } from "../lib/deadline-run";
 import { cardTallies, isNear } from "../lib/near";
 import { activityVoteProgress } from "../engine/match";
 import { activePlanDTO } from "../lib/plan-view";
+import { NO_WISHES } from "../lib/wishes";
 import {
   BUDGET_BANDS,
   DATE_MODES,
@@ -248,7 +249,8 @@ async function markDone(db: ReturnType<typeof createDb>, groupId: string) {
   const n = pool[0]?.n ?? 0;
   if (!n) return;
   await db.run(sql`update group_members set done_at = unixepoch() where group_id = ${groupId} and done_at is null
-    and (select count(*) from activity_votes v where v.group_id = group_members.group_id and v.user_id = group_members.user_id) >= ${n}`);
+    and (select count(*) from activity_votes v join group_activity_pool p on p.group_id = v.group_id and p.activity_id = v.activity_id
+         where v.group_id = group_members.group_id and v.user_id = group_members.user_id) >= ${n}`);
 }
 
 /* another round of cards */
@@ -326,6 +328,8 @@ const settingsSchema = z.object({
     .string()
     .regex(/^\d{2}:\d{2}$/)
     .nullable(),
+  // who chooses distance and budget: false = the organiser for everyone, true = everyone for themselves
+  ownWishes: z.boolean().optional(),
 });
 
 app.put("/:id/settings", async (c) => {
@@ -355,9 +359,11 @@ app.put("/:id/settings", async (c) => {
     }
   }
   const now = Math.floor(Date.now() / 1000);
+  const before = await db.query.groupSettings.findFirst({ where: eq(groupSettings.groupId, groupId), columns: { ownWishes: true } });
   await db
     .update(groupSettings)
     .set({
+      ownWishes: body.ownWishes === undefined ? undefined : body.ownWishes ? 1 : 0,
       categories: JSON.stringify(body.categories),
       allActivities: body.allActivities ? 1 : 0,
       locationLabel: body.locationLabel,
@@ -378,6 +384,9 @@ app.put("/:id/settings", async (c) => {
     .where(eq(groupSettings.groupId, groupId));
   await db.update(groups).set({ updatedAt: now }).where(eq(groups.id, groupId));
   track(c, "group_config_saved", { userId: uid(c), groupId });
+  if (body.ownWishes && !before?.ownWishes) {
+    await systemMessage(db, groupId, "Everyone can now choose their own distance, start place and budget.");
+  }
 
   // Live filter change mid-swipe: swap the not-yet-voted tail of the shared
   // pool to the new filters. Every existing like / pass / match is kept — only
@@ -414,7 +423,9 @@ app.post("/:id/start", async (c) => {
   ).ids;
   if (deck.length === 0) {
     throw badRequest(
-      "No activities match those filters. Widen the radius, budget or categories.",
+      settings.ownWishes
+        ? "Nothing fits everybody's distance and budget yet. Ask somebody to widen theirs, or widen yours."
+        : "No activities match those filters. Widen the radius, budget or categories.",
     );
   }
   const now = Math.floor(Date.now() / 1000);
@@ -474,7 +485,7 @@ app.patch("/:id/members/:memberId", async (c) => {
 
   await db
     .update(groupMembers)
-    .set({ status: body.status })
+    .set({ status: body.status, ...(body.status === "removed" ? NO_WISHES : {}) })
     .where(
       and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, memberId)),
     );
@@ -533,7 +544,7 @@ app.post("/:id/leave", async (c) => {
   }
   await db
     .update(groupMembers)
-    .set({ status: "left" })
+    .set({ status: "left", ...NO_WISHES })
     .where(
       and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, uid(c))),
     );
