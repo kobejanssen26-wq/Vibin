@@ -11,7 +11,7 @@
     "dev": "concurrently -k -n vite,worker -c magenta,cyan \"npm:dev:client\" \"npm:dev:worker\"",
     "dev:client": "vite",
     "dev:worker": "wrangler dev",
-    "build": "vite build",
+    "build": "vite build && node scripts/stamp-security-txt.mjs",
     "typecheck": "tsc -p tsconfig.client.json --noEmit && tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
