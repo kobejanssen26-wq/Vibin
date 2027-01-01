@@ -12,6 +12,7 @@ import type { GroupDTO, GroupMemberDTO, GroupSettingsDTO } from "@shared/types";
 import { toGroupMemberDTO } from "./dto";
 import { groupHasKnownDate } from "../engine/match";
 import { swipeCounts } from "./members";
+import { blockedIds } from "./blocks";
 import { roundLimit } from "./rounds";
 import type { CategoryId } from "@shared/constants";
 
@@ -62,6 +63,7 @@ export async function buildGroupDTO(
 
   const isCreator = group.creatorId === currentUserId;
   const counts = await swipeCounts(db, group.id, memberRows.map((r) => r.m.userId));
+  const blocked = new Set(await blockedIds(db, currentUserId));
   const members = memberRows
     .map((r) => ({
       ...toGroupMemberDTO(r.m, { displayName: r.displayName, avatarKey: r.avatarKey }, currentUserId),
@@ -69,6 +71,7 @@ export async function buildGroupDTO(
       swiped: counts.get(r.m.userId) ?? 0,
       counts: r.m.status === "active" && (r.isGuest !== 1 || r.m.countedAt != null),
       done: r.m.doneAt != null,
+      ...(blocked.has(r.m.userId) ? { blockedByYou: true } : {}),
       // only the organiser sees how someone came in and what they use
       ...(isCreator ? { joinedVia: r.m.joinedVia ?? null, lastVia: r.m.lastVia ?? null } : {}),
     }))

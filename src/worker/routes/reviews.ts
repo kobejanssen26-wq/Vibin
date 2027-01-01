@@ -13,6 +13,7 @@ import { censor } from "../lib/profanity";
 import { rateLimit } from "../lib/ratelimit";
 import { track } from "../lib/analytics";
 import { channelOf } from "../lib/members";
+import { blockedIds } from "../lib/blocks";
 import { activityRating, isOpenForReview, wasThere } from "../lib/reviews";
 import { awardPoints } from "../lib/points";
 import { confirmVisit } from "../lib/visits";
@@ -42,6 +43,7 @@ app.get("/groups/:id/reviews", async (c) => {
       .where(eq(reviews.groupId, groupId)),
   ]);
   const mine = new Set(answers.filter((a) => a.r.userId === uid(c)).map((a) => a.r.planId));
+  const blocked = new Set(await blockedIds(db, uid(c)));
   const dto: GroupReviewsDTO = {
     ask: planRows.filter((p) => !mine.has(p.id) && isOpenForReview(p.startsAt) && wasThere(membership.joinedAt, p.startsAt)).map((p) => ({ planId: p.id, title: p.title, startsAt: p.startsAt! })),
     past: planRows
@@ -52,7 +54,7 @@ app.get("/groups/:id/reviews", async (c) => {
           title: p.title,
           up: list.filter((a) => a.r.thumb === "up").length,
           down: list.filter((a) => a.r.thumb === "down").length,
-          comments: list.filter((a) => a.r.comment && !a.r.hidden).map((a) => ({ id: a.r.id, name: a.name, text: a.r.comment!, mine: a.r.userId === uid(c) })),
+          comments: list.filter((a) => a.r.comment && !a.r.hidden && !blocked.has(a.r.userId)).map((a) => ({ id: a.r.id, name: a.name, text: a.r.comment!, mine: a.r.userId === uid(c) })),
         };
       })
       .filter((p) => p.up + p.down + p.comments.length > 0),

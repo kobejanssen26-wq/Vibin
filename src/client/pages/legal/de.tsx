@@ -84,6 +84,7 @@ export function PrivacyDe() {
         <li>Abgeschlossene Supportfragen: höchstens 24 Monate.</li>
         <li>Geschäftsanfragen und Kontaktnachrichten: so lange für die Bearbeitung nötig, höchstens 24 Monate nach dem letzten Kontakt.</li>
         <li>Kontaktdaten angeschriebener Organisationen: solange ihr Eintrag in VIBIN steht oder bis sie uns bitten aufzuhören. Nach einem Widerspruch behalten wir nur die Adresse auf einer „nicht anschreiben“-Liste.</li>
+        <li>Die Liste der von dir blockierten Personen: bis du sie entsperrst oder dein Konto löschst (sie ist Teil deines Datendownloads).</li>
         <li>Sicherheitsprotokoll der Aktionen des Personals (mit IP-Adresse): höchstens 24 Monate.</li>
         <li>Sicherungskopien: höchstens 3 Monate. Gelöschte Daten sind dann auch dort verschwunden.</li>
       </UL>
@@ -183,6 +184,10 @@ export function TermsDe() {
         Rechten schreib an <Mail to={CONTACT.general} /> mit der Adresse der Seite, was falsch ist und warum, sowie deinem Namen und deiner E-Mail (nicht
         nötig bei sexuellem Kindesmissbrauch). Ein Mensch prüft jede Meldung und entscheidet so bald wie vernünftigerweise möglich. Du erhältst eine
         Eingangsbestätigung und unsere Entscheidung.
+      </P>
+      <P>
+        Du kannst außerdem eine Person blockieren, im Gruppenchat oder in der Mitgliederliste: Du siehst dann nicht mehr, was sie in deinen Gruppen schreibt, und bekommst keine Benachrichtigungen mehr über sie. Die Person
+        erfährt das nicht und bleibt in der Gruppe. Du kannst es unter <em>Profil &amp; Einstellungen</em> rückgängig machen.
       </P>
       <P>
         Bei Verstößen können wir Inhalte ausblenden oder entfernen und Konten sperren oder löschen. Wir sagen, was wir getan haben und warum. Bist du

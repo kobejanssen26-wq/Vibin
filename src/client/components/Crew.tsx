@@ -18,6 +18,7 @@ export function Crew({ group, actions }: { group: GroupDTO; actions: (m: GroupMe
         const via = m.lastVia ?? m.joinedVia;
         const parts = [m.role === "creator" ? t("group.roleCreator") : m.isGuest ? t("guest.badge") : t("group.roleMember")];
         if (m.status !== "active") parts.push(m.status);
+        if (m.blockedByYou) parts.push(t("block.tag"));
         if (swiping && m.status === "active") {
           const swiped = m.swiped ?? 0;
           parts.push(m.done ? t("crew.done") : swiped === 0 ? t("crew.notStarted") : t("crew.progress", { done: Math.min(swiped, round), total: round }));

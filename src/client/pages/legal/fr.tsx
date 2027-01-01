@@ -86,6 +86,7 @@ export function PrivacyFr() {
         <li>Demandes professionnelles et messages de contact : le temps du suivi, au maximum 24 mois après le dernier contact.</li>
         <li>Coordonnées des organisations contactées : tant que leur fiche figure dans VIBIN ou jusqu'à ce qu'elles demandent d'arrêter. Après opposition, nous ne gardons que l'adresse sur une liste « ne pas contacter ».</li>
         <li>Journal de sécurité des actions du personnel (avec adresse IP) : 24 mois au maximum.</li>
+        <li>La liste des personnes que vous avez bloquées : jusqu'à ce que vous les débloquiez ou supprimiez votre compte (elle fait partie du téléchargement de vos données).</li>
         <li>Sauvegardes : 3 mois au maximum. Les données supprimées en disparaissent à ce terme.</li>
       </UL>
 
@@ -184,6 +185,10 @@ export function TermsFr() {
         pour le droit d'auteur et d'autres droits, écrivez à <Mail to={CONTACT.general} /> avec l'adresse de la page, ce qui ne va pas et pourquoi,
         ainsi que votre nom et e-mail (non requis pour des abus sexuels sur des enfants). Une personne examine chaque signalement et décide dès que
         raisonnablement possible. Vous recevez un accusé de réception et notre décision.
+      </P>
+      <P>
+        Vous pouvez aussi bloquer une personne, depuis le chat du groupe ou la liste des membres : vous ne voyez alors plus ce qu'elle écrit dans vos groupes et vous ne recevez plus de notifications à son sujet.
+        Elle n'en est pas informée et reste dans le groupe. Vous pouvez annuler sous <em>Profil et paramètres</em>.
       </P>
       <P>
         En cas de non-respect des règles, nous pouvons masquer ou retirer un contenu, suspendre ou supprimer un compte. Nous disons ce que nous avons

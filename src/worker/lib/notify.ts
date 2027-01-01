@@ -1,4 +1,5 @@
 import { and, eq, ne, sql } from "drizzle-orm";
+import { blockersAmong } from "./blocks";
 import type { DB } from "../db/client";
 import { groupMembers, messages, notifications } from "../db/schema";
 import { newId } from "./id";
@@ -44,9 +45,14 @@ export async function notifyGroup(
         ne(groupMembers.status, "left"),
       ),
     );
-  const targets = rows
+  let targets = rows
     .map((r) => r.userId)
     .filter((id) => id !== exceptUserId);
+  // `exceptUserId` is the person who did it: whoever blocked them hears nothing about it
+  if (exceptUserId) {
+    const blockers = await blockersAmong(db, exceptUserId, targets);
+    if (blockers.size) targets = targets.filter((id) => !blockers.has(id));
+  }
   await notifyUsers(db, targets, { ...n, data: { groupId, ...n.data } });
 }
 

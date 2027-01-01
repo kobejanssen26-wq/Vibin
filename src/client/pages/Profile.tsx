@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { api, ApiRequestError } from "../lib/api";
 import { Avatar, Button, Field, Modal, SectionHead } from "../components/ui";
+import { BlockedPeople } from "../components/BlockButton";
 import { PageHeader } from "../components/PageHeader";
 import { downloadMyData } from "../lib/export-data";
 import { IconChevronRight } from "../components/icons";
@@ -230,6 +231,11 @@ export function Profile() {
           </div>
           <p className="mt-2 text-xs text-navy-400">{t("profile.languageHint")}</p>
         </div>
+      </section>
+
+      <section>
+        <SectionHead label={t("block.settingsTitle")} />
+        <BlockedPeople />
       </section>
 
       <div>

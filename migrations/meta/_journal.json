@@ -239,6 +239,13 @@
       "when": 1798829327762,
       "tag": "0033_terms_acceptance",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1798833466039,
+      "tag": "0034_user_blocks",
+      "breakpoints": true
     }
   ]
 }

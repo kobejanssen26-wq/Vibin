@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { and, asc, desc, eq, gt, inArray, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, notInArray, or } from "drizzle-orm";
 import { z } from "zod";
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
@@ -9,6 +9,7 @@ import { requireActiveMember, requireGroupMember } from "../lib/access";
 import { newId } from "../lib/id";
 import { rateLimit } from "../lib/ratelimit";
 import { notifyGroup } from "../lib/notify";
+import { blockedIds } from "../lib/blocks";
 import { censor } from "../lib/profanity";
 import { toPublicUser } from "../lib/dto";
 import { LIMITS } from "@shared/constants";
@@ -65,6 +66,9 @@ app.get("/:id/messages", async (c) => {
   const conds = [eq(messages.groupId, groupId)];
   if (q.before) conds.push(lt(messages.createdAt, q.before));
   if (q.after) conds.push(gt(messages.createdAt, q.after));
+  // what somebody you blocked wrote stays out of your chat (messages of the system have no author and stay)
+  const hidden = await blockedIds(db, uid(c));
+  if (hidden.length) conds.push(or(isNull(messages.userId), notInArray(messages.userId, hidden))!);
 
   const rows = await db
     .select()
