@@ -34,7 +34,6 @@ const HARMLESS = new Set([
   "partner_companies.postal_code",
   "events.dedupe_hash",
   "contract_versions.body_text",
-  "notifications.body",
   "outreach_events.body",
   "outreach_messages.body_text",
   "support_messages.body",
@@ -45,6 +44,7 @@ const ALSO_HIDDEN = new Set([
   // a private group chat: nobody reads it in the admin
   "messages.meta",
   // may carry personal links or tokens
+  // (notifications.body is hidden by its name: a "we removed your message" notice quotes the private chat message)
   "outbox.data",
   "notifications.data",
   // the credential vault: its own screen shows these, and writes down who looked

@@ -28,6 +28,7 @@ async function main() {
     INSERT INTO groups (id,name,creator_id,status,created_at,updated_at) VALUES ('g_x','Vrijdag','u_x','swiping',unixepoch(),unixepoch());
     INSERT INTO group_invites (id,group_id,code,created_by,uses,created_at) VALUES ('gi_x','g_x','INVITE-DO-NOT-SHOW','u_x',0,unixepoch());
     INSERT INTO messages (id,group_id,user_id,kind,body,created_at) VALUES ('m_x','g_x','u_x','text','CHAT-DO-NOT-SHOW',unixepoch());
+    INSERT INTO notifications (id,user_id,kind,title,body,data,created_at) VALUES ('n_x','u_x','content_removed','We removed one of your chat messages','It said: CHAT-DO-NOT-SHOW','{}',unixepoch());
     INSERT INTO system_settings (key,value,updated_at) VALUES ('preview_access_code','ACCESS-DO-NOT-SHOW',unixepoch()) ON CONFLICT(key) DO UPDATE SET value=excluded.value;`);
 
   console.log("\n[1] The database overview");
@@ -40,7 +41,7 @@ async function main() {
   r = await owner.call("GET", `${CC}/developer/database/users`);
   ok("rows can be looked at", r.status === 200 && r.data.total >= 2 && r.text.includes("kim@test.local"), r.data);
   ok("the password is masked", leaks(r.text).length === 0 && r.data.rows.every((row) => row[r.data.columns.indexOf("password_hash")].hidden === true));
-  for (const t of ["group_invites", "messages", "system_settings", "admin_totp", "guest_tokens", "admin_recovery_codes"]) {
+  for (const t of ["group_invites", "messages", "notifications", "system_settings", "admin_totp", "guest_tokens", "admin_recovery_codes"]) {
     const x = await owner.call("GET", `${CC}/developer/database/${t}`);
     ok(`no secret in ${t}`, x.status === 200 && leaks(x.text).length === 0, { status: x.status, leaks: leaks(x.text) });
   }

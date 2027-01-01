@@ -22,7 +22,7 @@ describe("what the database overview never shows", () => {
       "users.password_hash", "admin_totp.secret_enc", "admin_recovery_codes.code_hash", "credentials.secret_enc", "credentials.notes", "credentials.username",
       "guest_tokens.token_hash", "email_tokens.token_hash", "developer_invites.token_hash", "venue_access.token_hash", "push_tokens.token", "web_push_subs.endpoint",
       "web_push_subs.p256dh", "web_push_subs.auth", "group_invites.code", "redemptions.code", "messages.body", "messages.meta", "doc_file_chunks.data", "backup_parts.data",
-      "providers.config", "event_sources.config", "outbox.data", "notifications.data",
+      "providers.config", "event_sources.config", "outbox.data", "notifications.data", "notifications.body",
     ];
     for (const s of secrets) {
       const [table, column] = s.split(".") as [string, string];
