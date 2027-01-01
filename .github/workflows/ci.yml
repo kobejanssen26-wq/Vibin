@@ -85,6 +85,10 @@ jobs:
       - name: Deals, points and weather suite
         run: node tests/rewards.mjs
 
+      # "Everyone chooses their own": only cards that fit everybody, per-person distances, who may change what. Boots its own `wrangler dev` on :8971.
+      - name: Own wishes suite
+        run: node tests/wishes.mjs
+
       # Whole-site security: headers on every kind of response, JSON-only / size-capped requests, throttled sign-in
       # that can't lock the owner out, suspended accounts, one-time authenticator codes, audit of refused requests.
       # Boots its own staging-mode `wrangler dev` on :8806 (rate limits on, nothing is sent anywhere).
@@ -176,7 +180,8 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy
+          # the commit is shown in the admin under Developer -> What is live
+          command: deploy --var DEPLOY_SHA:${{ github.sha }}
 
       - name: Check that the live site answers
         if: steps.fresh.outputs.newest == 'true'

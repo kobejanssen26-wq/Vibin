@@ -73,3 +73,30 @@ export interface DevCode {
   adminPages: DevPage[];
   routes: DevRoute[];
 }
+
+export interface DevCommit {
+  sha: string;
+  title: string;
+  at: number;
+}
+export interface DevRun {
+  sha: string;
+  title: string;
+  status: string;
+  conclusion: string | null;
+  at: number | null;
+  url: string | null;
+}
+export interface DevLive {
+  live: { sha: string | null; since: number | null };
+  configured: boolean;
+  problem: string | null;
+  repoUrl: string | null;
+  state: "current" | "rolling_out" | "failed" | "behind" | "unknown";
+  head: DevCommit | null;
+  current: DevCommit | null;
+  /** Changes that are not live yet; null when that can't be told. */
+  waiting: DevCommit[] | null;
+  runs: DevRun[] | null;
+  recent: DevCommit[];
+}

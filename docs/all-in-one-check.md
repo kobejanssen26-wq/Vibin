@@ -41,6 +41,7 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 | **Er werd nergens bewaard dat iemand "ik ben 13 of ouder en ga akkoord" had aangevinkt** | Nu wordt bewaard wanneer, en met welke versie van de tekst (bij aanmelden én bij starten via een uitnodigingslink). Dit staat ook in "download mijn gegevens". Als een klacht of vraag komt, kun je het bewijzen |
 | **Frans was maar voor 44 van de 868 teksten vertaald**; de rest kwam in het Engels | Nu alle schermteksten in het Frans (868), plus de foutmeldingen van de server (102), de meldingsmails, de gastlink-mail en de pagina "geen mails meer". Ook de taalknoppen op de uitnodigingspagina hebben nu Frans. De mails voor bevestigen, wachtwoord en e-mailwijziging waren voor iedereen alleen Engels; ze volgen nu de taal van de bezoeker (Engels, Nederlands of Frans) |
 | **Je kon iemand in de groepschat niet blokkeren** (alleen melden; Apple en Google vragen dit bij apps met chat) | Toegevoegd, op jouw verzoek: onder elk bericht staat naast "Melden" nu "Blokkeren" (met een vraag vooraf), ook in de ledenlijst, en onder Profiel & instellingen staat de lijst "Geblokkeerde mensen" met "Deblokkeren". Wie je blokkeert: je ziet zijn of haar berichten en "Hoe was het"-zinnen niet meer en krijgt geen meldingen meer over die persoon. De geblokkeerde weet het niet, blijft in de groep en telt gewoon mee voor matches (de organisator kan iemand nog steeds uit de groep halen). In Engels, Nederlands en Frans. Eén zin in de voorwaarden (punt 5) en één regel in de privacytekst (bewaartermijnen) vertellen dit, in 4 talen; laat de jurist ze meelezen |
+| **Drie foto's in de echte lijst werkten niet** (Cinéma Vendôme, Verts de Terre, Kajaks Korenlei) | Gedaan op 1 januari 2027, met jouw goedkeuring. Kajaks Korenlei had een tijdelijke Instagram-link: nu de eigen foto van hun website. De websites van Cinéma Vendôme en Verts de Terre hebben geen werkende https (kapot certificaat), dus hun foto kan niet getoond worden en de foto van het bioscoopbedrijf was bovendien een reclamebanner: die twee activiteiten zijn verborgen tot er een bruikbare foto is (te vinden onder Admin → Data quality). Nu hebben 667 activiteiten een eigen foto. Terugzetpunt van de database vóór de wijziging: `00002679-00000002-00005153-735c4fe1779063d92ffef0028a78486b`. Vijf foto's staan nog op `http://`, maar die werken (de browser gebruikt vanzelf https) |
 | Oude notities zeiden dat je `deploy.bat` moet gebruiken | Bijgewerkt: uitrollen gaat vanzelf |
 | `security.txt` (het bestand waar onderzoekers lezen hoe ze een lek melden) verliep op 1 juni 2027 en was handmatig | Wordt nu bij elke uitrol automatisch vernieuwd (10 maanden vooruit), je hoeft er niet meer aan te denken |
 
@@ -60,14 +61,12 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 6. **Vóór je de app in de winkels zet:** vul na de eerste build `APPLE_TEAM_ID` en `ANDROID_CERT_SHA256` in (nu staan op vibin.be/.well-known nog voorbeeldwaarden, daardoor openen links niet in de app).
 7. **Foto's.** Nu komen **648 van de 669 foto's (97%) rechtstreeks van de sites van de zaken zelf**. In de oudere notitie stond "ongeveer 130", maar de lijst is sindsdien groter geworden. Ze worden niet gekopieerd en de bron staat erbij, wat Europese rechters meestal toelaten, maar het is een grijs gebied. Vraag toestemming (brief: `documents/letters/photo-permission-request.md`, bv. in de mail die je toch naar de zaken stuurt) en haal een foto meteen weg als iemand erom vraagt. De 21 foto's van Wikimedia hebben de vereiste bronvermelding al.
 8. **Laat een Franstalige de Franse teksten nalezen** (de schermen en de mails). Ik heb ze zorgvuldig vertaald, maar ik ben geen moedertaalspreker. Aanspreekvorm is "vous", zoals in de Franse juridische teksten. Schrijf fouten gewoon op; dan pas ik ze aan.
-9. **Drie foto's werken niet** in de echte lijst: Cinéma Vendôme en Verts de Terre (hun site heeft geen https) en Kajaks Korenlei (een tijdelijke Instagram-link, verloopt). Ik kan die in de database vervangen of verbergen, maar dat raakt de echte database; zeg maar of ik dat mag doen.
 
 ## Wat ik voorstel toe te voegen (alleen belangrijke dingen)
 
 1. **Toegankelijkheidsverklaring** (korte pagina, later). Voor een heel klein bedrijf niet verplicht, maar Eventbrite, Tinder, Hinge en Bumble hebben er een, en onze automatische controle geeft nu bijna nergens fouten.
-2. **Webadres om je account te laten verwijderen** (Google Play vraagt dat, ook voor wie niet is ingelogd): gebruik `https://vibin.be/privacy#rechten`. Dat bestaat al en legt uit hoe (in Instellingen of via mail). In het conceptformulier van de app staat nu `vibin.be/settings`, dat vraagt inloggen; pas dat aan.
-3. **Een gratis bewaking van de site** (bv. UptimeRobot op `/api/health`), zodat jij een bericht krijgt als de site omvalt.
-4. **Later:** de foto's zelf bewaren (nu ziet elke bezoeker een foto rechtstreeks van de site van de zaak; dat staat wel in de privacyverklaring, maar kan kapotgaan als een zaak zijn site verandert).
+2. **Een gratis bewaking van de site** (bv. UptimeRobot op `/api/health`), zodat jij een bericht krijgt als de site omvalt.
+3. **Later:** de foto's zelf bewaren (nu ziet elke bezoeker een foto rechtstreeks van de site van de zaak; dat staat wel in de privacyverklaring, maar kan kapotgaan als een zaak zijn site verandert).
 
 ## Wat kan wachten
 
@@ -79,11 +78,11 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 
 ## De telefoon-app
 
-- De **echte app** (toont vibin.be) staat in een **andere tak** van de app-repo (`claude/fervent-ramanujan-o32kh5`). De hoofdtak `master` bevat nog de oude, zelfgebouwde app. Gevolg: wie de repo opent ziet de verkeerde. Advies: de nieuwe tak in `master` zetten (ik mag in die repo niet schrijven; zeg maar of ik toegang moet vragen).
+- De **echte app** (toont vibin.be) stond in een andere tak van de app-repo, terwijl de hoofdtak (`master`) nog de oude, zelfgebouwde app had. Op jouw verzoek is de hoofdtak nu bijgewerkt naar de echte app (gewoon vooruitgezet: er is niets overschreven, de oude app blijft in de geschiedenis). De winkelteksten zijn meteen bijgewerkt (verwijder-adres en de uitleg over melden en blokkeren voor de keurders).
 - Goed: de app vraagt alleen toestemming voor meldingen, geen camera/locatie/advertentie-ID. Alleen `https://vibin.be` opent binnen de app; andere links gaan naar de browser. Berichten van de website worden alleen geaccepteerd van vibin.be. Verwijderen van je account kan in de app (het is de website).
 - **Risico Apple:** Apple wijst apps af die "maar een website in een kader" zijn (regel 4.2). Met meldingen, delen, bestanden bewaren en de terug-knop is de kans beter, maar niet zeker. Google Play is soepeler. Begin met Android. Voor de chat vraagt Apple (regel 1.2) melden, blokkeren, regels en contactgegevens: dat staat nu allemaal in de app (blokkeren is toegevoegd).
 - De app-link-bestanden (`assetlinks.json` en `apple-app-site-association`) bevatten nog voorbeeldwaarden; zie punt 6 hierboven.
-- Google Play wil bij het insturen: schermafbeeldingen, een testaccount en het webadres voor verwijderen (zie "toevoegen" punt 2).
+- Google Play wil bij het insturen: schermafbeeldingen en een testaccount (dat maak jij aan). Het webadres om je account te laten verwijderen is gedaan: `https://vibin.be/privacy#rechten` (een openbare pagina, ook zonder inloggen; in de winkelteksten stond eerst `vibin.be/settings`, dat vraagt inloggen).
 - De winkelteksten zeggen "Gratis, zonder reclame". Dat klopt nu. Zodra er betaalde of gesponsorde plekken zijn, moet je die zin aanpassen, anders is het misleidend.
 
 ## Wat al goed is

@@ -21,6 +21,10 @@ const ALLOWED: [string, RegExp][] = (
     ["POST", `/groups/${ID}/date-match/vote`],
     ["GET", `/groups/${ID}/(matches|plans|near)`],
     ["POST", `/groups/${ID}/leave`],
+    // their own wishes when everyone chooses (place lookup included) and how far things are
+    ["PUT", `/groups/${ID}/wishes`],
+    ["GET", `/groups/${ID}/distances/${ID}`],
+    ["GET", `/geo/resolve`],
     ["GET", `/plans/${ID}`],
     ["GET", `/plans/${ID}/calendar\\.ics`],
     // on the plan page: the group's deal and code, "we went", who books and drives, the weather and the rainy-day choice

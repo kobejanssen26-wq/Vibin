@@ -8,10 +8,15 @@
 import { Hono, type Context } from "hono";
 import type { Env, Vars } from "../env";
 import { AppError, badRequest, notFound } from "../lib/errors";
-import { countRows, GROUP_ORDER, readRows, readStructure } from "../lib/db-explore";
+import { countFiltered, countRows, exportRows, GROUP_ORDER, readRows, readStructure } from "../lib/db-explore";
+import { csvRow, excelValue, exportValue } from "../lib/db-export";
+import { buildXlsx } from "../lib/xlsx";
+import { CSV_BOM } from "../lib/csv";
+import { audit } from "../lib/audit";
+import { liveState } from "../lib/live-state";
 import { listRoutes } from "../lib/route-map";
 import { parsePages, type PageEntry } from "../lib/page-map";
-import { defaultBranchOf, listTree, readFile, repoConfig } from "../lib/repo-files";
+import { compareSince, defaultBranchOf, listCommits, listRuns, listTree, readFile, repoConfig, type RepoCommit, type RepoRun } from "../lib/repo-files";
 import { rateLimitLocal } from "../lib/ratelimit";
 import { offsetParam } from "../lib/query";
 import { TABLE_NOTES } from "./admin-sysinfo";
@@ -47,11 +52,17 @@ app.get("/database", async (c) => {
   });
 });
 
-app.get("/database/:table", async (c) => {
-  budget(c);
-  const name = c.req.param("table");
+/** The table named in the address; only names the database itself knows. */
+async function tableOf(c: Context<Ctx>) {
+  const name = c.req.param("table") ?? "";
   const table = /^[A-Za-z0-9_]+$/.test(name) ? (await readStructure(c.env, name))[0] : undefined;
   if (!table) throw notFound("Die tabel bestaat niet.");
+  return table;
+}
+
+app.get("/database/:table", async (c) => {
+  budget(c);
+  const table = await tableOf(c);
   const limit = Number(c.req.query("limit") ?? 25);
   try {
     const result = await readRows(c.env, table, {
@@ -64,6 +75,88 @@ app.get("/database/:table", async (c) => {
     return c.json({ table: table.name, ...result });
   } catch (e) {
     if (e instanceof RangeError) throw badRequest("Op die kolom kun je niet filteren.");
+    throw e;
+  }
+});
+
+/* ------------------------------ download ------------------------------ */
+
+/** Excel is built in memory: larger tables are for CSV, which is sent in portions. */
+const EXCEL_MAX_ROWS = 20_000;
+
+app.get("/database/:table/export", async (c) => {
+  rateLimitLocal("developer-export", c.get("adminUserId") ?? "anon", 30, 5 * 60, c.env);
+  const table = await tableOf(c);
+  const format = c.req.query("format") === "xlsx" ? "xlsx" : "csv";
+  const query = { q: c.req.query("q"), column: c.req.query("column"), value: c.req.query("value") };
+  let total: number;
+  try {
+    total = await countFiltered(c.env, table, query);
+  } catch (e) {
+    if (e instanceof RangeError) throw badRequest("Op die kolom kun je niet filteren.");
+    throw e;
+  }
+  if (format === "xlsx" && total > EXCEL_MAX_ROWS) throw badRequest("Deze tabel is te groot voor Excel. Kies CSV.");
+  await audit(c, { action: "developer.export", targetType: "table", targetId: table.name, meta: { format, rows: total, filtered: !!(query.q || query.column) } });
+
+  const names = table.columns.map((x) => x.name);
+  const headers = {
+    "Content-Disposition": `attachment; filename="vibin-${table.name}-${new Date().toISOString().slice(0, 10)}.${format}"`,
+    "Cache-Control": "no-store",
+  };
+
+  if (format === "xlsx") {
+    const rows: (string | number | null)[][] = [];
+    for await (const batch of exportRows(c.env, table, query)) {
+      for (const row of batch) rows.push(row.map((cell, i) => excelValue(exportValue(names[i]!, cell))));
+    }
+    const file = buildXlsx({ data: { name: table.name, columns: names.map((header) => ({ header, width: 20 })), rows } });
+    return new Response(file, { headers: { ...headers, "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" } });
+  }
+
+  const encoder = new TextEncoder();
+  const source = exportRows(c.env, table, query);
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode(`${CSV_BOM}${csvRow(names)}\r\n`));
+    },
+    async pull(controller) {
+      const next = await source.next();
+      if (next.done) return controller.close();
+      controller.enqueue(encoder.encode(next.value.map((row) => `${csvRow(row.map((cell, i) => exportValue(names[i]!, cell)))}\r\n`).join("")));
+    },
+  });
+  return new Response(body, { headers: { ...headers, "Content-Type": "text/csv; charset=utf-8" } });
+});
+
+/* ------------------------------ what is live ------------------------------ */
+
+app.get("/live", async (c) => {
+  budget(c);
+  const deployed = c.env.CF_VERSION_METADATA?.timestamp ? Date.parse(c.env.CF_VERSION_METADATA.timestamp) : NaN;
+  const live = { sha: c.env.DEPLOY_SHA?.trim() || null, since: Number.isFinite(deployed) ? Math.floor(deployed / 1000) : null };
+  const cfg = repoConfig(c.env);
+  const empty = { live, configured: false, problem: null as string | null, repoUrl: null as string | null, state: "unknown", head: null as RepoCommit | null, current: null as RepoCommit | null, waiting: null as RepoCommit[] | null, runs: null as RepoRun[] | null, recent: [] as RepoCommit[] };
+  if (!cfg) return c.json(empty);
+  try {
+    const branch = await defaultBranchOf(cfg);
+    const [recent, runs] = await Promise.all([listCommits(cfg, branch, 25), listRuns(cfg, branch, 8)]);
+    const head = recent[0] ?? null;
+    const waiting = live.sha && head && live.sha !== head.sha ? await compareSince(cfg, live.sha, branch) : live.sha && head ? [] : null;
+    return c.json({
+      ...empty,
+      configured: true,
+      repoUrl: cfg.base === "https://api.github.com" ? `https://github.com/${cfg.repo}` : null,
+      head,
+      current: live.sha ? (recent.find((x) => x.sha === live.sha) ?? null) : null,
+      waiting,
+      runs,
+      recent: recent.slice(0, 10),
+      state: liveState({ liveSha: live.sha, head, runs, now: Math.floor(Date.now() / 1000) }),
+    });
+  } catch (e) {
+    // GitHub trouble: what is live is still worth showing
+    if (e instanceof AppError) return c.json({ ...empty, configured: true, problem: e.message });
     throw e;
   }
 });

@@ -53,6 +53,7 @@ export const SERVER_EN: Record<string, string> = {
   "Dit bestand wijzigt {conflicts} rijen; per import mogen het er hoogstens {v} zijn. Splits het bestand.": "This file changes {conflicts} rows; at most {v} are allowed per import. Split the file.",
   "Die wijziging bestaat niet (meer).": "That change does not exist (any more).",
   "Die tabel bestaat niet.": "That table does not exist.",
+  "Deze tabel is te groot voor Excel. Kies CSV.": "This table is too large for Excel. Choose CSV.",
   "Deze controle kan niet (meer) worden toegepast.": "This check can no longer be applied.",
   "Deze controle is ouder dan een uur en vervallen. Upload het bestand opnieuw.": "This check is older than an hour and has expired. Upload the file again.",
   "Er is niets toe te passen: alle gevonden verschillen zijn conflicten of fouten.": "There is nothing to apply: all differences found are conflicts or errors.",

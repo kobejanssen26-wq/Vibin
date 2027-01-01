@@ -32,6 +32,7 @@ const DEFAULT_DRAFT: Draft = {
   timeBand: "unknown",
   timeSpecific: null,
   dateKnown: false,
+  ownWishes: false,
 };
 
 export function GroupConfig() {
@@ -84,6 +85,7 @@ export function GroupConfig() {
           dateSpecific: draft.dateSpecific,
           timeBand: draft.timeBand,
           timeSpecific: draft.timeSpecific,
+          ownWishes: draft.ownWishes,
         },
       });
       setGroup(group);
@@ -210,6 +212,28 @@ export function GroupConfig() {
             </button>
           ))}
         </div>
+      </section>
+
+      {/* who chooses distance and budget */}
+      <section data-who-chooses>
+        <h2 className="mb-2 font-bold">{t("config.whoChoosesTitle")}</h2>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {[false, true].map((own) => (
+            <button
+              key={String(own)}
+              type="button"
+              aria-pressed={draft.ownWishes === own}
+              onClick={() => setDraft((d) => ({ ...d, ownWishes: own }))}
+              className={`rounded-2xl border-2 p-3.5 text-left font-semibold transition ${
+                draft.ownWishes === own ? "border-brand-500 bg-brand-500/5" : "border-paper-line hover:border-brand-300"
+              }`}
+            >
+              {t(own ? "config.eachOwn" : "config.oneForAll")}
+              <span className="block text-sm font-normal text-navy-400">{t(own ? "config.eachOwnHint" : "config.oneForAllHint")}</span>
+            </button>
+          ))}
+        </div>
+        {draft.ownWishes && <p className="mt-2 text-sm text-navy-500">{t("config.yourDefaults")}</p>}
       </section>
 
       {/* location */}

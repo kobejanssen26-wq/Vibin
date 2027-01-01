@@ -26,6 +26,10 @@ export function createMockGitHub() {
   const calls = [];
   const commits = [];
   const refCreations = [];
+  // what the "What is live" page reads: changes (newest first) and roll-out runs, set by the test
+  const history = [];
+  const runs = [];
+  const asApi = (c) => ({ sha: c.sha, commit: { message: c.message, committer: { date: c.date } } });
 
   const fileOf = (content) => {
     const buf = Buffer.isBuffer(content) ? content : Buffer.from(content);
@@ -93,6 +97,17 @@ export function createMockGitHub() {
       if (!files) return send(404, { message: "Not Found" });
       return send(200, { sha: heads.get(t[1]), truncated: false, tree: [...files].map(([path, f]) => ({ path, type: "blob", size: f.content.length, sha: f.sha })) });
     }
+
+    // ---- history, comparisons and roll-out runs
+    if (req.method === "GET" && p === "/repos/acme/vibin/commits") {
+      return send(200, history.slice(0, Number(u.searchParams.get("per_page") ?? 30)).map(asApi));
+    }
+    const cmp = p.match(/^\/repos\/acme\/vibin\/compare\/([0-9a-f]+)\.\.\.(.+)$/);
+    if (cmp && req.method === "GET") {
+      const i = history.findIndex((c) => c.sha === cmp[1]);
+      return i < 0 ? send(404, { message: "Not Found" }) : send(200, { ahead_by: i, commits: history.slice(0, i).reverse().map(asApi) });
+    }
+    if (req.method === "GET" && p === "/repos/acme/vibin/actions/workflows/ci.yml/runs") return send(200, { total_count: runs.length, workflow_runs: runs });
 
     // ---- refs: read a branch head
     let m = p.match(/^\/repos\/acme\/vibin\/git\/ref\/heads\/(.+)$/);
@@ -196,6 +211,8 @@ export function createMockGitHub() {
     branches,
     calls,
     commits,
+    history,
+    runs,
     refCreations,
     setFile,
     setDefaultBranch: (name) => {

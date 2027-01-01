@@ -51,6 +51,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   "storage.denied": t("Access to a folder or file refused"),
   "database.edit": t("Value changed in Database management"),
   "database.export": t("Table exported to Excel"),
+  "developer.export": t("Database table downloaded (developer overview)"),
   "database.import_preview": t("Excel file read in (preview, nothing changed yet)"),
   "database.import_apply": t("Excel import applied"),
   "database.import_discard": t("Excel import discarded"),

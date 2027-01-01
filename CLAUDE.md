@@ -58,7 +58,7 @@ ordinary ship-it commits/pushes/deploys, not those.
 ## Verify before shipping
 
 "Deploy automatically" does not mean skip testing. Before the steps above: typecheck
-(`npx tsc --noEmit -p tsconfig.json`), run the integration suite
+(`npm run typecheck`), run the integration suite
 (`BASE=http://127.0.0.1:8787 node tests/integration.mjs` against a local `wrangler dev`)
 when the change touches backend behavior, and actually exercise UI changes in the browser.
 Ship what's verified working, not what merely compiles.

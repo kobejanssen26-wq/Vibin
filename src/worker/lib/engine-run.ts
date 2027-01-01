@@ -38,6 +38,7 @@ import { trackNow } from "./analytics";
 import { matchDTO } from "./match-view";
 import { activeMemberIds as activeIds } from "./access";
 import { userVisible } from "./visibility";
+import { fitPool } from "../engine/deck";
 import { enqueue } from "./outbox";
 import type { MatchDTO } from "@shared/types";
 
@@ -60,6 +61,11 @@ const RECOMPUTE_MAX = 10;
 export async function recomputeMatches(db: DB, env: Env, groupId: string, actingUserId: string): Promise<MatchDTO[]> {
   const group = await db.query.groups.findFirst({ where: eq(groups.id, groupId) });
   if (!group || !["swiping", "date_matching", "planned"].includes(group.status)) return [];
+  // who counts changed: with "everyone chooses their own" the cards have to fit the people who count now
+  if (group.status !== "planned") {
+    const settings = await db.query.groupSettings.findFirst({ where: eq(groupSettings.groupId, groupId) });
+    if (settings?.ownWishes) await fitPool(db, settings);
+  }
   const members = await activeIds(db, groupId);
   const made: MatchDTO[] = [];
   if (members.length > 0 && (await enoughPeople(db, groupId, members.length))) {

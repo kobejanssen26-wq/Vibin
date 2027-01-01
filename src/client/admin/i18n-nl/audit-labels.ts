@@ -50,6 +50,7 @@ export const nl: Record<string, string> = {
   "Access to a folder or file refused": "Toegang tot een map of bestand geweigerd",
   "Value changed in Database management": "Waarde in Databasebeheer aangepast",
   "Table exported to Excel": "Tabel naar Excel geëxporteerd",
+  "Database table downloaded (developer overview)": "Databasetabel gedownload (developer-overzicht)",
   "Excel file read in (preview, nothing changed yet)": "Excel-bestand ingelezen (voorbeeld, nog niets aangepast)",
   "Excel import applied": "Excel-import toegepast",
   "Excel import discarded": "Excel-import weggegooid",

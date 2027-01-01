@@ -37,6 +37,18 @@ export async function swipeCount(db: DB, groupId: string, userId: string): Promi
   return r[0]?.n ?? 0;
 }
 
+/** A vote on a card that is still in the group's stack: what "done" and the progress bars count (a card can leave the stack when somebody's wishes change). */
+const inStack = and(eq(groupActivityPool.groupId, activityVotes.groupId), eq(groupActivityPool.activityId, activityVotes.activityId));
+
+export async function stackSwipeCount(db: DB, groupId: string, userId: string): Promise<number> {
+  const r = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(activityVotes)
+    .innerJoin(groupActivityPool, inStack)
+    .where(and(eq(activityVotes.groupId, groupId), eq(activityVotes.userId, userId)));
+  return r[0]?.n ?? 0;
+}
+
 /**
  * After a stored swipe: remember the first one, mark a guest as counting once they have enough (then cards that now have
  * everybody's yes match at once), and mark the round as finished.
@@ -46,15 +58,16 @@ export async function afterSwipe(c: Ctx, db: DB, groupId: string, userId: string
   if (!row) return { newMatch: null, swiped: 0 };
   const settings = await db.query.groupSettings.findFirst({ where: eq(groupSettings.groupId, groupId) });
   const limit = settings ? roundLimit(settings) : null;
-  const [swiped, pool] = await Promise.all([
+  const [swiped, inPool, pool] = await Promise.all([
     swipeCount(db, groupId, userId),
+    stackSwipeCount(db, groupId, userId),
     db.select({ n: sql<number>`count(*)` }).from(groupActivityPool).where(eq(groupActivityPool.groupId, groupId)),
   ]);
   const poolSize = pool[0]?.n ?? 0;
   const now = nowS();
   const via = channelOf(c);
   const startsCounting = c.get("isGuest") && row.countedAt == null && swiped >= Math.min(GUEST_MIN_SWIPES, Math.max(1, poolSize));
-  const finished = row.doneAt == null && poolSize > 0 && swiped >= Math.min(limit ?? LIMITS.deckSize, poolSize);
+  const finished = row.doneAt == null && poolSize > 0 && inPool >= Math.min(limit ?? LIMITS.deckSize, poolSize);
   await db
     .update(groupMembers)
     .set({
@@ -78,12 +91,13 @@ export async function afterSwipe(c: Ctx, db: DB, groupId: string, userId: string
   return { newMatch, swiped };
 }
 
-/** The swipe count per member of a group. */
+/** The swipe count per member of a group (cards still in the stack). */
 export async function swipeCounts(db: DB, groupId: string, userIds: string[]): Promise<Map<string, number>> {
   if (userIds.length === 0) return new Map();
   const rows = await db
     .select({ userId: activityVotes.userId, n: sql<number>`count(*)` })
     .from(activityVotes)
+    .innerJoin(groupActivityPool, inStack)
     .where(and(eq(activityVotes.groupId, groupId), inArray(activityVotes.userId, userIds)))
     .groupBy(activityVotes.userId);
   return new Map(rows.map((r) => [r.userId, r.n]));

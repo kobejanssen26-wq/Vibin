@@ -4,7 +4,8 @@ import { EventDates } from "./EventWhen";
 import { ActivityRating } from "./ActivityRating";
 import { useEffect, useState } from "react";
 import { Overlay } from "./Overlay";
-import type { ActivityDTO } from "@shared/types";
+import type { ActivityDTO, DistanceDTO } from "@shared/types";
+import { FairDistance } from "./FairDistance";
 import type { DealDTO } from "@shared/rewards";
 import { CategoryIcon, categoryBg } from "./CategoryIcon";
 import { track } from "../lib/track";
@@ -25,8 +26,11 @@ export function ActivityExpanded({
   groupId,
   onClose,
   deal,
+  distances,
 }: {
   activity: ActivityDTO;
+  /** how far it is for each member, if the caller already has it */
+  distances?: DistanceDTO[];
   /** The place has a group deal right now. */
   deal?: DealDTO | null;
   /** for click/share attribution — omit outside a group context */
@@ -180,6 +184,7 @@ export function ActivityExpanded({
               {a.locationLabel}
               {a.distanceKm != null ? ` · ${a.distanceKm} km` : ""}
             </Row>
+            <FairDistance groupId={groupId} activityId={a.id} distances={distances} className="pl-6" />
             {(a.minParticipants || a.maxParticipants) && (
               <Row icon={<IconUsers size={16} />}>
                 {a.minParticipants && a.maxParticipants

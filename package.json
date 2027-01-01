@@ -28,7 +28,7 @@
     "db:seed:remote": "npm run db:seed:build && node seed/apply-seed.mjs --remote",
     "osm:fetch": "node seed/osm/fetch-osm.mjs",
     "osm:build": "tsx seed/osm/build-osm-json.mjs",
-    "deploy": "npm run build && wrangler deploy",
+    "deploy": "npm run build && node scripts/deploy.mjs",
     "cf-typegen": "wrangler types"
   },
   "dependencies": {
