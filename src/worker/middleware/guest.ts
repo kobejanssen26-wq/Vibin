@@ -24,6 +24,14 @@ const ALLOWED: [string, RegExp][] = (
     // their own wishes when everyone chooses (place lookup included) and how far things are
     ["PUT", `/groups/${ID}/wishes`],
     ["GET", `/groups/${ID}/distances/${ID}`],
+    // the profiles of the group's members
+    ["GET", `/groups/${ID}/members/${ID}`],
+    // splitting costs: add what they paid, note what was paid back, and say where they want to be paid
+    ["(GET|POST)", `/groups/${ID}/expenses`],
+    ["DELETE", `/groups/${ID}/expenses/${ID}`],
+    ["POST", `/groups/${ID}/payments`],
+    ["DELETE", `/groups/${ID}/payments/${ID}`],
+    ["(GET|PUT|DELETE)", `/me/payout`],
     ["GET", `/geo/resolve`],
     ["GET", `/plans/${ID}`],
     ["GET", `/plans/${ID}/calendar\\.ics`],
@@ -31,6 +39,8 @@ const ALLOWED: [string, RegExp][] = (
     ["GET", `/plans/${ID}/(extras|weather)`],
     ["POST", `/plans/${ID}/deals/${ID}/code`],
     ["(PUT|DELETE)", `/plans/${ID}/roles/(book|drive|ride)`],
+    ["GET", `/plans/${ID}/dayout`],
+    ["(PUT|DELETE)", `/plans/${ID}/dayout/${ID}`],
     ["PUT", `/plans/${ID}/(booked|swap-choice)`],
     ["GET", `/groups/${ID}/date-weather`],
     ["GET", `/deals/active`],

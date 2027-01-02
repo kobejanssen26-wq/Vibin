@@ -8,7 +8,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
-import { groupInvites, groupMembers, groups, profiles, users } from "../db/schema";
+import { groupInvites, groupMembers, groupSettings, groups, profiles, users } from "../db/schema";
 import { parseBody, displayNameSchema, emailSchema } from "../lib/validate";
 import { AppError, badRequest, forbidden, notFound } from "../lib/errors";
 import { clientIp, rateLimit } from "../lib/ratelimit";
@@ -49,9 +49,10 @@ publicGuestRoutes.get("/invites/:code", async (c) => {
   await throttleLookups(c);
   const db = createDb(c.env);
   const { group } = await loadInvite(db, code(c));
-  const [inviter, members] = await Promise.all([
+  const [inviter, members, settings] = await Promise.all([
     db.query.profiles.findFirst({ where: eq(profiles.userId, group.creatorId), columns: { displayName: true } }),
     db.select({ userId: groupMembers.userId, status: groupMembers.status }).from(groupMembers).where(eq(groupMembers.groupId, group.id)),
+    db.query.groupSettings.findFirst({ where: eq(groupSettings.groupId, group.id), columns: { openChoicesSince: true } }),
   ]);
   const userId = c.get("userId");
   const mine = userId ? members.find((m) => m.userId === userId) : undefined;
@@ -63,6 +64,7 @@ publicGuestRoutes.get("/invites/:code", async (c) => {
       memberCount: members.filter((m) => m.status === "active" || m.status === "inactive").length,
       alreadyMember: mine?.status === "active" || mine?.status === "inactive",
       removed: mine?.status === "removed",
+      openChoices: settings?.openChoicesSince != null,
     },
   });
 });

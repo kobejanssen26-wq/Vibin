@@ -19,6 +19,7 @@ interface Invite {
   memberCount: number;
   alreadyMember: boolean;
   removed: boolean;
+  openChoices?: boolean;
 }
 
 export function GuestShell({ children }: { children: React.ReactNode }) {
@@ -165,6 +166,7 @@ export function GuestJoin() {
           )}
           {!user && captcha.box}
           {err && <p className="text-sm font-medium text-danger-600" role="alert">{err}</p>}
+          {invite.openChoices && <p className="text-center text-xs text-navy-500" data-open-choices>{t("choices.joinNote")}</p>}
           <Button type="submit" className="w-full" loading={busy}>{t("guest.start")}</Button>
           <p className="text-center text-xs text-navy-400">
             {t("guest.noAccountNeeded")}{" "}

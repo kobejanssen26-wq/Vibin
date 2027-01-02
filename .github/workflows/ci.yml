@@ -80,14 +80,18 @@ jobs:
           rm -f .dev.vars
           node tests/developer-access.mjs
 
-      # Group deals and their codes, the company page, points and rewards, who-does-what, the rainy-day choice. Boots its
-      # own `wrangler dev` on :8931 against a throw-away D1, with a local stand-in for the weather service.
+      # Group deals and their codes, the company page, points and rewards, who-does-what, the rainy-day choice, extras for
+      # a day out. Boots its own `wrangler dev` on :8931 against a throw-away D1, with a local stand-in for the weather service.
       - name: Deals, points and weather suite
         run: node tests/rewards.mjs
 
-      # "Everyone chooses their own": only cards that fit everybody, per-person distances, who may change what. Boots its own `wrangler dev` on :8971.
-      - name: Own wishes suite
+      # "Everyone chooses their own" and profiles: only cards that fit everybody, distances and choices per person, who may see and change what. Boots its own `wrangler dev` on :8971.
+      - name: Own wishes and profiles suite
         run: node tests/wishes.mjs
+
+      # Splitting costs: balances to the cent, who may see a bank account or remove something, guests, accounts that go away. Boots its own `wrangler dev` on :8981.
+      - name: Cost splitting suite
+        run: node tests/costs.mjs
 
       # Whole-site security: headers on every kind of response, JSON-only / size-capped requests, throttled sign-in
       # that can't lock the owner out, suspended accounts, one-time authenticator codes, audit of refused requests.

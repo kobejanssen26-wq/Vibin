@@ -8,7 +8,11 @@ import type { Env } from "../env";
 import {
   activityVotes,
   dateVotes,
+  groupExpenses,
+  groupExpenseShares,
   groupMembers,
+  groupPayments,
+  payoutAccounts,
   groups,
   guestTokens,
   messages,
@@ -20,7 +24,7 @@ import {
   users,
   webPushSubs,
 } from "../db/schema";
-import { planRoles, planSwapVotes, planVisits, pointsLedger, redemptions } from "../db/schema-rewards";
+import { planAddons, planRoles, planSwapVotes, planVisits, pointsLedger, redemptions } from "../db/schema-rewards";
 import { GUEST_EMAIL_DOMAIN, GUEST_KEEP_DAYS, TERMS_VERSION } from "@shared/constants";
 import { newId, newSessionId } from "./id";
 import { sha256Hex } from "./password";
@@ -119,9 +123,30 @@ export async function anonymizeGuest(db: DB, env: Env, userId: string): Promise<
     db.update(groupMembers).set({ status: "left" }).where(and(eq(groupMembers.userId, userId), inArray(groupMembers.status, ["active", "inactive"]))),
     // where they started from is theirs: gone, also from groups they had already left
     db.update(groupMembers).set(NO_WISHES).where(eq(groupMembers.userId, userId)),
+    // their bank account goes; the ledger of their groups stays, under "Gast"
+    db.delete(payoutAccounts).where(eq(payoutAccounts.userId, userId)),
   ]);
   await destroyAllSessions(env, userId);
   for (const m of mine) await recomputeMatches(db, env, m.groupId, userId);
+}
+
+/** A guest's costs and payments become the account's (in the groups the account is now in). */
+async function moveLedger(db: DB, guestId: string, userId: string): Promise<void> {
+  const mine = sql`select group_id from ${groupMembers} where user_id = ${userId} and status in ('active', 'inactive')`;
+  const theirExpenses = sql`select id from ${groupExpenses} where group_id in (${mine})`;
+  // both had a part in one cost: the parts are added up
+  await db.run(sql`update ${groupExpenseShares} set share_cents = share_cents + (select g.share_cents from ${groupExpenseShares} g where g.expense_id = ${groupExpenseShares}.expense_id and g.user_id = ${guestId})
+    where user_id = ${userId} and expense_id in (${theirExpenses}) and expense_id in (select expense_id from ${groupExpenseShares} where user_id = ${guestId})`);
+  await db.run(sql`delete from ${groupExpenseShares} where user_id = ${guestId} and expense_id in (${theirExpenses}) and expense_id in (select expense_id from ${groupExpenseShares} where user_id = ${userId})`);
+  await db.run(sql`update ${groupExpenseShares} set user_id = ${userId} where user_id = ${guestId} and expense_id in (${theirExpenses})`);
+  await db.run(sql`update ${groupExpenses} set paid_by = ${userId} where paid_by = ${guestId} and group_id in (${mine})`);
+  await db.run(sql`update ${groupExpenses} set created_by = ${userId} where created_by = ${guestId} and group_id in (${mine})`);
+  await db.run(sql`update ${groupPayments} set from_user = ${userId} where from_user = ${guestId} and group_id in (${mine})`);
+  await db.run(sql`update ${groupPayments} set to_user = ${userId} where to_user = ${guestId} and group_id in (${mine})`);
+  await db.run(sql`update ${groupPayments} set created_by = ${userId} where created_by = ${guestId} and group_id in (${mine})`);
+  await db.run(sql`delete from ${groupPayments} where from_user = to_user and group_id in (${mine})`);
+  // their bank account too, unless the account already has one
+  await db.run(sql`update or ignore ${payoutAccounts} set user_id = ${userId} where user_id = ${guestId}`);
 }
 
 /** Cron: anonymise guests who have not been seen for GUEST_KEEP_DAYS. */
@@ -159,6 +184,7 @@ export async function mergeGuest(db: DB, env: Env, guestId: string, userId: stri
       await db.run(sql`update or ignore ${t} set user_id = ${userId} where user_id = ${guestId} and plan_id in (select id from plans where group_id = ${m.groupId})`);
     }
     await db.run(sql`update ${planRoles} set driver_id = ${userId} where driver_id = ${guestId} and plan_id in (select id from plans where group_id = ${m.groupId})`);
+    await db.run(sql`update ${planAddons} set added_by = ${userId} where added_by = ${guestId} and plan_id in (select id from plans where group_id = ${m.groupId})`);
     if (existing) {
       await db.delete(groupMembers).where(eq(groupMembers.id, m.id));
     } else {
@@ -166,6 +192,8 @@ export async function mergeGuest(db: DB, env: Env, guestId: string, userId: stri
     }
     await recomputeMatches(db, env, m.groupId, userId);
   }
+  // what they paid and still owe moves with them
+  await moveLedger(db, guestId, userId);
   // points and codes are the person's own, not the group's
   await db.run(sql`update or ignore ${pointsLedger} set user_id = ${userId} where user_id = ${guestId}`);
   await db.run(sql`update ${redemptions} set user_id = ${userId} where user_id = ${guestId}`);

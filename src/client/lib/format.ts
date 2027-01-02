@@ -18,6 +18,15 @@ export function formatWhen(epochSec: number | null): string {
   }).format(new Date(epochSec * 1000));
 }
 
+/** "€ 12,50" in the visitor's language, from whole cents. */
+export function formatMoney(cents: number): string {
+  return new Intl.NumberFormat(intlLocale(), { style: "currency", currency: "EUR" }).format(cents / 100);
+}
+
+export function formatDate(epochSec: number): string {
+  return new Intl.DateTimeFormat(intlLocale(), { timeZone: TZ, day: "numeric", month: "long", year: "numeric" }).format(new Date(epochSec * 1000));
+}
+
 export function formatDay(epochSec: number): string {
   return new Intl.DateTimeFormat(intlLocale(), {
     timeZone: TZ,

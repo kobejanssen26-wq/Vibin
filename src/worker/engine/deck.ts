@@ -36,7 +36,7 @@ const EVENT_EVERY = 5;
  * `radiusKm` circle around `latE6`. Cheap SQL pre-filter before exact haversine;
  * a 2 km margin covers rounding at the edge.
  */
-function boundingBoxE6(latE6: number, radiusKm: number) {
+export function boundingBoxE6(latE6: number, radiusKm: number) {
   const lat = latE6 / 1e6;
   const km = radiusKm + 2;
   const dLat = km / 111.32;
@@ -97,7 +97,7 @@ export function limitsOf(settings: Pick<GroupSettings, "lat" | "lng" | "radiusKm
   return { circles, bands: ALL_BANDS.filter((b) => people.every((p) => bandsOf(p.budgetBand).includes(b))) };
 }
 
-async function limitsFor(db: DB, settings: GroupSettings): Promise<Limits> {
+export async function limitsFor(db: DB, settings: GroupSettings): Promise<Limits> {
   return limitsOf(settings, settings.ownWishes ? await loadWishes(db, settings) : []);
 }
 
@@ -107,11 +107,8 @@ export function insideAll(circles: Circle[], lat: number | null, lng: number | n
   return circles.every((c) => haversineKm(c.lat / 1e6, c.lng / 1e6, lat / 1e6, lng / 1e6) <= c.radiusKm);
 }
 
-/** The shared WHERE for "an activity this group could be shown", minus geo. */
-function baseWhere(settings: GroupSettings, bands: string[] = bandsOf(settings.budgetBand)) {
-  const cats: string[] = settings.allActivities
-    ? []
-    : (JSON.parse(settings.categories) as string[]);
+/** What this group may be offered at all: visible, right for its youngest person, still existing and within the budget. */
+export function safetyWhere(settings: GroupSettings, bands: string[] = bandsOf(settings.budgetBand)): SQL[] {
   return [
     // active, and with a photo of the venue itself (lib/visibility.ts)
     userVisible()!,
@@ -121,8 +118,15 @@ function baseWhere(settings: GroupSettings, bands: string[] = bandsOf(settings.b
     ne(activities.status, "outdated"),
     ne(activities.status, "inactive"),
     inArray(activities.priceBand, bands as Activity["priceBand"][]),
-    ...(cats.length ? [inArray(activities.categoryId, cats)] : []),
   ];
+}
+
+/** The shared WHERE for "an activity this group could be shown", minus geo. */
+function baseWhere(settings: GroupSettings, bands: string[] = bandsOf(settings.budgetBand)) {
+  const cats: string[] = settings.allActivities
+    ? []
+    : (JSON.parse(settings.categories) as string[]);
+  return [...safetyWhere(settings, bands), ...(cats.length ? [inArray(activities.categoryId, cats)] : [])];
 }
 
 /**

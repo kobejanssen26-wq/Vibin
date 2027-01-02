@@ -72,6 +72,35 @@ export interface GroupSettingsDTO {
   dateKnown: boolean;
   /** everyone chooses their own distance, start place and budget (the organiser's values are the default) */
   ownWishes: boolean;
+  /** members see each other's yes and no on their profile */
+  openChoices: boolean;
+}
+
+/** One member, as the others in the group see them. */
+export interface MemberProfileDTO {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+  role: "creator" | "member";
+  isGuest: boolean;
+  isYou: boolean;
+  joinedAt: number;
+  /** cards judged in this group */
+  swiped: number;
+  /** what counts for them, when everyone chooses their own; else null */
+  wishes: WishDTO | null;
+  /** the organiser's choice (what counts for everyone when wishes are shared) */
+  groupWishes: { locationLabel: string | null; radiusKm: number; budgetBand: BudgetBand };
+  /** their yes and no can be seen (your own profile always) */
+  open: boolean;
+  liked: number;
+  passed: number;
+  /** only cards you judged yourself */
+  choices: { activityId: string; title: string; category: CategoryId; value: ActivityVoteValue; matched: boolean }[];
+  /** cards they judged that you haven't yet */
+  hidden: number;
+  /** they also chose before choices were visible; those stay private */
+  olderPrivate: boolean;
 }
 
 /** What one member wants, when everyone chooses for themselves. */
@@ -84,6 +113,75 @@ export interface WishDTO {
   own: boolean;
   /** only what they chose themselves; null = like the organiser */
   chosen: { locationLabel: string | null; radiusKm: number | null; budgetBand: BudgetBand | null };
+}
+
+/* -------------------------------- costs -------------------------------- */
+/** Somebody in the group's ledger. `name` is null when their account is gone. */
+export interface CostPersonDTO {
+  id: string;
+  name: string | null;
+  avatarUrl: string | null;
+  /** still gets back (+) or still owes (−), in cents */
+  netCents: number;
+  /** they filled in a bank account, so a payment QR can be made */
+  hasPayout: boolean;
+  isYou: boolean;
+  /** in the group now (can be chosen for a new expense) */
+  current: boolean;
+}
+
+export interface ExpenseDTO {
+  id: string;
+  title: string;
+  amountCents: number;
+  paidBy: string;
+  sharedWith: string[];
+  yourShareCents: number;
+  createdAt: number;
+  canDelete: boolean;
+}
+
+export interface PaymentDTO {
+  id: string;
+  from: string;
+  to: string;
+  amountCents: number;
+  createdAt: number;
+  canDelete: boolean;
+}
+
+/** Where to send money: only for people you owe, and your own. */
+export interface PayoutDTO {
+  holderName: string;
+  iban: string;
+}
+
+export interface CostsDTO {
+  groupName: string;
+  totalCents: number;
+  expenses: ExpenseDTO[];
+  payments: PaymentDTO[];
+  people: CostPersonDTO[];
+  /** what settles everything, fewest-looking payments */
+  transfers: { from: string; to: string; amountCents: number }[];
+  payees: Record<string, PayoutDTO>;
+  isCreator: boolean;
+}
+
+/* -------------------------------- a day out -------------------------------- */
+/** A place near the plan: suggested, or added by a member. */
+export interface DayOutItemDTO {
+  activity: ActivityDTO;
+  /** from the matched activity, not from anybody's home */
+  km: number;
+  /** who added it (only for added ones; null when that account is gone) */
+  addedBy: string | null;
+  canRemove: boolean;
+}
+
+export interface DayOutDTO {
+  added: DayOutItemDTO[];
+  suggestions: DayOutItemDTO[];
 }
 
 /** How far a place is for one member. */

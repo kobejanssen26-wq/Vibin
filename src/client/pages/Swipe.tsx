@@ -529,6 +529,7 @@ export function Swipe() {
             {meta.roundSize
               ? t("round.progress", { done: Math.min(meta.swipedByYou + 1, meta.deckSize), total: meta.deckSize })
               : t("swipe.toGo", { n: `${queue.length}${meta.hasMore ? "+" : ""}` })}
+            {meta.filters?.openChoices && <span className="block" data-open-note>{t("choices.swipeNote")}</span>}
           </p>
         </>
       )}

@@ -1,0 +1,1 @@
+ALTER TABLE `group_settings` ADD `open_choices_since` integer;

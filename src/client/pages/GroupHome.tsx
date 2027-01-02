@@ -21,6 +21,7 @@ import { formatWhen } from "../lib/format";
 import { useLang } from "../lib/i18n";
 import { useAuth } from "../lib/auth";
 import { Crew, ExpectedStepper } from "../components/Crew";
+import { CostsCard } from "../components/costs/CostsCard";
 import { RoundCard } from "../components/RoundCard";
 import { NearBlock } from "../components/NearBlock";
 import { HowWasIt } from "../components/HowWasIt";
@@ -132,6 +133,8 @@ export function GroupHome() {
           />
 
           <HowWasIt groupId={id} />
+
+          {group.status !== "configuring" && <CostsCard groupId={id} />}
 
           <MyWishesCard group={group} onDone={refetch} />
 

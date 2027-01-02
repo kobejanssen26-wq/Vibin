@@ -37,6 +37,7 @@ export function PrivacyEn() {
           ["Guest (invite link without account): first name, swipes, date votes and, if you leave one, your e-mail address (only to send you your link)", "Taking part in a group without an account and getting back in", "Contract"],
           ["Groups, settings, swipes, votes, dates, plans, chat messages", "Providing the service", "Contract"],
           ["In a group where everyone chooses for themselves: your start place (town or postcode), your distance and budget. The other members see them, and how far each activity is for you", "Showing only what works for everyone", "Contract"],
+          ["Cost sharing in a group: what was paid, by whom and for whom, and what was noted as paid back; if you add one, your IBAN and the name on your account (stored encrypted), shown only to members who owe you money", "Splitting costs. VIBIN moves no money: payments go from bank to bank", "Contract"],
           ["Notifications, e-mails about your groups (and which were sent when) and the push address of your browser or mobile device", "Keeping you informed: a match, almost a match, a deadline, a plan, “How was it?”", "Contract; consent for push"],
           ["“How was it?” after a plan: whether you went, a thumb, a few labels and, if you like, one sentence", "Showing your group, and others as counts only, how an activity was", "Contract and legitimate interest (6.1.b/f)"],
           ["Deals, points and plans: points, codes you took, “we went”, who books, drives and rides along", "Rewards, deals and arranging the outing", "Contract (6.1.b)"],
@@ -53,7 +54,7 @@ export function PrivacyEn() {
         You only have to give what is needed; without an e-mail address we cannot create an account. Which cards you see first depends
         partly on earlier choices. We make no automated decisions with legal effects. We do not sell personal data and use no advertising trackers.
       </P>
-      <P>VIBIN never shows who voted “no”. When most of a group of three or more want an activity, the group sees how many and, once you have voted on it yourself, who said yes: friends can then work out your vote.</P>
+      <P>In a group where members can see each other’s choices (the organiser decides; new groups have it on), other members can see on your profile whether you said yes or no, only for cards they have swiped themselves and only for choices made from the moment it was on. In other groups VIBIN never shows who voted “no”. When most of a group of three or more want an activity, the group sees how many and, once you have voted on it yourself, who said yes: friends can then work out your vote. The other members also see since when you are in the group, how many cards you swiped and, if everyone chooses for themselves, your wishes.</P>
       <P>
         E-mails about your groups go only to an address you confirmed, at most twice a day, not at night and never with advertising. Every mail has a link
         to stop them, and you can switch each kind off. Browser notifications only come when you turn them on.
@@ -76,7 +77,7 @@ export function PrivacyEn() {
 
       <H>6. How long we keep data</H>
       <UL>
-        <li>Account and profile: until you delete your account, then removed at once. Your chat messages remain anonymously so the group stays readable.</li>
+        <li>Account and profile: until you delete your account, then removed at once. Your chat messages and shared costs remain anonymously so the group stays readable.</li>
         <li>Guests: your name, e-mail address and the sentence you wrote after an activity are removed 30 days after your last visit, or at once when you choose “Delete my data” in the menu. Your votes and thumbs stay without them, so the group's result stays right.</li>
         <li>Waiting list: until VIBIN is open and we have told you, or until you ask to be deleted. After unsubscribing we keep only your address marked “do not mail”.</li>
         <li>Usage statistics: at most 25 months. Error reports and the log of e-mails and notifications sent: at most 12 months.</li>
@@ -162,6 +163,11 @@ export function TermsEn() {
         pay VIBIN when its deal is used; that never changes which activities you see or their order. A code works once, for the group or person it was
         made for. Points have no money value, cannot be paid out or passed on, and can be removed when they were obtained by abuse. Rewards are
         available while they last. Deals and rewards never involve alcohol, tobacco or gambling.
+      </P>
+
+      <P>
+        <strong>Splitting costs.</strong> VIBIN only keeps the list of who paid what. Money goes directly from one member’s bank to another’s: VIBIN is not a
+        payment service, holds no money and is not a party to those payments. Check the name, IBAN and amount in your banking app before you confirm.
       </P>
 
       <H>3. Your account</H>

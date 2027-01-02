@@ -151,7 +151,9 @@ async function run() {
   await vote(sam, g4.id, d4[1]);
   await vote(sara, g4.id, d4[0], "nope");
   await vote(sara, g4.id, d4[1]);
-  await sam("PUT", `/groups/${g4.id}/round`, { majorityWins: true, deadline: { choice: "custom", at: "2027-01-15T20:00" } });
+  // a chosen deadline has to be still to come and at most two months ahead, so it counts from today
+  const inTwoWeeks = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+  await sam("PUT", `/groups/${g4.id}/round`, { majorityWins: true, deadline: { choice: "custom", at: `${inTwoWeeks}T20:00` } });
   sql(`UPDATE group_settings SET deadline_at = unixepoch() - 60 WHERE group_id='${g4.id}'`);
   await sam("GET", `/groups/${g4.id}`);
   const won = (await sam("GET", `/groups/${g4.id}/matches`)).json.matches;

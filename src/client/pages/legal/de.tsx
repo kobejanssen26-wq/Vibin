@@ -37,6 +37,7 @@ export function PrivacyDe() {
           ["Gast (Einladungslink ohne Konto): Vorname, Swipes, Terminabstimmungen und, falls du sie angibst, deine E-Mail-Adresse (nur, um dir deinen Link zu senden)", "Ohne Konto in einer Gruppe mitmachen und später zurückkommen", "Vertrag"],
           ["Gruppen, Einstellungen, Swipes, Abstimmungen, Termine, Pläne, Chatnachrichten", "Den Dienst erbringen", "Vertrag"],
           ["In einer Gruppe, in der jede Person selbst wählt: dein Startort (Gemeinde oder Postleitzahl), deine Entfernung und dein Budget. Die anderen Mitglieder sehen sie und wie weit jede Aktivität für dich ist", "Nur zeigen, was für alle passt", "Vertrag"],
+          ["Kostenteilung in einer Gruppe: was bezahlt wurde, von wem und für wen, und was als zurückgezahlt vermerkt wurde; wenn du eine hinzufügst, deine IBAN und den Namen auf deinem Konto (verschlüsselt gespeichert), nur sichtbar für Mitglieder, die dir Geld schulden", "Kosten teilen. VIBIN bewegt kein Geld: Zahlungen gehen von Bank zu Bank", "Vertrag"],
           ["Benachrichtigungen, E-Mails zu deinen Gruppen (und welche wann verschickt wurden) und die Push-Adresse deines Browsers oder Geräts", "Dich auf dem Laufenden halten: ein Match, fast ein Match, eine Frist, ein Plan, „Wie war es?“", "Vertrag; Einwilligung für Push"],
           ["„Wie war es?“ nach einem Plan: ob du dort warst, ein Daumen, einige Stichworte und, wenn du möchtest, ein Satz", "Deiner Gruppe, anderen nur als Zahl, zeigen, wie eine Aktivität war", "Vertrag und berechtigtes Interesse (6.1.b/f)"],
           ["Deals, Punkte und Pläne: Punkte, genutzte Codes, „wir waren dort“, wer bucht, fährt und mitfährt", "Prämien, Angebote und die Organisation des Ausflugs", "Vertrag (6.1.b)"],
@@ -54,7 +55,7 @@ export function PrivacyDe() {
         zum Teil von früheren Entscheidungen ab. Wir treffen keine automatisierten Entscheidungen mit Folgen für dich. Wir verkaufen keine
         personenbezogenen Daten und verwenden keine Werbe-Tracker.
       </P>
-      <P>VIBIN zeigt nie, wer mit „Nein“ gestimmt hat. Wollen die meisten einer Gruppe ab drei Personen etwas unternehmen, sieht die Gruppe, wie viele das sind, und, wenn du selbst schon abgestimmt hast, wer Ja gesagt hat: Deine Freunde können dann ableiten, wie du gestimmt hast.</P>
+      <P>In einer Gruppe, in der die Mitglieder die Wahl der anderen sehen können (die Organisatorin oder der Organisator entscheidet; bei neuen Gruppen ist es an), sehen die anderen in deinem Profil, ob du Ja oder Nein gesagt hast, nur bei Karten, die sie selbst geswipt haben, und nur für Entscheidungen ab dem Zeitpunkt, an dem es an war. In anderen Gruppen zeigt VIBIN nie, wer mit „Nein“ gestimmt hat. Wollen die meisten einer Gruppe ab drei Personen etwas unternehmen, sieht die Gruppe, wie viele das sind, und, wenn du selbst schon abgestimmt hast, wer Ja gesagt hat: Deine Freunde können dann ableiten, wie du gestimmt hast. Die anderen Mitglieder sehen auch, seit wann du in der Gruppe bist, wie viele Karten du geswipt hast und, wenn jede Person selbst wählt, deine Wünsche.</P>
       <P>
         E-Mails zu deinen Gruppen gehen nur an eine Adresse, die du bestätigt hast, höchstens zwei pro Tag, nicht nachts und nie mit Werbung. Jede E-Mail
         enthält einen Link zum Abbestellen, und du kannst jede Art einzeln ausschalten. Browser-Benachrichtigungen kommen nur, wenn du sie einschaltest.
@@ -77,7 +78,7 @@ export function PrivacyDe() {
 
       <H>6. Wie lange speichern wir Daten?</H>
       <UL>
-        <li>Konto und Profil: bis du dein Konto löschst, dann sofort entfernt. Deine Chatnachrichten bleiben anonym stehen, damit die Gruppe lesbar bleibt.</li>
+        <li>Konto und Profil: bis du dein Konto löschst, dann sofort entfernt. Deine Chatnachrichten und geteilten Kosten bleiben anonym stehen, damit die Gruppe lesbar bleibt.</li>
         <li>Gäste: Name, E-Mail-Adresse und der Satz, den du nach einer Aktivität geschrieben hast, werden 30 Tage nach deinem letzten Besuch gelöscht, oder sofort, wenn du im Menü „Delete my data“ wählst. Deine Stimmen und Daumen bleiben ohne diese Angaben erhalten, damit das Gruppenergebnis stimmt.</li>
         <li>Warteliste: bis VIBIN geöffnet ist und wir dir Bescheid gegeben haben, oder bis du die Löschung verlangst. Nach dem Abmelden behalten wir nur deine Adresse mit dem Vermerk „nicht mailen“.</li>
         <li>Nutzungsstatistiken: höchstens 25 Monate. Fehlerberichte und das Protokoll verschickter E-Mails und Benachrichtigungen: höchstens 12 Monate.</li>
@@ -167,6 +168,11 @@ export function TermsDe() {
         Reihenfolge. Ein Code funktioniert einmal, für die Gruppe oder Person, für die er erstellt wurde. Punkte haben keinen Geldwert, können nicht
         ausgezahlt oder weitergegeben werden und können entfernt werden, wenn sie durch Missbrauch erlangt wurden. Prämien gibt es, solange der Vorrat
         reicht. Angebote und Prämien betreffen nie Alkohol, Tabak oder Glücksspiel.
+      </P>
+
+      <P>
+        <strong>Kosten teilen.</strong> VIBIN führt nur die Liste, wer was bezahlt hat. Das Geld geht direkt von der Bank eines Mitglieds zur Bank eines anderen:
+        VIBIN ist kein Zahlungsdienst, verwahrt kein Geld und ist an diesen Zahlungen nicht beteiligt. Prüfe Name, IBAN und Betrag in deiner Banking-App, bevor du bestätigst.
       </P>
 
       <H>3. Dein Konto</H>

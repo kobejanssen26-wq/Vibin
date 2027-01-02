@@ -85,9 +85,9 @@ export type GroupName = (typeof GROUP_ORDER)[number];
 
 const GROUP_OF: Record<string, GroupName> = {};
 const inGroup = (g: GroupName, names: string) => names.split(" ").forEach((n) => (GROUP_OF[n] = g));
-inGroup("Accounts & people", "users profiles user_identities passkeys auth_challenges guest_tokens email_tokens notification_prefs push_tokens web_push_subs notifications outbox user_blocks");
-inGroup("Groups & swiping", "groups group_members group_settings group_invites group_activity_pool activity_votes matches date_options date_votes messages");
-inGroup("Plans, points & deals", "plans plan_roles plan_swap_votes plan_visits reviews deals rewards redemptions venue_access points_ledger");
+inGroup("Accounts & people", "users profiles user_identities passkeys auth_challenges guest_tokens email_tokens notification_prefs push_tokens web_push_subs notifications outbox user_blocks payout_accounts");
+inGroup("Groups & swiping", "groups group_members group_settings group_invites group_activity_pool activity_votes matches date_options date_votes messages group_expenses group_expense_shares group_payments");
+inGroup("Plans, points & deals", "plans plan_roles plan_swap_votes plan_visits plan_addons reviews deals rewards redemptions venue_access points_ledger");
 inGroup("Activities & events", "activities activity_categories activity_images activity_audits activity_research providers events event_sources owner_activity_decisions owner_decision_log catalogue_cleanup_backup");
 inGroup("Provider outreach", "outreach_orgs outreach_org_activities outreach_contacts outreach_campaigns outreach_messages outreach_message_activities outreach_suppressions outreach_events provider_contacts provider_communications activity_contact_links");
 inGroup("Companies & finance", "partner_companies partner_contacts contracts contract_versions contract_events finance_entries");

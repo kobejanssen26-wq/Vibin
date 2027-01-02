@@ -320,6 +320,11 @@ export const groupSettings = sqliteTable("group_settings", {
    * (group_members.wish_*). Who chose nothing goes with the organiser's settings above.
    */
   ownWishes: integer("own_wishes").notNull().default(0),
+  /**
+   * Members can see each other's yes and no on their profile, for choices made since this moment (and only for cards the viewer
+   * judged themselves). null = choices stay private. New groups start with it on; the organiser can switch it off.
+   */
+  openChoicesSince: integer("open_choices_since"),
   /** Bumped on every settings save. Votes are stamped with the generation
    *  active when cast (see activityVotes.filterGeneration) so undo/lastVoted
    *  can tell "this filter session" from "an earlier one" with an exact
@@ -1127,6 +1132,70 @@ export const userBlocks = sqliteTable(
     blockedIdx: index("user_blocks_blocked_idx").on(t.blockedId),
   }),
 );
+
+/* -------------------------------------------------------------------------- */
+/*  Splitting costs                                                           */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * What somebody paid for the group, to be shared among some members. Amounts in euro cents. The people are kept as plain ids
+ * (no foreign key): the ledger has to stay whole when an account is deleted.
+ */
+export const groupExpenses = sqliteTable(
+  "group_expenses",
+  {
+    id: text("id").primaryKey(),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    createdBy: text("created_by").notNull(),
+    paidBy: text("paid_by").notNull(),
+    title: text("title").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({ byGroup: index("group_expenses_group_idx").on(t.groupId, t.createdAt) }),
+);
+
+/** Each person's part of one expense; the parts add up to the amount. */
+export const groupExpenseShares = sqliteTable(
+  "group_expense_shares",
+  {
+    expenseId: text("expense_id")
+      .notNull()
+      .references(() => groupExpenses.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    shareCents: integer("share_cents").notNull(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.expenseId, t.userId] }) }),
+);
+
+/** "I paid you back": noted by hand, VIBIN moves no money. */
+export const groupPayments = sqliteTable(
+  "group_payments",
+  {
+    id: text("id").primaryKey(),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    fromUser: text("from_user").notNull(),
+    toUser: text("to_user").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => ({ byGroup: index("group_payments_group_idx").on(t.groupId) }),
+);
+
+/** Where a person wants to be paid back: the IBAN is encrypted, and only shown to group members who owe them. */
+export const payoutAccounts = sqliteTable("payout_accounts", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  holderName: text("holder_name").notNull(),
+  ibanEnc: text("iban_enc").notNull(),
+  updatedAt: integer("updated_at").notNull().default(now),
+});
 
 /* -------------------------------------------------------------------------- */
 /*  Help / support desk                                                       */

@@ -22,7 +22,7 @@ import {
   passkeys,
   userIdentities,
 } from "../db/schema";
-import { planRoles, planSwapVotes, planVisits, pointsLedger, redemptions } from "../db/schema-rewards";
+import { planAddons, planRoles, planSwapVotes, planVisits, pointsLedger, redemptions } from "../db/schema-rewards";
 import { emailSchema, parseBody, passwordSchema } from "../lib/validate";
 import { loadMe } from "../lib/me";
 import { planRowToDTO } from "../lib/plan-view";
@@ -37,6 +37,8 @@ import { isPushEndpoint, vapidKeys } from "../lib/webpush";
 import { rateLimit } from "../lib/ratelimit";
 import { sniffImageType } from "../lib/image-sniff";
 import { blockedIds, MAX_BLOCKS, sharesAGroup } from "../lib/blocks";
+import { canStorePayout, readPayout, removePayout, writePayout } from "../lib/payout";
+import { cleanIban } from "@shared/money";
 import { toPublicUser } from "../lib/dto";
 import type { NotificationDTO } from "@shared/types";
 import { LIMITS } from "@shared/constants";
@@ -326,10 +328,29 @@ app.delete("/blocks/:userId", async (c) => {
 });
 
 /* ------------------------ GDPR: export & delete ---------------------- */
+/* ----------------- the bank account others pay you back on ----------------- */
+app.get("/payout", async (c) => c.json({ payout: await readPayout(createDb(c.env), c.env, uid(c)) }));
+
+app.put("/payout", async (c) => {
+  const body = await parseBody(c, z.object({ holderName: z.string().trim().min(2).max(70), iban: z.string().max(60) }));
+  const iban = cleanIban(body.iban);
+  if (!iban) throw badRequest("That IBAN isn't right. Check the numbers.");
+  if (!canStorePayout(c.env)) throw badRequest("Saving a bank account isn't possible right now.");
+  await rateLimit(c.env, "payout", uid(c), 20, 60 * 60);
+  const payout = { holderName: body.holderName.replace(/\s+/g, " "), iban };
+  await writePayout(createDb(c.env), c.env, uid(c), payout);
+  return c.json({ payout });
+});
+
+app.delete("/payout", async (c) => {
+  await removePayout(createDb(c.env), uid(c));
+  return c.json({ payout: null });
+});
+
 app.get("/export", async (c) => {
   const db = createDb(c.env);
   const userId = uid(c);
-  const [user, profile, memberships, votes, dVotes, msgs, answers, points, codes, roles, visits, swaps, signInMethods, devicesWithPasskey, blocks] = await Promise.all([
+  const [user, profile, memberships, votes, dVotes, msgs, answers, points, codes, roles, visits, swaps, signInMethods, devicesWithPasskey, blocks, addons] = await Promise.all([
     db.query.users.findFirst({
       where: eq(users.id, userId),
       columns: { passwordHash: false },
@@ -348,6 +369,7 @@ app.get("/export", async (c) => {
     db.select({ provider: userIdentities.provider, createdAt: userIdentities.createdAt }).from(userIdentities).where(eq(userIdentities.userId, userId)),
     db.select({ label: passkeys.label, createdAt: passkeys.createdAt, lastUsedAt: passkeys.lastUsedAt }).from(passkeys).where(eq(passkeys.userId, userId)),
     db.select().from(userBlocks).where(eq(userBlocks.blockerId, userId)),
+    db.select().from(planAddons).where(eq(planAddons.addedBy, userId)),
   ]);
   return c.json({
     exportedAt: new Date().toISOString(),
@@ -363,12 +385,26 @@ app.get("/export", async (c) => {
     planRoles: roles,
     planVisits: visits,
     rainChoices: swaps,
+    dayOutAdded: addons,
     signInMethods,
     passkeys: devicesWithPasskey,
     blockedPeople: blocks,
+    bankAccount: await readPayout(db, c.env, userId),
+    ...(await costData(c.env, userId)),
     ...(await otherPersonalData(c.env, userId, user?.emailNormalized ?? "")),
   });
 });
+
+/** What they paid, owed and paid back in their groups. */
+async function costData(env: Env, userId: string) {
+  const all = async (sql: string) => (await env.DB.prepare(sql).bind(userId).all()).results;
+  const [costs, costShares, paybacks] = await Promise.all([
+    all(`SELECT id, group_id, title, amount_cents, paid_by = ?1 AS you_paid, created_at FROM group_expenses WHERE paid_by = ?1 OR created_by = ?1`),
+    all(`SELECT e.group_id, e.title, s.share_cents, e.created_at FROM group_expense_shares s JOIN group_expenses e ON e.id = s.expense_id WHERE s.user_id = ?1`),
+    all(`SELECT group_id, amount_cents, from_user = ?1 AS you_paid, created_at FROM group_payments WHERE from_user = ?1 OR to_user = ?1`),
+  ]);
+  return { costs, costShares, paybacks };
+}
 
 /** Everything else tied to this person: support, reports, notifications, devices, usage and a waiting-list entry. */
 async function otherPersonalData(env: Env, userId: string, email: string) {
