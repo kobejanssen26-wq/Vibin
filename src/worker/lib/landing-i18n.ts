@@ -32,6 +32,8 @@ export interface LandingCopy {
   skip: string;
   h1: string;
   lede: string;
+  /** What the app is for: Google's sign-in check requires the home page to say this. */
+  about: string;
   emailLabel: string;
   emailPlaceholder: string;
   button: string;
@@ -109,6 +111,7 @@ const en: LandingCopy = {
   skip: "Skip to content",
   h1: "VIBIN is still in the making.",
   lede: "We're turning an idea into a concept. Leave your email address and we'll let you know when there's something to see.",
+  about: "VIBIN is an app that helps a group of friends choose something to do together and pick a date for it. If you sign in with Google, we only use your name and email address for your account.",
   emailLabel: "Your email address",
   emailPlaceholder: "you@example.com",
   button: "Keep me posted",
@@ -188,6 +191,7 @@ const nl: LandingCopy = {
   skip: "Naar de inhoud",
   h1: "VIBIN is nog in de maak.",
   lede: "We maken van een idee een concept. Laat je e-mailadres achter, dan laten we je weten wanneer er iets te zien is.",
+  about: "VIBIN is een app die een vriendengroep helpt om samen iets te kiezen om te doen en er een datum voor te prikken. Meld je je aan met Google, dan gebruiken we alleen je naam en e-mailadres voor je account.",
   emailLabel: "Je e-mailadres",
   emailPlaceholder: "jij@voorbeeld.be",
   button: "Hou me op de hoogte",
@@ -267,6 +271,7 @@ const fr: LandingCopy = {
   skip: "Aller au contenu",
   h1: "VIBIN est encore en préparation.",
   lede: "Nous transformons une idée en concept. Laissez votre adresse e-mail et nous vous dirons quand il y aura quelque chose à voir.",
+  about: "VIBIN est une application qui aide un groupe d'amis à choisir une activité à faire ensemble et à fixer une date. Si vous vous connectez avec Google, nous n'utilisons que votre nom et votre adresse e-mail pour votre compte.",
   emailLabel: "Votre adresse e-mail",
   emailPlaceholder: "vous@exemple.be",
   button: "Tenez-moi au courant",
@@ -346,6 +351,7 @@ const de: LandingCopy = {
   skip: "Zum Inhalt springen",
   h1: "VIBIN ist noch in Arbeit.",
   lede: "Wir machen aus einer Idee ein Konzept. Hinterlasse deine E-Mail-Adresse und wir sagen dir Bescheid, sobald es etwas zu sehen gibt.",
+  about: "VIBIN ist eine App, die einer Gruppe von Freunden hilft, gemeinsam eine Unternehmung auszuwählen und einen Termin dafür zu finden. Wenn du dich mit Google anmeldest, verwenden wir nur deinen Namen und deine E-Mail-Adresse für dein Konto.",
   emailLabel: "Deine E-Mail-Adresse",
   emailPlaceholder: "du@beispiel.be",
   button: "Halte mich auf dem Laufenden",
