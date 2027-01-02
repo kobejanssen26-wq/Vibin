@@ -69,6 +69,8 @@ const EN = {
   // Landing.tsx: the homepage of the app
   "landing.nav.login": "Log in",
   "landing.nav.getStarted": "Get started",
+  "landing.nav.myGroups": "My groups",
+  "landing.hero.cta.groups": "Go to your groups",
   "landing.hero.title1": "Find your vibe.",
   "landing.hero.title2": "Make a plan.",
   "landing.hero.subhead":
@@ -1191,6 +1193,8 @@ const NL: Partial<Record<Key, string>> = {
 
   "landing.nav.login": "Inloggen",
   "landing.nav.getStarted": "Aan de slag",
+  "landing.nav.myGroups": "Mijn groepen",
+  "landing.hero.cta.groups": "Naar je groepen",
   "landing.hero.title1": "Vind je vibe.",
   "landing.hero.title2": "Maak een plan.",
   "landing.hero.subhead":
@@ -2362,6 +2366,8 @@ const FR: Partial<Record<Key, string>> = {
   "shell.home": "Accueil VIBIN",
   "landing.nav.login": "Se connecter",
   "landing.nav.getStarted": "Commencer",
+  "landing.nav.myGroups": "Mes groupes",
+  "landing.hero.cta.groups": "Voir vos groupes",
   "landing.hero.title1": "Trouvez votre vibe.",
   "landing.hero.title2": "Faites un plan.",
   "landing.hero.cta.create": "Créer un groupe",

@@ -7,6 +7,7 @@ import { AvatarStack, LinkButton } from "../components/ui";
 import { SwipeCard } from "../components/SwipeCard";
 import { CategoryIcon, categoryBg } from "../components/CategoryIcon";
 import { IconCalendar, IconCheck, IconClock, IconExternal, IconMapPin } from "../components/icons";
+import { useAuth } from "../lib/auth";
 import { demoActivity, demoNextActivity } from "../lib/demo";
 import { formatDay, localizePrice } from "../lib/format";
 import { ACTIVITY_CATEGORIES } from "@shared/constants";
@@ -25,18 +26,30 @@ const FAQ = ["1", "2", "3", "4", "5"] as const;
 
 export function Landing() {
   const { t } = useLang();
+  // Who is signed in is not asked to sign in again: the buttons lead to their groups instead. A guest (no account) keeps "Log in".
+  const { user } = useAuth();
+  const signedIn = !!user;
+  const account = !!user && !user.isGuest;
   return (
     <div className="min-h-full overflow-x-clip bg-paper text-navy">
       {/* ---------- nav ---------- */}
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Wordmark />
         <nav className="flex items-center gap-2 text-sm font-semibold">
-          <Link to="/login" className="rounded-xl px-3 py-2 text-navy-500 hover:text-navy">
-            {t("landing.nav.login")}
-          </Link>
-          <Link to="/signup" className="btn-primary px-4 py-2">
-            {t("landing.nav.getStarted")}
-          </Link>
+          {!account && (
+            <Link to="/login" className="rounded-xl px-3 py-2 text-navy-500 hover:text-navy">
+              {t("landing.nav.login")}
+            </Link>
+          )}
+          {signedIn ? (
+            <Link to="/app" className="btn-primary px-4 py-2" data-my-groups>
+              {t("landing.nav.myGroups")}
+            </Link>
+          ) : (
+            <Link to="/signup" className="btn-primary px-4 py-2">
+              {t("landing.nav.getStarted")}
+            </Link>
+          )}
         </nav>
       </header>
 
@@ -53,15 +66,30 @@ export function Landing() {
             <p className="mt-5 max-w-md text-[17px] leading-relaxed text-navy-500">{t("landing.hero.subhead")}</p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <LinkButton to="/signup" className="px-6 text-base">
-                {t("landing.hero.cta.create")}
-              </LinkButton>
-              <LinkButton to="/login" variant="outline" className="px-6 text-base">
-                {t("landing.hero.cta.join")}
-              </LinkButton>
+              {signedIn ? (
+                <>
+                  <LinkButton to="/app" className="px-6 text-base">
+                    {t("landing.hero.cta.groups")}
+                  </LinkButton>
+                  {account && (
+                    <LinkButton to="/groups/new" variant="outline" className="px-6 text-base">
+                      {t("landing.hero.cta.create")}
+                    </LinkButton>
+                  )}
+                </>
+              ) : (
+                <>
+                  <LinkButton to="/signup" className="px-6 text-base">
+                    {t("landing.hero.cta.create")}
+                  </LinkButton>
+                  <LinkButton to="/login" variant="outline" className="px-6 text-base">
+                    {t("landing.hero.cta.join")}
+                  </LinkButton>
+                </>
+              )}
             </div>
 
-            <p className="mt-4 text-xs font-medium text-navy-400">{t("landing.hero.disclaimer")}</p>
+            {!signedIn && <p className="mt-4 text-xs font-medium text-navy-400">{t("landing.hero.disclaimer")}</p>}
           </div>
 
           <HeroCard />
@@ -136,7 +164,7 @@ export function Landing() {
           <BrandBackdrop onDark className="-bottom-16 -right-20 h-72 w-72 md:-right-6 md:bottom-auto md:top-1/2 md:h-80 md:w-80 md:-translate-y-1/2" />
           <h2 className="relative text-3xl font-extrabold md:text-5xl">{t("landing.cta.title")}</h2>
           <p className="relative mx-auto mt-4 max-w-md text-white/85">{t("landing.cta.body")}</p>
-          <Link to="/signup" className="btn-lime relative mt-8 px-7 text-base">
+          <Link to={account ? "/groups/new" : "/signup"} className="btn-lime relative mt-8 px-7 text-base">
             {t("landing.cta.button")}
           </Link>
         </div>

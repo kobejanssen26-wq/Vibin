@@ -39,7 +39,7 @@
     "APP_URL": "https://vibin.be",
     // Sliding session window: a user who opens the app within this many days
     // of their last visit stays logged in; past it, they must sign in again.
-    "SESSION_INACTIVITY_DAYS": "14",
+    "SESSION_INACTIVITY_DAYS": "90",
     // Admin File Manager: the GitHub repo + the REVIEW branch it commits to. The access token is a
     // secret and is NOT set here — `npx wrangler secret put GITHUB_TOKEN` (see docs/developer-access.md).
     // This must NOT be the live branch (main): a push to main is deployed. The branch is created from

@@ -20,8 +20,8 @@ export interface Env {
   /**
    * How many days of inactivity before a user session expires (sliding
    * window — every authenticated request within the window extends it).
-   * Parse with a fallback: `Number(env.SESSION_INACTIVITY_DAYS) || 14`.
-   * Optional — defaults to 14 when unset.
+   * Parse with a fallback: `Number(env.SESSION_INACTIVITY_DAYS) || 90`.
+   * Optional — defaults to 90 when unset.
    */
   SESSION_INACTIVITY_DAYS?: string;
 

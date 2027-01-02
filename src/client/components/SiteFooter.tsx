@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Wordmark } from "./Logo";
+import { useAuth } from "../lib/auth";
 import { useLang, LANGUAGES } from "../lib/i18n";
 import { companyLine, CONTACT } from "@shared/company";
 import { IconGlobe } from "./icons";
@@ -14,6 +15,7 @@ import { IconGlobe } from "./icons";
  */
 export function SiteFooter() {
   const { t } = useLang();
+  const signedIn = !!useAuth().user;
   return (
     <footer className="border-t border-paper-line bg-paper-soft/40">
       <div className="mx-auto max-w-6xl px-5 py-14">
@@ -61,8 +63,8 @@ export function SiteFooter() {
           </div>
           <div className="flex items-center gap-4">
             <LanguageSwitcher />
-            <Link to="/login" className="inline-flex min-h-[44px] items-center px-2 text-xs font-semibold text-navy-500 hover:text-navy">
-              {t("footer.login")}
+            <Link to={signedIn ? "/app" : "/login"} className="inline-flex min-h-[44px] items-center px-2 text-xs font-semibold text-navy-500 hover:text-navy">
+              {t(signedIn ? "landing.nav.myGroups" : "footer.login")}
             </Link>
           </div>
         </div>

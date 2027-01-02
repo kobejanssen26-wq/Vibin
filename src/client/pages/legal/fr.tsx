@@ -1,7 +1,7 @@
 import { COMPANY, CONTACT, companyKnown, companyLine } from "@shared/company";
 import { Ext, H, Mail, P, Table, UL } from "./parts";
 
-const UPDATED = "1er janvier 2027";
+const UPDATED = "2 janvier 2027";
 
 const Who = () =>
   companyKnown() ? (
@@ -111,8 +111,8 @@ export function PrivacyFr() {
       <Table
         head={["Nom", "Finalité", "Durée"]}
         rows={[
-          ["vibin_session (cookie)", "Rester connecté, aussi comme invité", "14 jours après votre dernière visite"],
-          ["vibin_csrf (cookie)", "Protection contre les requêtes falsifiées", "14 jours après votre dernière visite"],
+          ["vibin_session (cookie)", "Rester connecté, aussi comme invité", "90 jours après votre dernière visite"],
+          ["vibin_csrf (cookie)", "Protection contre les requêtes falsifiées", "90 jours après votre dernière visite"],
           ["vibin_oauth (cookie)", "Seulement pendant la connexion avec Google : relie la réponse à votre navigateur", "10 minutes"],
           ["vibin_preview (cookie)", "Accès avec un code test avant le lancement", "30 jours"],
           ["vibin_admin, vibin_admin_csrf (cookies)", "Réservés au personnel de VIBIN", "12 heures"],
