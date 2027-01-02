@@ -6,8 +6,9 @@
  *   npm run db:seed:build          (regenerate the SQL)
  *   npm run db:seed:local|:remote  (regenerate + apply)
  *
- * The SQL is idempotent — INSERT OR REPLACE keyed on deterministic ids — so it
- * is safe to re-run after adding, editing or re-importing an activity.
+ * A re-run only ADDS what is not in the database yet (matched on the deterministic id). It never changes, switches on or
+ * removes a row that is already there: the database is what counts once a row exists (hidden cards, corrections, photos).
+ * Never go back to INSERT OR REPLACE: that deletes the row first, and with it every swipe, match, plan and audit row.
  *
  * Everything ships status = 'needs_review'. A human flips rows to 'verified' in
  * the Command Center after re-checking. Nothing here is invented: OSM rows carry
@@ -77,6 +78,17 @@ const km = (aLat: number, aLng: number, bLat: number, bLng: number) => {
   return 2 * R * Math.asin(Math.sqrt(x));
 };
 
+// The same place under two ids, found by hand (the positions are too far apart, or the names too different, for the rule below).
+// The curated card stays, the OSM row is left out.
+const SAME_PLACE = new Set([
+  "osm-themepark-w28059049", // Bobbejaanland
+  "osm-zoo-w251508700", // Pairi Daiza
+  "osm-zoo-r6126643", // Planckendael
+  "osm-zoo-w5088713", // Zoo Antwerpen
+  "osm-themepark-w208501459", // Mini-Europe
+  "osm-escape-n5793429953", // "Antwerp Clue" = Exit Games Antwerpen
+]);
+
 // drop OSM rows that are really the same place as a curated one (curated wins —
 // it has a written description + a hand-picked photo)
 const curatedGeo = ACTIVITIES.filter((a) => a.lat != null && a.lng != null).map((a) => ({
@@ -85,7 +97,7 @@ const curatedGeo = ACTIVITIES.filter((a) => a.lat != null && a.lng != null).map(
   lng: a.lng!,
 }));
 const dedupedOsm = OSM.filter((o) => {
-  if (o.lat == null || o.lng == null) return false;
+  if (o.lat == null || o.lng == null || SAME_PLACE.has(o.slug)) return false;
   const ot = tokens(o.title);
   return !curatedGeo.some(
     (c) => km(c.lat, c.lng, o.lat!, o.lng!) < 0.2 && overlap(ot, c.t) >= 0.55,
@@ -99,10 +111,10 @@ const lines: string[] = [
   "-- Everything ships status='needs_review'.",
   "PRAGMA foreign_keys=OFF;",
   "",
-  `INSERT OR REPLACE INTO providers (id, name, kind, enabled, config, created_at)`,
-  `VALUES (${q(PROV_WEB)}, 'VIBIN curated (web sources)', 'dataset', 1, '{}', ${now});`,
-  `INSERT OR REPLACE INTO providers (id, name, kind, enabled, config, created_at)`,
-  `VALUES (${q(PROV_OSM)}, 'OpenStreetMap contributors (ODbL)', 'dataset', 1, '{}', ${now});`,
+  `INSERT INTO providers (id, name, kind, enabled, config, created_at)`,
+  `VALUES (${q(PROV_WEB)}, 'VIBIN curated (web sources)', 'dataset', 1, '{}', ${now}) ON CONFLICT(id) DO NOTHING;`,
+  `INSERT INTO providers (id, name, kind, enabled, config, created_at)`,
+  `VALUES (${q(PROV_OSM)}, 'OpenStreetMap contributors (ODbL)', 'dataset', 1, '{}', ${now}) ON CONFLICT(id) DO NOTHING;`,
   "",
 ];
 
@@ -131,12 +143,9 @@ const COLS = [
   // monetization (§4/§46) — computed the same as `status` above: a plain,
   // honest fact from the data itself ("outbound_tracking" when there's a
   // real link to measure, "none" otherwise), never a guessed deal. Affiliate
-  // URL / network / commission columns are deliberately NOT emitted here —
-  // like `status`, they reset to their safe default ("no deal") on every
-  // reseed, same as an admin's "verified" mark does today; an admin sets a
-  // real deal by hand in the Command Center after the catalogue is seeded,
-  // and re-running the seed (e.g. to add more OSM data) will wipe it, exactly
-  // as it already wipes a hand-verified status. Documented, not new.
+  // URL / network / commission columns are deliberately NOT emitted here: a
+  // new row starts with "no deal", and an admin sets a real deal by hand in
+  // the Command Center. A re-run leaves existing rows (and their deals) alone.
   "monetization_type",
   "created_at", "updated_at",
 ];
@@ -228,7 +237,7 @@ function emit(
     n(now),
   ];
   lines.push(
-    `INSERT OR REPLACE INTO activities (${COLS.join(", ")}) VALUES (${vals.join(", ")});`,
+    `INSERT INTO activities (${COLS.join(", ")}) VALUES (${vals.join(", ")}) ON CONFLICT(id) DO NOTHING;`,
   );
 }
 

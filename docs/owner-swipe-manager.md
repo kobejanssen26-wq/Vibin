@@ -18,8 +18,8 @@ process (imports, the rule audit, the AI research).
 * `owner_activity_decisions` – one row per activity: `decision`, `version` (optimistic lock, only ever goes up),
   `prev_active/prev_status` (the visible state a deleted activity returns to), `title_key/url_key` (so a deleted venue
   that comes back under a new id is recognised), `reresearch` (owner asked for research).
-  **No foreign key** on purpose: the seed refreshes activity rows with `INSERT OR REPLACE`, and a cascading FK would let a
-  reseed wipe the owner's verdict.
+  **No foreign key** on purpose: the verdict must outlive the row, so that a permanently deleted activity that the seed or
+  an import adds again is still recognised.
 * `owner_decision_log` – append-only. Holds the exact state before each change (activity, decision row and audit row as
   JSON) so *undo* restores it precisely.
 
@@ -48,7 +48,7 @@ admin CSRF header on every write. The hidden front-end route is not a security m
 | Audit queue (`make-batches.py`) | Skips `delete` and `later`; `keep` (and re-research requests) first. |
 | CSV import | Deleted ids and look-alikes (same name+city / same site) are reported as errors; checked again at confirm time. |
 | Classic admin form / quick-verify / quality module | `PUT active:true`, `verify`, `approve` on a deleted activity → 409; "restore rule" skips them; creating a look-alike requires `?allowExcluded=1`. |
-| Seed (`seed/apply-seed.mjs`) | Re-asserts deletes (and audit-hidden rows) as the last step after a reseed. |
+| Seed (`seed/apply-seed.mjs`) | Only adds rows that are not there yet (never changes or switches on an existing one), and re-asserts deletes (and audit-hidden rows) as the last step. |
 | Public app | Group swipe queue only shows `active = 1`; a vote on a removed activity is refused (409). Existing votes/matches/plans are kept. |
 
 ## Resuming the audit (phase 3)

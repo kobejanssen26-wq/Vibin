@@ -1573,8 +1573,8 @@ export const activityContactLinks = sqliteTable(
  * return to when the activity is restored. `title_key`/`url_key` let an import recognise a
  * deleted venue that comes back under a new id.
  *
- * No foreign key on purpose: the seed pipeline refreshes activity rows with INSERT OR REPLACE,
- * and a cascading FK would let a reseed wipe the owner's verdict. An orphan row is harmless.
+ * No foreign key on purpose: the verdict must outlive the row, so that a permanently deleted
+ * activity that the seed or an import adds again is still recognised. An orphan row is harmless.
  */
 export const ownerActivityDecisions = sqliteTable(
   "owner_activity_decisions",
