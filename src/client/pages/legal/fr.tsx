@@ -32,7 +32,7 @@ export function PrivacyFr() {
       <Table
         head={["Données", "Finalité", "Base (art. 6 RGPD)"]}
         rows={[
-          ["Compte : adresse e-mail ; un mot de passe haché si vous en choisissez un ; le numéro de votre compte Google si vous vous connectez avec Google ; une clé Face ID ou empreinte digitale si vous l’activez (votre visage ou votre doigt ne quitte jamais votre appareil) ; des codes de connexion de courte durée", "Connexion, sécurité, e-mails liés au compte", "Contrat (6.1.b)"],
+          ["Compte : adresse e-mail ; un mot de passe haché si vous en choisissez un ; le numéro de votre compte Google si vous vous connectez avec Google ; une clé Face ID ou empreinte digitale si vous l’activez (votre visage ou votre doigt ne quitte jamais votre appareil) ; des codes de connexion de courte durée ; si vous activez la vérification en deux étapes : la clé partagée avec votre application d’authentification (conservée chiffrée) et des codes de secours (conservés sous une forme illisible)", "Connexion, sécurité, e-mails liés au compte", "Contrat (6.1.b)"],
           ["Profil : nom et, si vous le souhaitez, photo, âge, lieu et bio", "Vous reconnaître dans vos groupes", "Contrat"],
           ["Invité (lien d'invitation sans compte) : prénom, swipes, votes pour les dates et, si vous la donnez, votre adresse e-mail (uniquement pour vous envoyer votre lien)", "Participer à un groupe sans compte et y revenir", "Contrat"],
           ["Groupes, réglages, swipes, votes, dates, plans, messages du chat", "Fournir le service", "Contrat"],
@@ -90,7 +90,7 @@ export function PrivacyFr() {
         <li>Demandes professionnelles et messages de contact : le temps du suivi, au maximum 24 mois après le dernier contact.</li>
         <li>Coordonnées des organisations contactées : tant que leur fiche figure dans VIBIN ou jusqu'à ce qu'elles demandent d'arrêter. Après opposition, nous ne gardons que l'adresse sur une liste « ne pas contacter ».</li>
         <li>Journal de sécurité des actions du personnel (avec adresse IP) : 24 mois au maximum.</li>
-        <li>Codes de connexion : valables 10 minutes, supprimés peu après. Votre lien avec Google et vos clés Face ID ou empreinte : jusqu’à ce que vous les retiriez ou supprimiez votre compte.</li>
+        <li>Codes de connexion : valables 10 minutes, supprimés peu après. Votre lien avec Google, vos clés Face ID ou empreinte et la vérification en deux étapes : jusqu’à ce que vous les retiriez ou supprimiez votre compte.</li>
         <li>La liste des personnes que vous avez bloquées : jusqu'à ce que vous les débloquiez ou supprimiez votre compte (elle fait partie du téléchargement de vos données).</li>
         <li>Sauvegardes : 3 mois au maximum. Les données supprimées en disparaissent à ce terme.</li>
       </UL>

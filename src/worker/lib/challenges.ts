@@ -7,7 +7,7 @@ import type { DB } from "../db/client";
 import { authChallenges } from "../db/schema";
 import { sha256Hex } from "./password";
 
-export type ChallengeKind = "code" | "confirm" | "signup" | "oauth" | "passkey-add" | "passkey-login";
+export type ChallengeKind = "code" | "confirm" | "signup" | "oauth" | "passkey-add" | "passkey-login" | "two-step";
 export const MAX_CODE_ATTEMPTS = 5;
 
 const nowS = () => Math.floor(Date.now() / 1000);
@@ -29,6 +29,20 @@ export async function putChallenge(db: DB, kind: ChallengeKind, key: string, val
 export async function takeChallenge<T>(db: DB, kind: ChallengeKind, key: string): Promise<T | null> {
   const [row] = await db.delete(authChallenges).where(eq(authChallenges.id, await idOf(kind, key))).returning();
   if (!row || row.expiresAt <= nowS()) return null;
+  return (row.data ? JSON.parse(row.data) : {}) as T;
+}
+
+/**
+ * Look at one without using it up, for a step where a typo must not mean starting over. Every look counts: after
+ * MAX_CODE_ATTEMPTS (or when unknown or expired) it is null. Use it up with takeChallenge once the answer was right.
+ */
+export async function peekChallenge<T>(db: DB, kind: ChallengeKind, key: string): Promise<T | null> {
+  const [row] = await db
+    .update(authChallenges)
+    .set({ attempts: sql`${authChallenges.attempts} + 1` })
+    .where(and(eq(authChallenges.id, await idOf(kind, key)), gt(authChallenges.expiresAt, nowS()), lt(authChallenges.attempts, MAX_CODE_ATTEMPTS)))
+    .returning({ data: authChallenges.data });
+  if (!row) return null;
   return (row.data ? JSON.parse(row.data) : {}) as T;
 }
 

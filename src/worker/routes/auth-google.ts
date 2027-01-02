@@ -11,7 +11,7 @@ import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
 import { userIdentities, users } from "../db/schema";
-import { NO_PASSWORD, claimByOwnership, createAccount, signIn } from "../lib/accounts";
+import { NO_PASSWORD, TWO_STEP_COOKIE, TWO_STEP_COOKIE_PATH, TWO_STEP_TTL, createAccount, signIn, signInOneFactor } from "../lib/accounts";
 import { putChallenge, takeChallenge } from "../lib/challenges";
 import { notFound } from "../lib/errors";
 import { newSessionId } from "../lib/id";
@@ -144,23 +144,23 @@ app.get("/callback", async (c) => {
   if (!email || (claims.email_verified !== true && claims.email_verified !== "true") || email.endsWith(".invalid") || email.length > 254) return back(c, "unverified");
 
   const identity = await db.query.userIdentities.findFirst({ where: and(eq(userIdentities.provider, "google"), eq(userIdentities.subject, claims.sub)) });
-  let user = identity
+  const user = identity
     ? await db.query.users.findFirst({ where: eq(users.id, identity.userId) })
     : await db.query.users.findFirst({ where: eq(users.emailNormalized, email) });
 
-  let userId: string;
   if (user) {
     if (user.status !== "active" || user.isGuest === 1) return back(c, "blocked");
-    if (!identity) {
-      if (!googleVouches(email, claims)) return back(c, "other");
-      // linking by address: first make sure nobody else set up that account with it
-      await claimByOwnership(c, db, { ...user, lang: user.lang ?? pending.lang });
+    // linking by address: first make sure nobody else set up that account with it (signInOneFactor does that)
+    if (!identity && !googleVouches(email, claims)) return back(c, "other");
+    const step = await signInOneFactor(c, db, { ...user, lang: user.lang ?? pending.lang }, identity ? { from: pending.from } : { ownsEmail: true, google: claims.sub, from: pending.from });
+    if ("ticket" in step) {
+      setCookie(c, TWO_STEP_COOKIE, step.ticket, { httpOnly: true, secure: c.env.APP_ENV !== "development", sameSite: "Lax", path: TWO_STEP_COOKIE_PATH, maxAge: TWO_STEP_TTL });
+      return c.redirect("/login?step=2", 302);
     }
-    userId = user.id;
-  } else {
-    userId = await createAccount(c, db, { email, passwordHash: NO_PASSWORD, displayName: nameFrom(claims), acceptedTerms: true, emailVerified: true });
-    track(c, "user_registered", { userId, dedupeKey: `user_registered:${userId}` });
+    return c.redirect(pending.from, 302);
   }
+  const userId = await createAccount(c, db, { email, passwordHash: NO_PASSWORD, displayName: nameFrom(claims), acceptedTerms: true, emailVerified: true });
+  track(c, "user_registered", { userId, dedupeKey: `user_registered:${userId}` });
   await db.insert(userIdentities).values({ provider: "google", subject: claims.sub, userId }).onConflictDoNothing();
   await signIn(c, db, userId);
   return c.redirect(pending.from, 302);

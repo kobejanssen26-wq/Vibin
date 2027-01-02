@@ -113,6 +113,11 @@ jobs:
       - name: Sign-in and robot check suite
         run: node tests/login-options.mjs
 
+      # Two-step verification of ordinary accounts: switching it on and off, every way of signing in, reserve codes, the owner's
+      # help button. Boots its own `wrangler dev` on :8991, with local stand-ins for the mail service and Google.
+      - name: Two-step verification suite
+        run: node tests/two-step.mjs
+
   deploy:
     name: Deploy to Cloudflare
     needs: verify

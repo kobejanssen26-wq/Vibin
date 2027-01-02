@@ -229,6 +229,31 @@ export const passkeys = sqliteTable(
   (t) => ({ userIdx: index("passkeys_user_idx").on(t.userId) }),
 );
 
+/** Two-step verification, for whoever turns it on (lib/two-step.ts). On = confirmedAt is set. */
+export const twoStep = sqliteTable("two_step", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** the shared secret of the authenticator app, encrypted (lib/crypto-box.ts) */
+  secretEnc: text("secret_enc").notNull(),
+  /** null until the first code from the app was right */
+  confirmedAt: integer("confirmed_at"),
+  createdAt: integer("created_at").notNull().default(now),
+});
+
+/** Reserve codes for when the phone is gone: each works once, only its hash is kept. */
+export const twoStepCodes = sqliteTable(
+  "two_step_codes",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    usedAt: integer("used_at"),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.userId, t.codeHash] }) }),
+);
+
 /* -------------------------------------------------------------------------- */
 /*  Groups                                                                   */
 /* -------------------------------------------------------------------------- */

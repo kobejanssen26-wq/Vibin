@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { cc } from "../api";
+import { useCan } from "../auth";
 import { useResource } from "../lib";
 import { RolePanel } from "../components/RolePanel";
 import { RoleBadge } from "../roles";
@@ -38,6 +39,8 @@ interface Detail {
     locationLabel?: string | null;
     bio?: string | null;
   };
+  /** Since when this person has two-step verification on; null when off. */
+  twoStepSince: number | null;
   /** Admin/developer accounts: what they may open right now. Null for normal users and the owner. */
   staff: { permissions: string[] } | null;
   groups: {
@@ -121,6 +124,7 @@ export function UserDetail() {
               <Row k={t("Email verified")}>
                 {data.user.emailVerifiedAt ? fmtDate(data.user.emailVerifiedAt) : "no"}
               </Row>
+              <Row k={t("Two-step verification")}>{data.twoStepSince ? fmtDate(data.twoStepSince) : t("off")}</Row>
               <Row k={t("Joined")}>{fmtDate(data.user.createdAt)}</Row>
               <Row k={t("Location")}>{data.user.locationLabel || "—"}</Row>
               <Row k={t("Age")}>{data.user.age ?? "—"}</Row>
@@ -156,6 +160,7 @@ export function UserDetail() {
               email={data.user.email}
               status={data.user.status}
               createdGroups={data.createdGroups}
+              twoStep={!!data.twoStepSince}
               onChanged={reload}
               onDeleted={() => nav("/admin/users")}
             />
@@ -318,6 +323,7 @@ function UserActions({
   email,
   status,
   createdGroups,
+  twoStep,
   onChanged,
   onDeleted,
 }: {
@@ -325,10 +331,13 @@ function UserActions({
   email: string;
   status: string;
   createdGroups: number;
+  twoStep: boolean;
   onChanged: () => void;
   onDeleted: () => void;
 }) {
-  const [busy, setBusy] = useState<"status" | "delete" | null>(null);
+  const [busy, setBusy] = useState<"status" | "delete" | "twostep" | null>(null);
+  const owner = useCan()("owner");
+  const [resetting, setResetting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [pw, setPw] = useState("");
@@ -345,6 +354,21 @@ function UserActions({
       });
       setStatusAction(null);
       setReason("");
+      onChanged();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Failed");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const doTwoStepOff = async () => {
+    setBusy("twostep");
+    setErr(null);
+    try {
+      await cc(`/users/${id}/two-step-off`, { method: "POST", body: { password: pw } });
+      setResetting(false);
+      setPw("");
       onChanged();
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Failed");
@@ -391,10 +415,44 @@ function UserActions({
             {t("Ban account…")}
           </Btn>
         )}
-        <Btn variant="danger" onClick={() => setConfirming((v) => !v)}>
+        {owner && twoStep && (
+          <Btn
+            variant="neutral"
+            onClick={() => {
+              setResetting((v) => !v);
+              setConfirming(false);
+              setPw("");
+              setErr(null);
+            }}
+          >
+            {t("Turn off two-step verification…")}
+          </Btn>
+        )}
+        <Btn variant="danger" onClick={() => { setConfirming((v) => !v); setResetting(false); }}>
           {t("Delete account…")}
         </Btn>
       </div>
+
+      {resetting && (
+        <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
+          <p className="text-[13px] text-amber-900">
+            {t("Only do this when you are sure it is really this person asking, for example because they lost their phone and their reserve codes. They get an e-mail about it.")}
+          </p>
+          <div className="mt-2 max-w-xs">
+            <Field label={t("Confirm with your password")}>
+              <Input type="password" value={pw} onChange={(e) => setPw(e.target.value)} className="w-full" />
+            </Field>
+          </div>
+          <div className="mt-2 flex gap-2">
+            <Btn variant="ghost" onClick={() => { setResetting(false); setPw(""); setErr(null); }}>
+              {t("Cancel")}
+            </Btn>
+            <Btn variant="danger" loading={busy === "twostep"} disabled={!pw} onClick={() => void doTwoStepOff()}>
+              {t("Turn it off")}
+            </Btn>
+          </div>
+        </div>
+      )}
 
       {statusAction && (
         <div

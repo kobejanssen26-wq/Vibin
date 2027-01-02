@@ -32,7 +32,7 @@ export function PrivacyDe() {
       <Table
         head={["Daten", "Zweck", "Grundlage (Art. 6 DSGVO)"]}
         rows={[
-          ["Konto: E-Mail-Adresse; ein gehashtes Passwort, wenn du eines wählst; deine Google-Kontonummer, wenn du dich mit Google anmeldest; ein Schlüssel für Face ID oder Fingerabdruck, wenn du das einschaltest (dein Gesicht oder Finger verlässt dein Gerät nie); kurz gültige Anmeldecodes", "Anmelden, Sicherheit, E-Mails zum Konto", "Vertrag (6.1.b)"],
+          ["Konto: E-Mail-Adresse; ein gehashtes Passwort, wenn du eines wählst; deine Google-Kontonummer, wenn du dich mit Google anmeldest; ein Schlüssel für Face ID oder Fingerabdruck, wenn du das einschaltest (dein Gesicht oder Finger verlässt dein Gerät nie); kurz gültige Anmeldecodes; wenn du die Zwei-Faktor-Authentifizierung einschaltest: den mit deiner Authenticator-App geteilten Schlüssel (verschlüsselt gespeichert) und Ersatzcodes (unlesbar gespeichert)", "Anmelden, Sicherheit, E-Mails zum Konto", "Vertrag (6.1.b)"],
           ["Profil: Name und, wenn du möchtest, Foto, Alter, Ort und Bio", "Dich in deinen Gruppen erkennbar machen", "Vertrag"],
           ["Gast (Einladungslink ohne Konto): Vorname, Swipes, Terminabstimmungen und, falls du sie angibst, deine E-Mail-Adresse (nur, um dir deinen Link zu senden)", "Ohne Konto in einer Gruppe mitmachen und später zurückkommen", "Vertrag"],
           ["Gruppen, Einstellungen, Swipes, Abstimmungen, Termine, Pläne, Chatnachrichten", "Den Dienst erbringen", "Vertrag"],
@@ -90,7 +90,7 @@ export function PrivacyDe() {
         <li>Kontaktdaten angeschriebener Organisationen: solange ihr Eintrag in VIBIN steht oder bis sie uns bitten aufzuhören. Nach einem Widerspruch behalten wir nur die Adresse auf einer „nicht anschreiben“-Liste.</li>
         <li>Die Liste der von dir blockierten Personen: bis du sie entsperrst oder dein Konto löschst (sie ist Teil deines Datendownloads).</li>
         <li>Sicherheitsprotokoll der Aktionen des Personals (mit IP-Adresse): höchstens 24 Monate.</li>
-        <li>Anmeldecodes: 10 Minuten gültig und kurz danach gelöscht. Deine Google-Verknüpfung und Schlüssel für Face ID oder Fingerabdruck: bis du sie entfernst oder dein Konto löschst.</li>
+        <li>Anmeldecodes: 10 Minuten gültig und kurz danach gelöscht. Deine Google-Verknüpfung, Schlüssel für Face ID oder Fingerabdruck und die Zwei-Faktor-Authentifizierung: bis du sie entfernst oder dein Konto löschst.</li>
         <li>Sicherungskopien: höchstens 3 Monate. Gelöschte Daten sind dann auch dort verschwunden.</li>
       </UL>
 

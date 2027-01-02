@@ -32,7 +32,7 @@ export function PrivacyEn() {
       <Table
         head={["Data", "Purpose", "Basis (Art. 6 GDPR)"]}
         rows={[
-          ["Account: e-mail address; a hashed password if you choose one; your Google account number if you sign in with Google; a Face ID or fingerprint key if you turn that on (your face or finger never leaves your device); short-lived sign-in codes", "Signing in, security, account e-mails", "Contract (6.1.b)"],
+          ["Account: e-mail address; a hashed password if you choose one; your Google account number if you sign in with Google; a Face ID or fingerprint key if you turn that on (your face or finger never leaves your device); short-lived sign-in codes; if you turn on two-step verification, the key shared with your authenticator app (stored encrypted) and reserve codes (stored unreadably)", "Signing in, security, account e-mails", "Contract (6.1.b)"],
           ["Profile: name and, if you wish, photo, age, location and bio", "Recognising you in your groups", "Contract"],
           ["Guest (invite link without account): first name, swipes, date votes and, if you leave one, your e-mail address (only to send you your link)", "Taking part in a group without an account and getting back in", "Contract"],
           ["Groups, settings, swipes, votes, dates, plans, chat messages", "Providing the service", "Contract"],
@@ -89,7 +89,7 @@ export function PrivacyEn() {
         <li>Contact details of organisations we wrote to: as long as their listing is in VIBIN or until they ask us to stop. After an objection we keep only the address on a “do not mail” list.</li>
         <li>The list of people you blocked: until you unblock them or delete your account (it is part of your data download).</li>
         <li>Security log of what staff did (with IP address): at most 24 months.</li>
-        <li>Sign-in codes: valid for 10 minutes, removed shortly after. Your Google link and Face ID or fingerprint keys: until you remove them or delete your account.</li>
+        <li>Sign-in codes: valid for 10 minutes, removed shortly after. Your Google link, Face ID or fingerprint keys and two-step verification: until you remove them or delete your account.</li>
         <li>Back-ups: at most 3 months. Deleted data disappears from them by then.</li>
       </UL>
 

@@ -90,6 +90,8 @@ export const TABLE_NOTES: Record<string, string> = {
   support_tickets: "Helpdesk-vragen",
   support_messages: "Berichten binnen een helpdesk-vraag",
   // admin, security and system
+  two_step: "Tweestapsverificatie van gebruikers die ze aanzetten: de sleutel van hun authenticator-app (versleuteld, niet zichtbaar in de admin)",
+  two_step_codes: "Reservecodes voor tweestapsverificatie (alleen als afdruk, niet leesbaar)",
   admin_sessions: "Ingelogde beheersessies",
   admin_totp: "Authenticator-gegevens van beheerders (versleuteld)",
   admin_recovery_codes: "Herstelcodes voor als je de authenticator kwijt bent (alleen als hash)",

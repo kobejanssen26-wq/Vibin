@@ -65,6 +65,7 @@ const SENTENCES: Record<string, string> = {
   "team.developer_removed": "Removed someone from the team",
   "team.permissions_changed": "Changed the rights of {label}",
   "user.role_changed": "Changed the role of a user",
+  "user.two_step_off": "Switched off a user's two-step verification",
   "user.deleted": "Deleted a user",
   "user.bulk_deleted": "Deleted several users at once",
   "signups.status": "Marked a company request as {status}",

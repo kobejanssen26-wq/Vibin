@@ -330,6 +330,36 @@ async function main() {
   ok("device 1 changes the password", r.status === 200, r);
   ok("device 2 is signed out at once, device 1 stays", (await dev2.call("GET", "/api/me")).status === 401 && (await dev1.call("GET", "/api/me")).status === 200);
 
+  /* ------------- [J2] two-step verification of an ordinary account: codes work once ------------- */
+  console.log("\n[J2] two-step verification codes");
+  const two = new Client();
+  await signup(two, "tess");
+  wrangler(["d1", "execute", "vibin-db", "--local", "--persist-to", STATE, "--command", "UPDATE users SET email_verified_at = unixepoch() WHERE email_normalized = 'tess@test.local'"]);
+  r = await two.call("POST", "/api/me/two-step/setup", { password: PW });
+  const userSecret = r.data?.secret;
+  const firstCode = totp(userSecret);
+  r = await two.call("POST", "/api/me/two-step/enable", { code: firstCode });
+  ok("two-step verification switched on", r.status === 200 && r.data.codes.length === 10, r.data);
+  const device = new Client();
+  r = await device.call("POST", "/api/auth/login", { email: "tess@test.local", password: PW });
+  const ticket = r.data?.ticket;
+  r = await device.call("POST", "/api/auth/two-step", { ticket, code: firstCode });
+  ok("the code used to switch it on does not sign anyone in (400)", r.status === 400, r);
+  const userNext = totp(userSecret, 1);
+  r = await device.call("POST", "/api/auth/two-step", { ticket, code: userNext });
+  ok("the next code does", r.status === 200 && !!r.data.user, r.data);
+  const thief = new Client();
+  r = await thief.call("POST", "/api/auth/login", { email: "tess@test.local", password: PW });
+  r = await thief.call("POST", "/api/auth/two-step", { ticket: r.data?.ticket, code: userNext });
+  ok("…but only once: a copied code is refused (400)", r.status === 400, r);
+  const guesses2 = [];
+  for (let i = 0; i < 12 && guesses2.at(-1) !== 429; i++) {
+    const g = new Client();
+    const t = await g.call("POST", "/api/auth/login", { email: "tess@test.local", password: PW });
+    guesses2.push(t.status === 200 ? (await g.call("POST", "/api/auth/two-step", { ticket: t.data.ticket, code: "aaaa-bbbb-cccc" })).status : t.status);
+  }
+  ok("guessing at one account's second step is stopped (429), also with new tickets and addresses", guesses2.at(-1) === 429, guesses2);
+
   /* ------------------------------ [K] click redirect flood ------------------------------ */
   console.log("\n[K] outbound-click endpoint");
   const flood = new Client();

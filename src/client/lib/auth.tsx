@@ -20,7 +20,8 @@ interface AuthState {
     /** the "I am at least 13 and accept the terms" box (the server keeps when, and which version) */
     acceptedTerms: boolean;
   }, headers?: Record<string, string>) => Promise<void>;
-  login: (input: { email: string; password: string }, headers?: Record<string, string>) => Promise<void>;
+  /** Signed in: null. With two-step verification on, the ticket for the second step. */
+  login: (input: { email: string; password: string }, headers?: Record<string, string>) => Promise<{ ticket: string } | null>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   setUser: (u: Me) => void;
@@ -64,12 +65,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const login: AuthState["login"] = async (input, headers) => {
-    const { user } = await api<{ user: Me }>("/auth/login", {
+    const r = await api<{ user?: Me; twoStep?: boolean; ticket?: string }>("/auth/login", {
       method: "POST",
       body: input,
       headers,
     });
-    setUser(user);
+    if (r.twoStep) return { ticket: r.ticket! };
+    setUser(r.user!);
+    return null;
   };
 
   const logout: AuthState["logout"] = async () => {

@@ -57,4 +57,9 @@ export const nl: Record<string, string> = {
   "Delete permanently": "Definitief verwijderen",
   "group they created (with that group's matches, plans and messages)": "groep die ze maakten (met de matches, plannen en berichten van die groep)",
   "groups they created (with those groups' matches, plans and messages)": "groepen die ze maakten (met de matches, plannen en berichten van die groepen)",
+  "Two-step verification": "Tweestapsverificatie",
+  "off": "uit",
+  "Turn off two-step verification…": "Tweestapsverificatie uitzetten…",
+  "Only do this when you are sure it is really this person asking, for example because they lost their phone and their reserve codes. They get an e-mail about it.": "Doe dit alleen als je zeker weet dat deze persoon het zelf vraagt, bijvoorbeeld omdat die de gsm en de reservecodes kwijt is. Die krijgt er een e-mail over.",
+  "Turn it off": "Uitzetten"
 };

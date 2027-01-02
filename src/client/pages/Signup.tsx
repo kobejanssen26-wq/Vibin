@@ -59,7 +59,7 @@ export function Signup() {
       <SignInChoices from={from} onSignedIn={signedIn} />
       {mode === "code" ? (
         <>
-          <EmailCodeForm initialEmail={form.email} initialName={form.displayName} onSignedIn={signedIn} />
+          <EmailCodeForm initialEmail={form.email} initialName={form.displayName} onSignedIn={signedIn} onSecondStep={(ticket) => nav("/login", { state: { from, ticket } })} />
           <button type="button" className="block w-full py-3 text-center text-sm font-semibold text-brand-600" onClick={() => setMode("password")}>{t("auth.usePassword")}</button>
         </>
       ) : (

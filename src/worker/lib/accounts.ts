@@ -13,11 +13,12 @@ import { setCsrfCookie, setSessionCookie } from "./cookies";
 import { passwordOffMail, sendEmail, confirmCodeMail, mailLang, type MailLang } from "./email";
 import { badRequest } from "./errors";
 import { mergeGuest } from "./guests";
-import { newId } from "./id";
+import { newId, newSessionId } from "./id";
 import { sha256Hex, verifyPassword } from "./password";
 import { rateLimit } from "./ratelimit";
 import { createSession, destroyAllSessions, trackUserSession } from "./session";
 import { newLoginCode, putChallenge, tryCode } from "./challenges";
+import { twoStepSince } from "./two-step";
 
 type Ctx = Context<{ Bindings: Env; Variables: Vars }>;
 
@@ -123,6 +124,43 @@ export async function signIn(c: Ctx, db: DB, userId: string) {
     track(c, "guest_converted", { userId, props: { existing: true }, dedupeKey: `guest_converted:${guestId}` });
   }
   return startSession(c, userId);
+}
+
+/** What the waiting second step has to remember. */
+export interface PendingSecondStep {
+  userId: string;
+  /** the first step also showed that the e-mail address is theirs (mailed code, Google) */
+  ownsEmail?: boolean;
+  /** Google's id for them, to link once the second step passed */
+  google?: string;
+  /** where to go afterwards (Google, which leaves the page) */
+  from?: string;
+}
+
+/** Google leaves the page and comes back: its second step finds the ticket in this cookie. */
+export const TWO_STEP_COOKIE = "vibin_2fa";
+export const TWO_STEP_COOKIE_PATH = "/api/auth";
+export const TWO_STEP_TTL = 10 * 60;
+
+/**
+ * After ONE proof of who someone is: the password, a mailed code or Google (a passkey is two by itself and goes straight to signIn).
+ * With two-step verification on, nobody is signed in and nothing about the account changes yet: they get a ticket for the
+ * second step (POST /api/auth/two-step).
+ */
+export async function signInOneFactor(
+  c: Ctx,
+  db: DB,
+  user: Parameters<typeof claimByOwnership>[2],
+  proof: Omit<PendingSecondStep, "userId"> = {},
+): Promise<{ ticket: string } | { session: { sessionId: string; csrf: string } }> {
+  if (await twoStepSince(db, user.id)) {
+    const ticket = newSessionId();
+    await putChallenge(db, "two-step", ticket, { data: { userId: user.id, ...proof } satisfies PendingSecondStep }, TWO_STEP_TTL);
+    return { ticket };
+  }
+  if (proof.ownsEmail) await claimByOwnership(c, db, user);
+  if (proof.google) await db.insert(userIdentities).values({ provider: "google", subject: proof.google, userId: user.id }).onConflictDoNothing();
+  return { session: await signIn(c, db, user.id) };
 }
 
 /**

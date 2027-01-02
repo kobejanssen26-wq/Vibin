@@ -198,6 +198,33 @@ export function passkeyAddedMail(label: string, lang: MailLang): { subject: stri
   }[lang];
 }
 
+/**
+ * Two-step verification changed, or one of its reserve codes was spent: the account holder hears about it.
+ * "support" = VIBIN switched it off for them (Admin → Users), for someone who lost their phone and codes.
+ */
+export function twoStepMail(event: "on" | "off" | "reserve" | "support", lang: MailLang, left = 0): { subject: string; text: string } {
+  return {
+    en: {
+      on: { subject: "Two-step verification is on", text: "From now on VIBIN also asks for a code from your authenticator app when you sign in. Keep your reserve codes somewhere safe.\n\nWasn't you? Mail contact@vibin.be right away." },
+      off: { subject: "Two-step verification is off", text: "Signing in to VIBIN no longer asks for a code from your authenticator app.\n\nWasn't you? Reset your password with \"Forgot your password?\", turn two-step verification on again and mail contact@vibin.be." },
+      reserve: { subject: "A reserve code was used", text: `Someone just signed in to your VIBIN account with one of your reserve codes. Reserve codes left: ${left}.\n\nNew ones can be made in your profile. Wasn't you? Reset your password with \"Forgot your password?\", make new reserve codes and mail contact@vibin.be.` },
+      support: { subject: "VIBIN switched off two-step verification", text: "VIBIN switched off two-step verification on your account, so you can sign in without your authenticator app. You can turn it on again in your profile.\n\nDidn't ask for this? Mail contact@vibin.be right away." },
+    },
+    nl: {
+      on: { subject: "Tweestapsverificatie staat aan", text: "Vanaf nu vraagt VIBIN bij het inloggen ook een code uit je authenticator-app. Bewaar je reservecodes op een veilige plek.\n\nWas jij dit niet? Mail meteen contact@vibin.be." },
+      off: { subject: "Tweestapsverificatie staat uit", text: "Bij het inloggen op VIBIN wordt geen code uit je authenticator-app meer gevraagd.\n\nWas jij dit niet? Reset je wachtwoord via \"Wachtwoord vergeten\", zet tweestapsverificatie weer aan en mail contact@vibin.be." },
+      reserve: { subject: "Er is een reservecode gebruikt", text: `Er is net ingelogd op je VIBIN-account met een van je reservecodes. Reservecodes over: ${left}.\n\nNieuwe maak je in je profiel. Was jij dit niet? Reset je wachtwoord via \"Wachtwoord vergeten\", maak nieuwe reservecodes en mail contact@vibin.be.` },
+      support: { subject: "VIBIN heeft tweestapsverificatie uitgezet", text: "VIBIN heeft tweestapsverificatie op je account uitgezet, zodat je zonder je authenticator-app kunt inloggen. In je profiel kun je ze weer aanzetten.\n\nHeb je hier niet om gevraagd? Mail meteen contact@vibin.be." },
+    },
+    fr: {
+      on: { subject: "La vérification en deux étapes est activée", text: "Désormais, VIBIN demande aussi un code de votre application d'authentification à la connexion. Conservez vos codes de secours en lieu sûr.\n\nCe n'était pas vous ? Écrivez tout de suite à contact@vibin.be." },
+      off: { subject: "La vérification en deux étapes est désactivée", text: "La connexion à VIBIN ne demande plus de code de votre application d'authentification.\n\nCe n'était pas vous ? Réinitialisez votre mot de passe via « Mot de passe oublié », réactivez la vérification et écrivez à contact@vibin.be." },
+      reserve: { subject: "Un code de secours a été utilisé", text: `Quelqu'un vient de se connecter à votre compte VIBIN avec l'un de vos codes de secours. Codes de secours restants : ${left}.\n\nVous pouvez en créer de nouveaux dans votre profil. Ce n'était pas vous ? Réinitialisez votre mot de passe via « Mot de passe oublié », créez de nouveaux codes et écrivez à contact@vibin.be.` },
+      support: { subject: "VIBIN a désactivé la vérification en deux étapes", text: "VIBIN a désactivé la vérification en deux étapes sur votre compte, pour que vous puissiez vous connecter sans votre application d'authentification. Vous pouvez la réactiver dans votre profil.\n\nVous ne l'avez pas demandé ? Écrivez tout de suite à contact@vibin.be." },
+    },
+  }[lang][event];
+}
+
 /** English texts, for the owner recovery mail. */
 export const verifyEmailBody = (url: string): OutboundEmail["text"] => accountMail("verify", "en", url).text;
 export const changeEmailVerifyBody = (url: string): OutboundEmail["text"] => accountMail("changeEmail", "en", url).text;

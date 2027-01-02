@@ -10,6 +10,7 @@ import { IconChevronRight } from "../components/icons";
 import { NotifyBox } from "../components/NotifyBox";
 import { ConfirmField, confirmation } from "../components/ConfirmField";
 import { PasskeySection } from "../components/PasskeySection";
+import { TwoStepSection } from "../components/TwoStepSection";
 import { LANGUAGES, useLang, type Key } from "../lib/i18n";
 import type { Me } from "@shared/types";
 
@@ -243,6 +244,8 @@ export function Profile() {
       <div>
         <SecuritySection currentEmail={user.email} />
       </div>
+
+      <TwoStepSection />
 
       <PasskeySection hasPassword={user.hasPassword !== false} />
 

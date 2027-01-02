@@ -50,7 +50,8 @@ import { OWNER_ONLY_ACTIVITY_FIELDS } from "../lib/activity-input";
 import { destroyAllSessions } from "../lib/session";
 import { rateLimit } from "../lib/ratelimit";
 import { audit } from "../lib/audit";
-import { sendEmail } from "../lib/email";
+import { mailLang, sendEmail, twoStepMail } from "../lib/email";
+import { removeTwoStep, twoStepSince } from "../lib/two-step";
 import { accountStatusMail } from "../lib/moderation";
 import { ROLE_PRESETS, isDelegatedRole, normalizePermissions } from "@shared/constants";
 import { makeDeveloper, removeDeveloper } from "../lib/developer-access";
@@ -569,6 +570,7 @@ app.get("/users/:id", async (c) => {
 
   return c.json({
     user: { ...u, ...(profile ?? {}) },
+    twoStepSince: await twoStepSince(db, id),
     // What an admin/developer account may open right now (null for normal users and the owner).
     staff: isDelegatedRole(u.role) ? { permissions: await loadPermissions(c.env, id) } : null,
     groups: groupRows.results,
@@ -678,6 +680,29 @@ app.put("/users/:id/role", async (c) => {
     });
   }
   return c.json({ ok: true, role: body.role, permissions });
+});
+
+/**
+ * For someone who lost their phone AND their reserve codes: switch their two-step verification off. Owner-only (unmapped in
+ * lib/admin-rbac.ts, and checked here), asks for the owner's password again, and the account holder gets a mail about it.
+ * First make sure it really is them: this takes away the protection they chose.
+ */
+app.post("/users/:id/two-step-off", async (c) => {
+  if (c.get("adminRole") !== "owner") throw forbidden("Only the owner can switch this off.");
+  const id = c.req.param("id");
+  const { password } = await parseBody(c, z.object({ password: z.string().min(1).max(200) }));
+  const db = createDb(c.env);
+  await rateLimit(c.env, "two-step-off", c.get("adminUserId")!, 10, 3600);
+  const me = await db.query.users.findFirst({ where: eq(users.id, c.get("adminUserId")!), columns: { passwordHash: true } });
+  const { ok } = await verifyPassword(password, me?.passwordHash ?? "");
+  if (!ok) throw forbidden("Password re-entry failed.");
+  const target = await db.query.users.findFirst({ where: eq(users.id, id), columns: { id: true, email: true, lang: true } });
+  if (!target) throw notFound("User not found.");
+  if (!(await twoStepSince(db, id))) throw badRequest("Two-step verification is not on for this account.");
+  await removeTwoStep(db, id);
+  await sendEmail(c.env, { to: target.email, ...twoStepMail("support", mailLang(target.lang)) });
+  await audit(c, { action: "user.two_step_off", targetType: "user", targetId: id, meta: { email: target.email } });
+  return c.json({ ok: true });
 });
 
 app.delete("/users/:id", async (c) => {

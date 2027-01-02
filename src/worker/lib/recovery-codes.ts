@@ -1,5 +1,5 @@
 /**
- * One-time recovery codes for Owner Command Center MFA.
+ * One-time recovery codes for Owner Command Center MFA (the reserve codes of ordinary accounts use the same format, lib/two-step.ts).
  * Codes are shown exactly once at generation; only SHA-256 hashes are stored.
  * Regenerating replaces the whole set (old codes stop working).
  */
@@ -16,7 +16,7 @@ const GROUPS = 3;
 const GROUP_LEN = 4;
 const COUNT = 10;
 
-function randomCode(): string {
+export function newRecoveryCode(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(GROUPS * GROUP_LEN));
   let out = "";
   for (let i = 0; i < bytes.length; i++) {
@@ -44,7 +44,7 @@ export async function regenerateRecoveryCodes(
   const codes: string[] = [];
   const rows: (typeof adminRecoveryCodes.$inferInsert)[] = [];
   for (let i = 0; i < COUNT; i++) {
-    const code = randomCode();
+    const code = newRecoveryCode();
     codes.push(code);
     rows.push({
       id: newId(),

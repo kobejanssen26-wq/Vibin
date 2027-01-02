@@ -29,6 +29,7 @@ import { runDueSources } from "./events/sync";
 import authRoutes from "./routes/auth";
 import googleRoutes from "./routes/auth-google";
 import { myPasskeyRoutes, publicPasskeyRoutes } from "./routes/passkeys";
+import twoStepRoutes from "./routes/two-step";
 import { sweepChallenges } from "./lib/challenges";
 import { captchaSiteKey } from "./lib/captcha";
 import adminAuthRoutes from "./routes/admin-auth";
@@ -333,6 +334,7 @@ authed.route("/", reviewRoutes); // /groups/:id/reviews, /plans/:id/review, /act
 authed.route("/invites", inviteRoutes);
 authed.route("/me", meRoutes);
 authed.route("/me/passkeys", myPasskeyRoutes);
+authed.route("/me/two-step", twoStepRoutes);
 authed.route("/groups", groupRoutes);
 authed.route("/groups", voteRoutes);
 authed.route("/groups", groupPeopleRoutes); // everyone's own wishes, distances and profiles
@@ -531,7 +533,7 @@ registerRoutes(
     ...moduleRoutes("signed-in", {
       reviews: reviewRoutes, invites: inviteRoutes, me: meRoutes, groups: groupRoutes, votes: voteRoutes, dates: dateRoutes, messages: messageRoutes, plans: planRoutes,
       "plan-extras": planExtraRoutes, points: pointsRoutes, deals: dealRoutes, activities: activityRoutes, reports: reportRoutes, events: eventRoutes,
-      "live-events": liveEventRoutes, geo: geoRoutes, categories: categoryRoutes, support: supportRoutes, "group-people": groupPeopleRoutes, expenses: expenseRoutes, dayout: dayOutRoutes,
+      "live-events": liveEventRoutes, "two-step": twoStepRoutes, geo: geoRoutes, categories: categoryRoutes, support: supportRoutes, "group-people": groupPeopleRoutes, expenses: expenseRoutes, dayout: dayOutRoutes,
     }),
     // two routers live in passkeys.ts and in guest.ts: the public one and the signed-in one
     { file: "src/worker/routes/passkeys.ts", app: publicPasskeyRoutes, access: "public" },

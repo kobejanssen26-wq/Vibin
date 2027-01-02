@@ -19,6 +19,18 @@ Wie al een account had, houdt dat: inloggen met een code op hetzelfde e-mailadre
 
 **Veiligheid bij een niet-bevestigd e-mailadres.** Meldt iemand zich via code of Google aan bij een account waarvan het e-mailadres nooit bevestigd is, dan wordt het oude wachtwoord uitgeschakeld (iemand anders kon dat adres gebruikt hebben). De eigenaar van het adres krijgt daar een mail over en kiest eventueel een nieuw wachtwoord via "Wachtwoord vergeten". Accounts van jou en je medewerkers worden zo nooit aangepast.
 
+## Tweestapsverificatie (keuze van de gebruiker)
+
+Wie wil, zet in zijn profiel **Tweestapsverificatie** aan. Bij het inloggen vraagt VIBIN dan ook 6 cijfers uit een gratis authenticator-app (Google Authenticator, Microsoft Authenticator). Wie het niet aanzet, merkt er niets van.
+
+- Het geldt na het wachtwoord, na de code per e-mail en na Google. Face ID of vingerafdruk vraagt niets extra: dat zijn al twee stappen.
+- Aanzetten kan alleen met een bevestigd e-mailadres, en vraagt eerst het wachtwoord (of een code per mail).
+- Bij het aanzetten krijgt de gebruiker 10 **reservecodes** voor als de gsm kwijt is. Elke code werkt één keer.
+- Een wachtwoord resetten zet het **niet** uit.
+- **Iemand is zijn gsm én reservecodes kwijt?** Ga in het beheer naar **Gebruikers** → de persoon → **Tweestapsverificatie uitzetten**. Alleen jij (de eigenaar) kan dat, met je wachtwoord, en de persoon krijgt er een mail over. Doe het pas als je zeker weet dat die het zelf vraagt, bijvoorbeeld omdat de vraag van het e-mailadres van het account komt en iets klopt dat alleen die persoon weet.
+
+Dit staat los van de code die jij voor het beheerpaneel gebruikt.
+
 ## De robotcontrole
 
 Dit is Cloudflare Turnstile (gratis). Meestal zie je niets; alleen bij twijfel verschijnt er een vinkje. De controle staat op: aanmelden, inloggen, wachtwoord vergeten, code aanvragen, contactformulier, meedoen als gast en de wachtpagina. Het admin-deel heeft zijn eigen beveiliging.
@@ -63,5 +75,6 @@ Niet gebouwd: elke sms kost geld, en er is een account bij een sms-dienst nodig 
 ## Voor ontwikkelaars
 
 - `src/worker/lib/captcha.ts`, `routes/auth.ts`, `routes/auth-google.ts`, `routes/passkeys.ts`, `lib/accounts.ts`; scherm: `src/client/lib/sign-in.tsx`.
-- Nieuwe tabellen: `auth_challenges` (tijdelijk, niet in de back-up), `user_identities`, `passkeys`.
+- Nieuwe tabellen: `auth_challenges` (tijdelijk, niet in de back-up), `user_identities`, `passkeys`, `two_step`, `two_step_codes`.
+- Tweestapsverificatie: `lib/two-step.ts`, `routes/two-step.ts`, `signInOneFactor` in `lib/accounts.ts`; elke nieuwe manier van inloggen die maar één ding bewijst, gaat daarlangs. Test: `node tests/two-step.mjs`.
 - Test: `node tests/login-options.mjs` (met nagebouwde mail-, Turnstile- en Google-diensten). Alleen in `APP_ENV=development` kunnen `TURNSTILE_VERIFY_URL`, `GOOGLE_TOKEN_URL` en `EMAIL_API_URL` naar die nabootsingen wijzen.

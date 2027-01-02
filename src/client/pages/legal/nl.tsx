@@ -32,7 +32,7 @@ export function PrivacyNl() {
       <Table
         head={["Gegevens", "Waarvoor", "Grond (art. 6 AVG)"]}
         rows={[
-          ["Account: e-mailadres; een versleuteld wachtwoord (hash) als je er een kiest; je Google-accountnummer als je met Google inlogt; een Face ID- of vingerafdruksleutel als je die aanzet (je gezicht of vinger verlaat je toestel nooit); inlogcodes die kort geldig zijn", "Inloggen en beveiligen, mails over je account", "Overeenkomst (6.1.b)"],
+          ["Account: e-mailadres; een versleuteld wachtwoord (hash) als je er een kiest; je Google-accountnummer als je met Google inlogt; een Face ID- of vingerafdruksleutel als je die aanzet (je gezicht of vinger verlaat je toestel nooit); inlogcodes die kort geldig zijn; als je tweestapsverificatie aanzet: de sleutel die je met je authenticator-app deelt (versleuteld bewaard) en reservecodes (onleesbaar bewaard)", "Inloggen en beveiligen, mails over je account", "Overeenkomst (6.1.b)"],
           ["Profiel: naam en, als je wilt, foto, leeftijd, plaats en bio", "Je herkenbaar maken in je groepen", "Overeenkomst"],
           ["Gast (uitnodigingslink zonder account): voornaam, swipes, stemmen op datums en, als je dat opgeeft, je e-mailadres (alleen om je je link te sturen)", "Meedoen in een groep zonder account en later terugkomen", "Overeenkomst"],
           ["Groepen, instellingen, swipes, stemmen, datums, plannen, chatberichten", "De dienst leveren", "Overeenkomst"],
@@ -93,7 +93,7 @@ export function PrivacyNl() {
         <li>Contactgegevens van organisaties die we aanschreven: zolang hun vermelding in VIBIN staat of tot ze vragen te stoppen. Na bezwaar bewaren we enkel het adres op een “niet mailen”-lijst.</li>
         <li>De lijst van mensen die je blokkeerde: tot je ze deblokkeert of je account verwijdert (ze zit in je gegevensdownload).</li>
         <li>Veiligheidslogboek van wat medewerkers deden (met IP-adres): ten hoogste 24 maanden.</li>
-        <li>Inlogcodes: 10 minuten geldig en kort daarna verwijderd. Je Google-koppeling en Face ID- of vingerafdruksleutels: tot je ze verwijdert of je account wist.</li>
+        <li>Inlogcodes: 10 minuten geldig en kort daarna verwijderd. Je Google-koppeling, Face ID- of vingerafdruksleutels en tweestapsverificatie: tot je ze verwijdert of je account wist.</li>
         <li>Reservekopieën: ten hoogste 3 maanden. Verwijderde gegevens verdwijnen daar tegen dan ook uit.</li>
       </UL>
 

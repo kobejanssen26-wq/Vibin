@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { deleteCookie, getCookie } from "hono/cookie";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -9,20 +10,21 @@ import {
 } from "../lib/validate";
 import type { Env, Vars } from "../env";
 import { createDb } from "../db/client";
-import { emailTokens, passkeys, users } from "../db/schema";
-import { NO_PASSWORD, authBody, claimByOwnership, createAccount, requestMailLang, signIn, startSession } from "../lib/accounts";
+import { emailTokens, passkeys, userIdentities, users } from "../db/schema";
+import { NO_PASSWORD, TWO_STEP_COOKIE, TWO_STEP_COOKIE_PATH, authBody, createAccount, requestMailLang, signIn, signInOneFactor, startSession, type PendingSecondStep } from "../lib/accounts";
 import { captchaSiteKey, requireCaptcha } from "../lib/captcha";
-import { newLoginCode, putChallenge, takeChallenge, tryCode } from "../lib/challenges";
+import { newLoginCode, peekChallenge, putChallenge, takeChallenge, tryCode } from "../lib/challenges";
+import { checkTwoStepCode, reserveCodesLeft } from "../lib/two-step";
 import { hashPassword, sha256Hex, verifyPassword } from "../lib/password";
 import { destroyAllSessions, destroySession } from "../lib/session";
 import { clearSessionCookie } from "../lib/cookies";
-import { badRequest, forbidden, notFound, unauthorized } from "../lib/errors";
+import { AppError, badRequest, forbidden, notFound, unauthorized } from "../lib/errors";
 import { rateLimit, clientIp } from "../lib/ratelimit";
 import { newId, newSessionId } from "../lib/id";
 import { track } from "../lib/analytics";
 import { loadMe } from "../lib/me";
 import { googleEnabled } from "./auth-google";
-import { accountMail, loginCodeMail, mailLang, sendEmail } from "../lib/email";
+import { accountMail, loginCodeMail, mailLang, sendEmail, twoStepMail } from "../lib/email";
 
 type Ctx = { Bindings: Env; Variables: Vars };
 const app = new Hono<Ctx>();
@@ -124,8 +126,39 @@ app.post("/login", async (c) => {
       .where(eq(users.id, user.id));
   }
 
+  const step = await signInOneFactor(c, db, user);
+  if ("ticket" in step) return c.json({ twoStep: true, ticket: step.ticket });
+  return c.json(authBody(c, await loadMe(db, user.id), step.session));
+});
+
+/* ------------------------------ second step ------------------------------ */
+/** The code from the authenticator app (or a reserve code), for whoever has two-step verification on. */
+app.post("/two-step", async (c) => {
+  await rateLimit(c.env, "two-step-ip", clientIp(c.req.raw), 20, 10 * 60);
+  const body = await parseBody(c, z.object({ ticket: z.string().min(20).max(100).optional(), code: z.string().trim().min(6).max(30) }));
+  const ticket = body.ticket ?? getCookie(c, TWO_STEP_COOKIE) ?? "";
+  const db = createDb(c.env);
+  const gone = () => new AppError(400, "two_step_expired", "This took too long or there were too many tries. Log in again.");
+  const pending = ticket ? await peekChallenge<PendingSecondStep>(db, "two-step", ticket) : null;
+  if (!pending) throw gone();
+  // a new ticket is one password away, so guesses are also counted per account
+  await rateLimit(c.env, "two-step-try", pending.userId, 10, 15 * 60);
+  await rateLimit(c.env, "two-step-try-day", pending.userId, 30, 24 * HOUR);
+  const user = await db.query.users.findFirst({ where: eq(users.id, pending.userId) });
+  if (!user || user.status !== "active" || user.isGuest === 1) throw forbidden("This account can't be used. Write to contact@vibin.be.");
+  const how = await checkTwoStepCode(c.env, db, user.id, body.code);
+  if (!how) throw badRequest("That code is not right.");
+  if (!(await takeChallenge(db, "two-step", ticket))) throw gone();
+
+  // both steps passed: this is the owner, so what the first step showed can be written down now
+  if (pending.ownsEmail && user.emailVerifiedAt == null) await db.update(users).set({ emailVerifiedAt: Math.floor(Date.now() / 1000) }).where(eq(users.id, user.id));
+  if (pending.google) await db.insert(userIdentities).values({ provider: "google", subject: pending.google, userId: user.id }).onConflictDoNothing();
   const session = await signIn(c, db, user.id);
-  return c.json(authBody(c, await loadMe(db, user.id), session));
+  deleteCookie(c, TWO_STEP_COOKIE, { path: TWO_STEP_COOKIE_PATH });
+  if (how === "reserve") {
+    await sendEmail(c.env, { to: user.email, ...twoStepMail("reserve", requestMailLang(c, user.lang), await reserveCodesLeft(db, user.id)) });
+  }
+  return c.json({ ...authBody(c, await loadMe(db, user.id), session), from: pending.from });
 });
 
 /* -------------------------------- logout -------------------------------- */
@@ -268,9 +301,9 @@ app.post("/code/verify", async (c) => {
     return c.json({ needsName: true, ticket });
   }
   if (user.status !== "active" || user.isGuest === 1) throw forbidden("This account can't be used. Write to contact@vibin.be.");
-  await claimByOwnership(c, db, user);
-  const session = await signIn(c, db, user.id);
-  return c.json(authBody(c, await loadMe(db, user.id), session));
+  const step = await signInOneFactor(c, db, user, { ownsEmail: true });
+  if ("ticket" in step) return c.json({ twoStep: true, ticket: step.ticket });
+  return c.json(authBody(c, await loadMe(db, user.id), step.session));
 });
 
 app.post("/code/complete", async (c) => {
@@ -283,9 +316,9 @@ app.post("/code/complete", async (c) => {
   const existing = await db.query.users.findFirst({ where: eq(users.emailNormalized, pending.email) });
   if (existing) {
     if (existing.status !== "active" || existing.isGuest === 1) throw forbidden("This account can't be used. Write to contact@vibin.be.");
-    await claimByOwnership(c, db, existing);
-    const session = await signIn(c, db, existing.id);
-    return c.json(authBody(c, await loadMe(db, existing.id), session));
+    const step = await signInOneFactor(c, db, existing, { ownsEmail: true });
+    if ("ticket" in step) return c.json({ twoStep: true, ticket: step.ticket });
+    return c.json(authBody(c, await loadMe(db, existing.id), step.session));
   }
   const userId = await createAccount(c, db, { email: pending.email, passwordHash: NO_PASSWORD, displayName: body.displayName, acceptedTerms: true, emailVerified: true });
   const session = await startSession(c, userId);

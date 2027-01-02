@@ -209,6 +209,7 @@ export const NL: Record<string, string> = {
   "Changed the rights of {label}": "Wijzigde de rechten van {label}",
   "Put back a change by {who}: {what}": "Zette een wijziging van {who} terug: {what}",
   "Changed the role of a user": "Wijzigde de rol van een gebruiker",
+  "Switched off a user's two-step verification": "Zette de tweestapsverificatie van een gebruiker uit",
   "Deleted a user": "Verwijderde een gebruiker",
   "Deleted several users at once": "Verwijderde meerdere gebruikers tegelijk",
   "Marked a company request as {status}": "Zette een bedrijfsaanvraag op {status}",

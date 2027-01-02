@@ -40,6 +40,7 @@ import { sniffImageType } from "../lib/image-sniff";
 import { blockedIds, MAX_BLOCKS, sharesAGroup } from "../lib/blocks";
 import { canStorePayout, readPayout, removePayout, writePayout } from "../lib/payout";
 import { cleanIban } from "@shared/money";
+import { twoStepSince } from "../lib/two-step";
 import { toPublicUser } from "../lib/dto";
 import type { NotificationDTO } from "@shared/types";
 import { LIMITS } from "@shared/constants";
@@ -389,6 +390,8 @@ app.get("/export", async (c) => {
     dayOutAdded: addons,
     signInMethods,
     passkeys: devicesWithPasskey,
+    // on or off and since when; the secret and the reserve codes are never handed out
+    twoStepVerificationSince: await twoStepSince(db, userId),
     blockedPeople: blocks,
     bankAccount: await readPayout(db, c.env, userId),
     ...(await costData(c.env, userId)),

@@ -9,7 +9,8 @@ import { useLang } from "../lib/i18n";
 import { useCaptcha } from "../lib/sign-in";
 import { Button, Field } from "./ui";
 
-export function EmailCodeForm({ initialEmail = "", initialName = "", onSignedIn }: { initialEmail?: string; initialName?: string; onSignedIn: () => void }) {
+/** `onSecondStep`: the account has two-step verification on, so the code from their app is still needed. */
+export function EmailCodeForm({ initialEmail = "", initialName = "", onSignedIn, onSecondStep }: { initialEmail?: string; initialName?: string; onSignedIn: () => void; onSecondStep: (ticket: string) => void }) {
   const { t } = useLang();
   const { setUser } = useAuth();
   const captcha = useCaptcha("code");
@@ -47,7 +48,11 @@ export function EmailCodeForm({ initialEmail = "", initialName = "", onSignedIn 
 
   const verify = (value: string) =>
     run(async () => {
-      const r = await api<{ user?: Me; needsName?: boolean; ticket?: string }>("/auth/code/verify", { method: "POST", body: { email, code: value } });
+      const r = await api<{ user?: Me; needsName?: boolean; twoStep?: boolean; ticket?: string }>("/auth/code/verify", { method: "POST", body: { email, code: value } });
+      if (r.twoStep) {
+        onSecondStep(r.ticket ?? "");
+        return;
+      }
       if (r.needsName) {
         setTicket(r.ticket ?? "");
         setStep("name");
@@ -60,8 +65,13 @@ export function EmailCodeForm({ initialEmail = "", initialName = "", onSignedIn 
   const complete = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      const r = await api<{ user: Me }>("/auth/code/complete", { method: "POST", body: { ticket, displayName: name, acceptedTerms: agreed } });
-      setUser(r.user);
+      const r = await api<{ user?: Me; twoStep?: boolean; ticket?: string }>("/auth/code/complete", { method: "POST", body: { ticket, displayName: name, acceptedTerms: agreed } });
+      // the address got an account (with two-step verification) in the meantime
+      if (r.twoStep) {
+        onSecondStep(r.ticket ?? "");
+        return;
+      }
+      setUser(r.user!);
       onSignedIn();
     });
   };
