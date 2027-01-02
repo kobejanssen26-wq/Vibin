@@ -474,7 +474,7 @@ async function landingResponse(c: Context<Ctx>, status: 200 | 503): Promise<Resp
     }
   }
   return c.html(html, status, {
-    "cache-control": "no-store",
+    "cache-control": "no-store, no-transform",
     "x-content-type-options": "nosniff",
     ...(status === 503 ? { "retry-after": "3600" } : {}),
   });
@@ -510,7 +510,11 @@ app.all("*", async (c) => {
   if (/(^|[/\\])starter-files([/\\]|$)/i.test(decoded) || /starter-files/i.test(url.pathname)) return c.json({ error: "not_found", message: "Not found." }, 404);
   // A copy, because a response coming back from another fetch has immutable headers.
   const asset = await c.env.ASSETS.fetch(c.req.raw);
-  return new Response(asset.body, asset);
+  const res = new Response(asset.body, asset);
+  // Cloudflare adds a script of its own (Web Analytics, switched on in its dashboard) to every page it passes on. The page policy allows no foreign scripts,
+  // so all that script did was put an error in the browser console on every page. "no-transform" tells Cloudflare to leave a page exactly as it is.
+  if ((res.headers.get("content-type") ?? "").toLowerCase().startsWith("text/html")) res.headers.set("cache-control", `${res.headers.get("cache-control") ?? "no-cache"}, no-transform`);
+  return res;
 });
 
 /* ---- For Admin → Developer: which file serves which route ---- *
