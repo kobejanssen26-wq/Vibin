@@ -57,7 +57,7 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 5. **In Cloudflare** (ik kan daar alleen lezen, niet schrijven). Dit heb ik bekeken en dit moet je zetten:
    - **Minimale TLS-versie staat op 1.0.** Zet die op **1.2** (SSL/TLS → Edge Certificates → Minimum TLS Version). Oude versies zijn onveilig.
    - **"Always Use HTTPS" staat uit.** Zet aan (SSL/TLS → Edge Certificates). De site stuurt zelf al door naar https, dit is een extra slot.
-   - **Web Analytics staat op automatisch plaatsen.** Onze eigen beveiliging blokkeert dat script, dus het geeft op elke pagina een foutmelding en meet niets. Ik heb de site nu zo ingesteld dat Cloudflare er af blijft (dat zie je na de volgende uitrol). Lukt dat niet, zet het dan zelf uit: Web Analytics → je site → automatische setup uit.
+   - **Web Analytics staat op automatisch plaatsen** en gaf op elke pagina een foutmelding (onze eigen beveiliging blokkeert dat script, dus het meet ook niets). **Opgelost aan onze kant en op de echte site gecontroleerd (2 januari 2027):** de pagina's zeggen nu tegen Cloudflare dat het er van af moet blijven, en de foutmelding is weg. Je hoeft niets te doen; wil je het toch netjes, zet dan in Cloudflare (Web Analytics → je site) de automatische setup uit.
    - DMARC staat op `p=none` zonder rapportadres, dus het doet niets. Voeg een rapportadres toe (`rua=`), kijk na twee weken of alle eigen mail slaagt, en zet het dan op `p=quarantine`. (Met onze sleutel kan ik de DNS-gegevens niet lezen.)
    - Zet **DNSSEC** aan (DNS → Settings). Voeg zo nodig een CAA-record toe.
    - De rest van `docs/security-hardening.md` (WAF, Bot Fight).
