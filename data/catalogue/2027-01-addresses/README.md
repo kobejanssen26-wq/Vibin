@@ -18,7 +18,7 @@ Worth knowing:
 - **Coffee cupping (OR Coffee)**: no cupping is listed on the website any more. It got the address of their coffee bar in Ghent. Check that the activity still exists.
 - **3 Fonteinen**: tastings are at the lambik-O-droom in Lot (part of Beersel).
 - **Mangata Adventure**: its site refuses automatic visits. The address is the one a web search shows for its contact page, and OpenStreetMap agrees.
-- **Guided painting night (ArtNight), not changed**: artnight.com only lists cities in Germany and Austria, plus online. Nothing in Brussels. The owner decides whether to hide the card.
+- **Guided painting night (ArtNight), not changed**: artnight.com only lists cities in Germany and Austria, plus online. Nothing in Brussels. The owner then had the card hidden: `../2027-01-artnight/`.
 - **Left as they are**, sharing a point rightly (two places at one address): the chocolate and waffle workshops (Brussels), Escape Universe and KickCity
   (Genk), Goolfy and Laser Game (Namur), Oud Conynsbergh and Den Steenen Molen (Boechout).
 - Bobbejaanland, Pairi Daiza, Planckendael and Mini-Europe are in `../2027-01/`.
