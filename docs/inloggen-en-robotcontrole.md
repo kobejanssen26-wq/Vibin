@@ -7,7 +7,7 @@
 | E-mailadres + wachtwoord | ja | niets |
 | Code per e-mail (geen wachtwoord) | ja | niets (de mailservice staat al aan) |
 | Face ID, vingerafdruk of toestelcode | ja, in de browser | niets. Eerst eenmalig aanzetten: Profiel → *Face ID of vingerafdruk* |
-| Doorgaan met Google | ja, zodra de twee Google-sleutels er staan | zie hieronder |
+| Doorgaan met Google | ja (aan sinds januari 2027) | zie hieronder |
 | Telefoonnummer (sms) | nee | een betaalde sms-dienst, zie hieronder |
 | Apple | nee | een Apple-ontwikkelaarsaccount (99 dollar per jaar) |
 
@@ -39,15 +39,18 @@ Zet de Secret Key nooit in een chat of bestand.
 
 Geen antwoord van Cloudflare zelf, of een verkeerde geheime sleutel? Dan laat de site het verzoek door (en noteert het in de logboeken): een instelfoutje mag niemand buitensluiten. De limieten op aantal pogingen blijven altijd werken.
 
-## Google aanzetten (± 10 minuten, alleen jij kunt dit)
+## Google
+
+Staat **aan** sinds januari 2027 en is getest. Zo is het ingesteld (en zo doe je het opnieuw, ± 10 minuten):
 
 1. Ga naar [console.cloud.google.com](https://console.cloud.google.com) en maak een project, naam `VIBIN`.
-2. Open **Google Auth Platform** (heet soms "OAuth consent screen"): app-naam `VIBIN`, jouw support-adres, publiek **External**. Bij *Branding*: website `https://vibin.be`, privacy `https://vibin.be/privacy`, voorwaarden `https://vibin.be/terms`.
-3. Zet bij *Audience* de app op **In production** ("Publish app"). Anders kunnen alleen testgebruikers inloggen.
+2. Open **Google Auth Platform** (heet soms "OAuth consent screen"): app-naam `VIBIN`, jouw support-adres, publiek **External**. Bij *Branding*: website `https://vibin.be`, privacy `https://vibin.be/privacy`, voorwaarden `https://vibin.be/terms`. **Upload geen logo**: dan wil Google eerst alles nakijken, en dat is voor inloggen niet nodig.
+3. Zet bij *Audience* de app op **In production** ("Publish app").
 4. **Clients** → **Create client** → type **Web application**. Bij *Authorized redirect URIs* vul je exact in: `https://vibin.be/api/auth/google/callback`
 5. Je krijgt een **Client ID** en **Client secret**. Zet ze zelf bij Cloudflare: **Workers & Pages** → **vibin** → **Settings** → **Variables and Secrets** → **Add** → type **Secret**, namen `GOOGLE_CLIENT_ID` en `GOOGLE_CLIENT_SECRET` → **Deploy**.
+   Vink bij **allebei** **Secret** aan (**Key** is de naam, **Value** de code). Anders is de instelling na de volgende update weg.
 
-Zet die sleutels nooit in een chat, mail of bestand. Daarna staat de knop "Doorgaan met Google" er vanzelf.
+Zet die sleutels nooit in een chat, mail of bestand. Daarna staat de knop "Doorgaan met Google" er vanzelf. Is een geheim toch uitgelekt: maak bij **Clients** een nieuw ("Add secret"), zet het bij Cloudflare, en zet het oude uit en verwijder het.
 
 ## Telefoonnummer (sms)
 
