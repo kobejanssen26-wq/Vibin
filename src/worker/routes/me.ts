@@ -8,6 +8,7 @@ import {
   dateVotes,
   emailTokens,
   groupMembers,
+  groupSettings,
   groups,
   messages,
   notificationPrefs,
@@ -481,6 +482,8 @@ app.post("/delete", async (c) => {
 
   await destroyAllSessions(c.env, userId);
   clearSessionCookie(c);
+  // a group planning a surprise for them is an ordinary group from now on
+  await db.update(groupSettings).set({ surpriseFor: null }).where(eq(groupSettings.surpriseFor, userId));
   // Hard delete — FK cascades remove profile, memberships, votes, tokens, etc.
   await db.delete(users).where(eq(users.id, userId));
   return c.json({ ok: true });

@@ -281,6 +281,13 @@
       "when": 1798847093435,
       "tag": "0039_plan_addons",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1798848077861,
+      "tag": "0040_surprise_groups",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,7 @@ import {
   groupExpenseShares,
   groupMembers,
   groupPayments,
+  groupSettings,
   payoutAccounts,
   groups,
   guestTokens,
@@ -125,6 +126,7 @@ export async function anonymizeGuest(db: DB, env: Env, userId: string): Promise<
     db.update(groupMembers).set(NO_WISHES).where(eq(groupMembers.userId, userId)),
     // their bank account goes; the ledger of their groups stays, under "Gast"
     db.delete(payoutAccounts).where(eq(payoutAccounts.userId, userId)),
+    db.update(groupSettings).set({ surpriseFor: null }).where(eq(groupSettings.surpriseFor, userId)),
   ]);
   await destroyAllSessions(env, userId);
   for (const m of mine) await recomputeMatches(db, env, m.groupId, userId);

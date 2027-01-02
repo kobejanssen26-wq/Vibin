@@ -38,6 +38,7 @@ export function PrivacyEn() {
           ["Groups, settings, swipes, votes, dates, plans, chat messages", "Providing the service", "Contract"],
           ["In a group where everyone chooses for themselves: your start place (town or postcode), your distance and budget. The other members see them, and how far each activity is for you", "Showing only what works for everyone", "Contract"],
           ["Cost sharing in a group: what was paid, by whom and for whom, and what was noted as paid back; if you add one, your IBAN and the name on your account (stored encrypted), shown only to members who owe you money", "Splitting costs. VIBIN moves no money: payments go from bank to bank", "Contract"],
+          ["A surprise group (“Surprise for …”): which member it is for, shown to the group's members, so that this person can't see or join it", "Keeping the surprise", "Legitimate interest (6.1.f)"],
           ["Notifications, e-mails about your groups (and which were sent when) and the push address of your browser or mobile device", "Keeping you informed: a match, almost a match, a deadline, a plan, “How was it?”", "Contract; consent for push"],
           ["“How was it?” after a plan: whether you went, a thumb, a few labels and, if you like, one sentence", "Showing your group, and others as counts only, how an activity was", "Contract and legitimate interest (6.1.b/f)"],
           ["Deals, points and plans: points, codes you took, “we went”, who books, drives and rides along", "Rewards, deals and arranging the outing", "Contract (6.1.b)"],

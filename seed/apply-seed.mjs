@@ -7,8 +7,8 @@
  *   node seed/apply-seed.mjs --remote
  *
  * Splits on statement boundaries (";\n"), keeping PRAGMA / provider / category
- * statements in the first chunk. Safe to re-run — every statement is
- * `INSERT OR REPLACE`.
+ * statements in the first chunk. Safe to re-run — it only adds rows that are not
+ * in the database yet (see build-seed.ts); existing rows are left as they are.
  */
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -33,9 +33,9 @@ for (let i = 0; i < statements.length; i += CHUNK_SIZE) {
   chunks.push(statements.slice(i, i + CHUNK_SIZE));
 }
 
-// The seed refreshes activity rows with INSERT OR REPLACE, which would switch a deleted/hidden
-// activity back on. Re-assert the owner's verdict (Swipe Manager) and the audit's hidden rows as the
-// very last step. Requires migration 0016 (owner_activity_decisions).
+// An activity the owner deleted for good is no longer in the database, so the seed adds it again.
+// Re-assert the owner's verdict (Swipe Manager) and the audit's hidden rows as the very last step.
+// Requires migration 0016 (owner_activity_decisions).
 chunks.push([
   "UPDATE activities SET active = 0, status = 'inactive' WHERE id IN (SELECT activity_id FROM owner_activity_decisions WHERE decision IN ('delete', 'purged'));",
   "UPDATE activities SET active = 0 WHERE active = 1 AND id IN (SELECT activity_id FROM activity_audits WHERE hidden = 1);",

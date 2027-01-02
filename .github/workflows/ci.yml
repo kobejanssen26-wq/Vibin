@@ -85,7 +85,7 @@ jobs:
       - name: Deals, points and weather suite
         run: node tests/rewards.mjs
 
-      # "Everyone chooses their own" and profiles: only cards that fit everybody, distances and choices per person, who may see and change what. Boots its own `wrangler dev` on :8971.
+      # "Everyone chooses their own", profiles and surprise groups: only cards that fit everybody, distances and choices per person, who may see and change what. Boots its own `wrangler dev` on :8971.
       - name: Own wishes and profiles suite
         run: node tests/wishes.mjs
 

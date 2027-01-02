@@ -1,0 +1,1 @@
+ALTER TABLE `group_settings` ADD `surprise_for` text;

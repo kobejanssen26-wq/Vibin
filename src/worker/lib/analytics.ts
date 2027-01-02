@@ -53,6 +53,7 @@ export type EventName =
   | "wishes_set"
   | "expense_added"
   | "dayout_added"
+  | "surprise_created"
   | "payment_marked"
   | "deadline_passed"
   | "reminder_whatsapp"

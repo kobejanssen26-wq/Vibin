@@ -48,7 +48,7 @@ export const publicGuestRoutes = new Hono<Ctx>();
 publicGuestRoutes.get("/invites/:code", async (c) => {
   await throttleLookups(c);
   const db = createDb(c.env);
-  const { group } = await loadInvite(db, code(c));
+  const { group } = await loadInvite(db, code(c), c.get("userId"));
   const [inviter, members, settings] = await Promise.all([
     db.query.profiles.findFirst({ where: eq(profiles.userId, group.creatorId), columns: { displayName: true } }),
     db.select({ userId: groupMembers.userId, status: groupMembers.status }).from(groupMembers).where(eq(groupMembers.groupId, group.id)),
@@ -73,7 +73,7 @@ publicGuestRoutes.get("/invites/:code", async (c) => {
 publicGuestRoutes.post("/invites/:code/open", async (c) => {
   await throttleLookups(c);
   const db = createDb(c.env);
-  const { group } = await loadInvite(db, code(c));
+  const { group } = await loadInvite(db, code(c), c.get("userId"));
   track(c, "invite_link_opened", { groupId: group.id });
   return c.json({ ok: true });
 });
@@ -88,7 +88,7 @@ publicGuestRoutes.post("/invites/:code/join", async (c) => {
   if (current && !c.get("isGuest")) throw badRequest("You're already signed in.");
 
   const db = createDb(c.env);
-  const { invite, group } = await loadInvite(db, code(c));
+  const { invite, group } = await loadInvite(db, code(c), c.get("userId"));
   if (current) {
     const self = await db.query.users.findFirst({ where: eq(users.id, current), columns: { status: true } });
     if (self?.status !== "active") throw forbidden("You're not a member of this group.");
