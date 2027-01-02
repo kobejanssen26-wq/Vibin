@@ -181,8 +181,8 @@ export function Landing() {
 
 function HeroCard() {
   const { t } = useLang();
-  const activity = demoActivity();
-  const next = demoNextActivity();
+  const activity = demoActivity(t);
+  const next = demoNextActivity(t);
   return (
     // a picture of the product, not something to use: screen readers skip it.
     // The card is smaller here than on the swipe screen, so its description gets one line less.
@@ -252,7 +252,7 @@ function nextSaturday(): number {
 
 function PlanPreview() {
   const { t } = useLang();
-  const activity = demoActivity();
+  const activity = demoActivity(t);
   return (
     <div className="overflow-hidden rounded-3xl border border-paper-line bg-paper-card shadow-card">
       <div className="relative h-44 w-full sm:h-56">

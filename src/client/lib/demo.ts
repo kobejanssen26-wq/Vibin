@@ -1,4 +1,8 @@
 import type { ActivityDTO } from "@shared/types";
+import type { Key } from "./i18n";
+
+/** The words on the example cards, in the visitor's language. */
+type T = (key: Key) => string;
 
 /**
  * Fully-formed ActivityDTOs used only to render REAL <SwipeCard>s on the marketing landing page. They are made-up examples on purpose: no real
@@ -6,12 +10,12 @@ import type { ActivityDTO } from "@shared/types";
  * served from vibin.be, so a visitor's browser does not have to call anybody else.
  */
 const DEMO_PHOTO = "/demo/bowling.jpg";
-export function demoActivity(): ActivityDTO {
+export function demoActivity(t: T): ActivityDTO {
   return {
     id: "demo",
-    title: "Bowling night",
-    description: "Two lanes, rented shoes and the friend who claims to be out of practice.",
-    fullDescription: "Two lanes, rented shoes and the friend who claims to be out of practice.",
+    title: t("demo.bowling.title"),
+    description: t("demo.bowling.text"),
+    fullDescription: t("demo.bowling.text"),
     event: null,
     descriptionCredit: null,
     category: "sport",
@@ -20,9 +24,9 @@ export function demoActivity(): ActivityDTO {
     categoryIcon: "🎳",
     provider: null,
     providerWebsite: null,
-    locationLabel: "Example, Ghent",
+    locationLabel: t("demo.bowling.place"),
     address: null,
-    city: "Ghent",
+    city: t("demo.bowling.city"),
     country: "BE",
     lat: 51.0543,
     lng: 3.7174,
@@ -58,19 +62,19 @@ export function demoActivity(): ActivityDTO {
 }
 
 /** The card waiting underneath in the hero's swipe loop. */
-export function demoNextActivity(): ActivityDTO {
+export function demoNextActivity(t: T): ActivityDTO {
   return {
-    ...demoActivity(),
+    ...demoActivity(t),
     id: "demo-next",
-    title: "Virtual reality arena",
-    description: "Put on a headset and find out who in the group screams first.",
-    fullDescription: "Put on a headset and find out who in the group screams first.",
+    title: t("demo.vr.title"),
+    description: t("demo.vr.text"),
+    fullDescription: t("demo.vr.text"),
     category: "gaming",
-    subcategory: "Virtual reality",
-    categoryLabel: "Virtual reality",
+    subcategory: t("demo.vr.kind"),
+    categoryLabel: t("demo.vr.kind"),
     categoryIcon: "🥽",
-    locationLabel: "Example, Antwerp",
-    city: "Antwerp",
+    locationLabel: t("demo.vr.place"),
+    city: t("demo.vr.city"),
     priceCents: 2000,
     priceLabel: "€20 / person",
     imageUrl: "/demo/vr.svg",
