@@ -272,7 +272,7 @@ export const ADMIN_MFA_GRACE_SECONDS = 60 * 10; // re-auth window for reveal act
  * Which version of the terms and privacy statement a person agreed to at sign-up (kept next to the date shown on the legal pages: "Last updated").
  * Change it together with that date, whenever the texts change in a way people should agree to again.
  */
-export const TERMS_VERSION = "2027-01-01";
+export const TERMS_VERSION = "2027-01-02";
 
 export const LIMITS = {
   groupName: { min: 2, max: 60 },
