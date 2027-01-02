@@ -94,6 +94,9 @@ export async function buildGroupDTO(
     where: eq(groupSettings.groupId, group.id),
   });
   const myWishes = settingsRow?.ownWishes === 1 && me ? wishDTO(settingsRow, me.m) : null;
+  const surprised = settingsRow?.surpriseFor
+    ? await db.query.profiles.findFirst({ where: eq(profiles.userId, settingsRow.surpriseFor), columns: { displayName: true } })
+    : undefined;
 
   const invite = await db.query.groupInvites.findFirst({
     where: (i, { and: a, eq: e, isNull }) =>
@@ -118,6 +121,7 @@ export async function buildGroupDTO(
     countingCount: members.filter((m) => m.counts).length,
     expectedMembers: settingsRow?.expectedMembers ?? null,
     myWishes,
+    surprise: surprised ? { name: surprised.displayName } : null,
     // a guest can't invite others: sharing the link is the organiser's and the members' call
     inviteCode: viewerIsGuest ? null : (invite?.code ?? null),
     inviteUrl: invite && !viewerIsGuest ? `${appUrl}/join/${invite.code}` : null,

@@ -3,6 +3,8 @@
  * organiser lets members see each other's choices, their yes and no for the cards you judged yourself.
  */
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useConfirm } from "./Confirm";
 import { Overlay } from "./Overlay";
 import { Avatar } from "./ui";
 import { CategoryIcon } from "./CategoryIcon";
@@ -11,13 +13,27 @@ import { useWishSummary } from "./wishSummary";
 import { api, ApiRequestError } from "../lib/api";
 import { formatDate } from "../lib/format";
 import { useLang } from "../lib/i18n";
-import type { GroupMemberDTO, MemberProfileDTO } from "@shared/types";
+import type { GroupDTO, GroupMemberDTO, MemberProfileDTO } from "@shared/types";
 
 /** How many choices are listed before "show all". */
 const FIRST = 20;
 
-export function MemberProfileSheet({ groupId, member, onClose }: { groupId: string; member: GroupMemberDTO; onClose: () => void }) {
+export function MemberProfileSheet({
+  groupId,
+  member,
+  canPlanSurprise,
+  onClose,
+}: {
+  groupId: string;
+  member: GroupMemberDTO;
+  /** guests can't make groups */
+  canPlanSurprise: boolean;
+  onClose: () => void;
+}) {
   const { t } = useLang();
+  const nav = useNavigate();
+  const confirm = useConfirm();
+  const [making, setMaking] = useState(false);
   const summary = useWishSummary();
   const [profile, setProfile] = useState<MemberProfileDTO | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -33,6 +49,26 @@ export function MemberProfileSheet({ groupId, member, onClose }: { groupId: stri
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- t() only words the error
   }, [groupId, member.id]);
+
+  /** A new group without this person, which they can't join: for a birthday or another surprise. */
+  const planSurprise = async () => {
+    const name = member.displayName;
+    if (!(await confirm({ title: t("surprise.confirmTitle", { name }), message: t("surprise.confirmBody", { name }), confirmLabel: t("surprise.confirm") }))) return;
+    setMaking(true);
+    setErr(null);
+    try {
+      const { group } = await api<{ group: GroupDTO }>("/groups", {
+        method: "POST",
+        body: { name: t("surprise.groupName", { name }).slice(0, 60), surpriseFor: { groupId, userId: member.id } },
+      });
+      onClose();
+      nav(`/groups/${group.id}/configure`);
+    } catch (e) {
+      setErr(e instanceof ApiRequestError ? e.message : t("ui.somethingWrong"));
+    } finally {
+      setMaking(false);
+    }
+  };
 
   const wishes = profile?.wishes;
   const list = profile ? (all ? profile.choices : profile.choices.slice(0, FIRST)) : [];
@@ -114,6 +150,16 @@ export function MemberProfileSheet({ groupId, member, onClose }: { groupId: stri
                   </>
                 )}
               </section>
+
+              {/* small on purpose: an extra, not what VIBIN is about */}
+              {!member.isYou && canPlanSurprise && (
+                <section className="border-t border-navy/10 pt-4">
+                  <button type="button" className="text-sm font-semibold text-brand-600 disabled:opacity-60" disabled={making} onClick={() => void planSurprise()} data-plan-surprise>
+                    {t("surprise.plan", { name: member.displayName })}
+                  </button>
+                  <p className="mt-0.5 text-xs text-navy-400">{t("surprise.planHint", { name: member.displayName })}</p>
+                </section>
+              )}
             </>
           )}
         </div>

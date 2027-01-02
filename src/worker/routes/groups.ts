@@ -57,8 +57,13 @@ const uid = (c: { get: (k: "userId") => string | null }) => c.get("userId")!;
 app.post("/", async (c) => {
   const userId = uid(c);
   await rateLimit(c.env, "group-create", userId, 20, 3600); // 20 / hour / user
-  const { name } = await parseBody(c, z.object({ name: groupNameSchema }));
+  const { name, surpriseFor } = await parseBody(
+    c,
+    z.object({ name: groupNameSchema, surpriseFor: z.object({ groupId: z.string().max(40), userId: z.string().max(40) }).optional() }),
+  );
   const db = createDb(c.env);
+  // A surprise for somebody from one of your groups: the new group starts with that group's area and budget.
+  const from = surpriseFor ? await surpriseSource(db, userId, surpriseFor) : null;
   const now = Math.floor(Date.now() / 1000);
   const groupId = newId();
   const code = newInviteCode();
@@ -85,7 +90,7 @@ app.post("/", async (c) => {
     }),
     // Default a new group to "all activities" so the creator can start swiping
     // in one tap; they can narrow it down on the config screen.
-    db.insert(groupSettings).values({ groupId, allActivities: 1, roundSize: DEFAULT_ROUND_SIZE, openChoicesSince: now, updatedAt: now }),
+    db.insert(groupSettings).values({ groupId, allActivities: 1, ...from, roundSize: DEFAULT_ROUND_SIZE, openChoicesSince: now, updatedAt: now }),
     db.insert(groupInvites).values({
       id: newId(),
       groupId,
@@ -96,6 +101,7 @@ app.post("/", async (c) => {
   ]);
   await systemMessage(db, groupId, `Group "${name}" created. Invite your crew!`);
   track(c, "group_created", { userId, groupId, dedupeKey: `group_created:${groupId}` });
+  if (from) track(c, "surprise_created", { userId, groupId, dedupeKey: `surprise_created:${groupId}` });
   track(c, "group_invite_sent", {
     userId,
     groupId,
@@ -108,6 +114,42 @@ app.post("/", async (c) => {
     { group: await buildGroupDTO(db, group!, userId, c.env.APP_URL) },
     201,
   );
+});
+
+/**
+ * "Plan a surprise for …": you and that person must be in the same group. The new group takes over that group's start place,
+ * distance, budget and kind of activities, and the person can never see or join it (loadInvite).
+ */
+async function surpriseSource(db: ReturnType<typeof createDb>, userId: string, target: { groupId: string; userId: string }) {
+  await requireGroupMember(db, target.groupId, userId);
+  if (target.userId === userId) throw badRequest("Pick two different people.");
+  const person = await db.query.groupMembers.findFirst({
+    where: and(eq(groupMembers.groupId, target.groupId), eq(groupMembers.userId, target.userId), inArray(groupMembers.status, ["active", "inactive"])),
+    columns: { id: true },
+  });
+  if (!person) throw badRequest("That person isn't in this group.");
+  const s = (await db.query.groupSettings.findFirst({ where: eq(groupSettings.groupId, target.groupId) }))!;
+  return {
+    surpriseFor: target.userId,
+    allActivities: s.allActivities,
+    categories: s.categories,
+    locationLabel: s.locationLabel,
+    lat: s.lat,
+    lng: s.lng,
+    radiusKm: s.radiusKm,
+    budgetBand: s.budgetBand,
+    youngestAge: s.youngestAge,
+    ownWishes: s.ownWishes,
+  };
+}
+
+/** The organiser lets the surprise out: from now on that person may join like anybody else. */
+app.delete("/:id/surprise", async (c) => {
+  const db = createDb(c.env);
+  const groupId = c.req.param("id");
+  const { group } = await requireGroupCreator(db, groupId, uid(c));
+  await db.update(groupSettings).set({ surpriseFor: null }).where(eq(groupSettings.groupId, groupId));
+  return c.json({ group: await buildGroupDTO(db, group, uid(c), c.env.APP_URL) });
 });
 
 /* -------------------------------- list -------------------------------- */

@@ -17,7 +17,7 @@ const app = new Hono<Ctx>();
 
 const uid = (c: { get: (k: "userId") => string | null }) => c.get("userId")!;
 
-export async function loadInvite(db: ReturnType<typeof createDb>, code: string) {
+export async function loadInvite(db: ReturnType<typeof createDb>, code: string, viewerId?: string | null) {
   const invite = await db.query.groupInvites.findFirst({
     where: eq(groupInvites.code, code.toUpperCase()),
   });
@@ -36,6 +36,11 @@ export async function loadInvite(db: ReturnType<typeof createDb>, code: string) 
   if (!group || group.status === "archived") {
     throw notFound("That group is no longer available.");
   }
+  // A surprise for the person holding the link: to them it is simply not a link, so nothing is given away.
+  if (viewerId) {
+    const settings = await db.query.groupSettings.findFirst({ where: eq(groupSettings.groupId, group.id), columns: { surpriseFor: true } });
+    if (settings?.surpriseFor === viewerId) throw notFound("That invite link isn't valid.");
+  }
   return { invite, group };
 }
 
@@ -52,7 +57,7 @@ async function throttleInviteGuessing(c: import("hono").Context<Ctx>) {
 app.get("/:code", async (c) => {
   await throttleInviteGuessing(c);
   const db = createDb(c.env);
-  const { group } = await loadInvite(db, c.req.param("code"));
+  const { group } = await loadInvite(db, c.req.param("code"), uid(c));
   const members = await db
     .select({ id: groupMembers.id })
     .from(groupMembers)
@@ -88,7 +93,7 @@ app.post("/:code/join", async (c) => {
   await throttleInviteGuessing(c);
   const db = createDb(c.env);
   const userId = uid(c);
-  const { invite, group } = await loadInvite(db, c.req.param("code"));
+  const { invite, group } = await loadInvite(db, c.req.param("code"), userId);
 
   const activeCount = await db
     .select({ id: groupMembers.id })

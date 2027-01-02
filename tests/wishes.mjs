@@ -1,6 +1,7 @@
 /**
  * "Everyone chooses their own" (start place, distance, budget) and members' profiles, black box: the stack only holds what fits
- * everybody, cards come back when wishes widen, distances per person, what others see of your choices, and who may change what.
+ * everybody, cards come back when wishes widen, distances per person, what others see of your choices, who may change what,
+ * and surprise groups.
  * Boots its own `wrangler dev` on :8971.
  */
 import { createHarness } from "./helpers/harness.mjs";
@@ -188,6 +189,28 @@ async function main() {
   ok("a guest can open profiles too", (await guest("GET", `/groups/${g.id}/members/${sam.id}`)).status === 200);
   ok("an outsider cannot", (await kim("GET", `/groups/${h2.id}/members/${eve.id}`)).status === 403);
   ok("someone who left has no profile any more", (await sam("GET", `/groups/${g.id}/members/${kim.id}`)).status === 404);
+
+  console.log("\n[9] A surprise for somebody in the group");
+  const jan = await account("Jan");
+  await jan("POST", `/invites/${h2Code}/join`, {});
+  r = await sam("POST", "/groups", { name: "Verrassing voor Jan", surpriseFor: { groupId: h2.id, userId: jan.id } });
+  const s = r.data.group;
+  ok("a surprise group starts with the same area, without that person", r.status === 201 && s.surprise?.name === "Jan" && s.settings.locationLabel === "Gent" && s.settings.radiusKm === 50 && s.members.length === 1, r.data);
+  ok("it is not in their list and they can't open it", !(await jan("GET", "/groups")).data.groups.some((x) => x.id === s.id) && (await jan("GET", `/groups/${s.id}`)).status === 403);
+  const invalid = (res) => res.status === 404 && /isn't valid/.test(res.data.message);
+  ok("to them the invite link just isn't valid", invalid(await jan("GET", `/invites/${s.inviteCode}`)) && invalid(await jan("GET", `/public/invites/${s.inviteCode}`)));
+  ok("…and joining with it fails", invalid(await jan("POST", `/invites/${s.inviteCode}/join`, {})) && invalid(await jan("POST", `/public/invites/${s.inviteCode}/open`, {})));
+  r = await eve("POST", `/invites/${s.inviteCode}/join`, {});
+  ok("the others join as usual and see who it is for", r.status === 200 && r.data.group.surprise?.name === "Jan", r.data);
+  ok("no surprise for yourself", (await sam("POST", "/groups", { name: "Zelf", surpriseFor: { groupId: h2.id, userId: sam.id } })).status === 400);
+  ok("nor for somebody outside the group", (await sam("POST", "/groups", { name: "Buiten", surpriseFor: { groupId: h2.id, userId: kim.id } })).status === 400);
+  ok("nor from a group you're not in", (await kim("POST", "/groups", { name: "Vreemd", surpriseFor: { groupId: h2.id, userId: jan.id } })).status === 403);
+  ok("only the organiser lets the surprise out", (await eve("DELETE", `/groups/${s.id}/surprise`)).status === 403);
+  r = await sam("DELETE", `/groups/${s.id}/surprise`);
+  ok("after that it is an ordinary group", r.data.group.surprise === null && (await jan("POST", `/invites/${s.inviteCode}/join`, {})).status === 200, r.data);
+  r = await sam("POST", "/groups", { name: "Nog een verrassing", surpriseFor: { groupId: h2.id, userId: jan.id } });
+  await jan("POST", "/me/delete", { password: "supersecret123" });
+  ok("when that account goes, nothing of it stays on the group", h.rows(`SELECT surprise_for AS f FROM group_settings WHERE group_id = '${r.data.group.id}'`)[0].f === null);
 }
 
 main()

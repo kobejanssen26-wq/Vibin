@@ -192,6 +192,8 @@ export interface DistanceDTO {
 }
 
 export interface GroupDTO {
+  /** A surprise for somebody who is not in this group and can't join it (their name); null or missing: an ordinary group. */
+  surprise?: { name: string } | null;
   id: string;
   name: string;
   status: GroupStatus;

@@ -19,7 +19,7 @@ export function Crew({ group, actions }: { group: GroupDTO; actions: (m: GroupMe
   const shown = group.members.find((m) => m.id === openId);
   return (
     <div className="hairline">
-      {shown && <MemberProfileSheet groupId={group.id} member={shown} onClose={() => setOpenId(null)} />}
+      {shown && <MemberProfileSheet groupId={group.id} member={shown} canPlanSurprise={!group.members.some((m) => m.isYou && m.isGuest)} onClose={() => setOpenId(null)} />}
       {group.members.map((m) => {
         const via = m.lastVia ?? m.joinedVia;
         const parts = [m.role === "creator" ? t("group.roleCreator") : m.isGuest ? t("guest.badge") : t("group.roleMember")];

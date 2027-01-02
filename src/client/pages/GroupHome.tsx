@@ -26,6 +26,7 @@ import { RoundCard } from "../components/RoundCard";
 import { NearBlock } from "../components/NearBlock";
 import { HowWasIt } from "../components/HowWasIt";
 import { MyWishesCard } from "../components/MyWishesCard";
+import { SurpriseBanner } from "../components/SurpriseBanner";
 import type { GroupDTO, MatchDTO, PlanDTO } from "@shared/types";
 
 export function GroupHome() {
@@ -90,6 +91,8 @@ export function GroupHome() {
         <GroupChat groupId={id} highlightId={highlightMessageId} />
       ) : (
         <>
+          <SurpriseBanner group={group} onDone={refetch} />
+
           {cta && (
             <div className="rounded-3xl bg-navy p-5 text-white">
               <p className="text-sm font-bold text-lime-400">{t("group.nextStep")}</p>
