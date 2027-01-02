@@ -156,6 +156,7 @@ async function main() {
   r_ = await anon.call("GET", "/api/status");
   ok("API answers are never cached (no-store)", (r_.headers.get("cache-control") ?? "").includes("no-store"), r_.headers.get("cache-control"));
   const home = await anon.call("GET", "/");
+  ok("a page tells Cloudflare to leave it alone (no injected scripts; the page policy would only block them)", /no-transform/.test(home.headers.get("cache-control") ?? ""), home.headers.get("cache-control"));
   const scripts = [...home.text.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]);
   ok("the app's HTML has no inline script (so the strict CSP can't break it)", scripts.length > 0 && scripts.every((a) => /\bsrc=/.test(a)) && !/\son[a-z]+\s*=/.test(home.text), scripts);
 
