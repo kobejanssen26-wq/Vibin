@@ -248,3 +248,45 @@ export function TermsNl() {
     </>
   );
 }
+
+const ACCESS_UPDATED = "2 januari 2027";
+
+export function AccessNl() {
+  return (
+    <>
+      <h1 className="text-2xl font-extrabold">Toegankelijkheid</h1>
+      <P>Laatst bijgewerkt: {ACCESS_UPDATED}</P>
+
+      <H>Ons doel</H>
+      <P>
+        VIBIN moet voor iedereen werken: mensen met een schermlezer, alleen een toetsenbord, spraakbesturing of vergroting, mensen die slecht zien of kleurenblind zijn, en mensen die kleine knoppen
+        moeilijk vinden. We mikken op de Web Content Accessibility Guidelines (WCAG) 2.2, niveau AA, op de website en in de app (de app toont dezelfde website).
+      </P>
+
+      <H>Wat we doen</H>
+      <UL>
+        <li>
+          Elk scherm wordt gecontroleerd met een automatische toegankelijkheidsscanner (axe) in het Engels, Nederlands en Frans, op een telefoon, een tablet en een laptop. Bij de laatste controle, op
+          1 januari 2027, vond die geen problemen op de belangrijkste schermen: aanmelden en inloggen, je groepen, een groep instellen, swipen, een datum kiezen, het plan, je profiel en de helppagina's.
+        </li>
+        <li>Je kan swipen met je vinger of met de knoppen (Overslaan, Ja, Vind ik geweldig). Alles kan met een toetsenbord.</li>
+        <li>Pagina's hebben een titel, koppen en een hoofdgedeelte; knoppen, links en velden hebben een naam; kleuren halen de contrastregels; tekst kan groter; de taal van elke pagina is ingesteld.</li>
+        <li>Foto's hebben de naam van de plek als tekstalternatief.</li>
+      </UL>
+
+      <H>Wat nog niet perfect is</H>
+      <UL>
+        <li>Een automatische scanner vindt maar een deel van de problemen. We hebben VIBIN nog niet laten testen door mensen met een beperking, of met elke schermlezer.</li>
+        <li>De beschrijvingen van de activiteiten zijn voorlopig in het Engels.</li>
+        <li>Foto's hebben alleen de naam van de plek als tekstalternatief, geen beschrijving van de afbeelding. Ze komen van de website van de plek zelf.</li>
+        <li>De boekingspagina's van de plekken staan op andere websites; daar hebben we geen controle over.</li>
+      </UL>
+
+      <H>Werkt iets niet voor jou?</H>
+      <P>
+        Mail <Mail to={CONTACT.general} /> met de pagina, wat je wilde doen en wat je gebruikt (toestel, browser, hulpmiddel). Een mens leest elk bericht en we proberen binnen twee weken te
+        antwoorden. Is iets moeilijk te gebruiken, zeg het ons: we lossen het liever op dan het niet te weten.
+      </P>
+    </>
+  );
+}

@@ -87,7 +87,7 @@ function MaintenanceScreen({ message }: { message: string }) {
 }
 
 /** What stays open while the site is switched off ("binnenkort" mode): the owner's area, and the two legal pages (the landing page's sign-up form links to the privacy statement). */
-const OPEN_IN_MAINTENANCE = /^\/(admin|privacy\/?$|terms\/?$|zaak\/?$)/;
+const OPEN_IN_MAINTENANCE = /^\/(admin|privacy\/?$|terms\/?$|accessibility\/?$|zaak\/?$)/;
 
 /** One title per screen (WCAG 2.4.2); anything not listed keeps the default site title. */
 const TITLE_RULES: [RegExp, Key][] = [
@@ -98,6 +98,7 @@ const TITLE_RULES: [RegExp, Key][] = [
   [/^\/verify-email$/, "title.verify"],
   [/^\/privacy$/, "title.privacy"],
   [/^\/terms$/, "title.terms"],
+  [/^\/accessibility$/, "title.accessibility"],
   [/^\/contact$/, "title.contact"],
   [/^\/app$/, "title.app"],
   [/^\/groups\/new$/, "title.groupNew"],
@@ -187,6 +188,7 @@ export function App({ onReady }: { onReady?: () => void }) {
       <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/privacy" element={<Legal tab="privacy" />} />
       <Route path="/terms" element={<Legal tab="terms" />} />
+      <Route path="/accessibility" element={<Legal tab="accessibility" />} />
       <Route path="/contact" element={<Contact />} />
       <Route path="/zaak" element={<Venue />} />
 

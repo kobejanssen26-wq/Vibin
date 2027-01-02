@@ -432,7 +432,7 @@ app.get("/.well-known/assetlinks.json", (c) => {
  * static assets, the opt-out links, the .well-known files and the two legal pages stay reachable (the sign-up form points to the privacy
  * statement, so it has to open). The API is already answering 503 to everyone but admins (see the maintenance middleware). */
 // "/zaak" is the page a business checks codes on (opened from a secret link); it works while the site is closed.
-const COMING_SOON_ALLOW = /^\/(admin(\/|$)|assets\/|\.well-known\/|optout\/|answers\/|icons?\/|favicon|manifest|robots\.txt|apple-touch|(privacy|terms|zaak)\/?$)/;
+const COMING_SOON_ALLOW = /^\/(admin(\/|$)|assets\/|\.well-known\/|optout\/|answers\/|icons?\/|favicon|manifest|robots\.txt|apple-touch|(privacy|terms|accessibility|zaak)\/?$)/;
 
 /** Today's landing page, as a response. Counts the visit for its advertisement (visits of robots and link previews excluded). */
 async function landingResponse(c: Context<Ctx>, status: 200 | 503): Promise<Response> {

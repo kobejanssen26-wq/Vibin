@@ -38,6 +38,7 @@ export function SiteFooter() {
           <FooterCol title={t("footer.legal")}>
             <FooterLink to="/privacy">{t("footer.privacy")}</FooterLink>
             <FooterLink to="/terms">{t("footer.terms")}</FooterLink>
+            <FooterLink to="/accessibility">{t("footer.accessibility")}</FooterLink>
           </FooterCol>
         </div>
 
