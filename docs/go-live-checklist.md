@@ -1,5 +1,7 @@
 # VIBIN — go-live checklist (stand 9 december 2026)
 
+> **Deels verouderd.** De actuele stand (1 en 2 januari 2027) staat in `docs/all-in-one-check.md`: wat klaar is, wat alleen de eigenaar kan doen en wat kan wachten. Uitrollen gaat sinds 30 december 2026 vanzelf (`docs/automatic-deploy.md`), dus `deploy.bat` hieronder is alleen nog een noodoplossing.
+
 Dit is de afvinklijst voor de livegang: wat gecontroleerd is, wat al gefixt is, wat nog bij jou ligt.
 ✅ = klaar · ⚠️ = jouw beslissing nodig · 🔧 = fix staat in de code, werkt na de volgende deploy (dubbelklik `deploy.bat`).
 

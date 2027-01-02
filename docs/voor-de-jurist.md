@@ -26,7 +26,8 @@ Staat nu: de site draait in "binnenkort"-modus (alleen een wachtlijst en de juri
 8. **Verwerkers en buiten Europa.** Cloudflare (hosting, beveiliging, robotcontrole), Resend (e-mail), Expo (pushberichten), MET Norway (weer), Google (alleen bij "Doorgaan met Google") en Anthropic (alleen voor de AI-helper bij support). Staan de overeenkomsten en de uitleg over doorgifte goed in de tekst en in `documents/policies/processors-register.md`?
 9. **Gasten zonder account.** Iemand kan via een link meedoen met alleen een voornaam. Naam en e-mail worden na 30 dagen gewist. Klopt de grondslag en de uitleg?
 10. **Punten en beloningen.** Leden krijgen punten als ze echt gaan en kunnen die inwisselen bij bedrijven. Vallen die onder spaar- of promotieregels, en wat is nodig zodra er geld aan te pas komt (btw, facturen, voorwaarden)?
-11. **De naam.** Zie hieronder: vraag een merkengemachtigde om een echte zoektocht (Benelux, EU, wereld) vóór er reclame gemaakt wordt.
+11. **Toegankelijkheid.** Er is een toegankelijkheidsverklaring (vibin.be/accessibility) die eerlijk zegt waar we voor gaan (WCAG 2.2 AA) en wat nog niet getest is. Klopt de formulering, en valt VIBIN als heel klein bedrijf onder de vrijstelling van de Europese toegankelijkheidswet?
+12. **De naam.** Zie hieronder: vraag een merkengemachtigde om een echte zoektocht (Benelux, EU, wereld) vóór er reclame gemaakt wordt.
 
 ## De naam "Vibin": een eerste, oppervlakkige blik (geen zoektocht in de officiële registers)
 
