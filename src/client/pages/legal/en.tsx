@@ -230,3 +230,45 @@ export function TermsEn() {
     </>
   );
 }
+
+const ACCESS_UPDATED = "2 January 2027";
+
+export function AccessEn() {
+  return (
+    <>
+      <h1 className="text-2xl font-extrabold">Accessibility</h1>
+      <P>Last updated: {ACCESS_UPDATED}</P>
+
+      <H>Our aim</H>
+      <P>
+        VIBIN should work for everybody: people who use a screen reader, only a keyboard, voice control or magnification, people with low vision or colour blindness, and people who find
+        small buttons hard. We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2, level AA, on the website and in the phone app (the app shows the same website).
+      </P>
+
+      <H>What we do</H>
+      <UL>
+        <li>
+          Every screen is checked with an automatic accessibility scanner (axe) in English, Dutch and French, on a phone, a tablet and a laptop. At the last check, on 1 January 2027, it found no
+          problems on the main screens: signing up and in, your groups, setting up a group, swiping, choosing a date, the plan, your profile and the help pages.
+        </li>
+        <li>You can swipe with your finger or with the buttons (Pass, Yes, Love it). Everything can be done with a keyboard.</li>
+        <li>Pages have a title, headings and a main area; buttons, links and fields have names; colours meet the contrast rules; text can be enlarged; the language of each page is set.</li>
+        <li>Photos have the name of the place as their text alternative.</li>
+      </UL>
+
+      <H>What is not perfect yet</H>
+      <UL>
+        <li>An automatic scanner finds only part of the problems. We have not yet had VIBIN tested by people with disabilities, or with every screen reader.</li>
+        <li>The descriptions of the activities are in English for now.</li>
+        <li>Photos only have the name of the place as text alternative, not a description of the picture. They come from the website of the place itself.</li>
+        <li>The booking pages of the places are on other websites; we do not control those.</li>
+      </UL>
+
+      <H>Something does not work for you?</H>
+      <P>
+        E-mail <Mail to={CONTACT.general} /> with the page, what you wanted to do and what you use (device, browser, assistive technology). A person reads every message and we try to answer
+        within two weeks. If something is hard to use, tell us: we would rather fix it than not know.
+      </P>
+    </>
+  );
+}

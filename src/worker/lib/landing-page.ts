@@ -263,6 +263,7 @@ ${o.notice ? `<p class="notice" role="note">${esc(o.notice)}</p>` : ""}
 ${LOGO}
 <h1 id="titel">${tx(c.h1)}</h1>
 <p class="lede">${tx(c.lede)}</p>
+<p class="about">${tx(c.about)}</p>
 ${userBox(o, c)}
 </section>
 <section class="biz" aria-label="${tx(c.bizSummary)}">
@@ -329,6 +330,7 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;justify-conten
 .mark .dot{animation:drop .75s .6s both}
 h1{margin:0;font-size:clamp(2.3rem,8vw,4.1rem);line-height:1.06;letter-spacing:-.03em;font-weight:800;text-wrap:balance}
 .lede{max-width:28em;margin:18px auto 0;color:var(--muted);font-size:1.08rem;text-wrap:pretty}
+.about{max-width:32em;margin:14px auto 0;color:var(--muted);font-size:.95rem;text-wrap:pretty}
 .box{margin:30px auto 0;max-width:32rem;text-align:left}
 .row{display:flex;gap:8px;padding:6px;border:1.5px solid var(--line);border-radius:16px;background:rgba(255,255,255,.07)}
 .row:focus-within{border-color:var(--blue2)}

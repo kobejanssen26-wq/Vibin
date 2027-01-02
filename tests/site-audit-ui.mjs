@@ -10,6 +10,7 @@
  *   node tests/site-audit-ui.mjs                 (needs `npm run build` first; boots its own local copy with the real activity catalogue)
  *   AUDIT_QUICK=1 node tests/site-audit-ui.mjs   (English only, phone and laptop: about a third of the time)
  *   AUDIT_LANGS=fr node tests/site-audit-ui.mjs  (only some languages; AUDIT_SHOTS=1 also keeps a screenshot of every screen)
+ *   AUDIT_ONLY=accessibility,privacy node tests/site-audit-ui.mjs   (only the screens with these names)
  *
  * axe-core is not a dependency of the project: it is installed in a temporary folder when it is missing (needs the npm registry), or point AXE to a copy.
  * The result is printed as a table and written to $AUDIT_OUT (default: the temp folder) as audit.json, with a screenshot of every screen that has findings.
@@ -164,12 +165,18 @@ async function main() {
   const invite = detail?.group?.inviteCode ?? detail?.inviteCode ?? null;
   console.log(`• ready: ${deck.queue?.length ?? 0} cards, invite code ${invite ?? "(none found)"}, first like matched: ${!!liked.json?.newMatch}`);
 
-  const PUBLIC = [["landing", "/"], ["login", "/login"], ["signup", "/signup"], ["forgot password", "/forgot-password"], ["privacy", "/privacy"], ["terms", "/terms"], ["contact", "/contact"], ["not found", "/this-page-does-not-exist"]];
+  const PUBLIC = [["landing", "/"], ["login", "/login"], ["signup", "/signup"], ["forgot password", "/forgot-password"], ["privacy", "/privacy"], ["terms", "/terms"], ["accessibility", "/accessibility"], ["contact", "/contact"], ["not found", "/this-page-does-not-exist"]];
   if (invite) PUBLIC.push(["invite link", `/join/${invite}`]);
   const SIGNED_IN = [
     ["dashboard", "/app"], ["new group", "/groups/new"], ["group home", `/groups/${swiping.id}`], ["group settings", `/groups/${fresh.id}/configure`],
     ["swipe", `/groups/${swiping.id}/swipe`], ["date vote", `/groups/${dateGroup.id}/date`], ["plan", `/groups/${planned.id}/plan`], ["profile and settings", "/settings"], ["points", "/points"], ["help", "/help"],
   ];
+
+  // AUDIT_ONLY=accessibility,privacy: only the screens with these names (handy after a change to one page)
+  const only = (process.env.AUDIT_ONLY ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (only.length) {
+    for (const list of [PUBLIC, SIGNED_IN]) for (let i = list.length - 1; i >= 0; i--) if (!only.includes(list[i][0])) list.splice(i, 1);
+  }
 
   const axe = axeSource();
   const browser = await chromium.launch();
@@ -224,7 +231,7 @@ async function main() {
             if (info.h1.length !== 1) issues.push(`${info.h1.length} main headings`);
             if (!info.main) issues.push("no main landmark");
             if (info.overflow) issues.push("scrolls sideways");
-            if (info.lang !== lang && !["privacy", "terms"].includes(name)) issues.push(`page language is "${info.lang}", expected "${lang}"`);
+            if (info.lang !== lang && !["privacy", "terms", "accessibility"].includes(name)) issues.push(`page language is "${info.lang}", expected "${lang}"`);
             // a picture that did not arrive from another website (the venue's or Wikimedia's) is worth knowing about, but is not a fault of this site
             const ownBroken = info.brokenImages.filter((u) => u.startsWith(BASE) || u.startsWith("/"));
             if (ownBroken.length) issues.push(`broken images: ${ownBroken.slice(0, 2).join(", ")}`);

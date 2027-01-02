@@ -1,0 +1,52 @@
+name: Site check
+
+# Twice an hour: is vibin.be up? If not, this run turns red and GitHub e-mails you (GitHub -> your profile -> Settings -> Notifications -> Actions: "Failed workflows only").
+# It only READS two public addresses and the certificate; no secrets. To stop it: GitHub -> Actions -> "Site check" -> the "..." menu -> Disable workflow.
+# Run it by hand any time: Actions -> "Site check" -> Run workflow. More in docs/site-check.md.
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Is vibin.be up?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The server says it is fine
+        run: |
+          ok=0
+          for i in 1 2 3; do
+            body=$(curl -sS -m 20 https://vibin.be/api/health || true)
+            if [ "$body" = '{"ok":true}' ]; then ok=1; break; fi
+            echo "try $i: got: ${body:0:120}"
+            sleep 20
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error title=vibin.be is not answering::/api/health did not say ok three times in a row"
+            exit 1
+          fi
+          echo "/api/health is fine"
+
+      - name: The home page loads
+        run: |
+          code=$(curl -sS -o /dev/null -m 20 -w '%{http_code}' https://vibin.be/ || echo 000)
+          echo "home page answered $code"
+          if [ "$code" != 200 ]; then
+            echo "::error title=The home page does not load::vibin.be answered $code instead of 200"
+            exit 1
+          fi
+
+      - name: The security certificate is not about to run out
+        run: |
+          end=$(echo | openssl s_client -servername vibin.be -connect vibin.be:443 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2)
+          days=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
+          echo "the certificate is valid for $days more days"
+          if [ "$days" -lt 14 ]; then
+            echo "::error title=The certificate runs out soon::only $days days left (Cloudflare normally renews it by itself)"
+            exit 1
+          fi

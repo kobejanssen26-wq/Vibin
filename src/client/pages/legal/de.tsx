@@ -237,3 +237,45 @@ export function TermsDe() {
     </>
   );
 }
+
+const ACCESS_UPDATED = "2. Januar 2027";
+
+export function AccessDe() {
+  return (
+    <>
+      <h1 className="text-2xl font-extrabold">Barrierefreiheit</h1>
+      <P>Zuletzt aktualisiert: {ACCESS_UPDATED}</P>
+
+      <H>Unser Ziel</H>
+      <P>
+        VIBIN soll für alle funktionieren: für Menschen mit Screenreader, nur mit Tastatur, Sprachsteuerung oder Vergrößerung, für Menschen mit Sehschwäche oder Farbenblindheit und für alle, denen kleine
+        Schaltflächen schwerfallen. Wir streben die Web Content Accessibility Guidelines (WCAG) 2.2, Stufe AA, an, auf der Website und in der App (die App zeigt dieselbe Website).
+      </P>
+
+      <H>Was wir tun</H>
+      <UL>
+        <li>
+          Jeder Bildschirm wird mit einem automatischen Barrierefreiheits-Scanner (axe) auf Englisch, Niederländisch und Französisch geprüft, auf Smartphone, Tablet und Laptop. Bei der letzten Prüfung am
+          1. Januar 2027 fand er auf den wichtigsten Bildschirmen keine Probleme: Registrieren und Anmelden, deine Gruppen, eine Gruppe einrichten, Swipen, ein Datum wählen, der Plan, dein Profil und die Hilfeseiten.
+        </li>
+        <li>Du kannst mit dem Finger oder mit den Schaltflächen swipen. Alles geht auch mit der Tastatur.</li>
+        <li>Seiten haben einen Titel, Überschriften und einen Hauptbereich; Schaltflächen, Links und Felder haben Namen; die Farben erfüllen die Kontrastregeln; Text lässt sich vergrößern; die Sprache jeder Seite ist angegeben.</li>
+        <li>Fotos haben den Namen des Ortes als Textalternative.</li>
+      </UL>
+
+      <H>Was noch nicht perfekt ist</H>
+      <UL>
+        <li>Ein automatischer Scanner findet nur einen Teil der Probleme. Wir haben VIBIN noch nicht von Menschen mit Behinderungen oder mit jedem Screenreader testen lassen.</li>
+        <li>Die Beschreibungen der Aktivitäten sind vorerst auf Englisch.</li>
+        <li>Fotos haben nur den Namen des Ortes als Textalternative, keine Bildbeschreibung. Sie stammen von der Website des Ortes selbst.</li>
+        <li>Die Buchungsseiten der Orte liegen auf anderen Websites; darauf haben wir keinen Einfluss.</li>
+      </UL>
+
+      <H>Etwas funktioniert bei dir nicht?</H>
+      <P>
+        Schreib an <Mail to={CONTACT.general} /> mit der Seite, was du tun wolltest und was du benutzt (Gerät, Browser, Hilfsmittel). Ein Mensch liest jede Nachricht und wir versuchen, innerhalb von zwei Wochen zu
+        antworten. Wenn etwas schwer zu bedienen ist, sag es uns: Wir beheben es lieber, als es nicht zu wissen.
+      </P>
+    </>
+  );
+}

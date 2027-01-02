@@ -2,6 +2,8 @@
 
 Dit is geen advies van een advocaat. Laat de teksten en de open punten nog door een jurist nakijken.
 
+> Nieuwere, bredere controle (site, app, wetten, vergelijking met grote bedrijven): `docs/all-in-one-check.md`. Vragen voor de jurist: `docs/voor-de-jurist.md`.
+
 ## Kort antwoord
 
 **Wat in de code kon, is gedaan. Maar ga nog niet live:** regel eerst punt 1 en 2, en kijk punt 3 na.

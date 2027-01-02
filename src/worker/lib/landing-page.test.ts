@@ -55,12 +55,12 @@ describe("the landing page", () => {
     expect(html).toContain("mailto:contact@vibin.be?subject=Question%20from%20a%20business");
     expect(html).not.toContain("hello@vibin.be");
   });
-  it("does not explain what VIBIN is (it may change direction): little text, one product-free headline, no feature sections", () => {
+  it("keeps what it says about VIBIN to the one sentence Google requires: little text, one product-free headline, no feature sections", () => {
     const text = visibleText(page());
-    expect(text.split(" ").length).toBeLessThan(190);
+    expect(text.split(" ").length).toBeLessThan(230);
     expect((page().match(/<section\b/g) ?? []).length).toBe(2);
     expect(page()).not.toMatch(/<h3\b/);
-    for (const word of ["swipe", "match", "group", "friends", "activities that", "book", "steps", "free", "catalogue", "belgium", "antwerp", "brussels", "ghent"]) {
+    for (const word of ["swipe", "match", "activities that", "book", "steps", "free", "catalogue", "belgium", "antwerp", "brussels", "ghent"]) {
       expect(text.toLowerCase(), word).not.toContain(word.toLowerCase());
     }
   });
@@ -210,8 +210,9 @@ describe("it does not look or read as AI-made", () => {
     const buttons = [...html.matchAll(/<button class="btn" type="submit">([^<]+)<\/button>/g)].map((m) => m[1]);
     expect(buttons).toEqual(["Keep me posted", "Get in touch", "Open", "Send"]); // (the last one is in the template shown after signing up)
   });
-  it("says where things stand in one honest sentence, and nothing about the product", () => {
+  it("says where things stand, and in one sentence what the app is for (Google requires that for its sign-in)", () => {
     expect(text).toContain("We're turning an idea into a concept.");
+    expect(text).toContain("helps a group of friends choose something to do together");
     expect(text).not.toMatch(/idea\s+concept\s+we're here|first version/i); // the progress line is gone
   });
   it("shows the logo exactly as the brand files do: the light dot at the bottom of the V, in the page and in the big faint V's", () => {

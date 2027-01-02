@@ -240,3 +240,47 @@ export function TermsFr() {
     </>
   );
 }
+
+const ACCESS_UPDATED = "2 janvier 2027";
+
+export function AccessFr() {
+  return (
+    <>
+      <h1 className="text-2xl font-extrabold">Accessibilité</h1>
+      <P>Dernière mise à jour : {ACCESS_UPDATED}</P>
+
+      <H>Notre objectif</H>
+      <P>
+        VIBIN doit fonctionner pour tout le monde : les personnes qui utilisent un lecteur d'écran, seulement un clavier, la commande vocale ou un agrandissement, les personnes malvoyantes ou
+        daltoniennes, et celles qui trouvent les petits boutons difficiles. Nous visons les Règles pour l'accessibilité des contenus Web (WCAG) 2.2, niveau AA, sur le site et dans l'application (qui
+        affiche le même site).
+      </P>
+
+      <H>Ce que nous faisons</H>
+      <UL>
+        <li>
+          Chaque écran est contrôlé avec un outil automatique d'accessibilité (axe) en anglais, néerlandais et français, sur un téléphone, une tablette et un ordinateur portable. Lors du dernier contrôle,
+          le 1er janvier 2027, il n'a trouvé aucun problème sur les écrans principaux : inscription et connexion, vos groupes, la configuration d'un groupe, le swipe, le choix d'une date, le plan, votre
+          profil et les pages d'aide.
+        </li>
+        <li>Vous pouvez swiper avec le doigt ou avec les boutons (Passer, Oui, J'adore). Tout se fait aussi au clavier.</li>
+        <li>Les pages ont un titre, des intertitres et une zone principale ; les boutons, liens et champs ont un nom ; les couleurs respectent les règles de contraste ; le texte peut être agrandi ; la langue de chaque page est indiquée.</li>
+        <li>Les photos ont le nom du lieu comme alternative textuelle.</li>
+      </UL>
+
+      <H>Ce qui n'est pas encore parfait</H>
+      <UL>
+        <li>Un outil automatique ne trouve qu'une partie des problèmes. Nous n'avons pas encore fait tester VIBIN par des personnes en situation de handicap, ni avec chaque lecteur d'écran.</li>
+        <li>Les descriptions des activités sont pour l'instant en anglais.</li>
+        <li>Les photos n'ont que le nom du lieu comme alternative textuelle, pas une description de l'image. Elles viennent du site du lieu lui-même.</li>
+        <li>Les pages de réservation des lieux sont sur d'autres sites ; nous ne les contrôlons pas.</li>
+      </UL>
+
+      <H>Quelque chose ne fonctionne pas pour vous ?</H>
+      <P>
+        Écrivez à <Mail to={CONTACT.general} /> en indiquant la page, ce que vous vouliez faire et ce que vous utilisez (appareil, navigateur, technologie d'assistance). Une personne lit chaque message et
+        nous essayons de répondre dans les deux semaines. Si quelque chose est difficile à utiliser, dites-le-nous : nous préférons le corriger plutôt que l'ignorer.
+      </P>
+    </>
+  );
+}

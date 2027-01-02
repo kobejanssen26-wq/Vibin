@@ -42,6 +42,9 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 | **Frans was maar voor 44 van de 868 teksten vertaald**; de rest kwam in het Engels | Nu alle schermteksten in het Frans (868), plus de foutmeldingen van de server (102), de meldingsmails, de gastlink-mail en de pagina "geen mails meer". Ook de taalknoppen op de uitnodigingspagina hebben nu Frans. De mails voor bevestigen, wachtwoord en e-mailwijziging waren voor iedereen alleen Engels; ze volgen nu de taal van de bezoeker (Engels, Nederlands of Frans) |
 | **Je kon iemand in de groepschat niet blokkeren** (alleen melden; Apple en Google vragen dit bij apps met chat) | Toegevoegd, op jouw verzoek: onder elk bericht staat naast "Melden" nu "Blokkeren" (met een vraag vooraf), ook in de ledenlijst, en onder Profiel & instellingen staat de lijst "Geblokkeerde mensen" met "Deblokkeren". Wie je blokkeert: je ziet zijn of haar berichten en "Hoe was het"-zinnen niet meer en krijgt geen meldingen meer over die persoon. De geblokkeerde weet het niet, blijft in de groep en telt gewoon mee voor matches (de organisator kan iemand nog steeds uit de groep halen). In Engels, Nederlands en Frans. Eén zin in de voorwaarden (punt 5) en één regel in de privacytekst (bewaartermijnen) vertellen dit, in 4 talen; laat de jurist ze meelezen |
 | **Drie foto's in de echte lijst werkten niet** (Cinéma Vendôme, Verts de Terre, Kajaks Korenlei) | Gedaan op 1 januari 2027, met jouw goedkeuring. Kajaks Korenlei had een tijdelijke Instagram-link: nu de eigen foto van hun website. De websites van Cinéma Vendôme en Verts de Terre hebben geen werkende https (kapot certificaat), dus hun foto kan niet getoond worden en de foto van het bioscoopbedrijf was bovendien een reclamebanner: die twee activiteiten zijn verborgen tot er een bruikbare foto is (te vinden onder Admin → Data quality). Nu hebben 667 activiteiten een eigen foto. Terugzetpunt van de database vóór de wijziging: `00002679-00000002-00005153-735c4fe1779063d92ffef0028a78486b`. Vijf foto's staan nog op `http://`, maar die werken (de browser gebruikt vanzelf https) |
+| **Er was geen toegankelijkheidsverklaring** (Eventbrite, Tinder, Hinge en Bumble hebben er wel een) | Nieuwe pagina vibin.be/accessibility in 4 talen, met een link onderaan de site. Bewust eerlijk: we mikken op WCAG 2.2 niveau AA, de automatische controle vond op de belangrijkste schermen niets, maar het is nog niet getest door mensen met een beperking, en de beschrijvingen van activiteiten zijn voorlopig Engels. Mensen kunnen een probleem melden via hello@vibin.be |
+| **Niemand zou het merken als de site omviel** | Nieuw: GitHub kijkt nu twee keer per uur of vibin.be aan staat (server, startpagina en certificaat) en mailt je als dat mislukt. Uitleg en hoe je de mail aanzet: `docs/site-check.md` |
+| De versie van de voorwaarden die bewaard wordt bij een akkoord (`2026-12-30`) klopte niet meer met de datum op de juridische pagina's (1 januari 2027) | Gelijkgezet, met een test die ze voortaan samen houdt |
 | Oude notities zeiden dat je `deploy.bat` moet gebruiken | Bijgewerkt: uitrollen gaat vanzelf |
 | `security.txt` (het bestand waar onderzoekers lezen hoe ze een lek melden) verliep op 1 juni 2027 en was handmatig | Wordt nu bij elke uitrol automatisch vernieuwd (10 maanden vooruit), je hoeft er niet meer aan te denken |
 
@@ -49,24 +52,23 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 
 1. **Bedrijfsgegevens invullen.** Vraag een ondernemingsnummer aan (ondernemingsloket). Vul daarna naam, adres, ondernemingsnummer en btw-nummer in `src/shared/company.ts` en `documents/company-details.md`. Dan staan ze vanzelf onderaan de site en in de mails. Dit is verplicht (Wetboek van economisch recht, art. XII.6) en de privacyverklaring moet zeggen wie verantwoordelijk is. De wachtlijst verzamelt nu al e-mailadressen, dus dit is al nodig. Zeg maar wanneer je de gegevens hebt, dan vul ik ze in.
 2. **Mailadressen laten werken.** Stuur zelf een testmail naar `hello@`, `privacy@`, `security@` en `contact@vibin.be` en kijk of hij aankomt. Dat kan ik niet van hieruit testen. Op een privacyvraag moet je binnen een maand antwoorden.
-3. **Merknaam "Vibin".** Zoek op [boip.int](https://www.boip.int) (Benelux) en [tmdn.org/tmview](https://www.tmdn.org/tmview) (Europa). Is de naam vrij, registreer hem dan vóór je reclame maakt.
-4. **Jurist.** Laat privacy, voorwaarden en de contracten voor partners nakijken. Vraag de jurist ook om één zin toe te voegen over hoe activiteiten worden gekozen en dat betaalde plekken het label "gesponsord" krijgen (dat label staat al in de app, maar niet in de voorwaarden).
-5. **In Cloudflare** (ik kan daar niet schrijven):
-   - Zet de automatische Web Analytics-meting uit. Onze eigen beveiliging blokkeert hem, dus hij geeft op elke pagina een foutmelding en meet niets.
-   - DMARC staat op `p=none` zonder rapportadres, dus het doet niets. Voeg een rapportadres toe (`rua=`), kijk na twee weken of alle eigen mail slaagt, en zet het dan op `p=quarantine`.
-   - Zet DNSSEC aan.
-   - Voeg zo nodig een CAA-record toe (welke bedrijven certificaten mogen maken).
-   - De rest van `docs/security-hardening.md` (WAF, Always HTTPS, Bot Fight).
-   - Het Cloudflare-abonnement is te klein voor de start (zie `docs/go-live-checklist.md`).
+3. **Merknaam "Vibin".** Zoek op [boip.int](https://www.boip.int) (Benelux) en [tmdn.org/tmview](https://www.tmdn.org/tmview) (Europa), of laat een merkengemachtigde het doen. Is de naam vrij, registreer hem dan vóór je reclame maakt. Ik kon die registers zelf niet doorzoeken. Een gewone zoekopdracht vond geen Europees of Benelux-merk, wel een Amerikaanse aanvraag "VIBIN" (mei 2025) en twee andere apps met die naam (Denemarken, Hongkong). Details: `docs/voor-de-jurist.md`.
+4. **Jurist.** Stuur `docs/voor-de-jurist.md` door: een korte opdracht met de documenten en 12 gerichte vragen. Laat privacy, voorwaarden en de contracten voor partners nakijken. Vraag de jurist ook om één zin toe te voegen over hoe activiteiten worden gekozen en dat betaalde plekken het label "gesponsord" krijgen (dat label staat al in de app, maar niet in de voorwaarden).
+5. **In Cloudflare** (ik kan daar alleen lezen, niet schrijven). Dit heb ik bekeken en dit moet je zetten:
+   - **Minimale TLS-versie staat op 1.0.** Zet die op **1.2** (SSL/TLS → Edge Certificates → Minimum TLS Version). Oude versies zijn onveilig.
+   - **"Always Use HTTPS" staat uit.** Zet aan (SSL/TLS → Edge Certificates). De site stuurt zelf al door naar https, dit is een extra slot.
+   - **Web Analytics staat op automatisch plaatsen.** Onze eigen beveiliging blokkeert dat script, dus het geeft op elke pagina een foutmelding en meet niets. Ik heb de site nu zo ingesteld dat Cloudflare er af blijft (dat zie je na de volgende uitrol). Lukt dat niet, zet het dan zelf uit: Web Analytics → je site → automatische setup uit.
+   - DMARC staat op `p=none` zonder rapportadres, dus het doet niets. Voeg een rapportadres toe (`rua=`), kijk na twee weken of alle eigen mail slaagt, en zet het dan op `p=quarantine`. (Met onze sleutel kan ik de DNS-gegevens niet lezen.)
+   - Zet **DNSSEC** aan (DNS → Settings). Voeg zo nodig een CAA-record toe.
+   - De rest van `docs/security-hardening.md` (WAF, Bot Fight).
+   - Het Cloudflare-abonnement is **Free**; voor de start is dat te klein (zie `docs/go-live-checklist.md`).
 6. **Vóór je de app in de winkels zet:** vul na de eerste build `APPLE_TEAM_ID` en `ANDROID_CERT_SHA256` in (nu staan op vibin.be/.well-known nog voorbeeldwaarden, daardoor openen links niet in de app).
 7. **Foto's.** Nu komen **648 van de 669 foto's (97%) rechtstreeks van de sites van de zaken zelf**. In de oudere notitie stond "ongeveer 130", maar de lijst is sindsdien groter geworden. Ze worden niet gekopieerd en de bron staat erbij, wat Europese rechters meestal toelaten, maar het is een grijs gebied. Vraag toestemming (brief: `documents/letters/photo-permission-request.md`, bv. in de mail die je toch naar de zaken stuurt) en haal een foto meteen weg als iemand erom vraagt. De 21 foto's van Wikimedia hebben de vereiste bronvermelding al.
 8. **Laat een Franstalige de Franse teksten nalezen** (de schermen en de mails). Ik heb ze zorgvuldig vertaald, maar ik ben geen moedertaalspreker. Aanspreekvorm is "vous", zoals in de Franse juridische teksten. Schrijf fouten gewoon op; dan pas ik ze aan.
 
 ## Wat ik voorstel toe te voegen (alleen belangrijke dingen)
 
-1. **Toegankelijkheidsverklaring** (korte pagina, later). Voor een heel klein bedrijf niet verplicht, maar Eventbrite, Tinder, Hinge en Bumble hebben er een, en onze automatische controle geeft nu bijna nergens fouten.
-2. **Een gratis bewaking van de site** (bv. UptimeRobot op `/api/health`), zodat jij een bericht krijgt als de site omvalt.
-3. **Later:** de foto's zelf bewaren (nu ziet elke bezoeker een foto rechtstreeks van de site van de zaak; dat staat wel in de privacyverklaring, maar kan kapotgaan als een zaak zijn site verandert).
+1. **Later:** de foto's zelf bewaren (nu ziet elke bezoeker een foto rechtstreeks van de site van de zaak; dat staat wel in de privacyverklaring, maar kan kapotgaan als een zaak zijn site verandert).
 
 ## Wat kan wachten
 
@@ -114,6 +116,7 @@ Dit gaat vanzelf live, ongeveer 12 minuten nadat het naar GitHub is gestuurd.
 | Browsertest alleen Frans, na het vertalen (57 schermen, met schermafbeeldingen bekeken) | 0 bevindingen; de langere Franse teksten passen op de telefoon |
 | Nieuwe tests: elke Engelse tekst heeft een Franse, dezelfde plaatsvervangers, Franse foutmeldingen, prijzen, tijden en mails | Alles goed (740 kleine tests in totaal) |
 | Blokkeren: servertest `tests/blocking.mjs` (40 controles: blokkeren, verbergen, meldingen, ledenlijst, "Hoe was het", download, gasten, account verwijderen, grenzen) en browsertest `tests/blocking-ui.mjs` (72 controles, 3 talen, telefoon en laptop, met toegankelijkheidscontrole) | Alles goed |
+| Beveiligingstest van de website (`tests/web-security.mjs`, 73 controles, nu ook dat Cloudflare onze pagina's met rust laat) | Alles goed |
 | Bouwen van de site | Goed; `security.txt` krijgt een nieuwe verloopdatum |
 
 De database krijgt bij het uitrollen automatisch twee nieuwe lege kolommen (`terms_accepted_at`, `terms_version`, migratie 0033) en een nieuwe lege tabel voor het blokkeren (`user_blocks`, migratie 0034). Bestaande gegevens veranderen niet.
