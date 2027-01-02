@@ -13,6 +13,9 @@ A copy is only hidden when no match, plan or deal uses it. Each one has an `acti
 The catalogue import does not bring them back: `seed/build-seed.ts` skips these six OpenStreetMap ids, and it only adds rows that are missing.
 Before this change it used `INSERT OR REPLACE`, which deleted and re-added every row, and with it the swipes, matches and audit rows.
 
+Applied to production on 2 January 2027 (approved by the owner). Time Travel bookmark from just before:
+`00002682-00000000-00005154-1fcecbe0df43f24ed7bbc58aa0760947`.
+
 Apply (writes to production, so ask first and note the Time Travel bookmark):
 
 ```bash
